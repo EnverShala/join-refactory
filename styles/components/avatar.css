@@ -15,6 +15,12 @@
       block-size: 40px;
     }
 
+    &[data-size="80"] {
+      inline-size: 80px;
+      block-size: 80px;
+      font-size: var(--fs-display);
+    }
+
     &[data-hue="1"] { background: var(--avatar-1); }
     &[data-hue="2"] { background: var(--avatar-2); }
     &[data-hue="3"] { background: var(--avatar-3); }

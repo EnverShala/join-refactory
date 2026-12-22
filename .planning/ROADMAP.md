@@ -132,7 +132,7 @@ Plans:
 
 **Wave 2**
 
-- [ ] 03-02-PLAN.md — Auth-Kern: PBKDF2 (600 000), Registry join-accounts, AuthError, LocalAuthGateway
+- [x] 03-02-PLAN.md — Auth-Kern: PBKDF2 (600 000), Registry join-accounts, AuthError, LocalAuthGateway
 - [ ] 03-03-PLAN.md — Zehn Seiten-Skelette mit statischer Shell, Nav-/Shell-CSS, 13 Lucide-Icons, Drift-Test
 
 **Wave 3**
@@ -224,7 +224,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
-| 3. Shell, Auth & Kontakte | 2/9 | In Progress|  |
+| 3. Shell, Auth & Kontakte | 3/9 | In Progress|  |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |

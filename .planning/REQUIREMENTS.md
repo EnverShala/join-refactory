@@ -27,12 +27,12 @@
 
 ### Auth-UI (AUTH), lokal simuliert
 
-- [ ] **AUTH-01**: Nutzer kann sich mit Name, E-Mail und Passwort registrieren (mit Zustimmung zur Datenschutzerklärung)
-- [ ] **AUTH-02**: Nutzer kann sich mit E-Mail und Passwort anmelden; Passwort-Manager und Einfügen funktionieren (WCAG 3.3.8, kein Captcha)
+- [x] **AUTH-01**: Nutzer kann sich mit Name, E-Mail und Passwort registrieren (mit Zustimmung zur Datenschutzerklärung)
+- [x] **AUTH-02**: Nutzer kann sich mit E-Mail und Passwort anmelden; Passwort-Manager und Einfügen funktionieren (WCAG 3.3.8, kein Captcha)
 - [ ] **AUTH-03**: Nutzer kann als Gast fortfahren und startet mit einem befüllten Demo-Board
 - [x] **AUTH-04**: Nutzer kann sich von jeder Ansicht aus abmelden
 - [ ] **AUTH-05**: Formularfehler werden textuell, feldbezogen und per Screenreader angekündigt (3.3.1, 3.3.3)
-- [ ] **AUTH-06**: Die Auth-Simulation steckt hinter einem `AuthGateway`-Interface und speichert keine Klartext-Passwörter
+- [x] **AUTH-06**: Die Auth-Simulation steckt hinter einem `AuthGateway`-Interface und speichert keine Klartext-Passwörter
 
 ### Übersicht / Summary (SUM)
 
@@ -157,12 +157,12 @@
 | NAV-02 | Phase 3 | Pending |
 | NAV-03 | Phase 3 | Pending |
 | NAV-04 | Phase 3 | Complete |
-| AUTH-01 | Phase 3 | Pending |
-| AUTH-02 | Phase 3 | Pending |
+| AUTH-01 | Phase 3 | Complete |
+| AUTH-02 | Phase 3 | Complete |
 | AUTH-03 | Phase 3 | Pending |
 | AUTH-04 | Phase 3 | Complete |
 | AUTH-05 | Phase 3 | Pending |
-| AUTH-06 | Phase 3 | Pending |
+| AUTH-06 | Phase 3 | Complete |
 | CON-01 | Phase 3 | Complete |
 | CON-02 | Phase 3 | Pending |
 | CON-03 | Phase 3 | Complete |

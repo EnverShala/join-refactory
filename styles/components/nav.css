@@ -1,0 +1,128 @@
+@layer components {
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    inline-size: 256px;
+    padding: var(--space-md);
+    background: var(--side);
+    color: var(--side-text);
+    color-scheme: dark;
+
+    .brand {
+      color: var(--text);
+      padding-inline: var(--space-sm);
+    }
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    position: relative;
+    min-block-size: 40px;
+    padding-inline: var(--space-md);
+    border-radius: var(--radius-md);
+    color: var(--side-text);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+    text-decoration: none;
+
+    &:hover {
+      background: oklch(1 0 0 / 0.07);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--focus-side);
+      outline-offset: var(--focus-offset);
+    }
+
+    &[aria-current="page"] {
+      background: var(--side-active);
+      color: var(--text);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block: 8px;
+        inset-inline-start: 0;
+        inline-size: 3px;
+        border-radius: 2px;
+        background: var(--focus-side);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[aria-current="page"] {
+        border: 2px solid Highlight;
+      }
+    }
+  }
+
+  .bottom-nav {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    position: relative;
+    min-block-size: 44px;
+    padding-block: var(--space-xs);
+    color: var(--muted);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+    text-decoration: none;
+
+    .icon {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-width) solid var(--focus);
+      outline-offset: calc(-1 * var(--focus-width));
+    }
+
+    &[aria-current="page"] {
+      color: var(--accent);
+      background: var(--tint-accent);
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 12px;
+        block-size: 3px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[aria-current="page"] {
+        border-block-start: 3px solid Highlight;
+      }
+    }
+  }
+}

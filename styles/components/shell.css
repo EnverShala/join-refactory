@@ -1,0 +1,106 @@
+@layer components {
+  html {
+    scroll-padding-block-start: 64px;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "side head" "side main";
+    min-block-size: 100dvh;
+
+    > .sidebar {
+      grid-area: side;
+      position: sticky;
+      inset-block-start: 0;
+      block-size: 100dvh;
+    }
+
+    > .app-header {
+      grid-area: head;
+    }
+
+    > main {
+      grid-area: main;
+      inline-size: 100%;
+    }
+
+    > .bottom-nav {
+      display: none;
+    }
+  }
+
+  .app-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    block-size: 64px;
+    padding-inline: var(--space-xl);
+    background: var(--surface);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border-block-end: 1px solid var(--line);
+
+    .brand {
+      display: none;
+    }
+  }
+
+  .guest-chip:empty {
+    display: none;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    padding-block: var(--space-3xl);
+    padding-inline: var(--space-lg);
+    text-align: center;
+    background: var(--surface);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+
+  @media (max-width: 860px) {
+    html {
+      scroll-padding-block-end: calc(64px + var(--toast-stack-h, 0px));
+    }
+
+    .app {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "head" "main" "bottom";
+      padding-block-end: calc(64px + env(safe-area-inset-bottom));
+
+      > .sidebar {
+        display: none;
+      }
+
+      > .bottom-nav {
+        display: block;
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 10;
+        padding-block-end: env(safe-area-inset-bottom);
+        background: var(--surface-solid);
+        border-block-start: 1px solid var(--line);
+      }
+    }
+
+    .app-header {
+      block-size: 56px;
+      padding-inline: var(--space-md);
+
+      .brand {
+        display: inline-flex;
+      }
+    }
+  }
+}

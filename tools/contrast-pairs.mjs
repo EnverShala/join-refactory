@@ -63,7 +63,7 @@ export const PAIRS = [
   ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['col', 'col-glow'], min: 3 })),
   { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },
   { fg: 'text', on: ['side-active'], min: 4.5, themes: ['dark'] },
-  { fg: 'focus-side', on: ['side'], min: 3, themes: ['dark'] },
+  { fg: 'focus-side', on: ['side', 'side-active'], min: 3, themes: ['dark'] },
 ];
 
 // Nur Deko, WCAG 1.4.11 nicht gefordert.

@@ -3,7 +3,7 @@
 import { openRepository, seedDefaultColumns } from '../../data/index.js';
 import { RepositoryError, ERROR_CODES } from '../../data/errors.js';
 import { createId } from '../../data/schema.js';
-import { t } from '../i18n.js';
+import { getLocale, t } from '../i18n.js';
 import { AUTH_CODES, AuthError } from './gateway.js';
 import { KDF, PBKDF2_ITERATIONS, hashPassword, newSalt, verifyPassword } from './password.js';
 import { openRegistry } from './registry.js';
@@ -20,15 +20,17 @@ const toAccount = (r) => ({ id: r.id, name: r.name, email: r.email, isGuest: fal
 
 export class LocalAuthGateway {
   /**
-   * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string }} deps
+   * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string) => Promise<void> }} deps
    */
-  constructor({ registry, openRepo, storage, iterations = PBKDF2_ITERATIONS, titles, guestName = () => 'Guest' }) {
+  constructor({ registry, openRepo, storage, iterations = PBKDF2_ITERATIONS, titles, guestName = () => 'Guest', getLocale: locale = () => 'de', deleteDb }) {
     this.registry = registry;
     this.openRepo = openRepo;
     this.storage = storage;
     this.iterations = iterations;
     this.titles = titles;
     this.guestName = guestName;
+    this.locale = locale;
+    this.deleteDb = deleteDb;
   }
 
   /** @template T @param {() => Promise<T>} fn @returns {Promise<T>} */
@@ -91,7 +93,31 @@ export class LocalAuthGateway {
     });
   }
 
+  async #seedGuest() {
+    const repo = await this.openRepo(GUEST_ID);
+    try {
+      const { seedDemo } = await import('../demo/seed.js');
+      const run = () => seedDemo(repo, { locale: this.locale(), titles: this.titles() });
+      // Web Lock gegen Doppel-Seed in mehreren Tabs (T-03-15)
+      if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('join-seed-guest', run);
+      else await run();
+    } finally {
+      repo.close();
+    }
+  }
+
   async logInGuest() {
+    try {
+      await this.#seedGuest();
+    } catch {
+      // Teil-Seed oder Quota: Gast-DB löschen und einmal wiederholen (T-03-16)
+      try {
+        if (this.deleteDb) await this.deleteDb('join-guest');
+        await this.#seedGuest();
+      } catch (e) {
+        throw new AuthError(AUTH_CODES.STORAGE, { cause: e });
+      }
+    }
     writeSession({ accountId: GUEST_ID }, { remember: false, ...this.#stores() });
     return { id: GUEST_ID, name: this.guestName(), email: '', isGuest: true };
   }
@@ -129,6 +155,8 @@ export async function createAuthGateway() {
   return new LocalAuthGateway({
     registry,
     openRepo: (id) => openRepository(id, { channel: false, requestPersistence: false }),
+    getLocale,
+    deleteDb: (name) => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = () => res(); r.onerror = () => rej(r.error); r.onblocked = () => res(); }),
     titles: () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k)),
   });
 }

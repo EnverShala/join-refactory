@@ -1,9 +1,9 @@
 // @ts-check
 // Zentrale Repository-Logik (Validierung, Versionen, Order, Ereignisse) über einer Engine-Schnittstelle.
 // Kein Zugriff auf Browser-Globals; Engines (Memory, IndexedDB) sind austauschbar.
-import { ConflictError, NotFoundError, StorageUnavailableError } from './errors.js';
-import { keyBetween } from './fractional-index.js';
-import { createId, normalizeCreate, normalizePatch, validateRecord } from './schema.js';
+import { ConflictError, NotFoundError, StorageUnavailableError, ValidationError } from './errors.js';
+import { keyBetween, keysBetween } from './fractional-index.js';
+import { createId, isUuid, normalizeCreate, normalizePatch, validateRecord } from './schema.js';
 
 /**
  * @typedef {object} StoreApi
@@ -34,6 +34,8 @@ import { createId, normalizeCreate, normalizePatch, validateRecord } from './sch
 
 /** Entitäten mit Fractional-Index-Schlüssel `order`. */
 const ORDERED = ['tasks', 'columns'];
+/** Längere Fractional-Index-Schlüssel lösen eine Neu-Nummerierung aus. */
+const MAX_ORDER_LEN = 48;
 
 export class Repository extends EventTarget {
   #engine;
@@ -143,6 +145,102 @@ export class Repository extends EventTarget {
     }
   }
 
+  /**
+   * Verschiebt eine Karte (Intent-API): Nachbarn rein, Fractional-Index-Schlüssel raus.
+   * @param {string} id
+   * @param {{ columnId: string, beforeId?: string, afterId?: string, version?: number }} opts
+   * @returns {Promise<Task>}
+   */
+  async moveTask(id, { columnId, beforeId, afterId, version } = /** @type {any} */ ({})) {
+    this.#checkMoveArgs({ beforeId, afterId, version });
+    if (!isUuid(columnId)) throw new ValidationError([{ field: 'columnId', code: 'invalid' }]);
+    /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+    const extra = [];
+    return this.write(['tasks', 'columns'], async (s) => {
+      const task = await s.tasks.get(id);
+      if (!task) throw new NotFoundError('tasks', id);
+      if (version !== undefined && version !== task.version) throw new ConflictError('tasks', id, { currentVersion: task.version });
+      if (!(await s.columns.get(columnId))) throw new NotFoundError('columns', columnId);
+      // Nachbarn ohne die bewegte Karte selbst (gleiche Spalte).
+      const siblings = (await s.tasks.getAllByIndex('byColumn', columnId)).filter((/** @type {Task} */ t) => t.id !== id);
+      const { order, renumbered } = this.#place('tasks', siblings, { beforeId, afterId });
+      const ts = this.#now();
+      for (const [sib, key] of renumbered) {
+        await s.tasks.put({ ...sib, order: key, version: sib.version + 1, updatedAt: ts });
+        extra.push({ entity: 'tasks', op: 'move', id: sib.id });
+      }
+      const next = { ...task, columnId, order, version: task.version + 1, updatedAt: ts };
+      await s.tasks.put(next);
+      return next;
+    }, (r) => [{ entity: 'tasks', op: 'move', id: r.id }, ...extra]);
+  }
+
+  /**
+   * Verschiebt eine Spalte (Intent-API).
+   * @param {string} id
+   * @param {{ beforeId?: string, afterId?: string, version?: number }} [opts]
+   * @returns {Promise<Column>}
+   */
+  async moveColumn(id, { beforeId, afterId, version } = {}) {
+    this.#checkMoveArgs({ beforeId, afterId, version });
+    /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+    const extra = [];
+    return this.write(['columns'], async (s) => {
+      const col = await s.columns.get(id);
+      if (!col) throw new NotFoundError('columns', id);
+      if (version !== undefined && version !== col.version) throw new ConflictError('columns', id, { currentVersion: col.version });
+      const siblings = (await s.columns.getAllByIndex('byOrder')).filter((/** @type {Column} */ c) => c.id !== id);
+      const { order, renumbered } = this.#place('columns', siblings, { beforeId, afterId });
+      const ts = this.#now();
+      for (const [sib, key] of renumbered) {
+        await s.columns.put({ ...sib, order: key, version: sib.version + 1, updatedAt: ts });
+        extra.push({ entity: 'columns', op: 'move', id: sib.id });
+      }
+      const next = { ...col, order, version: col.version + 1, updatedAt: ts };
+      await s.columns.put(next);
+      return next;
+    }, (r) => [{ entity: 'columns', op: 'move', id: r.id }, ...extra]);
+  }
+
+  /** @param {{ beforeId?: string, afterId?: string, version?: number }} a */
+  #checkMoveArgs({ beforeId, afterId, version }) {
+    if (beforeId !== undefined && afterId !== undefined) throw new ValidationError([{ field: 'afterId', code: 'invalid' }]);
+    if (version !== undefined && !Number.isInteger(version)) throw new ValidationError([{ field: 'version', code: 'invalid' }]);
+  }
+
+  /**
+   * Bestimmt den Schlüssel zwischen den Nachbarn; bei Gleichstand oder zu langem Schlüssel
+   * wird die ganze Liste inklusive der bewegten Karte neu nummeriert.
+   * @param {string} entity
+   * @param {Array<any>} siblings Geschwister ohne die bewegte Karte, aufsteigend
+   * @param {{ beforeId?: string, afterId?: string }} nb
+   * @returns {{ order: string, renumbered: Array<[any, string]> }}
+   */
+  #place(entity, siblings, { beforeId, afterId }) {
+    const refId = afterId ?? beforeId;
+    let index = siblings.length;
+    if (refId !== undefined) {
+      const i = siblings.findIndex((x) => x.id === refId);
+      if (i < 0) throw new ConflictError(entity, refId, { reason: 'neighbor' });
+      index = afterId !== undefined ? i + 1 : i;
+    }
+    const lo = siblings[index - 1]?.order ?? null;
+    const hi = siblings[index]?.order ?? null;
+    try {
+      const order = keyBetween(lo, hi);
+      if (order.length <= MAX_ORDER_LEN) return { order, renumbered: [] };
+    } catch { /* lo >= hi: Neu-Nummerierung */ }
+    const keys = keysBetween(null, null, siblings.length + 1);
+    /** @type {Array<[any, string]>} */
+    const renumbered = [];
+    for (let i = 0; i <= siblings.length; i++) {
+      if (i === index) continue;
+      const sib = siblings[i < index ? i : i - 1];
+      if (sib.order !== keys[i]) renumbered.push([sib, keys[i]]);
+    }
+    return { order: keys[index], renumbered };
+  }
+
   /** @param {string} entity */
   #entityApi(entity) {
     const ev = (/** @type {ChangeDetail['op']} */ op) => (/** @type {any} */ r) => [{ entity, op, id: r.id }];
@@ -186,14 +284,49 @@ export class Repository extends EventTarget {
           return next;
         }, ev('update'));
       },
-      /** @param {string} id @param {{ version?: number }} [opts] */
-      delete: async (id, { version } = {}) => this.write([entity], async (s) => {
-        const cur = await s[entity].get(id);
-        if (!cur) throw new NotFoundError(entity, id);
-        if (version !== undefined && version !== cur.version) throw new ConflictError(entity, id, { currentVersion: cur.version });
-        await s[entity].delete(id);
-        return cur;
-      }, ev('delete')),
+      /** @param {string} id @param {{ version?: number, moveTasksTo?: string }} [opts] */
+      delete: async (id, { version, moveTasksTo } = {}) => {
+        if (entity === 'columns' && moveTasksTo !== undefined && (!isUuid(moveTasksTo) || moveTasksTo === id)) {
+          throw new ValidationError([{ field: 'moveTasksTo', code: 'invalid' }]);
+        }
+        /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+        const extra = [];
+        const stores = entity === 'tasks' ? ['tasks', 'attachments']
+          : entity === 'contacts' || entity === 'labels' ? [entity, 'tasks']
+            : entity === 'columns' ? ['columns', 'tasks'] : [entity];
+        return this.write(stores, async (s) => {
+          const cur = await s[entity].get(id);
+          if (!cur) throw new NotFoundError(entity, id);
+          if (version !== undefined && version !== cur.version) throw new ConflictError(entity, id, { currentVersion: cur.version });
+          if (entity === 'tasks') {
+            for (const a of await s.attachments.getAllByIndex('byTask', id)) {
+              await s.attachments.delete(a.id);
+              extra.push({ entity: 'attachments', op: 'delete', id: a.id });
+            }
+          } else if (entity === 'contacts' || entity === 'labels') {
+            const field = entity === 'contacts' ? 'assigneeIds' : 'labelIds';
+            for (const t of await s.tasks.getAll()) {
+              if (!t[field].includes(id)) continue;
+              await s.tasks.put({ ...t, [field]: t[field].filter((/** @type {string} */ x) => x !== id), version: t.version + 1, updatedAt: this.#now() });
+              extra.push({ entity: 'tasks', op: 'update', id: t.id });
+            }
+          } else if (entity === 'columns') {
+            const tasks = await s.tasks.getAllByIndex('byColumn', id);
+            if (tasks.length > 0) {
+              if (moveTasksTo === undefined) throw new ConflictError('columns', id, { reason: 'not_empty' });
+              if (!(await s.columns.get(moveTasksTo))) throw new NotFoundError('columns', moveTasksTo);
+              const last = (await s.tasks.getAllByIndex('byColumn', moveTasksTo)).at(-1)?.order ?? null;
+              const keys = keysBetween(last, null, tasks.length);
+              for (const [i, t] of tasks.entries()) {
+                await s.tasks.put({ ...t, columnId: moveTasksTo, order: keys[i], version: t.version + 1, updatedAt: this.#now() });
+                extra.push({ entity: 'tasks', op: 'move', id: t.id });
+              }
+            }
+          }
+          await s[entity].delete(id);
+          return cur;
+        }, (r) => [{ entity, op: 'delete', id: r.id }, ...extra]);
+      },
       /** @param {Record<string, any>} record */
       restore: async (record) => {
         const rec = validateRecord(entity, record);

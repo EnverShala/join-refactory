@@ -273,4 +273,212 @@ export const cases = [
       await assert.rejectsCode(() => repo.tasks.list(), 'STORAGE_UNAVAILABLE');
     },
   },
+  {
+    name: 'moveTask: nach Nachbar einfügen, version+1, Ereignis move',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const [a, b, d] = [await repo.tasks.create({ title: 'A', columnId: c.id }), await repo.tasks.create({ title: 'B', columnId: c.id }), await repo.tasks.create({ title: 'C', columnId: c.id })];
+      const events = listen(repo);
+      const m = await repo.moveTask(d.id, { columnId: c.id, afterId: a.id });
+      assert.equal(m.version, d.version + 1);
+      assert.deepEqual((await repo.tasks.list({ columnId: c.id })).map((t) => t.id), [a.id, d.id, b.id]);
+      assert.deepEqual(events, [{ entity: 'tasks', op: 'move', id: d.id, remote: false }]);
+    },
+  },
+  {
+    name: 'moveTask: innerhalb derselben Spalte beforeId ohne sich selbst',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const a = await repo.tasks.create({ title: 'A', columnId: c.id });
+      const b = await repo.tasks.create({ title: 'B', columnId: c.id });
+      const d = await repo.tasks.create({ title: 'C', columnId: c.id });
+      await repo.moveTask(a.id, { columnId: c.id, beforeId: d.id });
+      assert.deepEqual((await repo.tasks.list({ columnId: c.id })).map((t) => t.id), [b.id, a.id, d.id]);
+    },
+  },
+  {
+    name: 'moveTask: ohne Nachbar ans Ende, auch in leere Spalte',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const empty = await repo.columns.create({ title: 'Leer' });
+      const a = await repo.tasks.create({ title: 'A', columnId: c.id });
+      const b = await repo.tasks.create({ title: 'B', columnId: c.id });
+      await repo.moveTask(a.id, { columnId: c.id });
+      assert.deepEqual((await repo.tasks.list({ columnId: c.id })).map((t) => t.id), [b.id, a.id]);
+      await repo.moveTask(a.id, { columnId: empty.id });
+      assert.deepEqual((await repo.tasks.list({ columnId: empty.id })).map((t) => t.id), [a.id]);
+    },
+  },
+  {
+    name: 'moveTask: andere Spalte setzt columnId, alte Liste ohne Karte',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c1 = await col(repo, 'A');
+      const c2 = await col(repo, 'B');
+      const t = await repo.tasks.create({ title: 'x', columnId: c1.id });
+      const m = await repo.moveTask(t.id, { columnId: c2.id });
+      assert.equal(m.columnId, c2.id);
+      assert.equal((await repo.tasks.list({ columnId: c1.id })).length, 0);
+      assert.equal((await repo.tasks.list({ columnId: c2.id })).length, 1);
+    },
+  },
+  {
+    name: 'moveTask: Nachbar aus anderer Spalte CONFLICT, unbekannte Spalte/Task NOT_FOUND, beide Nachbarn VALIDATION',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c1 = await col(repo, 'A');
+      const c2 = await col(repo, 'B');
+      const t = await repo.tasks.create({ title: 'x', columnId: c1.id });
+      const o = await repo.tasks.create({ title: 'o', columnId: c2.id });
+      const ghost = '11111111-1111-4111-8111-111111111111';
+      await assert.rejectsCode(() => repo.moveTask(t.id, { columnId: c1.id, afterId: o.id }), 'CONFLICT');
+      await assert.rejectsCode(() => repo.moveTask(t.id, { columnId: ghost }), 'NOT_FOUND');
+      await assert.rejectsCode(() => repo.moveTask(ghost, { columnId: c1.id }), 'NOT_FOUND');
+      await assert.rejectsCode(() => repo.moveTask(t.id, { columnId: c2.id, afterId: o.id, beforeId: o.id }), 'VALIDATION');
+      assert.equal((await repo.tasks.get(t.id)).version, 1);
+    },
+  },
+  {
+    name: 'moveTask: falsche version CONFLICT, ohne version erlaubt',
+    async run({ create, assert }) {
+      const repo = await create();
+      const t = await task(repo);
+      await assert.rejectsCode(() => repo.moveTask(t.id, { columnId: t.columnId, version: 9 }), 'CONFLICT');
+      const m = await repo.moveTask(t.id, { columnId: t.columnId });
+      assert.equal(m.version, 2);
+      await repo.moveTask(t.id, { columnId: t.columnId, version: 2 });
+    },
+  },
+  {
+    name: 'moveTask: gleiche order-Schlüssel werden neu nummeriert, Reihenfolge bleibt',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const base = { columnId: c.id, order: 'a0', version: 1, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', description: '', priority: 'medium', dueDate: null, labelIds: [], assigneeIds: [], subtasks: [], archived: false };
+      const t1 = await repo.tasks.restore({ ...base, id: '00000000-0000-4000-8000-000000000001', title: '1' });
+      const t2 = await repo.tasks.restore({ ...base, id: '00000000-0000-4000-8000-000000000002', title: '2' });
+      const t3 = await repo.tasks.create({ title: '3', columnId: c.id });
+      await repo.moveTask(t3.id, { columnId: c.id, afterId: t1.id });
+      const list = await repo.tasks.list({ columnId: c.id });
+      assert.equal(list.length, 3);
+      assert.equal(list[0].id, t1.id);
+      assert.equal(list[1].id, t3.id);
+      assert.equal(list[2].id, t2.id);
+      for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].order < list[i].order);
+    },
+  },
+  {
+    name: 'moveTask: 60 Verschiebungen hinter dieselbe Karte, order bleibt <= 48 Zeichen',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const first = await repo.tasks.create({ title: 'first', columnId: c.id });
+      const mover = [];
+      for (let i = 0; i < 4; i++) mover.push(await repo.tasks.create({ title: `m${i}`, columnId: c.id }));
+      for (let i = 0; i < 60; i++) await repo.moveTask(mover[i % 4].id, { columnId: c.id, afterId: first.id });
+      const list = await repo.tasks.list({ columnId: c.id });
+      assert.equal(list.length, 5);
+      assert.equal(list[0].id, first.id);
+      // zuletzt verschoben (i = 59 -> mover[3]) steht direkt hinter first
+      assert.equal(list[1].id, mover[3].id);
+      for (const t of list) assert.ok(t.order.length <= 48);
+      for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].order < list[i].order);
+    },
+  },
+  {
+    name: 'moveColumn: Reihenfolge ändert sich, unbekannter Nachbar CONFLICT',
+    async run({ create, assert }) {
+      const repo = await create();
+      const a = await repo.columns.create({ title: 'A' });
+      const b = await repo.columns.create({ title: 'B' });
+      const d = await repo.columns.create({ title: 'C' });
+      const m = await repo.moveColumn(d.id, { beforeId: a.id });
+      assert.equal(m.version, 2);
+      assert.deepEqual((await repo.columns.list()).map((x) => x.id), [d.id, a.id, b.id]);
+      await assert.rejectsCode(() => repo.moveColumn(a.id, { afterId: '11111111-1111-4111-8111-111111111111' }), 'CONFLICT');
+    },
+  },
+  {
+    name: 'delete task: Anhänge werden mitgelöscht, Ereignisse je Datensatz',
+    async run({ create, assert }) {
+      const repo = await create();
+      const t = await task(repo);
+      const blob = new Blob([new Uint8Array([1])], { type: 'image/png' });
+      const a1 = await repo.attachments.create({ taskId: t.id, name: 'a.png', blob });
+      const a2 = await repo.attachments.create({ taskId: t.id, name: 'b.png', blob });
+      const events = listen(repo);
+      await repo.tasks.delete(t.id);
+      assert.deepEqual(await repo.attachments.list({ taskId: t.id }), []);
+      await assert.rejectsCode(() => repo.attachments.get(a1.id), 'NOT_FOUND');
+      assert.ok(events.some((e) => e.entity === 'tasks' && e.op === 'delete'));
+      assert.deepEqual(events.filter((e) => e.entity === 'attachments' && e.op === 'delete').map((e) => e.id).sort(), [a1.id, a2.id].sort());
+    },
+  },
+  {
+    name: 'delete contact: aus assigneeIds aller Tasks entfernt, version+1, Unbeteiligte unverändert',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const k = await repo.contacts.create({ name: 'Ada' });
+      const t1 = await repo.tasks.create({ title: '1', columnId: c.id, assigneeIds: [k.id] });
+      const t2 = await repo.tasks.create({ title: '2', columnId: c.id, assigneeIds: [k.id] });
+      const t3 = await repo.tasks.create({ title: '3', columnId: c.id });
+      await repo.contacts.delete(k.id);
+      for (const t of [t1, t2]) {
+        const now = await repo.tasks.get(t.id);
+        assert.deepEqual(now.assigneeIds, []);
+        assert.equal(now.version, 2);
+      }
+      assert.equal((await repo.tasks.get(t3.id)).version, 1);
+    },
+  },
+  {
+    name: 'delete label: aus labelIds entfernt',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const l = await repo.labels.create({ name: 'Bug' });
+      const t = await repo.tasks.create({ title: '1', columnId: c.id, labelIds: [l.id] });
+      await repo.labels.delete(l.id);
+      const now = await repo.tasks.get(t.id);
+      assert.deepEqual(now.labelIds, []);
+      assert.equal(now.version, 2);
+    },
+  },
+  {
+    name: 'delete column: leer ok, nicht leer CONFLICT, moveTasksTo hängt Tasks in Reihenfolge an',
+    async run({ create, assert }) {
+      const repo = await create();
+      const empty = await repo.columns.create({ title: 'Leer' });
+      await repo.columns.delete(empty.id);
+      const src = await repo.columns.create({ title: 'Quelle' });
+      const dst = await repo.columns.create({ title: 'Ziel' });
+      const d0 = await repo.tasks.create({ title: 'd0', columnId: dst.id });
+      const s1 = await repo.tasks.create({ title: 's1', columnId: src.id });
+      const s2 = await repo.tasks.create({ title: 's2', columnId: src.id });
+      await assert.rejectsCode(() => repo.columns.delete(src.id), 'CONFLICT');
+      assert.equal((await repo.tasks.list({ columnId: src.id })).length, 2);
+      await assert.rejectsCode(() => repo.columns.delete(src.id, { moveTasksTo: src.id }), 'VALIDATION');
+      await assert.rejectsCode(() => repo.columns.delete(src.id, { moveTasksTo: '11111111-1111-4111-8111-111111111111' }), 'NOT_FOUND');
+      await repo.columns.delete(src.id, { moveTasksTo: dst.id });
+      await assert.rejectsCode(() => repo.columns.get(src.id), 'NOT_FOUND');
+      assert.deepEqual((await repo.tasks.list({ columnId: dst.id })).map((t) => t.id), [d0.id, s1.id, s2.id]);
+    },
+  },
+  {
+    name: 'delete mit falscher version: CONFLICT ohne Kaskade',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const k = await repo.contacts.create({ name: 'Ada' });
+      const t = await repo.tasks.create({ title: '1', columnId: c.id, assigneeIds: [k.id] });
+      await assert.rejectsCode(() => repo.contacts.delete(k.id, { version: 7 }), 'CONFLICT');
+      assert.deepEqual((await repo.tasks.get(t.id)).assigneeIds, [k.id]);
+      assert.equal((await repo.tasks.get(t.id)).version, 1);
+      await repo.contacts.get(k.id);
+    },
+  },
 ];

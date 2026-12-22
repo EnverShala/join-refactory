@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join – 3 Designrichtungen</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, sans-serif; background: #f4f4f6; color: #16171d; padding: 40px clamp(16px, 4vw, 56px); }
+h1 { font-size: 32px; letter-spacing: -.02em; } .lead { color: #55576a; margin: 8px 0 32px; max-width: 70ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.opt { background: #fff; border: 1px solid #e2e2e8; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.opt iframe { width: 100%; height: 340px; border: 0; border-bottom: 1px solid #e2e2e8; pointer-events: none; zoom: .55; height: 620px; }
+.opt div { padding: 18px 20px 22px; display: grid; gap: 8px; }
+.opt h2 { font-size: 20px; } .opt p { color: #55576a; line-height: 1.5; font-size: 14px; }
+.opt a { justify-self: start; margin-top: 6px; background: #16171d; color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+.logos { display: flex; gap: 24px; align-items: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>Join: 3 Designrichtungen</h1>
+<p class="lead">Alle drei verwenden dieselben Inhalte und Funktionen. Jede Richtung hat Hell- und Dunkelmodus, die Priorität erkennt man an Icon und Text (nicht nur an der Farbe), es gibt sichtbaren Fokus und einen Skip-Link, und es wird nichts von Fremdservern geladen. Öffne jede Richtung, teste den Theme-Schalter und navigiere mit Tab.</p>
+<div class="grid">
+  <section class="opt"><iframe src="a-fokus.html" title="Vorschau A" tabindex="-1"></iframe><div>
+    <h2>A · Fokus</h2>
+    <p>Ruhig, präzise und dicht, im Stil von Linear oder Notion: neutrale Grautöne, Indigo als Akzent, schlanke Sidebar, Filter-Chips und Strg+K im Vordergrund. Gedacht für Power-User und lange Arbeitstage.</p>
+    <p><b>Logo:</b> Ein „J“-Strich auf einer Indigo-Kachel. Der i-Punkt ist eine kleine Kanban-Karte.</p>
+    <a href="a-fokus.html">Richtung A öffnen →</a></div></section>
+  <section class="opt"><iframe src="b-papier.html" title="Vorschau B" tabindex="-1"></iframe><div>
+    <h2>B · Papier</h2>
+    <p>Warm, mutig und mit viel Charakter: cremefarbener Hintergrund, kräftige Tinte, Korall-Akzent, große Typografie mit Serif-Akzenten und Neo-Brutalism-Schatten. Navigation oben statt in einer Sidebar. Sticht hervor und hat Persönlichkeit.</p>
+    <p><b>Logo:</b> Die Wortmarke „join“. Der Punkt des j ist eine abgehakte Checkbox.</p>
+    <a href="b-papier.html">Richtung B öffnen →</a></div></section>
+  <section class="opt"><iframe src="c-tiefsee.html" title="Vorschau C" tabindex="-1"></iframe><div>
+    <h2>C · Tiefsee</h2>
+    <p>Die moderne Weiterentwicklung der alten Join-Marke: Navy und Cyan bleiben, dazu Verläufe, Glas-Flächen und Dark-first. Die KPI-Leiste sitzt direkt über dem Board, die Spalten haben leuchtende Status-Punkte. Wirkt vertraut, aber deutlich frischer.</p>
+    <p><b>Logo:</b> Das alte „J + Quadrat“, neu gezeichnet: runder Strich und eine Verlaufskachel.</p>
+    <a href="c-tiefsee.html">Richtung C öffnen →</a></div></section>
+</div>
+</body>
+</html>

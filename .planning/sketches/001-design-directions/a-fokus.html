@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join – Richtung A „Fokus“</title>
+<style>
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+:root {
+  --bg: light-dark(#f7f7f8, #0e0f13);
+  --surface: light-dark(#ffffff, #17181e);
+  --surface-2: light-dark(#f1f1f4, #1e2028);
+  --line: light-dark(#e4e4e9, #2a2c36);
+  --text: light-dark(#16171d, #ececf1);
+  --muted: light-dark(#5d5f6b, #a3a5b3);
+  --accent: light-dark(#4f46e5, #8b85ff);
+  --accent-ink: light-dark(#ffffff, #0e0f13);
+  --urgent: light-dark(#c2261d, #ff8a80);
+  --medium: light-dark(#9a5b00, #ffc266);
+  --low: light-dark(#1f7a3a, #7ddc97);
+  --radius: 10px;
+  font-family: "Inter var", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); min-height: 100dvh; display: grid; grid-template-columns: 232px 1fr; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .skip:focus { position: absolute; left: 8px; top: 8px; background: var(--surface); padding: 8px 12px; z-index: 9; }
+
+aside { border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 24px; background: var(--surface); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; letter-spacing: -.02em; padding: 4px 8px; }
+nav ul { list-style: none; padding: 0; display: grid; gap: 2px; }
+nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 36px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; }
+nav a:hover { background: var(--surface-2); color: var(--text); }
+nav a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
+nav svg { width: 18px; height: 18px; }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: var(--muted); background: var(--surface-2); }
+.side-foot { margin-top: auto; font-size: 13px; display: grid; gap: 6px; padding: 0 10px; }
+.side-foot a { color: var(--muted); }
+
+main { padding: 0 28px 28px; min-width: 0; }
+header { display: flex; align-items: center; gap: 12px; height: 64px; border-bottom: 1px solid var(--line); margin: 0 -28px 24px; padding: 0 28px; position: sticky; top: 0; background: color-mix(in oklab, var(--bg) 85%, transparent); backdrop-filter: blur(8px); z-index: 2; }
+h1 { font-size: 22px; letter-spacing: -.02em; font-weight: 650; }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; height: 36px; color: var(--muted); width: min(280px, 30vw); }
+.search input { border: 0; background: none; font: inherit; color: var(--text); flex: 1; min-width: 0; }
+.search input:focus { outline: none; } .search:focus-within { outline: 2px solid var(--accent); }
+.btn { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 550; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.avatar-me { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 650; font-size: 13px; }
+
+.toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.chip { height: 30px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+
+#board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 1fr); gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.col { background: var(--surface-2); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 60vh; }
+.col h2 { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; padding: 4px 6px; color: var(--muted); text-transform: none; }
+.col h2 .count { font-weight: 500; }
+.col h2 button { margin-left: auto; width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.col ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 8px; cursor: grab; transition: border-color .15s, box-shadow .15s; }
+.card:hover { border-color: color-mix(in oklab, var(--accent) 40%, var(--line)); box-shadow: 0 4px 16px -8px rgb(0 0 0 / .25); }
+.card .top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.label { display: inline-flex; align-items: center; gap: 6px; font-weight: 550; color: var(--text); }
+.label::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.card h3 { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.card p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.prio { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.prio.urgent { color: var(--urgent); } .prio.medium { color: var(--medium); } .prio.low { color: var(--low); }
+.bar { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; flex: 1; max-width: 70px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.avs { margin-left: auto; display: flex; }
+.avs span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 650; color: #fff; border: 2px solid var(--surface); margin-left: -3px; background: var(--a); }
+.empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+@media (max-width: 800px) { body { grid-template-columns: 1fr; } aside { display: none; } .search { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<aside>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><rect x="8" y="7.5" width="6.5" height="6.5" rx="1.8" fill="var(--accent-ink)" opacity=".55"/><path d="M21.5 8v11.5a5.5 5.5 0 0 1-11 0" fill="none" stroke="var(--accent-ink)" stroke-width="3.6" stroke-linecap="round"/></svg>
+    join
+  </div>
+  <nav aria-label="Hauptnavigation"><ul>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Übersicht</a></li>
+    <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Board</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11h5M19.5 8.5v5"/></svg>Kontakte</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Suchen <kbd style="margin-left:auto">Strg K</kbd></a></li>
+  </ul></nav>
+  <div class="side-foot"><a href="#">Hilfe</a><a href="#">Impressum</a><a href="#">Datenschutz</a><a href="#">Barrierefreiheit</a></div>
+</aside>
+<main id="main">
+  <header>
+    <h1>Board</h1>
+    <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="skip">Aufgaben durchsuchen</span><input type="search" placeholder="Aufgaben suchen …"></label>
+    <button class="btn" id="theme" aria-pressed="false">☾ Dunkel</button>
+    <button class="btn primary">+ Neue Aufgabe</button>
+    <span class="avatar-me" role="img" aria-label="Angemeldet als Sara Kühn">SK</span>
+  </header>
+  <div class="toolbar" role="group" aria-label="Filter">
+    <button class="chip">+ Priorität</button><button class="chip">+ Person</button><button class="chip">+ Label</button><button class="chip">+ Fälligkeit</button>
+  </div>
+  <div id="board"></div>
+</main>
+<script type="module">
+import { renderBoard, initTheme, prioText } from './data.js';
+const lc = { Design: '#a855f7', Bug: '#ef4444', Feature: '#3b82f6', Doku: '#10b981' };
+const av = { AM: '#b45309', BZ: '#4338ca', EM: '#0f766e', MB: '#7e22ce', SK: '#be185d', TW: '#1d4ed8' };
+const icon = { urgent: '▲▲', medium: '▲', low: '▼' };
+renderBoard((t, e) => `<li><article class="card" tabindex="0" aria-roledescription="Karte">
+  <div class="top"><span class="label" style="--c:${lc[t.label]}">${e(t.label)}</span><span style="margin-left:auto">${e(t.due)}</span></div>
+  <h3>${e(t.title)}</h3><p>${e(t.desc)}</p>
+  <div class="meta"><span class="prio ${t.prio}"><span aria-hidden="true">${icon[t.prio]}</span>${prioText[t.prio]}</span>
+  ${t.sub ? `<span class="bar" aria-hidden="true"><i style="width:${t.sub[0] / t.sub[1] * 100}%"></i></span><span>${t.sub[0]}/${t.sub[1]}</span>` : ''}
+  <span class="avs">${t.who.map((w) => `<span style="--a:${av[w]}" title="${w}">${w}</span>`).join('')}</span></div>
+</article></li>`,
+(c, n, html) => `<section class="col" aria-labelledby="h-${c.id}"><h2 id="h-${c.id}">${c.title} <span class="count">${n}</span><button aria-label="Aufgabe zu ${c.title} hinzufügen">+</button></h2>
+<ul>${html || '<li class="empty">Keine Aufgaben</li>'}</ul></section>`);
+initTheme();
+</script>
+</body>
+</html>

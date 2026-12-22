@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join – Richtung C „Tiefsee“</title>
+<style>
+:root { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+:root {
+  --bg: light-dark(#eef3f8, #0a1220);
+  --bg-glow: light-dark(#d7ecfa, #0f2a44);
+  --side: #0d1b2e;
+  --surface: light-dark(rgb(255 255 255 / .85), rgb(22 36 58 / .7));
+  --line: light-dark(rgb(13 27 46 / .1), rgb(255 255 255 / .08));
+  --text: light-dark(#0d1b2e, #e8f1fb);
+  --muted: light-dark(#4a5b70, #9db0c7);
+  --cyan: light-dark(#0e7fb5, #4cc3f2);
+  --grad: linear-gradient(135deg, #29abe2, #5b6cff);
+  --urgent: light-dark(#b42318, #ff8f85);
+  --medium: light-dark(#8a5300, #ffc56b);
+  --low: light-dark(#18794e, #6fe0a5);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+}
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100dvh; display: grid; grid-template-columns: 248px 1fr; color: var(--text);
+  background: radial-gradient(1200px 600px at 80% -10%, var(--bg-glow), transparent 60%), var(--bg); }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .skip:focus { position: absolute; left: 8px; top: 8px; background: #fff; color: #000; padding: 8px 12px; z-index: 9; }
+
+aside { background: var(--side); color: #e8f1fb; padding: 22px 14px; display: flex; flex-direction: column; gap: 28px; position: sticky; top: 0; height: 100dvh; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; padding: 0 8px; }
+nav ul { list-style: none; padding: 0; display: grid; gap: 4px; }
+nav a { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: 12px; color: #a9bcd3; text-decoration: none; font-weight: 550; }
+nav a:hover { background: rgb(255 255 255 / .06); color: #fff; }
+nav a[aria-current="page"] { background: rgb(76 195 242 / .14); color: #fff; box-shadow: inset 3px 0 0 #4cc3f2; }
+nav svg { width: 20px; height: 20px; }
+.side-foot { margin-top: auto; display: grid; gap: 8px; font-size: 13px; padding: 0 12px; }
+.side-foot a { color: #a9bcd3; }
+
+main { padding: 0 32px 32px; min-width: 0; }
+header { display: flex; align-items: center; gap: 14px; height: 76px; position: sticky; top: 0; z-index: 2; backdrop-filter: blur(12px); margin: 0 -32px; padding: 0 32px; }
+.title small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+h1 { font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
+.search { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; height: 42px; color: var(--muted); width: min(300px, 30vw); backdrop-filter: blur(12px); }
+.search input { border: 0; background: none; font: inherit; color: var(--text); flex: 1; min-width: 0; }
+.search input:focus { outline: none; } .search:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.btn { height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.btn.primary { background: var(--grad); color: #fff; border: 0; box-shadow: 0 8px 24px -10px #29abe2; text-shadow: 0 1px 1px rgb(0 0 0 / .25); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0 24px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(12px); }
+.stat b { font-size: 26px; display: block; letter-spacing: -.02em; }
+.stat span { color: var(--muted); font-size: 13px; }
+
+#board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+.col { background: color-mix(in oklab, var(--surface) 50%, transparent); border: 1px solid var(--line); border-radius: 20px; padding: 12px; min-height: 55vh; }
+.col h2 { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 8px; padding: 4px 6px 12px; }
+.col h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 10px var(--dot); }
+.col h2 .count { color: var(--muted); font-weight: 500; }
+.col h2 button { margin-left: auto; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 17px; cursor: pointer; }
+.col ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 9px; cursor: grab; backdrop-filter: blur(12px); transition: transform .15s, border-color .15s; }
+.card:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--cyan) 50%, transparent); }
+.tag { justify-self: start; font-size: 12px; font-weight: 650; padding: 3px 10px; border-radius: 8px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
+.card h3 { font-size: 15px; font-weight: 650; line-height: 1.3; }
+.card p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.progress .bar { flex: 1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--grad); }
+.meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.prio { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; padding: 3px 8px; border-radius: 8px; color: var(--p); background: color-mix(in oklab, var(--p) 14%, transparent); }
+.due { color: var(--muted); }
+.avs { margin-left: auto; display: flex; }
+.avs span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: var(--a); margin-left: -3px; outline: 2px solid var(--bg); }
+.empty { border: 1px dashed var(--line); border-radius: 14px; padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }
+@media (max-width: 860px) { body { grid-template-columns: 1fr; } aside { display: none; } .search { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<aside>
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#29abe2"/><stop offset="1" stop-color="#5b6cff"/></linearGradient></defs>
+      <rect x="3" y="8" width="11" height="11" rx="3.2" fill="url(#g)"/>
+      <path d="M26 4v16a8 8 0 0 1-15 3.8" fill="none" stroke="#e8f1fb" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    join
+  </div>
+  <nav aria-label="Hauptnavigation"><ul>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 9-9v9z"/><path d="M14 3.3A9 9 0 0 1 20.7 10H14z"/></svg>Übersicht</a></li>
+    <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Board</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11h5M19.5 8.5v5"/></svg>Kontakte</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg>Hilfe</a></li>
+  </ul></nav>
+  <div class="side-foot"><a href="#">Impressum</a><a href="#">Datenschutz</a><a href="#">Barrierefreiheit</a></div>
+</aside>
+<main id="main">
+  <header>
+    <div class="title"><small>Guten Morgen, Sara</small><h1>Board</h1></div>
+    <label class="search"><span class="skip">Aufgaben durchsuchen</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Suchen …  Strg K"></label>
+    <button class="btn" id="theme" aria-pressed="true">☀ Hell</button>
+    <button class="btn primary">+ Neue Aufgabe</button>
+  </header>
+  <div class="stats">
+    <div class="stat"><b>7</b><span>Aufgaben gesamt</span></div>
+    <div class="stat"><b style="color:var(--urgent)">2</b><span>Dringend</span></div>
+    <div class="stat"><b>9. Jan</b><span>Nächste Deadline</span></div>
+    <div class="stat"><b>2</b><span>Erledigt diese Woche</span></div>
+  </div>
+  <div id="board"></div>
+</main>
+<script type="module">
+import { renderBoard, prioText } from './data.js';
+const dot = { todo: '#94a3b8', progress: '#4cc3f2', feedback: '#f5b642', done: '#34d399' };
+const lc = { Design: 'light-dark(#7e3ad6,#c39bff)', Bug: 'light-dark(#c0262d,#ff8f85)', Feature: 'light-dark(#0e6fa5,#4cc3f2)', Doku: 'light-dark(#13774a,#6fe0a5)' };
+const av = { AM: '#b45309', BZ: '#4338ca', EM: '#0f766e', MB: '#7e22ce', SK: '#be185d', TW: '#1d4ed8' };
+const icon = { urgent: '⇈', medium: '=', low: '⇊' };
+renderBoard((t, e) => `<li><article class="card" tabindex="0">
+  <span class="tag" style="--c:${lc[t.label]}">${e(t.label)}</span>
+  <h3>${e(t.title)}</h3><p>${e(t.desc)}</p>
+  ${t.sub ? `<div class="progress"><span class="bar" aria-hidden="true"><i style="width:${t.sub[0] / t.sub[1] * 100}%"></i></span>${t.sub[0]}/${t.sub[1]} Subtasks</div>` : ''}
+  <div class="meta"><span class="prio" style="--p:var(--${t.prio})"><span aria-hidden="true">${icon[t.prio]}</span>${prioText[t.prio]}</span><span class="due">${e(t.due)}</span>
+  <span class="avs">${t.who.map((w) => `<span style="--a:${av[w]}">${w}</span>`).join('')}</span></div>
+</article></li>`,
+(c, n, html) => `<section class="col" aria-labelledby="h-${c.id}" style="--dot:${dot[c.id]}"><h2 id="h-${c.id}">${c.title} <span class="count">${n}</span><button aria-label="Aufgabe zu ${c.title} hinzufügen">+</button></h2>
+<ul>${html || '<li class="empty">Keine Aufgaben</li>'}</ul></section>`);
+// Dark-first: Standard dunkel, umschaltbar
+const btn = document.getElementById('theme'); const r = document.documentElement;
+btn.onclick = () => { const l = r.dataset.theme !== 'light'; r.dataset.theme = l ? 'light' : 'dark'; btn.textContent = l ? '☾ Dunkel' : '☀ Hell'; btn.setAttribute('aria-pressed', !l); };
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@ bootPage({
     const guestBtn = /** @type {HTMLButtonElement} */ (document.getElementById('guest-btn'));
     const submit = /** @type {HTMLButtonElement} */ (form.querySelector('[type=submit]'));
     initPasswordToggles(form);
+    form.dataset.ready = '';
     /** @type {null | (() => void)} */
     let rerender = null;
     document.addEventListener('localechange', () => rerender?.());

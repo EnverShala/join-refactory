@@ -40,7 +40,7 @@
 <main id="main" class="page stack auth-main">
   <h1 tabindex="-1" data-i18n="auth.signup.title">Konto erstellen</h1>
   <div class="auth-card">
-    <form id="signup-form" novalidate>
+    <form id="signup-form" method="post" action="/signup" novalidate>
       <div class="field"><label for="name" data-i18n="field.name">Name</label><input id="name" name="name" type="text" required maxlength="60" autocomplete="name"></div>
       <div class="field"><label for="email" data-i18n="field.email">E-Mail</label><input id="email" name="email" type="email" required autocomplete="email" inputmode="email"></div>
       <div class="field"><label for="password" data-i18n="field.password">Passwort</label><div class="password-wrap"><input id="password" name="password" type="password" required autocomplete="new-password" data-pw aria-describedby="password-hint" minlength="8"><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div><p id="password-hint" class="field-hint" data-i18n="auth.password.hint">Mindestens 8 Zeichen.</p></div>

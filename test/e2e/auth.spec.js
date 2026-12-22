@@ -1,0 +1,158 @@
+import { test, expect } from '@playwright/test';
+import { clearAll } from './helpers.js';
+
+const USER = { name: 'Anna Beispiel', email: 'anna@example.de', password: 'geheim1234' };
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await clearAll(page);
+});
+
+async function signUp(page, user = USER) {
+  await page.goto('/signup');
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('Name', { exact: true }).fill(user.name);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(user.email);
+  await page.locator('#password').fill(user.password);
+  await page.getByLabel(/Datenschutzerklärung/).check();
+  await page.getByRole('button', { name: 'Konto erstellen' }).click();
+  await Promise.race([page.waitForURL(/\/dashboard$/), page.locator('.error-summary').waitFor()]);
+}
+
+async function logOut(page) {
+  await page.locator('[popovertarget="user-menu"]').click();
+  await page.locator('button[data-action="logout"]').click();
+  await expect(page).toHaveURL(/\/login$/);
+}
+
+test('Signup leer: Zusammenfassung fokussiert, Feldfehler verknüpft', async ({ page }) => {
+  await page.goto('/signup');
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'Konto erstellen' }).click();
+  const summary = page.locator('.error-summary');
+  await expect(summary).toBeFocused();
+  await expect(summary.getByRole('link')).toHaveCount(4);
+  for (const id of ['name', 'email', 'password', 'privacy']) {
+    const input = page.locator(`#${id}`);
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAttribute('aria-describedby', new RegExp(`${id}-error`));
+    await expect(page.locator(`#${id}-error`)).toBeVisible();
+  }
+});
+
+test('Signup gültig: angemeldet auf /dashboard', async ({ page }) => {
+  await signUp(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('button', { name: /Anna Beispiel/ })).toBeVisible();
+});
+
+test('Logout, dann Login mit eingefügtem Passwort', async ({ page }) => {
+  await signUp(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await logOut(page);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(USER.email);
+  await page.locator('#password').focus();
+  await page.keyboard.insertText(USER.password);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test('Falsches Passwort: allgemeine Meldung, Feld bleibt gefüllt', async ({ page }) => {
+  await signUp(page);
+  await logOut(page);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(USER.email);
+  await page.locator('#password').fill('falschfalsch');
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page.locator('.error-summary')).toContainText('E-Mail oder Passwort stimmt nicht');
+  await expect(page.locator('#password')).toHaveValue('falschfalsch');
+  await expect(page.locator('[aria-invalid]')).toHaveCount(0);
+});
+
+test('Doppelte E-Mail: Feldfehler am E-Mail-Feld', async ({ page }) => {
+  await signUp(page);
+  await logOut(page);
+  await signUp(page);
+  await expect(page.locator('#email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#email-error')).toContainText('schon ein Konto');
+});
+
+test('Angemeldet bleiben wählt localStorage, sonst sessionStorage', async ({ page }) => {
+  await signUp(page);
+  await logOut(page);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(USER.email);
+  await page.locator('#password').fill(USER.password);
+  await page.getByLabel('Angemeldet bleiben').check();
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(await page.evaluate(() => localStorage.getItem('join.session'))).not.toBeNull();
+  await logOut(page);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(USER.email);
+  await page.locator('#password').fill(USER.password);
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(await page.evaluate(() => localStorage.getItem('join.session'))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem('join.session'))).not.toBeNull();
+});
+
+test('?next wird über safeNext beachtet', async ({ page }) => {
+  await signUp(page);
+  await logOut(page);
+  for (const [next, expected] of [['%2Fcontacts', /\/contacts$/], ['%2F%2Fevil.com', /\/dashboard$/]]) {
+    await page.goto(`/login?next=${next}`);
+    await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await page.getByLabel('E-Mail').fill(USER.email);
+    await page.locator('#password').fill(USER.password);
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+    await expect(page).toHaveURL(expected);
+    // contacts.js folgt in 03-08, daher Session direkt löschen statt Menü
+    if (next === '%2Fcontacts') await page.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
+  }
+});
+
+test('Gast: Demo-Daten und Gast-Chip', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByText('Demo-Daten, nur lokal in diesem Browser gespeichert.')).toBeVisible();
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText('Gastmodus: Daten nur lokal in diesem Browser')).toBeVisible();
+  const counts = await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('join-guest');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['tasks', 'contacts'], 'readonly');
+      const a = tx.objectStore('tasks').count();
+      const b = tx.objectStore('contacts').count();
+      tx.oncomplete = () => { db.close(); resolve({ tasks: a.result, contacts: b.result }); };
+    };
+  }));
+  expect(counts).toEqual({ tasks: 12, contacts: 6 });
+});
+
+test('Passwortschalter wechselt type und Label', async ({ page }) => {
+  await page.goto('/login');
+  const toggle = page.getByRole('button', { name: 'Passwort anzeigen' });
+  await toggle.click();
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Passwort verbergen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Passwort verbergen' })).not.toHaveAttribute('aria-pressed', /.*/);
+});
+
+test('Angemeldet: /login leitet auf /dashboard', async ({ page }) => {
+  await signUp(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/login');
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test('Abmelden: Ansage auf /login im Announcer (03-04)', async ({ page }) => {
+  await signUp(page);
+  await logOut(page);
+  await expect(page.locator('#announcer')).toContainText('Du wurdest abgemeldet.');
+});

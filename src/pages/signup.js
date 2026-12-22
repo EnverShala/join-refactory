@@ -11,6 +11,7 @@ bootPage({
     const form = /** @type {HTMLFormElement} */ (document.getElementById('signup-form'));
     const submit = /** @type {HTMLButtonElement} */ (form.querySelector('[type=submit]'));
     initPasswordToggles(form);
+    form.dataset.ready = '';
     /** @type {null | (() => void)} */
     let rerender = null;
     document.addEventListener('localechange', () => rerender?.());

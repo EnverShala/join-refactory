@@ -137,7 +137,7 @@ Plans:
 
 **Wave 3**
 
-- [ ] 03-04-PLAN.md — bootPage und renderShell: Auth-Check, Nav-Fokus, Logout, Gast-Chip, Multi-Tab, E2E
+- [x] 03-04-PLAN.md — bootPage und renderShell: Auth-Check, Nav-Fokus, Logout, Gast-Chip, Multi-Tab, E2E
 - [ ] 03-06-PLAN.md — Demo-Daten DE/EN und idempotenter Gast-Seed in logInGuest
 
 **Wave 4**
@@ -224,7 +224,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
-| 3. Shell, Auth & Kontakte | 4/9 | In Progress|  |
+| 3. Shell, Auth & Kontakte | 5/9 | In Progress|  |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |

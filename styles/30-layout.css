@@ -17,6 +17,11 @@
     min-inline-size: 0;
   }
 
+  .page.stack:has(> .brand) {
+    align-items: center;
+    text-align: center;
+  }
+
   .cluster {
     display: flex;
     flex-wrap: wrap;

@@ -39,7 +39,7 @@
     text-decoration: none;
 
     &:hover {
-      background: oklch(1 0 0 / 0.07);
+      background: var(--hover);
     }
 
     &:focus-visible {

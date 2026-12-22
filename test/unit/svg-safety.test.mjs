@@ -44,10 +44,10 @@ for (const f of files) {
   });
 }
 
-test('icons.svg enthält genau 14 Symbole mit den erwarteten IDs', () => {
+test('icons.svg enthält genau 27 Symbole mit den erwarteten IDs', () => {
   const s = readFileSync(new URL('public/icons/icons.svg', ROOT), 'utf8');
   const ids = [...s.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(ids.length, 14);
+  assert.equal(ids.length, 27);
   assert.deepEqual([...ids].sort(), [...NAMES].sort());
   const logo = s.match(/<symbol id="logo"[\s\S]*?<\/symbol>/)[0];
   assert.match(logo, /stroke="currentColor"/);

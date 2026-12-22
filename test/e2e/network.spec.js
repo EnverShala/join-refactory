@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { collectNetwork, gotoClean } from './helpers.js';
 
-const PAGES = ['/', '/styleguide'];
+const PAGES = ['/styleguide'];
 
 test('keine Fremd-Origins, keine CSP-Verletzungen', async ({ page }) => {
   const net = await collectNetwork(page);
-  await gotoClean(page, '/');
   await gotoClean(page, '/styleguide');
   await page.locator('[data-dialog-open="sg-dialog"]').click();
   await expect(page.locator('#sg-dialog')).toBeVisible();

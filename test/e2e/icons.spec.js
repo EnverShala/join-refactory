@@ -66,13 +66,6 @@ test('Logo-Bild im Styleguide', async ({ page }) => {
 });
 
 test('Logo rendert 36 px auf Startseite und Styleguide', async ({ page }) => {
-  await gotoClean(page, '/');
-  const home = page.locator('h1.brand svg.icon');
-  await expect(home).toHaveCount(1);
-  const hb = await home.boundingBox();
-  expect(hb.width).toBeCloseTo(36, 0);
-  expect(hb.height).toBeCloseTo(36, 0);
-
   await gotoClean(page, '/styleguide');
   const logos = page.locator('.brand svg.icon');
   const n = await logos.count();

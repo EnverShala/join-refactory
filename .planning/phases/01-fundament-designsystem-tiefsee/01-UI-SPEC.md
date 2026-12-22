@@ -130,7 +130,7 @@ Nicht erlaubt für Accent: Kartenränder im Ruhezustand, Überschriften, Icons o
 
 Glas-Garantien:
 - Glas = `background: var(--surface)` + `border: 1px solid var(--line)` + `backdrop-filter: blur(12px) saturate(1.2)`.
-- Kontrast wird nie über Blur zugesichert, sondern über Alpha-Komposition gegen beide Extremhintergründe (`--bg` und `--bg-glow`) und gestapelt (`--surface` auf `--surface-col`) im Skript `tools/contrast.mjs`. Alpha wird wie im Browser im gamma-kodierten sRGB verrechnet; Tönungs-Chips werden auf allen Flächen inklusive Seitenverlauf geprüft (Gap-Closure 01-11). axe prüft Glas nicht; das Skript ist das alleinige Gate.
+- Kontrast wird nie über Blur zugesichert, sondern über Alpha-Komposition gegen beide Extremhintergründe (`--bg` und `--bg-glow`) und gestapelt (`--surface` auf `--surface-col`) im Skript `tools/contrast.mjs`. Alpha wird wie im Browser im gamma-kodierten sRGB verrechnet; Tönungs-Chips werden auf allen Flächen inklusive Seitenverlauf geprüft (Gap-Closure 01-11). Ein Paar kann einen Overlay-Stapel tragen (`overlay` als Token oder Liste, von unten nach oben komponiert); Text und muted auf der Spaltenfläche (`col`, `col-glow`) sowie urgent plus Hover (Menüeintrag danger) sind abgesichert, und Text-Paare tragen einen Sicherheitsabstand von 0,05 über dem Minimum (`margin`). Segmented ausgewählt plus Hover erzeugt kein Doppel-Overlay. axe prüft Glas nicht; das Skript ist das alleinige Gate.
 - Fallback `@supports not (backdrop-filter: blur(1px))`: opake Fläche. `@media (forced-colors: active)`: `Canvas`-Fläche, `CanvasText`-Rand 1px, kein Filter, kein Verlauf, Fokus `Highlight`, Primärbutton `ButtonFace`/`ButtonText` mit Rahmen.
 
 Theme-Verhalten:

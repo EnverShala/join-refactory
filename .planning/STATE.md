@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 Phase: 2
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-22
+Last activity: 2026-12-22 - Completed quick task 261222-ty6: Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays
 
 Progress: [██████████] 100%
 
@@ -76,6 +76,12 @@ None yet.
 - Rechtstexte und Betreiberdaten (Impressum) brauchen juristische Prüfung vor Veröffentlichung
 - Phase 5: Screenreader-Verhalten nur per Realtest (NVDA, VoiceOver) klärbar
 - Safari-Eviction von IndexedDB: Export/Import als Sicherheitsnetz
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261222-ty6 | Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays | 2026-12-22 | dafea93 | [261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko](./quick/261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko/) |
 
 ## Session Continuity
 

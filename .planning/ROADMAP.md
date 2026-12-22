@@ -166,7 +166,30 @@ Plans:
   4. Nutzer löscht einen Task und stellt ihn über den Undo-Toast wieder her. Erledigte Tasks lassen sich archivieren und aus dem Archiv wiederherstellen
   5. Dialoge halten den Fokus, geben ihn zurück, schließen mit Esc und machen den Hintergrund inert. Nutzer kann zwischen kompakter und bequemer Kartendichte wählen
 
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 04-01-PLAN.md — Reine Logik: Fälligkeit, Karten-Ableitungen, Delete-Queue, Standard-Labels
+- [ ] 04-02-PLAN.md — CSP blob:, Toast onClose, 8 Icons, i18n-Schlüssel
+- [ ] 04-03-PLAN.md — Bild-Pipeline (Magic Bytes, Re-Encode) und ObjectUrlScope
+
+**Wave 2**
+
+- [ ] 04-04-PLAN.md — Board-Seite: Spalten, Karten, Leerzustände, Quick-Add, Dichte
+
+**Wave 3**
+
+- [ ] 04-05-PLAN.md — Task-Dialog: Anlegen, Detail, Bearbeiten, Subtasks, Löschen mit Undo
+
+**Wave 4**
+
+- [ ] 04-06-PLAN.md — Anhänge und Lightbox
+
+**Wave 5**
+
+- [ ] 04-07-PLAN.md — Archiv, a11y-/Netz-Gates, menschliche Abnahme
 **UI hint**: yes
 
 ### Phase 5: Drag & Drop und Tastatur-Verschieben

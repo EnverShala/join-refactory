@@ -90,3 +90,19 @@ test('logOut loescht beide Marker, renameCurrent aendert Registry', async () => 
   assert.equal(storage.session.getItem(SESSION_KEY), null);
   assert.equal(storage.local.getItem(SESSION_KEY), null);
 });
+
+test('CR-01: Passwort mit Astral-Zeichen (Codepoints <= 128) bleibt nach Signup login-fähig', async () => {
+  const { gw } = setup();
+  const pw = '😀'.repeat(70); // 70 Codepoints, length 140
+  await gw.signUp({ ...user, password: pw });
+  await gw.logOut();
+  const acc = await gw.logIn({ email: user.email, password: pw });
+  assert.equal(acc.email, user.email);
+});
+
+test('CR-01: signUp validiert Name und Passwort im Gateway', async () => {
+  const { gw } = setup();
+  await assert.rejects(gw.signUp({ ...user, name: '   ' }), { code: 'INVALID_INPUT' });
+  await assert.rejects(gw.signUp({ ...user, password: 'kurz' }), { code: 'INVALID_INPUT' });
+  await assert.rejects(gw.signUp({ ...user, password: 'x'.repeat(129) }), { code: 'INVALID_INPUT' });
+});

@@ -5,7 +5,7 @@ import { RepositoryError, ERROR_CODES } from '../../data/errors.js';
 import { createId } from '../../data/schema.js';
 import { getLocale, t } from '../i18n.js';
 import { AUTH_CODES, AuthError } from './gateway.js';
-import { KDF, PBKDF2_ITERATIONS, hashPassword, newSalt, verifyPassword } from './password.js';
+import { KDF, PBKDF2_ITERATIONS, PW_MAX, hashPassword, isValidPassword, newSalt, pwLen, verifyPassword } from './password.js';
 import { openRegistry } from './registry.js';
 import { clearSession, readSession, writeSession } from './session.js';
 
@@ -50,6 +50,9 @@ export class LocalAuthGateway {
   /** @param {{ name: string, email: string, password: string }} input */
   signUp({ name, email, password }) {
     return this.#guard(async () => {
+      const nameOk = typeof name === 'string' && name.trim().length > 0 && [...name.trim()].length <= 60;
+      const emailOk = typeof email === 'string' && email.trim().length > 0;
+      if (!nameOk || !emailOk || !isValidPassword(password)) throw new AuthError(AUTH_CODES.INVALID_INPUT);
       const salt = newSalt();
       const hash = await hashPassword(password, salt, this.iterations);
       const record = {
@@ -80,11 +83,11 @@ export class LocalAuthGateway {
   /** @param {{ email: string, password: string, remember?: boolean }} input */
   logIn({ email, password, remember = false }) {
     return this.#guard(async () => {
-      const ok = typeof password === 'string' && password.length >= 8 && password.length <= 128;
+      const ok = isValidPassword(password);
       const rec = ok ? await this.registry.findByEmail(normEmail(email)) : undefined;
       if (!rec) {
         // einheitliche Dauer: Dummy-Ableitung
-        if (typeof password === 'string' && password.length <= 128) await hashPassword(password, DUMMY_SALT, this.iterations);
+        if (typeof password === 'string' && pwLen(password) <= PW_MAX) await hashPassword(password, DUMMY_SALT, this.iterations);
         throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
       }
       if (!(await verifyPassword(password, rec))) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);

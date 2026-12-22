@@ -3,6 +3,14 @@
 
 export const PBKDF2_ITERATIONS = 600_000;
 export const KDF = 'PBKDF2-SHA256';
+export const PW_MIN = 8;
+export const PW_MAX = 128;
+
+/** Laenge in Codepoints, identisch zur Formularregel (form-errors.js). @param {unknown} p */
+export const pwLen = (p) => [...String(p)].length;
+
+/** Gemeinsame Passwortregel fuer Signup, Login und Formular. @param {unknown} p */
+export const isValidPassword = (p) => typeof p === 'string' && pwLen(p) >= PW_MIN && pwLen(p) <= PW_MAX;
 
 /** @returns {Uint8Array} */
 export function newSalt() {

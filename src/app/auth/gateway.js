@@ -5,6 +5,7 @@ export const AUTH_CODES = Object.freeze({
   EMAIL_TAKEN: 'EMAIL_TAKEN',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   STORAGE: 'STORAGE',
+  INVALID_INPUT: 'INVALID_INPUT',
 });
 
 export class AuthError extends Error {

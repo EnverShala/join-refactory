@@ -69,7 +69,7 @@ Plans:
 
 **Gap-Closure Wave 2** *(blocked on 01-11)*
 
-- [ ] 01-12-PLAN.md — Gap-Closure: Browser-Gegenprobe der Chip-Kontraste über gerenderte Pixel als zweites Gate
+- [x] 01-12-PLAN.md — Gap-Closure: Browser-Gegenprobe der Chip-Kontraste über gerenderte Pixel als zweites Gate
 
 **UI hint**: yes
 
@@ -172,7 +172,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 11/12 | In Progress|  |
+| 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

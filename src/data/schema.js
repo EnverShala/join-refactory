@@ -2,6 +2,7 @@
 // Schema der Datenschicht: Enums, Limits, Store-Definitionen, IDs, synchrone Validierung/Normalisierung.
 // Kein Top-Level-Zugriff auf crypto/indexedDB/document (Node-importierbar).
 import { ValidationError } from './errors.js';
+import { isValidKey } from './fractional-index.js';
 
 export const ENTITIES = ['tasks', 'columns', 'labels', 'contacts', 'attachments'];
 export const PRIORITIES = ['urgent', 'medium', 'low'];
@@ -39,6 +40,7 @@ export const STORE_DEFS = {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[+0-9 ()/-]*$/;
+// Zeichensatz und Länge; die Struktur prüft isValidKey (dieselbe Regel wie keyBetween).
 const ORDER_RE = /^[0-9A-Za-z]{1,64}$/;
 
 /** @param {unknown} s */
@@ -273,7 +275,7 @@ function run(entity, input, mode) {
     }
     if (entity === 'tasks' || entity === 'columns') {
       if (src.order === undefined) errors.push({ field: 'order', code: 'required' });
-      else if (typeof src.order !== 'string' || !ORDER_RE.test(src.order)) errors.push({ field: 'order', code: 'invalid' });
+      else if (typeof src.order !== 'string' || !ORDER_RE.test(src.order) || !isValidKey(src.order)) errors.push({ field: 'order', code: 'invalid' });
       else out.order = src.order;
     }
   }

@@ -123,3 +123,11 @@ test('validateRecord columns', () => {
   assert.ok(fieldsOf(() => validateRecord('columns', { ...rec, order: '' })).some((f) => f.field === 'order'));
   assert.ok(fieldsOf(() => validateRecord('columns', { ...rec, createdAt: 'gestern' })).some((f) => f.field === 'createdAt'));
 });
+
+test('validateRecord: order muss für keyBetween gültig sein (sonst VALIDATION statt generischem Error)', () => {
+  const rec = { id: COL, title: 'X', isDone: false, wipLimit: null, version: 1, createdAt: NOW, updatedAt: NOW };
+  for (const order of ['0', 'A', 'b', 'a10', 'A' + '0'.repeat(26)]) {
+    assert.deepEqual(fieldsOf(() => validateRecord('columns', { ...rec, order })), [{ field: 'order', code: 'invalid' }], order);
+  }
+  for (const order of ['a0', 'a5', 'Zz', 'b00V']) assert.equal(validateRecord('columns', { ...rec, order }).order, order);
+});

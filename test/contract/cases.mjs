@@ -593,6 +593,19 @@ export const cases = [
     },
   },
   {
+    name: 'restore mit für den Fractional Index ungültigem order: VALIDATION, create danach möglich',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const base = { columnId: c.id, version: 1, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', description: '', priority: 'medium', dueDate: null, labelIds: [], assigneeIds: [], subtasks: [], archived: false };
+      for (const order of ['b', 'a10', '0']) {
+        await assert.rejectsCode(() => repo.tasks.restore({ ...base, id: '00000000-0000-4000-8000-000000000009', title: 'x', order }), 'VALIDATION');
+      }
+      const t = await repo.tasks.create({ title: 'neu', columnId: c.id });
+      assert.equal(t.order, 'a0');
+    },
+  },
+  {
     name: 'seedColumns: atomar, parallele Aufrufe legen genau einmal an',
     async run({ create, assert }) {
       const repo = await create();

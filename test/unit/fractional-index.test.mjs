@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { keyBetween, keysBetween } from '../../src/data/fractional-index.js';
+import { isValidKey, keyBetween, keysBetween } from '../../src/data/fractional-index.js';
 
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -52,4 +52,12 @@ test('200-faches Anhängen und Voranstellen terminiert und bleibt sortiert', () 
   for (let i = 0; i < 200; i++) head.unshift(keyBetween(null, head[0]));
   assert.deepEqual([...head].sort(cmp), head);
   assert.equal(new Set(head).size, head.length);
+});
+
+test('isValidKey entspricht der Prüfung in keyBetween', () => {
+  for (const k of ['a0', 'a5', 'Zz', 'b00V', keyBetween(null, null)]) assert.equal(isValidKey(k), true, k);
+  for (const k of ['0', 'A', 'b', 'a10', 'A' + '0'.repeat(26)]) {
+    assert.equal(isValidKey(k), false, k);
+    assert.throws(() => keyBetween(k, null));
+  }
 });

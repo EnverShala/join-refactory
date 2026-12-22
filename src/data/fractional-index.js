@@ -21,6 +21,19 @@ function validate(key) {
   const i = intPart(key);
   if (key.slice(i.length).endsWith('0')) throw new Error('invalid order key: ' + key);
 }
+/**
+ * true, wenn keyBetween den Schlüssel als Nachbarn akzeptiert (gültiger Kopf, vollständiger
+ * Ganzzahlteil, keine abschließende 0, nicht der kleinste Schlüssel). Prüft nicht den Zeichensatz.
+ * @param {string} key
+ */
+export function isValidKey(key) {
+  try {
+    validate(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
 /** @param {string} a @param {string | null} b @returns {string} */
 function midpoint(a, b) {
   if (b !== null && a >= b) throw new Error(`${a} >= ${b}`);

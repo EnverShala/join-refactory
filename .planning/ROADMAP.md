@@ -1,0 +1,124 @@
+# Roadmap: Join (Refactoring 2026)
+
+## Überblick
+
+Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hinter einem async Repository-Interface) im Design „Tiefsee“. Die Reihenfolge folgt der Abhängigkeitskette: Designsystem und Konventionen zuerst, dann die Datenschicht, dann Shell, Auth und Kontakte, dann Board und Tasks, danach Drag & Drop als eigene Phase, anschließend Übersicht und Erweiterungen, zuletzt Rechtliches, Datenhoheit und Härtung. Light und Dark müssen in jeder Phase AA-Kontrast halten, und jede Phase endet mit Tastatur-, Zoom- und axe-Prüfung.
+
+## Phasen
+
+**Phasennummerierung:**
+- Ganzzahlige Phasen (1, 2, 3): geplante Meilenstein-Arbeit
+- Dezimalphasen (2.1, 2.2): dringende Einschübe (via `/gsd:phase insert`)
+
+- [ ] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage
+- [ ] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher
+- [ ] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung
+- [ ] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
+- [ ] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
+- [ ] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
+- [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
+
+## Phasendetails
+
+### Phase 1: Fundament & Designsystem Tiefsee
+**Goal**: Nutzer erleben in jeder Ansicht ein konsistentes, schnelles und barrierefreies Design „Tiefsee“ mit neuem Logo, Dark/Hell, DE/EN und ohne Drittanfragen
+**Depends on**: Nichts (erste Phase)
+**Requirements**: FND-01, FND-02, FND-03, FND-04, FND-05, FND-06, FND-07, FND-08, QLT-03, QLT-04
+**Success Criteria** (what must be TRUE):
+  1. Eine Styleguide-Seite zeigt alle Basiskomponenten (Button, Feld, Chip, Avatar, Dialog, Toast, Menü) im Tiefsee-Look mit Navy/Cyan und Glas-Flächen, in Dunkel und Hell
+  2. Nutzer sieht das neue Logo (J + Verlaufskachel) als SVG, Favicon und App-Icon
+  3. Nutzer kann Theme (Dunkel, Hell, System) und Sprache (DE, EN) umschalten. Ohne Wahl folgt die App dem System, und es wird erst nach aktiver Wahl gespeichert
+  4. Das Kontrast-Skript meldet für alle Token-Kombinationen in beiden Themes AA, auch auf Glas. `forced-colors` und `prefers-reduced-motion` werden respektiert
+  5. Der Netzwerk-Test findet keine Anfrage an Fremd-Origins, die CSP `default-src 'self'` ist aktiv, und die Layout-Prüfung bei 320 px zeigt keinen horizontalen Scroll
+  6. Lint verbietet `innerHTML`, und es gibt keine Laufzeit-Abhängigkeiten
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 2: Domain & Datenschicht
+**Goal**: Alle Daten liegen zuverlässig lokal hinter einem API-förmigen, später austauschbaren Repository und bleiben nach dem Neuladen erhalten
+**Depends on**: Phase 1
+**Requirements**: DAT-01, DAT-05
+**Success Criteria** (what must be TRUE):
+  1. Contract-Tests laufen grün gegen den IndexedDB-Adapter (Entitäten, Blobs, UUIDs, Fractional-Index-Positionen, Versionen, typisierte Fehler)
+  2. Angelegte Daten sind nach einem Neuladen des Browsers noch vorhanden
+  3. Die App fordert persistenten Speicher an und behandelt volle Speicher-Quota mit einer verständlichen Meldung
+  4. Ein Schema-Versionswechsel migriert vorhandene Daten ohne Verlust
+**Plans**: TBD
+
+### Phase 3: Shell, Auth & Kontakte
+**Goal**: Nutzer können sich anmelden oder als Gast starten, zugänglich navigieren und ihre Kontakte verwalten
+**Depends on**: Phase 2
+**Requirements**: NAV-01, NAV-02, NAV-03, NAV-04, AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, CON-01, CON-02, CON-03, CON-04
+**Success Criteria** (what must be TRUE):
+  1. Nutzer kann sich registrieren (mit Datenschutz-Zustimmung), anmelden, als Gast mit Demo-Board starten und sich von jeder Ansicht abmelden. Formularfehler erscheinen textuell am Feld und werden vom Screenreader angesagt
+  2. Nutzer navigiert per Sidebar (Desktop) bzw. Bottom-/Burger-Navigation (Mobile). Beim Wechsel ändern sich Seitentitel und Fokus (auf die Hauptüberschrift), und der Skip-Link springt zum Inhalt
+  3. Deep-Links sind per URL teilbar und mit Zurück/Vor bedienbar
+  4. Nutzer sieht Kontakte alphabetisch gruppiert mit Initialen-Avatar, kann Kontakte anlegen, ansehen, bearbeiten und mit Undo löschen
+  5. Wird ein Kontakt gelöscht, verschwindet er aus allen Task-Zuweisungen
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 4: Board, Tasks & Detail
+**Goal**: Nutzer können Aufgaben auf einem Board anlegen, ansehen, bearbeiten, löschen und archivieren
+**Depends on**: Phase 3
+**Requirements**: BRD-01, BRD-02, BRD-03, BRD-07, BRD-08, BRD-09, TSK-01, TSK-02, TSK-03, TSK-04, TSK-05, TSK-06, TSK-07
+**Success Criteria** (what must be TRUE):
+  1. Nutzer sieht das Board mit den vier Standardspalten und Karten mit Labels, Titel, Kurzbeschreibung, Subtask-Fortschritt, Priorität (Icon + Text), Fälligkeits-Badge und Avataren. Leere Spalten zeigen einen hilfreichen Leerzustand
+  2. Nutzer kann Tasks vollständig anlegen (auch per Quick-Add nur mit Titel) und alle Felder bearbeiten
+  3. Nutzer öffnet einen Task im Detail-Dialog, hakt Subtasks ab und sieht Bildanhänge in einer Lightbox samt Download. Hochgeladene Bilder sind frei von EXIF/GPS und größenbegrenzt
+  4. Nutzer löscht einen Task und stellt ihn über den Undo-Toast wieder her. Erledigte Tasks lassen sich archivieren und aus dem Archiv wiederherstellen
+  5. Dialoge halten den Fokus, geben ihn zurück, schließen mit Esc und machen den Hintergrund inert. Nutzer kann zwischen kompakter und bequemer Kartendichte wählen
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 5: Drag & Drop und Tastatur-Verschieben
+**Goal**: Nutzer können Karten auf jedem Eingabeweg verschieben, auch ohne Ziehen und mit Screenreader
+**Depends on**: Phase 4
+**Requirements**: BRD-04, BRD-05, BRD-06
+**Success Criteria** (what must be TRUE):
+  1. Nutzer verschiebt Karten per Maus und per Touch zwischen und innerhalb von Spalten. Ein Drop-Indikator zeigt das Ziel, und die Seite scrollt am Rand automatisch
+  2. Nutzer greift, bewegt und legt Karten per Tastatur ab (Abbrechen mit Esc). Position und Ergebnis werden per Live-Region angesagt
+  3. Nutzer verschiebt eine Karte über „Verschieben nach …“ ohne jede Ziehgeste
+  4. Nach jedem Verschieben bleibt der Fokus auf der Karte, und ein Fehler beim Speichern rollt die Position sichtbar zurück
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 6: Übersicht & Erweiterungen
+**Goal**: Nutzer behalten per Dashboard den Überblick, passen Spalten und Labels an, finden Tasks schnell und steuern die App per Tastatur
+**Depends on**: Phase 5
+**Requirements**: SUM-01, SUM-02, SUM-03, CUS-01, CUS-02, CUS-03, CUS-04, FLT-01, FLT-02, FLT-03, CMD-01, CMD-02, CMD-03
+**Success Criteria** (what must be TRUE):
+  1. Nutzer sieht eine zeitabhängige Begrüßung mit Namen und Kennzahlen (gesamt, pro Spalte, dringend, erledigt, nächste Deadline). Ein Klick auf eine Kennzahl öffnet das passend gefilterte Board
+  2. Nutzer kann Spalten umbenennen, hinzufügen, sortieren, löschen (Tasks wandern, nichts geht verloren), eine Erledigt-Spalte markieren und ein weiches WIP-Limit mit Warnung setzen
+  3. Nutzer legt eigene Labels in einer kontrastgeprüften Farbpalette an, benennt sie um und löscht sie
+  4. Nutzer sucht per Volltext und filtert nach Priorität, Person, Label und Fälligkeit (kombinierbar). Die Trefferzahl wird angesagt, und der Filterzustand steht in der URL
+  5. Nutzer öffnet mit Strg/Cmd+K die Command Palette (Combobox mit Pfeiltasten, Enter, Esc) und führt Aktionen aus. Alle Kürzel stehen in der Hilfe-Übersicht, Einzeltasten-Kürzel lassen sich abschalten
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 7: Rechtliches, Datenhoheit & Härtung
+**Goal**: Nutzer finden alle Pflichttexte und Hilfe, behalten die Hoheit über ihre Daten, und die App besteht den Qualitäts- und Barrierefreiheits-Audit
+**Depends on**: Phase 6
+**Requirements**: LEG-01, LEG-02, LEG-03, LEG-04, DAT-02, DAT-03, DAT-04, QLT-01, QLT-02
+**Success Criteria** (what must be TRUE):
+  1. Nutzer findet Impressum, Datenschutzerklärung und Barrierefreiheitserklärung (je DE/EN) als statische, ohne JavaScript lesbare Seiten. Die Barrierefreiheitserklärung enthält Feedback-Kontakt und Schlichtungsstelle und beruht auf dem echten Audit
+  2. Nutzer findet eine Hilfe-Seite zur Bedienung von Join
+  3. Nutzer exportiert alle Daten als JSON, importiert einen Export wieder und löscht Daten bzw. Konto vollständig
+  4. Alle Views bestehen axe ohne Verstöße sowie den manuellen Tastatur- und Screenreader-Test (NVDA, VoiceOver)
+  5. Lighthouse zeigt Performance ≥ 95 und Accessibility 100 auf allen Views, und Verschieben, Dialog öffnen und Filtern bleiben bei 200 Tasks unter 200 ms INP
+**Plans**: TBD
+**UI hint**: yes
+
+## Fortschritt
+
+**Ausführungsreihenfolge:** 1 → 2 → 3 → 4 → 5 → 6 → 7 (Dezimalphasen dazwischen)
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Fundament & Designsystem Tiefsee | 0/TBD | Not started | - |
+| 2. Domain & Datenschicht | 0/TBD | Not started | - |
+| 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
+| 4. Board, Tasks & Detail | 0/TBD | Not started | - |
+| 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
+| 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
+| 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

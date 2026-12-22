@@ -141,13 +141,76 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (wird bei der Roadmap-Erstellung gefüllt) | | |
+| FND-01 | Phase 1 | Pending |
+| FND-02 | Phase 1 | Pending |
+| FND-03 | Phase 1 | Pending |
+| FND-04 | Phase 1 | Pending |
+| FND-05 | Phase 1 | Pending |
+| FND-06 | Phase 1 | Pending |
+| FND-07 | Phase 1 | Pending |
+| FND-08 | Phase 1 | Pending |
+| QLT-03 | Phase 1 | Pending |
+| QLT-04 | Phase 1 | Pending |
+| DAT-01 | Phase 2 | Pending |
+| DAT-05 | Phase 2 | Pending |
+| NAV-01 | Phase 3 | Pending |
+| NAV-02 | Phase 3 | Pending |
+| NAV-03 | Phase 3 | Pending |
+| NAV-04 | Phase 3 | Pending |
+| AUTH-01 | Phase 3 | Pending |
+| AUTH-02 | Phase 3 | Pending |
+| AUTH-03 | Phase 3 | Pending |
+| AUTH-04 | Phase 3 | Pending |
+| AUTH-05 | Phase 3 | Pending |
+| AUTH-06 | Phase 3 | Pending |
+| CON-01 | Phase 3 | Pending |
+| CON-02 | Phase 3 | Pending |
+| CON-03 | Phase 3 | Pending |
+| CON-04 | Phase 3 | Pending |
+| BRD-01 | Phase 4 | Pending |
+| BRD-02 | Phase 4 | Pending |
+| BRD-03 | Phase 4 | Pending |
+| BRD-07 | Phase 4 | Pending |
+| BRD-08 | Phase 4 | Pending |
+| BRD-09 | Phase 4 | Pending |
+| TSK-01 | Phase 4 | Pending |
+| TSK-02 | Phase 4 | Pending |
+| TSK-03 | Phase 4 | Pending |
+| TSK-04 | Phase 4 | Pending |
+| TSK-05 | Phase 4 | Pending |
+| TSK-06 | Phase 4 | Pending |
+| TSK-07 | Phase 4 | Pending |
+| BRD-04 | Phase 5 | Pending |
+| BRD-05 | Phase 5 | Pending |
+| BRD-06 | Phase 5 | Pending |
+| SUM-01 | Phase 6 | Pending |
+| SUM-02 | Phase 6 | Pending |
+| SUM-03 | Phase 6 | Pending |
+| CUS-01 | Phase 6 | Pending |
+| CUS-02 | Phase 6 | Pending |
+| CUS-03 | Phase 6 | Pending |
+| CUS-04 | Phase 6 | Pending |
+| FLT-01 | Phase 6 | Pending |
+| FLT-02 | Phase 6 | Pending |
+| FLT-03 | Phase 6 | Pending |
+| CMD-01 | Phase 6 | Pending |
+| CMD-02 | Phase 6 | Pending |
+| CMD-03 | Phase 6 | Pending |
+| LEG-01 | Phase 7 | Pending |
+| LEG-02 | Phase 7 | Pending |
+| LEG-03 | Phase 7 | Pending |
+| LEG-04 | Phase 7 | Pending |
+| DAT-02 | Phase 7 | Pending |
+| DAT-03 | Phase 7 | Pending |
+| DAT-04 | Phase 7 | Pending |
+| QLT-01 | Phase 7 | Pending |
+| QLT-02 | Phase 7 | Pending |
 
 **Coverage:**
-- v1 requirements: 59 total
-- Mapped to phases: 0
-- Unmapped: 59 ⚠️
+- v1 requirements: 64 total
+- Mapped to phases: 64
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-22*
-*Last updated: 2026-12-22 after initial definition*
+*Last updated: 2026-12-22 after roadmap creation*

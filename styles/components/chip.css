@@ -1,0 +1,41 @@
+@layer components {
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+
+    &[data-tone="urgent"] {
+      color: var(--urgent);
+      background: var(--tint-urgent);
+    }
+
+    &[data-tone="medium"] {
+      color: var(--medium);
+      background: var(--tint-medium);
+    }
+
+    &[data-tone="low"] {
+      color: var(--low);
+      background: var(--tint-low);
+    }
+
+    &[data-tone="accent"] {
+      color: var(--accent);
+      background: var(--tint-accent);
+    }
+
+    &[data-tone="neutral"] {
+      color: var(--muted);
+      background: var(--hover);
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+}

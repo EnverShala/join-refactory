@@ -1,0 +1,67 @@
+@layer components {
+  .segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    padding: var(--space-xs);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+
+    legend {
+      padding-inline: var(--space-xs);
+      font-size: var(--fs-label);
+      font-weight: var(--fw-bold);
+      line-height: var(--lh-label);
+    }
+  }
+
+  .segmented-option {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-block-size: var(--target);
+    padding-inline: var(--space-md);
+    border-radius: var(--radius-sm);
+    border: 2px solid transparent;
+    color: var(--text);
+    transition: background-color var(--dur) var(--ease);
+
+    input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    &:hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+
+    &:has(:checked) {
+      background: var(--tint-accent);
+
+      .segmented-check {
+        display: block;
+        color: var(--accent);
+      }
+    }
+
+    &:has(:focus-visible) {
+      outline: var(--focus-width) solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (forced-colors: active) {
+      &:has(:checked) {
+        border: 2px solid Highlight;
+      }
+    }
+  }
+
+  .segmented-check {
+    display: none;
+  }
+}

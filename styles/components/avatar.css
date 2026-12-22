@@ -1,0 +1,41 @@
+@layer components {
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--on-avatar);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    inline-size: 32px;
+    block-size: 32px;
+    flex: none;
+
+    &[data-size="40"] {
+      inline-size: 40px;
+      block-size: 40px;
+    }
+
+    &[data-hue="1"] { background: var(--avatar-1); }
+    &[data-hue="2"] { background: var(--avatar-2); }
+    &[data-hue="3"] { background: var(--avatar-3); }
+    &[data-hue="4"] { background: var(--avatar-4); }
+    &[data-hue="5"] { background: var(--avatar-5); }
+    &[data-hue="6"] { background: var(--avatar-6); }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .avatar-stack {
+    display: flex;
+
+    .avatar {
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+
+    .avatar + .avatar {
+      margin-inline-start: -4px;
+    }
+  }
+}

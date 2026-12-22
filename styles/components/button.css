@@ -1,0 +1,93 @@
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
+    padding-inline: var(--space-md);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition:
+      transform var(--dur) var(--ease),
+      background-color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+
+    &[data-variant="primary"] {
+      background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+      color: var(--on-grad);
+      box-shadow: 0 8px 24px -10px var(--shadow-grad);
+
+      &:focus-visible,
+      &[data-demo="focus"] {
+        outline-color: var(--text);
+      }
+    }
+
+    &[data-variant="secondary"] {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-control);
+    }
+
+    &[data-variant="ghost"] {
+      background: transparent;
+      color: var(--text);
+    }
+
+    &[data-variant="danger"] {
+      background: var(--danger-fill);
+      color: var(--on-danger);
+    }
+
+    &[data-variant="secondary"]:hover,
+    &[data-variant="secondary"][data-demo="hover"],
+    &[data-variant="ghost"]:hover,
+    &[data-variant="ghost"][data-demo="hover"] {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+
+    &[data-demo="focus"] {
+      outline: var(--focus-width) solid var(--focus);
+      outline-offset: var(--focus-offset);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-variant="primary"]:hover,
+      &[data-variant="primary"][data-demo="hover"],
+      &[data-variant="secondary"]:hover,
+      &[data-variant="secondary"][data-demo="hover"] {
+        transform: translateY(-2px);
+      }
+    }
+
+    &:active,
+    &[data-demo="active"] {
+      transform: translateY(0);
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    &[data-icon-only] {
+      padding: 0;
+      inline-size: var(--target);
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+      box-shadow: none;
+    }
+  }
+}

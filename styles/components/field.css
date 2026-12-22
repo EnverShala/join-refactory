@@ -1,0 +1,71 @@
+@layer components {
+  .field {
+    display: grid;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+
+    label {
+      font-size: var(--fs-label);
+      font-weight: var(--fw-bold);
+      line-height: var(--lh-label);
+    }
+
+    input,
+    textarea,
+    select {
+      min-block-size: var(--target);
+      min-inline-size: 0;
+      padding-inline: var(--space-md);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-md);
+      background: var(--field-bg);
+      color: var(--text);
+
+      &::placeholder {
+        color: var(--placeholder);
+        opacity: 1;
+      }
+
+      &[aria-invalid="true"] {
+        border-width: 2px;
+        border-color: var(--urgent);
+      }
+    }
+
+    textarea {
+      padding-block: var(--space-sm);
+    }
+  }
+
+  .field-hint {
+    font-size: var(--fs-label);
+    font-weight: var(--fw-regular);
+    line-height: var(--lh-label);
+    color: var(--muted);
+  }
+
+  .field-error {
+    display: none;
+  }
+
+  .field:has([aria-invalid="true"]) .field-error {
+    display: flex;
+    gap: var(--space-xs);
+    align-items: center;
+    color: var(--urgent);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+  }
+
+  @media (forced-colors: active) {
+    .field input,
+    .field textarea,
+    .field select {
+      border: 1px solid CanvasText;
+
+      &[aria-invalid="true"] {
+        border: 2px solid CanvasText;
+      }
+    }
+  }
+}

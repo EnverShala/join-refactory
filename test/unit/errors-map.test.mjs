@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mapError, openIdb } from '../../src/data/idb-engine.js';
 import { MIGRATIONS, VERSION } from '../../src/data/migrations.js';
 import { ConflictError } from '../../src/data/errors.js';
+import { STORE_DEFS } from '../../src/data/schema.js';
 
 const dom = (msg, name) => new DOMException(msg, name);
 
@@ -72,4 +73,32 @@ test('openIdb ohne indexedDB lehnt ab', async () => {
   } finally {
     if (old !== undefined) globalThis.indexedDB = old;
   }
+});
+
+/** Minimale IDBDatabase-Attrappe, die angelegte Stores und Indizes protokolliert. */
+function fakeDb() {
+  const stores = {};
+  return {
+    stores,
+    objectStoreNames: { contains: (n) => Object.hasOwn(stores, n) },
+    createObjectStore(name, { keyPath }) {
+      if (Object.hasOwn(stores, name)) throw new DOMException('exists', 'ConstraintError');
+      const def = { keyPath, indexes: [] };
+      stores[name] = def;
+      return {
+        createIndex(n, kp, opts) {
+          if (def.indexes.some((i) => i.name === n)) throw new DOMException('exists', 'ConstraintError');
+          assert.equal(opts?.unique, false);
+          def.indexes.push({ name: n, keyPath: kp });
+        },
+      };
+    },
+    objectStore: (n) => stores[n],
+  };
+}
+
+test('Alle Migrationsschritte zusammen ergeben STORE_DEFS (neue DB)', () => {
+  const db = fakeDb();
+  for (const step of MIGRATIONS) step(db, /** @type {any} */ ({ objectStore: db.objectStore }));
+  assert.deepEqual(db.stores, JSON.parse(JSON.stringify(STORE_DEFS)));
 });

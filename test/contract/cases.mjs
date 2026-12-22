@@ -524,6 +524,75 @@ export const cases = [
     },
   },
   {
+    name: 'restoreDeleted task: Task und Anhänge samt Blob kommen zurück, Ereignisse restore',
+    async run({ create, assert }) {
+      const repo = await create();
+      const t = await task(repo);
+      const blob = new Blob([new Uint8Array([7, 8, 9])], { type: 'image/png' });
+      const a1 = await repo.attachments.create({ taskId: t.id, name: 'a.png', blob });
+      const snap = await repo.tasks.delete(t.id);
+      assert.equal(snap.entity, 'tasks');
+      assert.equal(snap.record.id, t.id);
+      assert.deepEqual(snap.attachments.map((a) => a.id), [a1.id]);
+      await assert.rejectsCode(() => repo.attachments.get(a1.id), 'NOT_FOUND');
+      const events = listen(repo);
+      const r = await repo.tasks.restoreDeleted(snap);
+      assert.deepEqual(r, t);
+      assert.deepEqual(await repo.tasks.get(t.id), t);
+      const got = await repo.attachments.get(a1.id);
+      assert.deepEqual(await bytes(got.blob), [7, 8, 9]);
+      assert.deepEqual(events.map((e) => `${e.entity}:${e.op}`).sort(), ['attachments:restore', 'tasks:restore']);
+      await assert.rejectsCode(() => repo.tasks.restoreDeleted(snap), 'CONFLICT');
+      await assert.rejectsCode(() => repo.labels.restoreDeleted(snap), 'VALIDATION');
+    },
+  },
+  {
+    name: 'restoreDeleted contact/label: Zuweisungen an alter Position zurück, gelöschte Tasks übersprungen',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const k1 = await repo.contacts.create({ name: 'Ada' });
+      const k2 = await repo.contacts.create({ name: 'Bob' });
+      const l = await repo.labels.create({ name: 'Bug' });
+      const t1 = await repo.tasks.create({ title: '1', columnId: c.id, assigneeIds: [k1.id, k2.id], labelIds: [l.id] });
+      const t2 = await repo.tasks.create({ title: '2', columnId: c.id, assigneeIds: [k1.id] });
+      const snap = await repo.contacts.delete(k1.id);
+      assert.deepEqual(snap.tasks.map((t) => t.id).sort(), [t1.id, t2.id].sort());
+      await repo.tasks.delete(t2.id);
+      await repo.contacts.restoreDeleted(snap);
+      assert.deepEqual(await repo.contacts.get(k1.id), k1);
+      const now = await repo.tasks.get(t1.id);
+      assert.deepEqual(now.assigneeIds, [k1.id, k2.id]);
+      assert.equal(now.version, 3);
+      const ls = await repo.labels.delete(l.id);
+      await repo.labels.restoreDeleted(ls);
+      assert.deepEqual((await repo.tasks.get(t1.id)).labelIds, [l.id]);
+    },
+  },
+  {
+    name: 'restoreDeleted column: verschobene Tasks kehren in alter Reihenfolge zurück, weiterbewegte bleiben',
+    async run({ create, assert }) {
+      const repo = await create();
+      const src = await repo.columns.create({ title: 'Quelle' });
+      const dst = await repo.columns.create({ title: 'Ziel' });
+      const other = await repo.columns.create({ title: 'Andere' });
+      const d0 = await repo.tasks.create({ title: 'd0', columnId: dst.id });
+      const s1 = await repo.tasks.create({ title: 's1', columnId: src.id });
+      const s2 = await repo.tasks.create({ title: 's2', columnId: src.id });
+      const s3 = await repo.tasks.create({ title: 's3', columnId: src.id });
+      const snap = await repo.columns.delete(src.id, { moveTasksTo: dst.id });
+      assert.equal(snap.moveTasksTo, dst.id);
+      await repo.moveTask(s3.id, { columnId: other.id });
+      await repo.columns.restoreDeleted(snap);
+      assert.deepEqual(await repo.columns.get(src.id), src);
+      const back = await repo.tasks.list({ columnId: src.id });
+      assert.deepEqual(back.map((t) => t.id), [s1.id, s2.id]);
+      assert.deepEqual(back.map((t) => t.order), [s1.order, s2.order]);
+      assert.deepEqual((await repo.tasks.list({ columnId: dst.id })).map((t) => t.id), [d0.id]);
+      assert.deepEqual((await repo.tasks.list({ columnId: other.id })).map((t) => t.id), [s3.id]);
+    },
+  },
+  {
     name: 'seedColumns: atomar, parallele Aufrufe legen genau einmal an',
     async run({ create, assert }) {
       const repo = await create();

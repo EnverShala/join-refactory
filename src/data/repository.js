@@ -3,7 +3,7 @@
 // Kein Zugriff auf Browser-Globals; Engines (Memory, IndexedDB) sind austauschbar.
 import { ConflictError, NotFoundError, StorageUnavailableError, ValidationError } from './errors.js';
 import { keyBetween, keysBetween } from './fractional-index.js';
-import { createId, isUuid, normalizeCreate, normalizePatch, validateRecord } from './schema.js';
+import { LIMITS, createId, isUuid, normalizeCreate, normalizePatch, validateRecord } from './schema.js';
 
 /**
  * @typedef {object} StoreApi
@@ -31,6 +31,12 @@ import { createId, isUuid, normalizeCreate, normalizePatch, validateRecord } fro
 /** @typedef {Meta & { name: string, color: string }} Label */
 /** @typedef {Meta & { name: string, email: string, phone: string }} Contact */
 /** @typedef {Meta & { taskId: string, name: string, blob: Blob, type: string, size: number }} Attachment */
+/**
+ * Ergebnis von `delete`: alles, was `restoreDeleted` für ein vollständiges Undo braucht.
+ * `attachments`: mitgelöschte Anhänge samt Blob (nur tasks). `tasks`: Task-Stände vor der Kaskade
+ * (contacts/labels: Zuweisung entfernt; columns: nach `moveTasksTo` verschoben).
+ * @typedef {{ entity: string, record: any, attachments: Attachment[], tasks: Task[], moveTasksTo: string | null }} DeleteSnapshot
+ */
 
 /** Entitäten mit Fractional-Index-Schlüssel `order`. */
 const ORDERED = ['tasks', 'columns'];
@@ -362,6 +368,8 @@ export class Repository extends EventTarget {
         }
         /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
         const extra = [];
+        /** @type {DeleteSnapshot} */
+        const snap = { entity, record: null, attachments: [], tasks: [], moveTasksTo: null };
         const stores = entity === 'tasks' ? ['tasks', 'attachments']
           : entity === 'contacts' || entity === 'labels' ? [entity, 'tasks']
             : entity === 'columns' ? ['columns', 'tasks'] : [entity];
@@ -371,6 +379,7 @@ export class Repository extends EventTarget {
           if (version !== undefined && version !== cur.version) throw new ConflictError(entity, id, { currentVersion: cur.version });
           if (entity === 'tasks') {
             for (const a of await s.attachments.getAllByIndex('byTask', id)) {
+              snap.attachments.push(a);
               await s.attachments.delete(a.id);
               extra.push({ entity: 'attachments', op: 'delete', id: a.id });
             }
@@ -378,6 +387,7 @@ export class Repository extends EventTarget {
             const field = entity === 'contacts' ? 'assigneeIds' : 'labelIds';
             for (const t of await s.tasks.getAll()) {
               if (!t[field].includes(id)) continue;
+              snap.tasks.push(t);
               await s.tasks.put({ ...t, [field]: t[field].filter((/** @type {string} */ x) => x !== id), version: t.version + 1, updatedAt: this.#now() });
               extra.push({ entity: 'tasks', op: 'update', id: t.id });
             }
@@ -388,15 +398,74 @@ export class Repository extends EventTarget {
               if (!(await s.columns.get(moveTasksTo))) throw new NotFoundError('columns', moveTasksTo);
               const last = (await s.tasks.getAllByIndex('byColumn', moveTasksTo)).at(-1)?.order ?? null;
               const keys = keysBetween(last, null, tasks.length);
+              snap.moveTasksTo = moveTasksTo;
               for (const [i, t] of tasks.entries()) {
+                snap.tasks.push(t);
                 await s.tasks.put({ ...t, columnId: moveTasksTo, order: keys[i], version: t.version + 1, updatedAt: this.#now() });
                 extra.push({ entity: 'tasks', op: 'move', id: t.id });
               }
             }
           }
           await s[entity].delete(id);
-          return cur;
-        }, (r) => [{ entity, op: 'delete', id: r.id }, ...extra]);
+          snap.record = cur;
+          return snap;
+        }, (r) => [{ entity, op: 'delete', id: r.record.id }, ...extra]);
+      },
+      /**
+       * Undo zu `delete`: schreibt Datensatz, Anhänge und die Kaskade in EINEM Tx zurück.
+       * Zuweisungen/Verschiebungen werden nur dort zurückgenommen, wo der Task noch existiert und
+       * nicht inzwischen woanders hin verschoben wurde (keine fremden Änderungen überschreiben).
+       * @param {DeleteSnapshot} snapshot
+       */
+      restoreDeleted: async (snapshot) => {
+        const snapIn = /** @type {any} */ (snapshot);
+        if (!snapIn || typeof snapIn !== 'object' || snapIn.entity !== entity) {
+          throw new ValidationError([{ field: '_', code: 'invalid' }]);
+        }
+        const rec = validateRecord(entity, snapIn.record);
+        const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
+        const atts = entity === 'tasks' ? list(snapIn.attachments).map((a) => validateRecord('attachments', a)) : [];
+        if (atts.some((a) => a.taskId !== rec.id)) throw new ValidationError([{ field: 'attachments', code: 'invalid' }]);
+        const prior = ['contacts', 'labels', 'columns'].includes(entity) ? list(snapIn.tasks).map((t) => validateRecord('tasks', t)) : [];
+        const moveTasksTo = snapIn.moveTasksTo ?? null;
+        if (entity === 'columns' && prior.length > 0 && !isUuid(moveTasksTo)) {
+          throw new ValidationError([{ field: 'moveTasksTo', code: 'invalid' }]);
+        }
+        /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+        const extra = [];
+        const stores = entity === 'tasks' ? [...TASK_WRITE_STORES, 'attachments']
+          : entity === 'attachments' ? ['attachments', 'tasks']
+            : entity === 'contacts' || entity === 'labels' || entity === 'columns' ? [entity, 'tasks'] : [entity];
+        return this.write(stores, async (s) => {
+          if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
+          await this.#prepare(entity, rec, s, false);
+          await s[entity].put(rec);
+          const ts = this.#now();
+          for (const a of atts) {
+            if (await s.attachments.get(a.id)) throw new ConflictError('attachments', a.id, { reason: 'exists' });
+            await s.attachments.put(a);
+            extra.push({ entity: 'attachments', op: 'restore', id: a.id });
+          }
+          if (entity === 'contacts' || entity === 'labels') {
+            const field = entity === 'contacts' ? 'assigneeIds' : 'labelIds';
+            for (const t of prior) {
+              const cur = await s.tasks.get(t.id);
+              if (!cur || cur[field].includes(rec.id) || cur[field].length >= LIMITS.refIds) continue;
+              const ids = [...cur[field]];
+              ids.splice(Math.max(0, t[field].indexOf(rec.id)), 0, rec.id);
+              await s.tasks.put({ ...cur, [field]: ids, version: cur.version + 1, updatedAt: ts });
+              extra.push({ entity: 'tasks', op: 'update', id: t.id });
+            }
+          } else if (entity === 'columns') {
+            for (const t of prior) {
+              const cur = await s.tasks.get(t.id);
+              if (!cur || cur.columnId !== moveTasksTo) continue;
+              await s.tasks.put({ ...cur, columnId: rec.id, order: t.order, version: cur.version + 1, updatedAt: ts });
+              extra.push({ entity: 'tasks', op: 'move', id: t.id });
+            }
+          }
+          return rec;
+        }, (r) => [{ entity, op: 'restore', id: r.id }, ...extra]);
       },
       /** @param {Record<string, any>} record */
       restore: async (record) => {

@@ -26,6 +26,7 @@
   <ul>
     <li><a class="nav-item" href="/dashboard"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#layout-dashboard"></use></svg><span data-i18n="nav.dashboard">Übersicht</span></a></li>
     <li><a class="nav-item" href="/board" aria-current="page"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#kanban"></use></svg><span data-i18n="nav.board">Board</span></a></li>
+    <li><a class="nav-item" href="/board?new=1"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="nav.addTask">Aufgabe hinzufügen</span></a></li>
     <li><a class="nav-item" href="/contacts"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#users"></use></svg><span data-i18n="nav.contacts">Kontakte</span></a></li>
     <li><a class="nav-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a></li>
   </ul>
@@ -75,6 +76,7 @@
   </ul>
 </nav>
 </div>
+<dialog class="task-dialog" id="task-dialog" aria-labelledby="task-dialog-title" data-mode="view"></dialog>
 <div id="toasts" class="toast-region" role="status" aria-live="polite"></div>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
 </body>

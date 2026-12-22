@@ -1,0 +1,278 @@
+// @ts-check
+// Task-Dialog: create/view/edit in einem <dialog>, History-Deep-Links (D-02), Dirty-Hinweis, Deferred Delete (D-11).
+import { h, icon } from '../ui/dom.js';
+import { t, fmtDate, getLocale } from '../app/i18n.js';
+import { announce } from '../ui/announcer.js';
+import { openDialog } from '../ui/dialog.js';
+import { toast } from '../ui/toast.js';
+import { fromValidationError, showErrors } from '../ui/form-errors.js';
+import { reportStorageError } from '../app/storage-notice.js';
+import { renderTaskForm, readTaskForm, validateTaskForm } from './form.js';
+
+const isName = (/** @type {any} */ e, /** @type {string} */ n) => e?.name === n || e?.code === n.replace('Error', '').toUpperCase();
+
+/** @param {{ repo: any, board: any, root?: Document }} ctx */
+export function initTaskDialog({ repo, board, root = document }) {
+  const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('task-dialog'));
+  dialog.classList.add('dialog');
+  /** @type {{ mode: string, task: any, columnId: string, snapshot: string }} */
+  let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
+  let busy = false;
+
+  const columns = async () => repo.columns.list();
+  const selfId = async () => (await repo.meta.get('selfContactId').catch(() => null)) ?? null;
+  const title = () => /** @type {HTMLElement} */ (dialog.querySelector('#task-dialog-title'));
+
+  function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {
+    state.mode = mode;
+    dialog.dataset.mode = mode;
+    const head = h('div', { class: 'dialog-header' },
+      h('h2', { id: 'task-dialog-title', tabindex: '-1' }, heading),
+      h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-icon-only': true, 'data-action': 'close-task', 'aria-label': t('task.close') }, icon('x')));
+    dialog.replaceChildren(head, body);
+  }
+
+  const dirty = () => (state.mode === 'edit' || state.mode === 'create')
+    && JSON.stringify(readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form')))) !== state.snapshot;
+
+  function setUrl(/** @type {string} */ query, replace = false) {
+    const url = `/board${query}`;
+    if (location.pathname + location.search === url) return;
+    history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  }
+
+  function show(/** @type {HTMLElement | undefined} */ trigger) {
+    if (!dialog.open) openDialog(dialog, trigger);
+  }
+
+  function relDue(/** @type {string} */ iso) {
+    const d = new Date(`${iso}T00:00:00`);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const days = Math.round((d.getTime() - today.getTime()) / 864e5);
+    return `${fmtDate(d)} (${new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' }).format(days, 'day')})`;
+  }
+
+  async function lookups() {
+    const [labels, contacts] = await Promise.all([repo.labels.list(), repo.contacts.list()]);
+    return { labels, contacts };
+  }
+
+  async function renderView(/** @type {any} */ task, /** @type {HTMLElement | undefined} */ trigger, focusSel = '#task-dialog-title') {
+    const [cols, { labels, contacts }] = await Promise.all([columns(), lookups()]);
+    const column = cols.find((/** @type {any} */ c) => c.id === task.columnId);
+    const done = task.subtasks.filter((/** @type {any} */ s) => s.done).length;
+    const names = contacts.filter((/** @type {any} */ c) => task.assigneeIds.includes(c.id)).map((/** @type {any} */ c) => c.name);
+    const subs = task.subtasks.length
+      ? h('ul', { class: 'subtask-list' }, task.subtasks.map((/** @type {any} */ s) => h('li', { class: 'subtask-row', 'data-subtask-id': s.id },
+        h('label', {}, h('input', { type: 'checkbox', 'data-subtask-toggle': s.id, checked: s.done }), h('span', {}, s.title)))))
+      : h('p', {}, t('task.subtask.empty'));
+    const body = h('div', { class: 'task-detail' },
+      h('div', { class: 'card-labels' },
+        h('span', { class: 'badge', 'data-priority': task.priority }, t(`priority.${task.priority}`)),
+        labels.filter((/** @type {any} */ l) => task.labelIds.includes(l.id)).map((/** @type {any} */ l) => h('span', { class: 'chip', 'data-tone': 'neutral' }, l.name))),
+      h('dl', { class: 'task-facts' },
+        h('dt', {}, t('task.field.description')), h('dd', { class: 'pre' }, task.description || t('task.noDescription')),
+        h('dt', {}, t('task.field.due')), h('dd', {}, task.dueDate ? relDue(task.dueDate) : t('task.noDue')),
+        h('dt', {}, t('task.column')), h('dd', {}, column?.title ?? ''),
+        h('dt', {}, t('task.field.assignees')), h('dd', {}, names.length ? names.join(', ') : t('task.nobody')),
+        h('dt', {}, t('task.field.subtasks')),
+        h('dd', {}, task.subtasks.length ? h('progress', { value: done, max: task.subtasks.length, 'aria-label': t('board.subtasks') }) : null, subs)),
+      h('section', { 'data-attachments': '' }),
+      h('div', { class: 'dialog-footer task-footer' },
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'primary', 'data-action': 'edit-task' }, icon('pencil'), t('task.edit')),
+        column?.isDone ? h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'archive-task' }, icon('archive'), t('archive.action')) : null,
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete'))));
+    state.task = task;
+    state.columnId = task.columnId;
+    frame('view', task.title, body);
+    show(trigger);
+    /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
+  }
+
+  async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger) {
+    const { labels, contacts } = await lookups();
+    const form = renderTaskForm(task, { labels, contacts, selfId: await selfId() });
+    state.task = task;
+    state.columnId = columnId;
+    frame(task ? 'edit' : 'create', t(task ? 'task.dialog.edit' : 'task.dialog.new'), form);
+    state.snapshot = JSON.stringify(readTaskForm(form));
+    show(trigger);
+    /** @type {HTMLElement} */ (form.querySelector('#title')).focus();
+  }
+
+  async function openTask(/** @type {string} */ id, /** @type {HTMLElement | undefined} */ trigger, push = true) {
+    let task;
+    try { task = await repo.tasks.get(id); } catch {
+      toast(t('task.notFound'));
+      setUrl('', true);
+      return false;
+    }
+    if (push) setUrl(`?task=${id}`);
+    await renderView(task, trigger);
+    return true;
+  }
+
+  async function openCreate(/** @type {string | null} */ columnId, /** @type {HTMLElement | undefined} */ trigger, push = true) {
+    const cols = await columns();
+    const col = cols.find((/** @type {any} */ c) => c.id === columnId) ?? cols[0];
+    if (!col) return;
+    if (push) setUrl(columnId ? `?new=1&column=${col.id}` : '?new=1');
+    await renderEdit(null, col.id, trigger);
+  }
+
+  async function syncFromUrl() {
+    const p = new URLSearchParams(location.search);
+    if (p.has('task')) await openTask(/** @type {string} */ (p.get('task')), undefined, false);
+    else if (p.get('new') === '1') await openCreate(p.get('column'), undefined, false);
+    else if (dialog.open) dialog.close();
+  }
+
+  function closeUi() { if (dialog.open) dialog.close(); }
+
+  dialog.addEventListener('close', () => {
+    const p = new URLSearchParams(location.search);
+    if (p.has('task') || p.has('new')) setUrl('', true);
+    dialog.replaceChildren();
+  });
+
+  dialog.addEventListener('cancel', (event) => {
+    if (event.target !== dialog || !dirty()) return;
+    event.preventDefault();
+    askDiscard();
+  });
+
+  function askDiscard() {
+    if (dialog.querySelector('.inline-notice')) return;
+    const keep = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'keep-editing' }, t('task.dirty.keep'));
+    const drop = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'confirm-discard' }, t('task.dirty.discard'));
+    const notice = h('div', { class: 'inline-notice', role: 'alert' }, h('p', {}, t('task.dirty')), h('div', { class: 'notice-actions' }, keep, drop));
+    dialog.querySelector('form')?.prepend(notice);
+    keep.focus();
+  }
+
+  async function save(/** @type {HTMLFormElement} */ form, retry = true) {
+    if (busy || !validateTaskForm(form)) return;
+    busy = true;
+    const data = readTaskForm(form);
+    try {
+      if (state.mode === 'create') {
+        const created = await repo.tasks.create({ ...data, columnId: state.columnId });
+        closeUi();
+        await board.rerender();
+        /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${created.id}"] a`))?.focus();
+        toast(t('task.saved'));
+        announce(t('task.saved'));
+      } else {
+        const updated = await repo.tasks.update(state.task.id, { ...data, version: state.task.version });
+        await board.rerender();
+        await renderView(updated ?? await repo.tasks.get(state.task.id), undefined, '[data-action="edit-task"]');
+        announce(t('task.saved'));
+      }
+    } catch (error) {
+      if (isName(error, 'ConflictError')) {
+        toast(t('task.error.conflict'));
+        try { state.task = await repo.tasks.get(state.task.id); } catch { /* ignorieren */ }
+      } else if (isName(error, 'NotFoundError') && retry) {
+        const { labels, contacts } = await lookups();
+        const keepIds = (/** @type {string} */ name, /** @type {any[]} */ list) => [...form.querySelectorAll(`[name="${name}"]`)].forEach((i) => {
+          if (!list.some((x) => x.id === /** @type {HTMLInputElement} */ (i).value)) /** @type {HTMLInputElement} */ (i).checked = false;
+        });
+        keepIds('labelIds', labels); keepIds('assigneeIds', contacts);
+        busy = false;
+        return save(form, false);
+      } else if (isName(error, 'ValidationError')) {
+        showErrors(form, fromValidationError(/** @type {any} */ (error)));
+      } else {
+        toast(t('task.error.save'));
+        reportStorageError(error);
+      }
+    } finally { busy = false; }
+  }
+
+  async function toggleSubtask(/** @type {string} */ id, /** @type {boolean} */ value) {
+    const apply = (/** @type {any} */ tk) => tk.subtasks.map((/** @type {any} */ s) => (s.id === id ? { ...s, done: value } : s));
+    let task = state.task;
+    try {
+      let updated;
+      try {
+        updated = await repo.tasks.update(task.id, { version: task.version, subtasks: apply(task) });
+      } catch (error) {
+        if (!isName(error, 'ConflictError')) throw error;
+        task = await repo.tasks.get(task.id);
+        updated = await repo.tasks.update(task.id, { version: task.version, subtasks: apply(task) });
+      }
+      const fresh = updated ?? await repo.tasks.get(task.id);
+      state.task = fresh;
+      const done = fresh.subtasks.filter((/** @type {any} */ s) => s.done).length;
+      const bar = dialog.querySelector('progress');
+      if (bar) /** @type {HTMLProgressElement} */ (bar).value = done;
+      announce(t('task.subtask.done', { x: done, y: fresh.subtasks.length }));
+      board.rerender();
+    } catch (error) {
+      toast(t('task.error.save'));
+      reportStorageError(error);
+      await renderView(await repo.tasks.get(state.task.id).catch(() => state.task), undefined, '[data-action="edit-task"]');
+    }
+  }
+
+  async function deleteTask() {
+    const task = state.task;
+    const lis = [...(root.querySelectorAll(`ul.cards[data-column-id="${task.columnId}"] li[data-task-id]`))];
+    const index = Math.max(0, lis.findIndex((li) => li.getAttribute('data-task-id') === task.id));
+    closeUi();
+    await board.deleteQueue.schedule({ id: task.id, version: task.version });
+    await board.rerender();
+    board.focusCardOrFallback(task.columnId, index);
+    toast(t('toast.taskDeleted'), {
+      actionLabel: t('action.undo'),
+      onAction: async () => {
+        if (!board.deleteQueue.undo()) return;
+        await board.rerender();
+        /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${task.id}"] a`))?.focus();
+        announce(t('toast.restored'));
+      },
+      onClose: (/** @type {string} */ reason) => {
+        if (reason !== 'action' && board.deleteQueue.pendingId() === task.id) board.deleteQueue.commit().catch(reportStorageError);
+      },
+    });
+  }
+
+  dialog.addEventListener('click', async (e) => {
+    const btn = /** @type {Element} */ (e.target).closest('[data-action]');
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    if (action === 'close-task') { if (dirty()) askDiscard(); else closeUi(); }
+    else if (action === 'discard') { if (dirty()) askDiscard(); else if (state.mode === 'edit') await renderView(state.task, undefined, '[data-action="edit-task"]'); else closeUi(); }
+    else if (action === 'confirm-discard') { if (state.mode === 'edit') await renderView(state.task, undefined, '[data-action="edit-task"]'); else closeUi(); }
+    else if (action === 'keep-editing') { dialog.querySelector('.inline-notice')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
+    else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined);
+    else if (action === 'delete-task') await deleteTask();
+  });
+  dialog.addEventListener('change', (e) => {
+    const box = /** @type {HTMLInputElement} */ (e.target);
+    const id = box.getAttribute?.('data-subtask-toggle');
+    if (id) toggleSubtask(id, box.checked);
+  });
+  dialog.addEventListener('submit', (e) => {
+    e.preventDefault();
+    save(/** @type {HTMLFormElement} */ (e.target));
+  });
+
+  root.addEventListener('board:open-task', (e) => {
+    const { id, trigger } = /** @type {CustomEvent} */ (e).detail;
+    openTask(id, trigger);
+  });
+  root.addEventListener('click', (e) => {
+    const el = /** @type {Element} */ (e.target);
+    const newBtn = el.closest('[data-action="new-task"]');
+    if (newBtn) { openCreate(null, /** @type {HTMLElement} */ (newBtn)); return; }
+    const link = /** @type {HTMLAnchorElement | null} */ (el.closest('a[href="/board?new=1"]'));
+    const me = /** @type {MouseEvent} */ (e);
+    if (link && !me.ctrlKey && !me.metaKey && !me.shiftKey && me.button === 0) { e.preventDefault(); openCreate(null, link); }
+    const plus = el.closest('[data-new-in]');
+    if (plus) openCreate(plus.getAttribute('data-new-in'), /** @type {HTMLElement} */ (plus));
+  });
+  window.addEventListener('popstate', () => { syncFromUrl(); });
+
+  return { openCreate, openTask, syncFromUrl, title };
+}

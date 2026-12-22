@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: context exhaustion at 75% (2026-12-22)
-last_updated: "2026-12-22T16:32:54.881Z"
+last_updated: "2026-12-22T16:33:02.519Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 7
@@ -48,6 +48,8 @@ Progress: [██████░░░░] 60%
 
 ## Accumulated Context
 
+| Phase 01 P06 | 15min | 3 tasks | 15 files |
+
 ### Decisions
 
 - Designrichtung C „Tiefsee“ gewählt (Dark-first, Glas, Verlaufs-Logo). Glas braucht Kontrast- und forced-colors-Fallbacks
@@ -56,6 +58,7 @@ Progress: [██████░░░░] 60%
 - Fractional Index plus Move-Intent, Repository async und intent-basiert
 - Theme-Init als externes Script (CSP), Persistenz erst nach aktiver Nutzerwahl
 - [2026-12-22, Nutzervorgabe] Saubere URLs ohne `.html` und ohne Hash: `/dashboard`, `/board`, `/contacts` usw. Dateien bleiben `<name>.html`, `serve.mjs` löst auf und leitet `/<name>.html` per 301 um (Prod: `try_files $uri $uri.html`). Ersetzt den URL-Teil von „Hash-Router" und „Deep-Links als Hash-Query": Deep-Links per Query-Parameter (`/board?task=…`)
+- [Phase 01]: [01-06] CSS-Imports ohne layer(); jede Datei wickelt sich selbst in @layer, Glas-Regel zentral in card.css
 
 ### Pending Todos
 

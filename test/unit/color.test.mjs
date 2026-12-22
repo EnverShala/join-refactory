@@ -19,8 +19,22 @@ test('contrast: 21 und symmetrisch', () => {
   const a = [0.2, 0.4, 0.6], b = [0.9, 0.1, 0.3];
   assert.equal(contrast(a, b), contrast(b, a));
 });
-test('composite: 50 Prozent', () => {
-  assert.deepEqual(composite([1, 1, 1], 0.5, [0, 0, 0]), [0.5, 0.5, 0.5]);
+const dec8 = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+test('composite: Browser-Referenz Weiss 50 Prozent auf Schwarz ergibt 128 (nicht 188)', () => {
+  toSrgb8(composite([1, 1, 1], 0.5, [0, 0, 0])).forEach((v) => near(v, 128, 1));
+});
+test('composite: Browser-Referenz Schwarz 60 Prozent auf Weiss ergibt 102', () => {
+  toSrgb8(composite([0, 0, 0], 0.6, [1, 1, 1])).forEach((v) => near(v, 102, 1));
+});
+test('composite: Farbkanaele entsprechen der 8-Bit-Mischung im sRGB', () => {
+  const fg8 = [200, 40, 10], bg8 = [10, 20, 240];
+  const out = toSrgb8(composite(fg8.map(dec8), 0.25, bg8.map(dec8)));
+  out.forEach((v, i) => near(v, Math.round(fg8[i] * 0.25 + bg8[i] * 0.75), 1));
+});
+test('composite: alpha 1 und alpha 0', () => {
+  const fg = [0.2, 0.5, 0.9], bg = [0.7, 0.1, 0.3];
+  composite(fg, 1, bg).forEach((v, i) => near(v, fg[i], 1e-9));
+  composite(fg, 0, bg).forEach((v, i) => near(v, bg[i], 1e-9));
 });
 test('toSrgb8: Navy-Hintergrund', () => {
   const px = toSrgb8(toLinear(parseOklch('oklch(0.182 0.031 261)')));

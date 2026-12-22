@@ -456,7 +456,9 @@ Datenschutz-Hinweis `[ASSUMED]`, keine Rechtsberatung: Der Session-Marker ist f�
 | A8 | Lucide-SVG-Pfade der 13 neuen Icons stammen aus dem offiziellen Repo (ISC) und müssen beim Ausführen von dort kopiert werden (Netzzugriff nötig oder aus lokalem Lucide-Download) | Icons | Falsche/unsichere SVGs; `svg-safety.test` fängt aktive Inhalte |
 | A9 | Rechtliche Einordnung des Session-Markers (TDDDG) | Security | Formulierung in Phase 7 prüfen lassen |
 
-## Open Questions (mit Empfehlung, unbeaufsichtigter Lauf)
+## Open Questions (RESOLVED)
+
+> RESOLVED (Orchestrator, 2026-12-22): alle Empfehlungen übernommen und in den Plänen 03-01..03-09 umgesetzt (PBKDF2 600k, index.html-Guard-Redirect, Gast-Marker sessionStorage, Namenslimit 60, Platzhalterseiten settings/privacy/imprint).
 
 1. **Iterationen 600 000 statt 210 000?** Empfehlung: 600 000 (D-04 sagt "≥"). Wert pro Datensatz speichern.
 2. **`index.html` als Redirect-Seite?** Empfehlung: bleibt gültige HTML-Seite mit Fallback-Links (`/login`, `/styleguide`), `guard.js` mit `content="root"` leitet um; `smoke.spec.js` prüfen und anpassen.

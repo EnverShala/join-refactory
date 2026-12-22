@@ -53,10 +53,5 @@
     font-size: var(--fs-heading);
     font-weight: var(--fw-bold);
     letter-spacing: var(--tracking-tight);
-
-    .icon {
-      inline-size: 36px;
-      block-size: 36px;
-    }
   }
 }

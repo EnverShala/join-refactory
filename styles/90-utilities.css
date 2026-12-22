@@ -45,5 +45,10 @@
       inline-size: 24px;
       block-size: 24px;
     }
+
+    &[data-size="36"] {
+      inline-size: 36px;
+      block-size: 36px;
+    }
   }
 }

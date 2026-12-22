@@ -64,3 +64,22 @@ test('Logo-Bild im Styleguide', async ({ page }) => {
   expect(await img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
   expect(await img.getAttribute('alt')).toBeTruthy();
 });
+
+test('Logo rendert 36 px auf Startseite und Styleguide', async ({ page }) => {
+  await gotoClean(page, '/');
+  const home = page.locator('h1.brand svg.icon');
+  await expect(home).toHaveCount(1);
+  const hb = await home.boundingBox();
+  expect(hb.width).toBeCloseTo(36, 0);
+  expect(hb.height).toBeCloseTo(36, 0);
+
+  await gotoClean(page, '/styleguide');
+  const logos = page.locator('.brand svg.icon');
+  const n = await logos.count();
+  expect(n).toBeGreaterThanOrEqual(2);
+  for (let i = 0; i < n; i++) {
+    const b = await logos.nth(i).boundingBox();
+    expect(b.width, `Logo ${i} Breite`).toBeCloseTo(36, 0);
+    expect(b.height, `Logo ${i} Höhe`).toBeCloseTo(36, 0);
+  }
+});

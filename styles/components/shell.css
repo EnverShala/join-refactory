@@ -72,7 +72,7 @@
     block-size: 28px;
     border-radius: 50%;
     background: var(--avatar-3);
-    color: #fff;
+    color: var(--on-avatar);
     font-size: 0.75rem;
     font-weight: 700;
   }

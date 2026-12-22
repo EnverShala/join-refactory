@@ -70,3 +70,26 @@ export async function readPixels(context, pngBuffer) {
     await blank.close();
   }
 }
+
+/** Gast-Session einmalig pro Tab setzen (nach Logout nicht erneut). Vor der Navigation aufrufen. */
+export async function asGuestSession(page) {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e.seeded')) {
+      sessionStorage.setItem('e2e.seeded', '1');
+      sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' }));
+    }
+  });
+}
+
+/** Löscht Storage und alle join-IndexedDBs der aktuellen Origin. */
+export async function clearAll(page) {
+  await page.evaluate(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const dbs = (await indexedDB.databases?.()) ?? [];
+    await Promise.all(dbs.filter((d) => d.name?.startsWith('join')).map((d) => new Promise((res) => {
+      const r = indexedDB.deleteDatabase(d.name);
+      r.onsuccess = r.onerror = r.onblocked = () => res();
+    })));
+  });
+}

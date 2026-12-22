@@ -17,3 +17,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] Phase 2 (Entscheidung WR-03): unbekannte Label-/Kontakt-IDs → `NOT_FOUND` statt stillem Filtern; Undo in Phase 4 muss das abfangen
 - 03-02: createAuthGateway/openRegistry (IndexedDB, unique-Index) im echten Browser pruefen (Signup, doppelte E-Mail) sobald Login-UI steht (Aus dem Nachtlauf)
 - 03-03: Shell-Seiten visuell prüfen (Sidebar/Bottom-Nav bei 860px, Benutzermenü, Fokus nicht verdeckt); Seiten-Entry-Module /src/pages/*.js fehlen noch bis 03-04/05/08 (404 erwartet).
+- 03-04: Abmelden-Ansage 'Du wurdest abgemeldet.' auf /login nach 03-05 (login.js nutzt bootPage) im Announcer prüfen; E2E prüft bis dahin nur den Flash-Marker.

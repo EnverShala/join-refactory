@@ -1,0 +1,101 @@
+import { test, expect } from '@playwright/test';
+import { asGuestSession } from './helpers.js';
+
+test('geschützte Seite ohne Session leitet zu /login?next', async ({ page }) => {
+  await page.goto('/contacts');
+  await expect(page).toHaveURL(/\/login\?next=%2Fcontacts$/);
+});
+
+test('Wurzel: ohne Session /login, mit Gast-Session /dashboard', async ({ page, browser }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  await asGuestSession(p);
+  await p.goto('/');
+  await expect(p).toHaveURL(/\/dashboard$/);
+  await ctx.close();
+});
+
+test('Desktop: Sidebar sichtbar, genau ein navigation-Landmark', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('.sidebar')).toBeVisible();
+  await expect(page.locator('.bottom-nav')).toBeHidden();
+  await expect(page.getByRole('navigation')).toHaveCount(1);
+});
+
+test('Mobil: Bottom-Nav sichtbar, Sidebar nicht', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('.bottom-nav')).toBeVisible();
+  await expect(page.locator('.sidebar')).toBeHidden();
+  await expect(page.getByRole('navigation')).toHaveCount(1);
+});
+
+test('Nav-Klick fokussiert h1, Reload nicht (NAV-02)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await page.locator('.sidebar').getByRole('link', { name: 'Board' }).click();
+  await expect(page).toHaveTitle('Board · Join');
+  await expect(page.locator('main h1')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('main')).toBeVisible();
+  await expect(page.locator('main h1')).not.toBeFocused();
+});
+
+test('Skip-Link: erstes Tab, Enter springt zu #main', async ({ page }) => {
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('main')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+});
+
+test('Abmelden: /login, Statusmeldung, Zurück zeigt keine geschützte Seite', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('[popovertarget="user-menu"]').click();
+  await page.locator('button[data-action="logout"]').click();
+  await expect(page).toHaveURL(/\/login$/);
+  // Die Ansage selbst übernimmt bootPage auf /login (login.js folgt in Plan 03-05); hier prüfen wir den Marker.
+  expect(await page.evaluate(() => sessionStorage.getItem('join.flash'))).toBe('auth.loggedOut');
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/dashboard/);
+});
+
+test('Gast-Chip im Header und Name Gast im Menü-Auslöser', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await asGuestSession(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('.guest-chip')).toContainText('Gastmodus: Daten nur lokal in diesem Browser');
+  await expect(page.locator('[data-user-name]')).toHaveText('Gast');
+});
+
+test('Logout in Tab 1 leitet Tab 2 per storage-Event um', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem('e2e.seeded')) {
+      localStorage.setItem('e2e.seeded', '1');
+      localStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' }));
+    }
+  });
+  const a = await ctx.newPage();
+  const b = await ctx.newPage();
+  await a.setViewportSize({ width: 1280, height: 800 });
+  await a.goto('/dashboard');
+  await b.goto('/dashboard');
+  await expect(b.locator('main')).toBeVisible();
+  await a.locator('[popovertarget="user-menu"]').click();
+  await a.locator('button[data-action="logout"]').click();
+  await expect(a).toHaveURL(/\/login$/);
+  await expect(b).toHaveURL(/\/login$/);
+  await ctx.close();
+});

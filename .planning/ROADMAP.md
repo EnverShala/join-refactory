@@ -49,7 +49,7 @@ Plans:
 
 - [x] 01-05-PLAN.md — CSP-Single-Source, Dev-Server mit Allowlist, Playwright-Infrastruktur, App-Icons und Manifest
 - [x] 01-06-PLAN.md — CSS-Layer, Base/Typografie und alle Basiskomponenten mit Glas-, forced-colors- und Motion-Regeln
-- [ ] 01-07-PLAN.md — UI-Module (DOM-Helfer, Announcer, Dialog, Menü, Toast) und main.js
+- [x] 01-07-PLAN.md — UI-Module (DOM-Helfer, Announcer, Dialog, Menü, Toast) und main.js
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -164,7 +164,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 6/10 | In Progress|  |
+| 1. Fundament & Designsystem Tiefsee | 7/10 | In Progress|  |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

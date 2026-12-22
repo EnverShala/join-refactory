@@ -88,6 +88,11 @@
     }
   }
 
+  /* Guard: Seite bleibt verborgen, bis das Modul die Registry geprueft hat (03-04). */
+  html[data-guard] body {
+    visibility: hidden;
+  }
+
   @media (forced-colors: active) {
     :focus-visible {
       outline-color: Highlight;

@@ -70,7 +70,7 @@ export class Repository extends EventTarget {
       // Nachricht trägt nur {entity, op, id, by}; Daten kommen immer aus dem eigenen Speicher.
       channel.onmessage = (/** @type {MessageEvent} */ ev) => {
         const m = ev?.data;
-        if (!m || typeof m !== 'object' || m.by === this.instanceId) return;
+        if (this.#closed || !m || typeof m !== 'object' || m.by === this.instanceId) return;
         if (typeof m.entity !== 'string' || typeof m.op !== 'string' || typeof m.id !== 'string') return;
         this.dispatchEvent(new CustomEvent('change', { detail: { entity: m.entity, op: m.op, id: m.id, remote: true } }));
       };
@@ -100,7 +100,10 @@ export class Repository extends EventTarget {
 
   /** Engine ist von außen weggefallen (versionchange, close): Zustand setzen und melden. @param {string} reason */
   markClosed(reason) {
+    if (this.#closed) return;
     this.#closed = true;
+    // Channel hier schließen: close() ist danach ein No-op und käme sonst nie mehr dran.
+    try { this.#channel?.close(); } catch { /* bereits geschlossen */ }
     this.dispatchEvent(new CustomEvent('closed', { detail: { reason } }));
   }
 

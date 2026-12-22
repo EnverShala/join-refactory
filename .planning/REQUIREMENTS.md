@@ -11,10 +11,10 @@
 
 - [x] **FND-01**: Nutzer sieht ein konsistentes Designsystem „Tiefsee“ (Tokens in OKLCH, `@layer`, Navy/Cyan, Glas-Flächen) in allen Views
 - [x] **FND-02**: Nutzer erkennt Join an einem neuen Logo (J + Verlaufskachel) als SVG, Favicon und App-Icon
-- [ ] **FND-03**: Nutzer kann zwischen Dunkel (Standard) und Hell umschalten; ohne Wahl folgt die App dem System. Die Wahl wird nur nach aktiver Nutzerwahl gespeichert
+- [x] **FND-03**: Nutzer kann zwischen Dunkel (Standard) und Hell umschalten; ohne Wahl folgt die App dem System. Die Wahl wird nur nach aktiver Nutzerwahl gespeichert
 - [x] **FND-04**: Alle Texte und UI-Zustände erreichen in beiden Themes WCAG-AA-Kontrast (4,5:1 Text, 3:1 UI und Fokus), auch auf Glas-Flächen; `forced-colors` wird unterstützt
 - [x] **FND-05**: Die App lädt keine Ressourcen von Fremd-Origins (Fonts und Icons selbst gehostet). Eine CSP `default-src 'self'` ist aktiv
-- [ ] **FND-06**: Nutzer kann die Sprache zwischen Deutsch (Standard) und Englisch umschalten; `lang` und Datums-/Zahlenformate passen sich an
+- [x] **FND-06**: Nutzer kann die Sprache zwischen Deutsch (Standard) und Englisch umschalten; `lang` und Datums-/Zahlenformate passen sich an
 - [x] **FND-07**: Alle Animationen respektieren `prefers-reduced-motion`
 - [ ] **FND-08**: Die App ist auf Mobile (ab 320 px), Tablet und Desktop voll nutzbar (Reflow 1.4.10, Zielgrößen ≥ 24 px)
 
@@ -143,10 +143,10 @@
 |-------------|-------|--------|
 | FND-01 | Phase 1 | Complete |
 | FND-02 | Phase 1 | Complete |
-| FND-03 | Phase 1 | Pending |
+| FND-03 | Phase 1 | Complete |
 | FND-04 | Phase 1 | Complete |
 | FND-05 | Phase 1 | Complete |
-| FND-06 | Phase 1 | Pending |
+| FND-06 | Phase 1 | Complete |
 | FND-07 | Phase 1 | Complete |
 | FND-08 | Phase 1 | Pending |
 | QLT-03 | Phase 1 | Complete |

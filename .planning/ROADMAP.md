@@ -43,7 +43,7 @@ Plans:
 - [x] 01-01-PLAN.md — Gerüst, Dev-Dependencies, ESLint-Verbot HTML-Sinks (QLT-04), check-deps (QLT-03), Zielbrowser-Matrix
 - [x] 01-02-PLAN.md — Token-Satz Tiefsee (OKLCH, light-dark) und Kontrast-Gate inkl. Glas-Stapel
 - [x] 01-03-PLAN.md — Logo-Varianten, Lucide-Icon-Sprite mit Sicherheits-Vetting, Manrope selbst gehostet
-- [ ] 01-04-PLAN.md — theme-init, prefs (Speichern nur nach Wahl), i18n-Kern und Wörterbücher DE/EN
+- [x] 01-04-PLAN.md — theme-init, prefs (Speichern nur nach Wahl), i18n-Kern und Wörterbücher DE/EN
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -164,7 +164,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 3/10 | In Progress|  |
+| 1. Fundament & Designsystem Tiefsee | 4/10 | In Progress|  |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

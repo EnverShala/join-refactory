@@ -634,7 +634,9 @@ export async function storageStatus() {
 | A7 | `update` verlangt Pflichtfeld `version` im Patch (statt separatem Parameter) | Datenmodell | API-Form; später `HttpRepository` mappt auf `If-Match`. Bestätigen vor Phase 4 |
 | A8 | Playwright-WebKit unter Windows spiegelt Safari-IDB-Verhalten nur grob wider | Pitfall 3 | Echte Safari-Tests bleiben manuell (Phase 7) |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+> RESOLVED (Orchestrator, 2026-12-22): create mit id + restore() → Plan 02-02; update verlangt version → 02-02; seedDefaultColumns idempotent, Aufruf in Phase 3 → 02-05; nur dbName (Registry in Phase 3) → 02-04; echtes Safari manuell → MORNING-CHECKS.md.
 
 1. **Undo für Löschen (TSK-05, Phase 4)**
    - Bekannt: Repository-`delete` ist endgültig; Undo-Toast kommt erst in Phase 4.

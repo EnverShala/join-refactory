@@ -712,17 +712,21 @@ export function toast(message, { actionLabel, onAction, duration = 8000 } = {}) 
 | A6 | Disclosure-Menü (ohne `role=menu`) reicht für Phase 1 und lässt sich in Phase 5 auf APG-Menü heben | Pattern 4 | Mehraufwand in Phase 5 |
 | A7 | Toast-Mindestdauer 8 s und Pause bei Hover/Fokus genügen für 2.2.1 | Pattern 4 | Bei Nutzerprüfung (Phase 7) ggf. verlängern |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Zielbrowser-Matrix freigeben?**
    - Bekannt: Datenlage oben. Offen: ob Safari < 18.3 unterstützt werden soll.
    - Empfehlung: Matrix wie vorgeschlagen in PROJECT.md festhalten (STATE.md führt "Browser-Zielmatrix in Phase 1 festlegen" als Blocker).
+   - RESOLVED: Chrome/Edge ≥ 123, Firefox ≥ 125, Safari/iOS ≥ 18.3. Wird in Plan 01-01 in PROJECT.md festgehalten.
 2. **Webfont (Manrope) oder `system-ui` wie in der Skizze?**
    - Empfehlung: Manrope (24,5 kB, ein Request, Preload), Rückfall per Token-Tausch jederzeit möglich.
+   - RESOLVED: Manrope Variable, selbst gehostet (Plan 01-03).
 3. **Styleguide im Produktivbetrieb ausliefern?**
    - Empfehlung: ja als `/styleguide.html` mit `noindex`, nicht in der Navigation; wird in Phase 7 entschieden.
+   - RESOLVED: `/styleguide.html` mit `noindex`, nicht verlinkt. Endgültige Entscheidung in Phase 7.
 4. **Brauchen Firefox/WebKit in Phase 1 schon CI?**
    - Empfehlung: Edge (lokal ohne Download) als Pflicht-Projekt, Firefox/WebKit als optionale Projekte (`ALL_BROWSERS=1`), Pflicht ab Phase 5 (DnD/Touch).
+   - RESOLVED: Edge als Pflicht, Firefox/WebKit optional über `ALL_BROWSERS=1`, verpflichtend ab Phase 5 (Plan 01-05).
 
 ## Environment Availability
 

@@ -1,0 +1,73 @@
+// @ts-check
+// Befüllt die statische Shell (Name, Avatar, Gast-Chip), Logout, Nav-Fokus, Multi-Tab-Logout.
+import { h, icon } from '../ui/dom.js';
+import { t } from './i18n.js';
+import { FLASH_KEY, NAV_KEY, SESSION_KEY } from './auth/session.js';
+
+/** @param {string} name */
+const initials = (name) => [...name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => [...p][0])].join('').toUpperCase() || '?';
+
+/**
+ * @param {{ name: string, isGuest: boolean }} account
+ * @param {{ logOut(): Promise<void> }} gateway
+ */
+export function renderShell(account, gateway) {
+  const displayName = () => (account.isGuest ? t('shell.guest') : account.name);
+
+  const paint = () => {
+    const name = displayName();
+    for (const el of document.querySelectorAll('[data-user-name]')) el.textContent = name;
+    const trigger = document.querySelector('[popovertarget="user-menu"]');
+    trigger?.setAttribute('aria-label', t('menu.userNamed', { name }));
+    const slot = document.querySelector('[data-guest-slot]');
+    if (slot) {
+      slot.replaceChildren();
+      if (account.isGuest) slot.append(icon('info', { size: 20 }), h('span', {}, t('shell.guestChip')));
+    }
+    const avatar = trigger?.querySelector('[data-avatar]');
+    if (avatar) avatar.textContent = initials(name);
+  };
+
+  const trigger = document.querySelector('[popovertarget="user-menu"]');
+  if (trigger && !trigger.querySelector('[data-avatar]')) {
+    trigger.prepend(h('span', { class: 'avatar', 'data-avatar': '', 'aria-hidden': 'true' }));
+    trigger.querySelector(':scope > svg.icon')?.remove();
+  }
+  paint();
+  document.addEventListener('localechange', paint);
+
+  document.querySelector('button[data-action="logout"]')?.addEventListener('click', async () => {
+    await gateway.logOut();
+    try {
+      sessionStorage.setItem(FLASH_KEY, 'auth.loggedOut');
+    } catch {
+      // gesperrt: nur die Meldung entfällt
+    }
+    location.replace('/login');
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === SESSION_KEY && e.newValue === null) location.replace('/login');
+  });
+}
+
+/** Fokus auf h1 nur nach Klick in der App-Navigation (NAV-02). */
+export function initNavFocus() {
+  document.addEventListener('click', (e) => {
+    if (/** @type {Element} */ (e.target).closest?.('.nav-item, .bottom-item')) {
+      try {
+        sessionStorage.setItem(NAV_KEY, '1');
+      } catch {
+        // gesperrt
+      }
+    }
+  });
+  try {
+    if (sessionStorage.getItem(NAV_KEY)) {
+      sessionStorage.removeItem(NAV_KEY);
+      /** @type {HTMLElement | null} */ (document.querySelector('main h1'))?.focus({ preventScroll: true });
+    }
+  } catch {
+    // gesperrt
+  }
+}

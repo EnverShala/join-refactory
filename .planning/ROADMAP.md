@@ -31,7 +31,19 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
   4. Das Kontrast-Skript meldet für alle Token-Kombinationen in beiden Themes AA, auch auf Glas. `forced-colors` und `prefers-reduced-motion` werden respektiert
   5. Der Netzwerk-Test findet keine Anfrage an Fremd-Origins, die CSP `default-src 'self'` ist aktiv, und die Layout-Prüfung bei 320 px zeigt keinen horizontalen Scroll
   6. Lint verbietet `innerHTML`, und es gibt keine Laufzeit-Abhängigkeiten
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Gerüst, Dev-Dependencies, ESLint-Verbot HTML-Sinks (QLT-04), check-deps (QLT-03), Zielbrowser-Matrix
+- [ ] 01-02-PLAN.md — Token-Satz Tiefsee (OKLCH, light-dark) und Kontrast-Gate inkl. Glas-Stapel
+- [ ] 01-03-PLAN.md — Logo-Varianten, Lucide-Icon-Sprite mit Sicherheits-Vetting, Manrope selbst gehostet
+- [ ] 01-04-PLAN.md — theme-init, prefs (Speichern nur nach Wahl), i18n-Kern und Wörterbücher DE/EN
+- [ ] 01-05-PLAN.md — CSP-Single-Source, Dev-Server mit Allowlist, Playwright-Infrastruktur, App-Icons und Manifest
+- [ ] 01-06-PLAN.md — CSS-Layer, Base/Typografie und alle Basiskomponenten mit Glas-, forced-colors- und Motion-Regeln
+- [ ] 01-07-PLAN.md — UI-Module (DOM-Helfer, Announcer, Dialog, Menü, Toast) und main.js
+- [ ] 01-08-PLAN.md — styleguide.html, index.html und HTML-Regel-Gate
+- [ ] 01-09-PLAN.md — E2E Teil A: Netzwerk/CSP, Icons, Styleguide, 320 px/Zielgrößen, reduced motion, forced-colors, Kontrast-Gegenprobe
+- [ ] 01-10-PLAN.md — E2E Teil B: Theme, Sprache, Tastatur, axe, CLS plus manuelle Abnahme
 **UI hint**: yes
 
 ### Phase 2: Domain & Datenschicht
@@ -115,7 +127,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 0/TBD | Not started | - |
+| 1. Fundament & Designsystem Tiefsee | 0/10 | Planned | - |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

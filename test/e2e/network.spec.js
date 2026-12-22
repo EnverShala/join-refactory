@@ -1,0 +1,70 @@
+import { test, expect } from '@playwright/test';
+import { collectNetwork, gotoClean } from './helpers.js';
+
+const PAGES = ['/', '/styleguide'];
+
+test('keine Fremd-Origins, keine CSP-Verletzungen', async ({ page }) => {
+  const net = await collectNetwork(page);
+  await gotoClean(page, '/');
+  await gotoClean(page, '/styleguide');
+  await page.locator('[data-dialog-open="sg-dialog"]').click();
+  await expect(page.locator('#sg-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[popovertarget="sg-menu"]').click();
+  await expect(page.locator('#sg-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-demo-toast]').first().click();
+  await expect(page.locator('.toast').first()).toBeVisible();
+  const theme = page.locator('[data-pref="theme"]');
+  await theme.getByText('Hell').click();
+  await theme.getByText('Dunkel').click();
+  const lang = page.locator('[data-pref="lang"]');
+  await lang.getByText('English').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await lang.getByText('Deutsch').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await page.waitForLoadState('networkidle');
+  await net.finish();
+  expect(net.foreign).toEqual([]);
+  expect(net.violations).toEqual([]);
+  expect(net.errors).toEqual([]);
+});
+
+test('Response-Header', async ({ page }) => {
+  const res = await page.request.get('/styleguide');
+  const h = res.headers();
+  expect(h['content-security-policy']).toContain("default-src 'self'");
+  expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(h['x-content-type-options']).toBe('nosniff');
+});
+
+test('Meta-CSP aktiv', async ({ page }) => {
+  for (const p of PAGES) {
+    await page.goto(p);
+    const content = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(content).toContain("default-src 'self'");
+  }
+});
+
+test('Selbsttest des Detektors schlaegt bei Fremd-Request an', async ({ page }) => {
+  const net = await collectNetwork(page);
+  await gotoClean(page, '/styleguide');
+  await page.evaluate(() => {
+    const img = document.createElement('img');
+    img.src = 'https://example.com/x.png';
+    document.body.append(img);
+  });
+  await page.waitForTimeout(500);
+  await net.finish();
+  expect(net.foreign.length + net.violations.length).toBeGreaterThan(0);
+});
+
+test('Resource-Timing enthaelt nur eigenen Origin', async ({ page }) => {
+  for (const p of PAGES) {
+    await gotoClean(page, p);
+    const names = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name));
+    expect(names.length).toBeGreaterThan(0);
+    const origin = new URL(page.url()).origin;
+    for (const n of names) expect(n.startsWith(origin)).toBe(true);
+  }
+});

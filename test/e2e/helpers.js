@@ -46,3 +46,27 @@ export async function gotoClean(page, path) {
   await page.waitForLoadState('networkidle');
   return res;
 }
+
+/**
+ * Dekodiert einen PNG-Puffer ohne Bibliothek in einer CSP-freien about:blank-Seite.
+ * @param {import('@playwright/test').BrowserContext} context
+ * @param {Buffer} pngBuffer
+ * @returns {Promise<{ width: number, height: number, data: number[] }>}
+ */
+export async function readPixels(context, pngBuffer) {
+  const blank = await context.newPage();
+  try {
+    await blank.goto('about:blank');
+    return await blank.evaluate(async (b64) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bmp, 0, 0);
+      const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
+      return { width: bmp.width, height: bmp.height, data: Array.from(img.data) };
+    }, pngBuffer.toString('base64'));
+  } finally {
+    await blank.close();
+  }
+}

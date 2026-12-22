@@ -122,7 +122,35 @@ Plans:
   4. Nutzer sieht Kontakte alphabetisch gruppiert mit Initialen-Avatar, kann Kontakte anlegen, ansehen, bearbeiten und mit Undo löschen
   5. Wird ein Kontakt gelöscht, verschwindet er aus allen Task-Zuweisungen
 
-**Plans**: TBD
+**Plans**: 9 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 03-01-PLAN.md — serve.mjs-Allowlist, Session-Modul (Marker, safeNext) und klassischer Route-Guard
+- [ ] 03-07-PLAN.md — Kontaktlogik: Gruppierung (Collator de), Avatar-Hue/Initialen, Löschen/Undo mit Self-Schutz
+
+**Wave 2**
+
+- [ ] 03-02-PLAN.md — Auth-Kern: PBKDF2 (600 000), Registry join-accounts, AuthError, LocalAuthGateway
+- [ ] 03-03-PLAN.md — Zehn Seiten-Skelette mit statischer Shell, Nav-/Shell-CSS, 13 Lucide-Icons, Drift-Test
+
+**Wave 3**
+
+- [ ] 03-04-PLAN.md — bootPage und renderShell: Auth-Check, Nav-Fokus, Logout, Gast-Chip, Multi-Tab, E2E
+- [ ] 03-06-PLAN.md — Demo-Daten DE/EN und idempotenter Gast-Seed in logInGuest
+
+**Wave 4**
+
+- [ ] 03-05-PLAN.md — Login/Signup mit zugänglicher Fehlerführung, Gast-Einstieg, E2E
+
+**Wave 5**
+
+- [ ] 03-08-PLAN.md — Kontaktseite: Liste/Detail, Dialog, Undo-Löschen, Deep-Link, (Du)-Kontakt, E2E
+
+**Wave 6**
+
+- [ ] 03-09-PLAN.md — Qualitäts-Gate: axe, Netzwerk/CSP, 320-px-Reflow, Tastatur-Komplettablauf
 **UI hint**: yes
 
 ### Phase 4: Board, Tasks & Detail

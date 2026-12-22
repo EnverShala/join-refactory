@@ -1,4 +1,5 @@
 // Alleiniges Kontrast-Gate fuer Glas (axe erkennt Alpha-Stapel nicht).
+// Die Browser-Gegenprobe test/e2e/contrast-browser.spec.js prueft das Modell gegen gerenderte Pixel.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseOklch, toLinear, composite, contrast, mixOklab } from './color.mjs';
@@ -56,6 +57,13 @@ function surfaceColor(stack, overlay, tokens, theme) {
   return acc;
 }
 
+export function pairRatio({ fg, on, overlay }, theme, tokens, stacks = STACKS) {
+  if (!stacks[on]) throw new Error(`Stack ${on} unbekannt`);
+  const base = surfaceColor(stacks[on], overlay, tokens, theme);
+  const fgC = resolveLayer(fg, tokens, theme);
+  return contrast(composite(toLinear(fgC), fgC.a, base), base);
+}
+
 export function checkContrast(css, { pairs = PAIRS, stacks = STACKS, decorative = DECORATIVE } = {}) {
   const violations = [];
   let checked = 0;
@@ -76,10 +84,7 @@ export function checkContrast(css, { pairs = PAIRS, stacks = STACKS, decorative 
       for (const on of p.on) {
         const label = `${p.fg} auf ${on}${p.overlay ? '+' + p.overlay : ''} [${theme}]`;
         try {
-          if (!stacks[on]) throw new Error(`Stack ${on} unbekannt`);
-          const base = surfaceColor(stacks[on], p.overlay, tokens, theme);
-          const fgC = resolveLayer(p.fg, tokens, theme);
-          const ratio = contrast(composite(toLinear(fgC), fgC.a, base), base);
+          const ratio = pairRatio({ fg: p.fg, on, overlay: p.overlay }, theme, tokens, stacks);
           checked++;
           if (verbose) console.log(`${ratio.toFixed(2)} (min ${p.min}) ${label}`);
           if (ratio < p.min) violations.push(`${label}: ${ratio.toFixed(2)}:1 < ${p.min}:1`);

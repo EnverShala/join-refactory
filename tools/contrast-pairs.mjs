@@ -41,7 +41,10 @@ export const PAIRS = [
   { fg: 'border-control', on: [...SURFACES, 'field'], min: 3 },
   { fg: 'text', on: ['field'], min: 4.5 },
   { fg: 'placeholder', on: ['field'], min: 4.5 },
-  ...tones.map((t) => ({ fg: t, on: GLASS, min: 4.5, overlay: `tint-${t}` })),
+  // Chips stehen im Styleguide direkt auf dem Seitenverlauf (bg/bg-glow), daher alle SURFACES.
+  ...tones.map((t) => ({ fg: t, on: SURFACES, min: 4.5, overlay: `tint-${t}` })),
+  { fg: 'muted', on: SURFACES, min: 4.5, overlay: 'hover' },
+  { fg: 'urgent', on: SURFACES, min: 4.5 },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'hover' },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'tint-accent' },
   { fg: 'accent', on: GLASS, min: 3, overlay: 'tint-accent' },

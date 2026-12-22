@@ -17,6 +17,8 @@ const ALLOWED = new Set([
 const NAMES = [
   'plus', 'x', 'ellipsis', 'check', 'chevrons-up', 'equal', 'chevrons-down',
   'sun', 'moon', 'monitor', 'info', 'triangle-alert', 'trash-2', 'logo',
+  'layout-dashboard', 'kanban', 'users', 'circle-help', 'log-out', 'eye', 'eye-off',
+  'pencil', 'chevron-left', 'settings', 'user', 'mail', 'phone',
 ];
 
 test('SVG-Dateien gefunden', () => {

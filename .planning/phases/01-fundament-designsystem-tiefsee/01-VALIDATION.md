@@ -41,7 +41,7 @@ created: 2026-12-22
 | FND-01 | Styleguide shows 7 base components; tokens only in `10-tokens.css` | e2e + unit | `npx playwright test test/e2e/styleguide.spec.js` ; `node --test test/unit/css-rules.test.mjs` | ✅ | ✅ green |
 | FND-02 | Logo SVG, favicon (.svg/.ico), PNG icons 180/192/512 | e2e | `npx playwright test test/e2e/icons.spec.js` | ✅ | ✅ green |
 | FND-03 | Theme follows the system, switch works, persisted only after a choice | e2e | `npx playwright test test/e2e/theme.spec.js` | ✅ | ✅ green |
-| FND-04 | AA contrast in both themes incl. glass; forced-colors | script + e2e | `node tools/contrast.mjs` ; `npx playwright test test/e2e/forced-colors.spec.js` | ✅ | ✅ green |
+| FND-04 | AA contrast in both themes incl. glass; forced-colors (gamma-korrektes Compositing, Tönungen auf allen Flächen, Gap-Closure 01-11) | script + e2e | `node tools/contrast.mjs` ; `npx playwright test test/e2e/forced-colors.spec.js` | ✅ | ✅ green |
 | FND-05 | No foreign origins, CSP `default-src 'self'` (header = meta) | e2e + unit | `npx playwright test test/e2e/network.spec.js` ; `node --test test/unit/csp.test.mjs` | ✅ | ✅ green |
 | FND-06 | DE/EN switch, `lang`, Intl formats, key parity | unit + e2e | `node --test test/unit/i18n.test.mjs` ; `npx playwright test test/e2e/i18n.spec.js` | ✅ | ✅ green |
 | FND-07 | reduced-motion → 0 s transitions | e2e | `npx playwright test test/e2e/reduced-motion.spec.js` | ✅ | ✅ green |
@@ -52,6 +52,7 @@ created: 2026-12-22
 | (cross-cutting) | Keyboard path: dialog, menu, toast, switches | e2e | `npx playwright test test/e2e/keyboard.spec.js` | ✅ | ✅ green |
 | (cross-cutting) | CLS < 0.1 beim Font-Swap (gemessen: 0) | e2e | `npx playwright test test/e2e/cls.spec.js` | ✅ | ✅ green |
 | FND-04 | Kontrast-Gegenprobe (Drift der Kontrastpaare gegen gerenderte Pixel) | e2e | `npx playwright test test/e2e/contrast-probe.spec.js` | ✅ | ✅ green |
+| FND-04 | Browser-Gegenprobe Chip-Kontrast auf allen Flächen (gerenderte Pixel, Modellabweichung <= 0,15, siehe Testkommentar) | e2e | `npx playwright test test/e2e/contrast-browser.spec.js` | ✅ | ✅ green |
 | (cross-cutting) | Smoke: Server, CSP-Header, Redirect | e2e | `npx playwright test test/e2e/smoke.spec.js` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*

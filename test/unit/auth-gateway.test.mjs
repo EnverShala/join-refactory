@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryRepository } from '../../src/data/index.js';
+import { LocalAuthGateway } from '../../src/app/auth/local-gateway.js';
+import { createMemoryRegistry } from '../../src/app/auth/registry.js';
+import { SESSION_KEY } from '../../src/app/auth/session.js';
+
+const fakeStore = () => {
+  const m = new Map();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+};
+
+function setup() {
+  const registry = createMemoryRegistry();
+  const repos = new Map();
+  const storage = { local: fakeStore(), session: fakeStore() };
+  const gw = new LocalAuthGateway({
+    registry,
+    storage,
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    openRepo: async (id) => {
+      if (!repos.has(id)) repos.set(id, createMemoryRepository());
+      const r = repos.get(id);
+      // close() des Gateways nicht durchreichen, damit der Test danach lesen kann
+      return new Proxy(r, { get: (t, k) => (k === 'close' ? () => {} : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+    },
+  });
+  return { gw, registry, repos, storage };
+}
+
+const user = { name: 'Anna Beispiel', email: 'a@example.com', password: 'passwort123' };
+
+test('signUp legt Konto, Spalten, Self-Kontakt und Session an', async () => {
+  const { gw, registry, repos, storage } = setup();
+  const acc = await gw.signUp(user);
+  assert.equal(acc.isGuest, false);
+  const rec = await registry.get(acc.id);
+  assert.equal(rec.kdf, 'PBKDF2-SHA256');
+  assert.equal(rec.iterations, 1000);
+  assert.ok(!('password' in rec));
+  assert.ok(!JSON.stringify({ ...rec, salt: [...rec.salt], hash: [...rec.hash] }).includes(user.password));
+  const repo = repos.get(acc.id);
+  assert.equal((await repo.columns.list()).length, 4);
+  const contacts = await repo.contacts.list();
+  assert.equal(contacts.length, 1);
+  assert.equal(await repo.meta.get('selfContactId'), contacts[0].id);
+  assert.ok(storage.session.getItem(SESSION_KEY));
+});
+
+test('doppelte E-Mail case-insensitive: EMAIL_TAKEN', async () => {
+  const { gw } = setup();
+  await gw.signUp(user);
+  await assert.rejects(gw.signUp({ ...user, email: 'A@Example.com' }), { code: 'EMAIL_TAKEN' });
+});
+
+test('logIn: richtig, falsch und unbekannt', async () => {
+  const { gw, storage } = setup();
+  await gw.signUp(user);
+  await gw.logOut();
+  const acc = await gw.logIn({ email: 'A@example.com', password: user.password, remember: true });
+  assert.equal(acc.name, user.name);
+  assert.ok(storage.local.getItem(SESSION_KEY));
+  await assert.rejects(gw.logIn({ email: user.email, password: 'falschfalsch' }), { code: 'INVALID_CREDENTIALS' });
+  await assert.rejects(gw.logIn({ email: 'x@example.com', password: 'falschfalsch' }), { code: 'INVALID_CREDENTIALS' });
+});
+
+test('currentAccount: kein Marker, Gast, verwaister Marker', async () => {
+  const { gw, registry, storage } = setup();
+  assert.equal(await gw.currentAccount(), null);
+  await gw.logInGuest();
+  assert.deepEqual(await gw.currentAccount(), { id: 'guest', name: 'Guest', email: '', isGuest: true });
+  await gw.logOut();
+  const acc = await gw.signUp(user);
+  assert.equal((await gw.currentAccount()).id, acc.id);
+  await registry.rename(acc.id, 'Neu');
+  assert.equal((await gw.currentAccount()).name, 'Neu');
+  storage.session.setItem(SESSION_KEY, JSON.stringify({ accountId: 'deleted-1' }));
+  assert.equal(await gw.currentAccount(), null);
+  assert.equal(storage.session.getItem(SESSION_KEY), null);
+});
+
+test('logOut loescht beide Marker, renameCurrent aendert Registry', async () => {
+  const { gw, registry, storage } = setup();
+  const acc = await gw.signUp(user);
+  const r = await gw.renameCurrent('Bea');
+  assert.equal(r.name, 'Bea');
+  assert.equal((await registry.get(acc.id)).name, 'Bea');
+  await gw.logOut();
+  assert.equal(storage.session.getItem(SESSION_KEY), null);
+  assert.equal(storage.local.getItem(SESSION_KEY), null);
+});

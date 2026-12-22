@@ -15,7 +15,10 @@ export function oklchToLinearSrgb({ L, C, h }) {
 }
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export const toLinear = (c) => oklchToLinearSrgb(c).map(clamp01);
-export const composite = (fg, alpha, bg) => fg.map((v, i) => v * alpha + bg[i] * (1 - alpha));
+// Browser verrechnen Alpha im gamma-kodierten sRGB (CSS Color 4). Lineares Mischen war der Fehler CR-02.
+const enc = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+const dec = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const composite = (fg, alpha, bg) => fg.map((v, i) => dec(enc(v) * alpha + enc(bg[i]) * (1 - alpha)));
 export const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 export const contrast = (a, b) => {
   const x = luminance(a), y = luminance(b);

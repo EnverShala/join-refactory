@@ -59,6 +59,7 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - **Datenschutz**: DSGVO. Fonts und Assets selbst gehostet, keine Drittanbieter-Requests, keine Cookies ohne Notwendigkeit, Datensparsamkeit, später Hosting in der EU/DE.
 - **Hosting**: später selbst gehostet auf einem EU/DE-Server (z. B. Hetzner, netcup).
 - **i18n**: DE (Standard) und EN, schlanke eigene Lösung ohne Bibliothek.
+- **Zielbrowser**: Chrome/Edge ≥ 123, Firefox ≥ 125, Safari macOS/iOS ≥ 18.3 (Baseline Widely plus Popover API; Anchor Positioning, `closedby`, Invoker Commands werden nicht vorausgesetzt). Quelle: Phase-1-Research, webstatus.dev 2026-12-22.
 
 ## Key Decisions
 
@@ -69,6 +70,8 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 | DE + EN umschaltbar | Zielgruppe DE, Original auf EN | — Pending |
 | Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending |
 | Designrichtung C „Tiefsee“ (Sketch 001): Navy/Cyan-Evolution, Dark-first, Glas, Verlaufs-Logo „J + Kachel“ | Vom Nutzer gewählt; vertraut zur alten Marke, aber modern | — Pending |
+| Schrift: Manrope Variable, selbst gehostet (WOFF2, OFL) | DSGVO, Variable Font, gute Lesbarkeit | — Pending |
+| Standardsprache DE ohne navigator.language-Ableitung; Theme ohne Wahl = System, Design dark-first | Auto-Mode-Entscheidung des Orchestrators | — Pending |
 | Erweiterungen: Dark Mode, Filter/Suche, eigene Spalten/Labels, Command Palette | Moderner Kanban-Standard | — Pending |
 
 ## Evolution

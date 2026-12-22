@@ -1,0 +1,28 @@
+{
+  "name": "join",
+  "version": "1.0.0",
+  "description": "Join – Kanban-Task-Manager (Refactoring 2026)",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "lint": "eslint .",
+    "contrast": "node tools/contrast.mjs",
+    "deps": "node tools/check-deps.mjs",
+    "test:unit": "node --test \"test/unit/**/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "test:fast": "npm run lint && npm run contrast && npm run deps && npm run test:unit",
+    "test": "npm run test:fast && npm run test:e2e",
+    "icons": "node scripts/build-icons.mjs"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  }
+}

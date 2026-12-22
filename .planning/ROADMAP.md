@@ -98,7 +98,7 @@ Plans:
 
 **Wave 3**
 
-- [ ] 02-03-PLAN.md — moveTask/moveColumn mit Rebalancing und atomare Lösch-Kaskaden
+- [x] 02-03-PLAN.md — moveTask/moveColumn mit Rebalancing und atomare Lösch-Kaskaden
 - [ ] 02-04-PLAN.md — IndexedDB-Engine, Migrationen, mapError und openRepository(accountId) mit BroadcastChannel
 
 **Wave 4**
@@ -195,7 +195,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
-| 2. Domain & Datenschicht | 2/6 | In Progress|  |
+| 2. Domain & Datenschicht | 3/6 | In Progress|  |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |

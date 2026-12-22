@@ -137,7 +137,6 @@
         border-radius: inherit;
       }
 
-      &:focus-visible { outline: none; }
     }
 
     & .card-desc {

@@ -35,7 +35,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
   5. Der Netzwerk-Test findet keine Anfrage an Fremd-Origins, die CSP `default-src 'self'` ist aktiv, und die Layout-Prüfung bei 320 px zeigt keinen horizontalen Scroll
   6. Lint verbietet `innerHTML`, und es gibt keine Laufzeit-Abhängigkeiten
 
-**Plans**: 10 plans
+**Plans**: 12 plans (10 + 2 Gap-Closure)
 
 Plans:
 **Wave 1**
@@ -62,6 +62,14 @@ Plans:
 **Wave 5** *(blocked on Wave 4 completion)*
 
 - [x] 01-10-PLAN.md — E2E Teil B: Theme, Sprache, Tastatur, axe, CLS plus manuelle Abnahme
+
+**Gap-Closure Wave 1** *(FND-04 Kontrast-Gate)*
+
+- [ ] 01-11-PLAN.md — Gap-Closure: composite() gamma-korrekt, Tönungs-/Hover-Paare auf allen Flächen, Hell-Tokens für AA nachjustiert
+
+**Gap-Closure Wave 2** *(blocked on 01-11)*
+
+- [ ] 01-12-PLAN.md — Gap-Closure: Browser-Gegenprobe der Chip-Kontraste über gerenderte Pixel als zweites Gate
 
 **UI hint**: yes
 

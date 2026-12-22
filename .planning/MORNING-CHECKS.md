@@ -10,3 +10,5 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] Phase 7: 200 % Zoom, Reflow 320 px, kompletter Tastaturdurchlauf
 
 ## Aus dem Nachtlauf
+- [ ] Phase 2: Blob-, Quota- und Eviction-Verhalten in echtem Safari (Mac/iOS) prüfen – Playwright-WebKit unter Windows ist kein echtes Safari
+- [ ] Phase 2 (Info): Offene Recherche-Fragen habe ich nach Empfehlung entschieden: `restore`/`create` mit vorgegebener id für Undo/Import/Seed; `update` verlangt `version` im Patch (If-Match-Stil); Standardspalten-Seed per `seedDefaultColumns(repo, titles)` erst in Phase 3

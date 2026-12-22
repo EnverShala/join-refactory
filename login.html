@@ -37,9 +37,20 @@
       </fieldset>
   </div>
 </header>
-<main id="main" class="page stack">
+<main id="main" class="page stack auth-main">
   <h1 tabindex="-1" data-i18n="auth.login.title">Anmelden</h1>
-
+  <div class="auth-card">
+    <form id="login-form" novalidate>
+      <div class="field"><label for="email" data-i18n="field.email">E-Mail</label><input id="email" name="email" type="email" required autocomplete="username" inputmode="email"></div>
+      <div class="field"><label for="password" data-i18n="field.password">Passwort</label><div class="password-wrap"><input id="password" name="password" type="password" required autocomplete="current-password" data-pw><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div></div>
+      <div class="check-field"><input id="remember" name="remember" type="checkbox"><label for="remember" data-i18n="auth.remember">Angemeldet bleiben</label></div>
+      <button type="submit" class="btn" data-variant="primary" data-i18n="auth.login.submit">Anmelden</button>
+      <p class="auth-sep" data-i18n="auth.or">oder</p>
+      <button type="button" id="guest-btn" class="btn" data-variant="secondary" aria-describedby="guest-hint" data-i18n="auth.guest">Als Gast fortfahren</button>
+      <p id="guest-hint" class="auth-hint" data-i18n="auth.guest.hint">Demo-Daten, nur lokal in diesem Browser gespeichert.</p>
+      <p class="auth-hint"><span data-i18n="auth.noAccount">Noch kein Konto?</span> <a href="/signup" data-i18n="auth.signup.link">Konto erstellen</a></p>
+    </form>
+  </div>
 </main>
 <footer class="auth-foot cluster">
   <a href="/privacy" data-i18n="legal.privacy">Datenschutz</a>

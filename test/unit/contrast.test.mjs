@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseTokens, checkContrast } from '../../tools/contrast.mjs';
 
 test('parseTokens: Einzeiler, light-dark, Nicht-Farben ignoriert', () => {
@@ -31,4 +32,9 @@ test('Sidebar-Paar nur im Theme dark', () => {
   const r = checkContrast(css, { stacks: { side: ['side'] }, decorative: [], pairs: [{ fg: 'side-text', on: ['side'], min: 4.5, themes: ['dark'] }] });
   assert.equal(r.checked, 1);
   assert.deepEqual(r.violations, []);
+});
+test('echte Token-Datei ohne Verstoesse', () => {
+  const r = checkContrast(readFileSync('styles/10-tokens.css', 'utf8'));
+  assert.deepEqual(r.violations, []);
+  assert.ok(r.checked > 100);
 });

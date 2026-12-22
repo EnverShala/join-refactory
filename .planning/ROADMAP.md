@@ -11,7 +11,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
 - Ganzzahlige Phasen (1, 2, 3): geplante Meilenstein-Arbeit
 - Dezimalphasen (2.1, 2.2): dringende Einschübe (via `/gsd:phase insert`)
 
-- [ ] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage
+- [x] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage (completed 2026-12-22)
 - [ ] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher
 - [ ] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung
 - [ ] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
@@ -61,7 +61,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 01-10-PLAN.md — E2E Teil B: Theme, Sprache, Tastatur, axe, CLS plus manuelle Abnahme
+- [x] 01-10-PLAN.md — E2E Teil B: Theme, Sprache, Tastatur, axe, CLS plus manuelle Abnahme
 
 **UI hint**: yes
 
@@ -164,7 +164,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 9/10 | In Progress|  |
+| 1. Fundament & Designsystem Tiefsee | 10/10 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

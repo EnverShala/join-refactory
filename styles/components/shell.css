@@ -92,6 +92,11 @@
   }
 
   @media (max-width: 860px) {
+    /* Toasts über der Bottom-Nav, damit sie Fokus und Aktionen nicht verdecken (2.4.11). */
+    .toast-region {
+      inset-block-end: calc(64px + env(safe-area-inset-bottom) + var(--space-md));
+    }
+
     html {
       scroll-padding-block-end: calc(64px + var(--toast-stack-h, 0px));
     }

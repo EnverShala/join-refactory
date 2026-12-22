@@ -1,9 +1,9 @@
 ---
 phase: 3
 slug: shell-auth-kontakte
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-12-22
 ---
 

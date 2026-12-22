@@ -142,3 +142,13 @@ test('WR-01: signUp meldet STORAGE, wenn die Session nicht geschrieben werden ka
   });
   await assert.rejects(gw.signUp(user), { code: 'STORAGE' });
 });
+
+test('WR-02: logIn und logInGuest melden STORAGE, wenn die Session nicht geschrieben werden kann', async () => {
+  const { gw, storage } = setup();
+  await gw.signUp(user);
+  await gw.logOut();
+  storage.session.setItem = () => { throw new Error('quota'); };
+  storage.local.setItem = () => { throw new Error('quota'); };
+  await assert.rejects(gw.logIn({ email: user.email, password: user.password }), { code: 'STORAGE' });
+  await assert.rejects(gw.logInGuest(), { code: 'STORAGE' });
+});

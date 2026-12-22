@@ -98,7 +98,7 @@ export class LocalAuthGateway {
         throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
       }
       if (!(await verifyPassword(password, rec))) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
-      writeSession({ accountId: rec.id }, { remember, ...this.#stores() });
+      if (!writeSession({ accountId: rec.id }, { remember, ...this.#stores() })) throw new AuthError(AUTH_CODES.STORAGE);
       return toAccount(rec);
     });
   }
@@ -128,7 +128,7 @@ export class LocalAuthGateway {
         throw new AuthError(AUTH_CODES.STORAGE, { cause: e });
       }
     }
-    writeSession({ accountId: GUEST_ID }, { remember: false, ...this.#stores() });
+    if (!writeSession({ accountId: GUEST_ID }, { remember: false, ...this.#stores() })) throw new AuthError(AUTH_CODES.STORAGE);
     return { id: GUEST_ID, name: this.guestName(), email: '', isGuest: true };
   }
 

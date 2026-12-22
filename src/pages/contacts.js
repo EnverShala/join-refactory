@@ -9,4 +9,4 @@ bootPage({
     const repo = await openRepository(account.id);
     await initContacts({ repo, gateway, root: document });
   },
-});
+}).catch((err) => console.error(err));

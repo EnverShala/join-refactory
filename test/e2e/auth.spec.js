@@ -156,3 +156,14 @@ test('Abmelden: Ansage auf /login im Announcer (03-04)', async ({ page }) => {
   await logOut(page);
   await expect(page.locator('#announcer')).toContainText('Du wurdest abgemeldet.');
 });
+
+test('CR-02: gesperrte IndexedDB auf geschützter Seite zeigt Fehler statt weißer Seite', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'abc-123' }));
+    // IndexedDB simuliert gesperrt (Private Mode o. ä.)
+    Object.defineProperty(window, 'indexedDB', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });
+  });
+  await page.goto('/contacts');
+  await expect(page.locator('.boot-error[role="alert"]')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-guard', /.*/);
+});

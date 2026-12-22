@@ -11,6 +11,21 @@ import { FLASH_KEY } from './auth/session.js';
 import { renderShell, initNavFocus } from './shell.js';
 
 /**
+ * Boot-Fehler (z. B. IndexedDB gesperrt): Seite sichtbar machen und Fehler zeigen statt weißer Seite (CR-02).
+ * @param {unknown} err
+ */
+export function showBootError(err) {
+  document.documentElement.removeAttribute('data-guard');
+  const code = /** @type {any} */ (err)?.code;
+  const msg = t(code === 'STORAGE' || code === 'STORAGE_UNAVAILABLE' ? 'error.storage' : 'error.generic');
+  const box = document.createElement('p');
+  box.setAttribute('role', 'alert');
+  box.className = 'boot-error';
+  box.textContent = msg;
+  (document.querySelector('main') ?? document.body).prepend(box);
+}
+
+/**
  * @param {{ guard: 'protected' | 'public-only' | 'public', onReady?: (ctx: { account: any, gateway: any }) => void | Promise<void> }} opts
  */
 export async function bootPage({ guard, onReady }) {
@@ -41,9 +56,16 @@ export async function bootPage({ guard, onReady }) {
     return;
   }
 
-  const gateway = await createAuthGateway();
-  gateway.guestName = () => t('shell.guest');
-  const account = await gateway.currentAccount();
+  let gateway;
+  let account;
+  try {
+    gateway = await createAuthGateway();
+    gateway.guestName = () => t('shell.guest');
+    account = await gateway.currentAccount();
+  } catch (err) {
+    showBootError(err);
+    throw err;
+  }
 
   if (guard === 'protected') {
     if (!account) {

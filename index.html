@@ -6,8 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="color-scheme" content="dark light">
 <meta name="app" content="join">
+<meta name="guard" content="root">
 <title data-i18n="app.name">Join</title>
 <script src="/src/boot/theme-init.js"></script>
+<script src="/src/boot/guard.js"></script>
 <link rel="preload" href="/public/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/index.css">
 <link rel="icon" href="/public/icons/favicon.svg" type="image/svg+xml">
@@ -20,6 +22,7 @@
 <a class="skip" href="#main" data-i18n="skip.toContent">Zum Inhalt springen</a>
 <main id="main" tabindex="-1" class="page stack">
   <h1 class="brand"><svg class="icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></h1>
+  <p><a href="/login" data-i18n="auth.login.title">Anmelden</a></p>
   <p><a href="/styleguide" data-i18n="sg.link">Zum Styleguide</a></p>
 </main>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>

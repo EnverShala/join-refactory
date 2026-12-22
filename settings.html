@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="dark light">
+<meta name="app" content="join">
+<meta name="guard" content="protected">
+<title data-i18n="page.settings.title">Einstellungen · Join</title>
+<script src="/src/boot/theme-init.js"></script>
+<script src="/src/boot/guard.js"></script>
+<link rel="preload" href="/public/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/index.css">
+<link rel="icon" href="/public/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="module" src="/src/pages/protected.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip.toContent">Zum Inhalt springen</a>
+<div class="app">
+<nav class="sidebar" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
+  <span class="brand"><svg class="icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></span>
+  <ul>
+    <li><a class="nav-item" href="/dashboard"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#layout-dashboard"></use></svg><span data-i18n="nav.dashboard">Übersicht</span></a></li>
+    <li><a class="nav-item" href="/board"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#kanban"></use></svg><span data-i18n="nav.board">Board</span></a></li>
+    <li><a class="nav-item" href="/contacts"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#users"></use></svg><span data-i18n="nav.contacts">Kontakte</span></a></li>
+    <li><a class="nav-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a></li>
+  </ul>
+</nav>
+<header class="app-header">
+  <span class="brand"><svg class="icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></span>
+  <div class="guest-chip" data-guest-slot></div>
+  <button type="button" class="btn" data-variant="ghost" popovertarget="user-menu" data-i18n-attr="aria-label:menu.user" aria-label="Benutzermenü"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#user"></use></svg><span class="user-name" data-user-name></span></button>
+  <div id="user-menu" class="menu" popover>
+    <a class="menu-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a>
+    <a class="menu-item" href="/settings"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#settings"></use></svg><span data-i18n="nav.settings">Einstellungen</span></a>
+    <fieldset class="segmented" data-pref="theme">
+        <legend data-i18n="theme.legend">Farbschema</legend>
+        <label class="segmented-option"><input type="radio" name="theme" value="dark"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#moon"></use></svg><span data-i18n="theme.dark">Dunkel</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="theme" value="light"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#sun"></use></svg><span data-i18n="theme.light">Hell</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="theme" value="system" checked><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#monitor"></use></svg><span data-i18n="theme.system">System</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+      </fieldset>
+      <fieldset class="segmented" data-pref="lang">
+        <legend data-i18n="lang.legend">Sprache</legend>
+        <label class="segmented-option"><input type="radio" name="lang" value="de" checked><span lang="de" data-i18n="lang.de">Deutsch</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="lang" value="en"><span lang="en" data-i18n="lang.en">English</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+      </fieldset>
+    <button type="button" class="menu-item" data-action="logout"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#log-out"></use></svg><span data-i18n="auth.logout">Abmelden</span></button>
+  </div>
+</header>
+<main id="main" class="page stack">
+  <h1 tabindex="-1" data-i18n="nav.settings">Einstellungen</h1>
+  <div class="empty-state"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p data-i18n="placeholder.settings">Die Einstellungen folgen in einer späteren Version.</p></div>
+</main>
+<nav class="bottom-nav" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
+  <ul>
+    <li><a class="bottom-item" href="/dashboard"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#layout-dashboard"></use></svg><span data-i18n="nav.dashboard">Übersicht</span></a></li>
+    <li><a class="bottom-item" href="/board"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#kanban"></use></svg><span data-i18n="nav.board">Board</span></a></li>
+    <li><a class="bottom-item" href="/board?new=1"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="nav.addTask">Aufgabe hinzufügen</span></a></li>
+    <li><a class="bottom-item" href="/contacts"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#users"></use></svg><span data-i18n="nav.contacts">Kontakte</span></a></li>
+  </ul>
+</nav>
+</div>
+<div id="toasts"></div>
+<div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

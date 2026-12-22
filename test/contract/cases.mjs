@@ -501,6 +501,29 @@ export const cases = [
     },
   },
   {
+    name: 'Referenzen: unbekannte labelIds/assigneeIds bei create, update und restore NOT_FOUND',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const l = await repo.labels.create({ name: 'Bug' });
+      const k = await repo.contacts.create({ name: 'Ada' });
+      const ghost = '11111111-1111-4111-8111-111111111111';
+      await assert.rejectsCode(() => repo.tasks.create({ title: 'x', columnId: c.id, labelIds: [ghost] }), 'NOT_FOUND');
+      await assert.rejectsCode(() => repo.tasks.create({ title: 'x', columnId: c.id, assigneeIds: [k.id, ghost] }), 'NOT_FOUND');
+      assert.deepEqual(await repo.tasks.list(), []);
+      const t = await repo.tasks.create({ title: 'x', columnId: c.id, labelIds: [l.id], assigneeIds: [k.id] });
+      await assert.rejectsCode(() => repo.tasks.update(t.id, { labelIds: [l.id, ghost], version: 1 }), 'NOT_FOUND');
+      await assert.rejectsCode(() => repo.tasks.update(t.id, { assigneeIds: [ghost], version: 1 }), 'NOT_FOUND');
+      assert.equal((await repo.tasks.get(t.id)).version, 1);
+      const u = await repo.tasks.update(t.id, { assigneeIds: [], version: 1 });
+      assert.deepEqual(u.assigneeIds, []);
+      await repo.tasks.delete(t.id);
+      await repo.labels.delete(l.id);
+      await assert.rejectsCode(() => repo.tasks.restore(u), 'NOT_FOUND');
+      await assert.rejectsCode(() => repo.tasks.get(t.id), 'NOT_FOUND');
+    },
+  },
+  {
     name: 'seedColumns: atomar, parallele Aufrufe legen genau einmal an',
     async run({ create, assert }) {
       const repo = await create();

@@ -46,6 +46,23 @@ function assertId(entity, id) {
   if (!isUuid(id)) throw new NotFoundError(entity, String(id));
 }
 
+/** Referenzlisten eines Tasks und ihr Ziel-Store. */
+const TASK_REFS = /** @type {const} */ ([['labelIds', 'labels'], ['assigneeIds', 'contacts']]);
+/** Stores, die ein Task-Schreibvorgang mit Referenzprüfung braucht. */
+const TASK_WRITE_STORES = ['tasks', 'columns', 'labels', 'contacts'];
+
+/**
+ * Lehnt unbekannte Label-/Kontakt-IDs mit NOT_FOUND ab (wie bei columnId). Läuft im Tx.
+ * @param {Record<string, any>} rec Datensatz oder Patch @param {Record<string, StoreApi>} s
+ */
+async function checkTaskRefs(rec, s) {
+  for (const [field, store] of TASK_REFS) {
+    for (const ref of rec[field] ?? []) {
+      if (!(await s[store].get(ref))) throw new NotFoundError(store, ref);
+    }
+  }
+}
+
 export class Repository extends EventTarget {
   #engine;
   #channel;
@@ -177,6 +194,7 @@ export class Repository extends EventTarget {
   async #prepare(entity, rec, s, assignOrder) {
     if (entity === 'tasks') {
       if (!(await s.columns.get(rec.columnId))) throw new NotFoundError('columns', rec.columnId);
+      await checkTaskRefs(rec, s);
       if (assignOrder) rec.order = keyBetween((await s.tasks.getAllByIndex('byColumn', rec.columnId)).at(-1)?.order ?? null, null);
     } else if (entity === 'columns') {
       if (assignOrder) rec.order = keyBetween((await s.columns.getAllByIndex('byOrder')).at(-1)?.order ?? null, null);
@@ -315,7 +333,7 @@ export class Repository extends EventTarget {
         rec.id ??= this.#uuid();
         const ts = this.#now();
         Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
-        return this.write(entity === 'tasks' ? ['tasks', 'columns'] : entity === 'attachments' ? ['attachments', 'tasks'] : entity === 'columns' ? ['columns'] : [entity], async (s) => {
+        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, ORDERED.includes(entity));
           await s[entity].put(rec);
@@ -326,10 +344,11 @@ export class Repository extends EventTarget {
       update: async (id, patch) => {
         assertId(entity, id);
         const { version, changes } = normalizePatch(entity, patch);
-        return this.write([entity], async (s) => {
+        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : [entity], async (s) => {
           const cur = await s[entity].get(id);
           if (!cur) throw new NotFoundError(entity, id);
           if (cur.version !== version) throw new ConflictError(entity, id, { currentVersion: cur.version });
+          if (entity === 'tasks') await checkTaskRefs(changes, s);
           const next = { ...cur, ...changes, version: cur.version + 1, updatedAt: this.#now() };
           await s[entity].put(next);
           return next;
@@ -382,7 +401,7 @@ export class Repository extends EventTarget {
       /** @param {Record<string, any>} record */
       restore: async (record) => {
         const rec = validateRecord(entity, record);
-        return this.write(entity === 'tasks' ? ['tasks', 'columns'] : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
+        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, false);
           await s[entity].put(rec);

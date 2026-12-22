@@ -90,7 +90,7 @@
 
 ### Daten & Datenschutz (DAT)
 
-- [ ] **DAT-01**: Alle Daten liegen lokal in IndexedDB hinter einem async Repository-Interface, das später gegen die REST-API austauschbar ist (UUIDs, Fractional-Index-Positionen, Versionen)
+- [x] **DAT-01**: Alle Daten liegen lokal in IndexedDB hinter einem async Repository-Interface, das später gegen die REST-API austauschbar ist (UUIDs, Fractional-Index-Positionen, Versionen)
 - [ ] **DAT-02**: Nutzer kann alle seine Daten als JSON exportieren (Art. 15/20 DSGVO)
 - [ ] **DAT-03**: Nutzer kann alle seine Daten bzw. sein Konto vollständig löschen (Art. 17 DSGVO)
 - [ ] **DAT-04**: Nutzer kann einen JSON-Export wieder importieren (Backup)
@@ -151,7 +151,7 @@
 | FND-08 | Phase 1 | Complete |
 | QLT-03 | Phase 1 | Complete |
 | QLT-04 | Phase 1 | Complete |
-| DAT-01 | Phase 2 | Pending |
+| DAT-01 | Phase 2 | Complete |
 | DAT-05 | Phase 2 | Pending |
 | NAV-01 | Phase 3 | Pending |
 | NAV-02 | Phase 3 | Pending |

@@ -90,7 +90,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 02-01-PLAN.md — Fehlerklassen, Fractional Index (CC0-Port), Schema mit Validierung, STORE_DEFS und UUIDs
+- [x] 02-01-PLAN.md — Fehlerklassen, Fractional Index (CC0-Port), Schema mit Validierung, STORE_DEFS und UUIDs
 
 **Wave 2**
 
@@ -195,7 +195,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
-| 2. Domain & Datenschicht | 0/TBD | Not started | - |
+| 2. Domain & Datenschicht | 1/6 | In Progress|  |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |

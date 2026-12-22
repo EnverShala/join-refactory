@@ -54,7 +54,10 @@ export function renderShell(account, gateway) {
   });
 
   window.addEventListener('storage', (e) => {
-    if (e.key === SESSION_KEY && e.newValue === null) location.replace('/login');
+    if (e.key !== SESSION_KEY || e.oldValue === e.newValue) return;
+    // Abmeldung oder Kontowechsel in anderem Tab: nie im fremden Konto weiterarbeiten (WR-05)
+    if (e.newValue === null) location.replace('/login');
+    else location.reload();
   });
 }
 

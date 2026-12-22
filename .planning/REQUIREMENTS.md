@@ -20,9 +20,9 @@
 
 ### Navigation & Shell (NAV)
 
-- [ ] **NAV-01**: Nutzer navigiert über Sidebar (Desktop) bzw. Bottom-/Burger-Navigation (Mobile) zwischen Übersicht, Board, Kontakte und Hilfe
+- [x] **NAV-01**: Nutzer navigiert über Sidebar (Desktop) bzw. Bottom-/Burger-Navigation (Mobile) zwischen Übersicht, Board, Kontakte und Hilfe
 - [ ] **NAV-02**: Beim View-Wechsel ändert sich der Seitentitel, der Fokus springt auf die Hauptüberschrift, und Screenreader erfahren den Wechsel
-- [ ] **NAV-03**: Nutzer kann per Skip-Link direkt zum Hauptinhalt springen
+- [x] **NAV-03**: Nutzer kann per Skip-Link direkt zum Hauptinhalt springen
 - [x] **NAV-04**: Deep-Links (z. B. geöffneter Task, aktive Filter) sind per URL teilbar und mit Zurück/Vor bedienbar
 
 ### Auth-UI (AUTH), lokal simuliert
@@ -153,9 +153,9 @@
 | QLT-04 | Phase 1 | Complete |
 | DAT-01 | Phase 2 | Complete |
 | DAT-05 | Phase 2 | Complete |
-| NAV-01 | Phase 3 | Pending |
+| NAV-01 | Phase 3 | Complete |
 | NAV-02 | Phase 3 | Pending |
-| NAV-03 | Phase 3 | Pending |
+| NAV-03 | Phase 3 | Complete |
 | NAV-04 | Phase 3 | Complete |
 | AUTH-01 | Phase 3 | Complete |
 | AUTH-02 | Phase 3 | Complete |

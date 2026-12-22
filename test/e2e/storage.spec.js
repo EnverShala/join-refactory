@@ -69,6 +69,25 @@ test('quota: Toast bei QuotaError', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('storage-Toast: gleicher Grund nur einmal offen, nach Schließen wieder möglich', async ({ page }) => {
+  const errors = [];
+  await open(page, errors);
+  await page.evaluate(async () => {
+    const { reportStorageError } = await import('/src/app/storage-notice.js');
+    for (let i = 0; i < 3; i++) reportStorageError({ code: 'STORAGE_UNAVAILABLE', reason: 'closed' });
+    for (let i = 0; i < 2; i++) reportStorageError({ code: 'QUOTA' });
+  });
+  await expect(page.locator('#toasts .toast')).toHaveCount(2);
+  const closedToast = page.locator('#toasts .toast').first();
+  await closedToast.getByRole('button', { name: /schließen|dismiss/i }).click();
+  await expect(page.locator('#toasts .toast')).toHaveCount(1);
+  await page.evaluate(async () => {
+    (await import('/src/app/storage-notice.js')).reportStorageError({ code: 'STORAGE_UNAVAILABLE', reason: 'closed' });
+  });
+  await expect(page.locator('#toasts .toast')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
 test('quota: unbehandelte Ablehnung', async ({ page }) => {
   const errors = [];
   await open(page, errors);

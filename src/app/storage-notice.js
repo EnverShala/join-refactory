@@ -7,18 +7,38 @@ import { t } from './i18n.js';
 const REASONS = ['unavailable', 'closed', 'version-downgrade', 'blob-unsupported'];
 
 /**
+ * true, wenn ein Toast mit genau diesem Text gerade sichtbar ist. Fragt das DOM statt eines Merkers ab,
+ * weil Toasts auf mehreren Wegen verschwinden (Schließen-Knopf, Aktion, Timeout, MAX_TOASTS).
+ * @param {string} message
+ */
+function isShowing(message) {
+  const region = globalThis.document?.getElementById('toasts');
+  if (!region) return false;
+  return [...region.querySelectorAll('.toast p')].some((p) => p.textContent === message);
+}
+
+/**
+ * Zeigt den Toast nur, wenn derselbe Hinweis nicht schon offen ist (Toasts mit Aktion schließen nie
+ * automatisch; ohne Entdopplung stapeln sie sich und werden jedes Mal erneut angesagt).
+ * @param {string} message @param {Parameters<typeof toast>[1]} [options]
+ */
+function toastOnce(message, options) {
+  if (!isShowing(message)) toast(message, options);
+}
+
+/**
  * @param {any} err
  * @returns {boolean} true, wenn der Fehler behandelt wurde
  */
 export function reportStorageError(err) {
   if (err?.code === 'QUOTA') {
-    toast(t('storage.quota.message'));
+    toastOnce(t('storage.quota.message'));
     return true;
   }
   if (err?.code === 'STORAGE_UNAVAILABLE') {
     const reason = REASONS.includes(err.reason) ? err.reason : 'unavailable';
     const needsReload = reason === 'closed' || reason === 'version-downgrade';
-    toast(t(`storage.unavailable.${reason}`), needsReload
+    toastOnce(t(`storage.unavailable.${reason}`), needsReload
       ? { actionLabel: t('storage.action.reload'), onAction: () => location.reload() }
       : {});
     return true;

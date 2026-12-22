@@ -109,8 +109,14 @@ export class LocalAuthGateway {
       const { seedDemo } = await import('../demo/seed.js');
       const run = () => seedDemo(repo, { locale: this.locale(), titles: this.titles() });
       // Web Lock gegen Doppel-Seed in mehreren Tabs (T-03-15)
-      if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('join-seed-guest', run);
-      else await run();
+      try {
+        if (typeof navigator !== 'undefined' && navigator.locks) await navigator.locks.request('join-seed-guest', run);
+        else await run();
+      } catch (e) {
+        // Nur ein nachweislicher Teil-Seed (demoSeeded fehlt) darf die Gast-DB zuruecksetzen (WR-03)
+        const seeded = await repo.meta.get('demoSeeded').catch(() => true);
+        throw Object.assign(new Error('guest seed failed', { cause: e }), { resettable: !seeded });
+      }
     } finally {
       repo.close();
     }
@@ -119,10 +125,12 @@ export class LocalAuthGateway {
   async logInGuest() {
     try {
       await this.#seedGuest();
-    } catch {
-      // Teil-Seed oder Quota: Gast-DB löschen und einmal wiederholen (T-03-16)
+    } catch (first) {
+      // Oeffnen fehlgeschlagen oder bereits gesaet: Gastdaten nie loeschen (WR-03)
+      if (!(/** @type {any} */ (first)?.resettable) || !this.deleteDb) throw new AuthError(AUTH_CODES.STORAGE, { cause: first });
+      // Teil-Seed: Gast-DB löschen und einmal wiederholen (T-03-16)
       try {
-        if (this.deleteDb) await this.deleteDb('join-guest');
+        await this.deleteDb(dbName(GUEST_ID));
         await this.#seedGuest();
       } catch (e) {
         throw new AuthError(AUTH_CODES.STORAGE, { cause: e });
@@ -166,7 +174,7 @@ export async function createAuthGateway() {
     registry,
     openRepo: (id) => openRepository(id, { channel: false, requestPersistence: false }),
     getLocale,
-    deleteDb: (name) => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = () => res(); r.onerror = () => rej(r.error); r.onblocked = () => res(); }),
+    deleteDb: (name) => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = () => res(); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('delete blocked')); }),
     titles: () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k)),
   });
 }

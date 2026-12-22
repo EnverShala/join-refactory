@@ -152,3 +152,43 @@ test('WR-02: logIn und logInGuest melden STORAGE, wenn die Session nicht geschri
   await assert.rejects(gw.logIn({ email: user.email, password: user.password }), { code: 'STORAGE' });
   await assert.rejects(gw.logInGuest(), { code: 'STORAGE' });
 });
+
+function guestSetup({ openFails = () => false } = {}) {
+  const repos = new Map();
+  const deleted = [];
+  const gw = new LocalAuthGateway({
+    registry: createMemoryRegistry(),
+    storage: { local: fakeStore(), session: fakeStore() },
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    deleteDb: async (n) => { deleted.push(n); repos.delete('guest'); },
+    openRepo: async (id) => {
+      if (openFails()) throw new Error('blocked');
+      if (!repos.has(id)) repos.set(id, createMemoryRepository());
+      const r = repos.get(id);
+      return new Proxy(r, { get: (t, k) => (k === 'close' ? () => {} : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+    },
+  });
+  return { gw, repos, deleted };
+}
+
+test('WR-03: vorübergehender Öffnungsfehler löscht bestehende Gastdaten nicht', async () => {
+  let fail = false;
+  const { gw, deleted } = guestSetup({ openFails: () => fail });
+  await gw.logInGuest();
+  fail = true;
+  await assert.rejects(gw.logInGuest(), { code: 'STORAGE' });
+  assert.deepEqual(deleted, []);
+});
+
+test('WR-03: Teil-Seed (demoSeeded fehlt) setzt die Gast-DB zurück und wiederholt', async () => {
+  const { gw, repos, deleted } = guestSetup();
+  const partial = createMemoryRepository();
+  // Seed bricht am Ende ab (demoSeeded wird nie gesetzt) -> Teil-Seed
+  partial.meta.set = async () => { throw new Error('quota'); };
+  repos.set('guest', partial);
+  const acc = await gw.logInGuest();
+  assert.equal(acc.isGuest, true);
+  assert.deepEqual(deleted, ['join-guest']);
+  assert.equal(await repos.get('guest').meta.get('demoSeeded'), true);
+});

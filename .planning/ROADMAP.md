@@ -85,7 +85,29 @@ Plans:
   3. Die App fordert persistenten Speicher an und behandelt volle Speicher-Quota mit einer verständlichen Meldung
   4. Ein Schema-Versionswechsel migriert vorhandene Daten ohne Verlust
 
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 02-01-PLAN.md — Fehlerklassen, Fractional Index (CC0-Port), Schema mit Validierung, STORE_DEFS und UUIDs
+
+**Wave 2**
+
+- [ ] 02-02-PLAN.md — MemoryEngine, Repository (CRUD, restore, meta, Ereignisse) und importfreie Contract-Suite mit Node-Runner
+
+**Wave 3**
+
+- [ ] 02-03-PLAN.md — moveTask/moveColumn mit Rebalancing und atomare Lösch-Kaskaden
+- [ ] 02-04-PLAN.md — IndexedDB-Engine, Migrationen, mapError und openRepository(accountId) mit BroadcastChannel
+
+**Wave 4**
+
+- [ ] 02-05-PLAN.md — persist()-Anfrage, storageStatus(), Quota-Toast (DE/EN), Standardspalten-Seed und E2E dazu
+
+**Wave 5**
+
+- [ ] 02-06-PLAN.md — Contract-Suite im Browser gegen IDB, Reload, Migration, Isolation, Zwei-Tab, Gate über Edge/Firefox/WebKit
 
 ### Phase 3: Shell, Auth & Kontakte
 

@@ -68,7 +68,7 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 | Frontend zuerst, mit LocalStorage-Datenschicht hinter einem API-Interface | Frontend voll nutzbar; Backend später ohne UI-Umbau einsteckbar | — Pending |
 | DE + EN umschaltbar | Zielgruppe DE, Original auf EN | — Pending |
 | Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending |
-| Komplett neues Design und Logo; der Nutzer wählt aus 2–3 Richtungen | Altes Design veraltet | — Pending |
+| Designrichtung C „Tiefsee“ (Sketch 001): Navy/Cyan-Evolution, Dark-first, Glas, Verlaufs-Logo „J + Kachel“ | Vom Nutzer gewählt; vertraut zur alten Marke, aber modern | — Pending |
 | Erweiterungen: Dark Mode, Filter/Suche, eigene Spalten/Labels, Command Palette | Moderner Kanban-Standard | — Pending |
 
 ## Evolution

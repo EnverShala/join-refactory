@@ -1,5 +1,6 @@
 // Flaechen-Stapel, Paar-Manifest und Deko-Liste fuer das Kontrast-Gate.
 // Stapel: Schichtliste von Token-Namen, unterste Schicht immer opak.
+// Paar-Feld overlay: Token-Name oder Liste, von unten nach oben komponiert.
 // Ein Objekt { mix: [a, b, t] } ist eine virtuelle OKLab-Mischung (Verlauf-Mittelpunkt).
 export const STACKS = {
   bg: ['bg'],

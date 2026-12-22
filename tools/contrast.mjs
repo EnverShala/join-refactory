@@ -30,6 +30,8 @@ export function parseTokens(css) {
   return tokens;
 }
 
+// overlay: Token-Name oder Liste, von unten nach oben komponiert.
+const overlays = (o) => (o == null ? [] : Array.isArray(o) ? o : [o]);
 const layerName = (l) => (typeof l === 'string' ? [l] : l.mix.slice(0, 2));
 
 function resolveLayer(layer, tokens, theme) {
@@ -50,8 +52,8 @@ function surfaceColor(stack, overlay, tokens, theme) {
     const lin = toLinear(c);
     acc = acc === null ? lin : composite(lin, c.a, acc);
   }
-  if (overlay) {
-    const c = resolveLayer(overlay, tokens, theme);
+  for (const ov of overlays(overlay)) {
+    const c = resolveLayer(ov, tokens, theme);
     acc = composite(toLinear(c), c.a, acc);
   }
   return acc;
@@ -73,7 +75,7 @@ export function checkContrast(css, { pairs = PAIRS, stacks = STACKS, decorative 
   const covered = new Set(decorative);
   for (const p of pairs) {
     covered.add(p.fg);
-    if (p.overlay) covered.add(p.overlay);
+    overlays(p.overlay).forEach((o) => layerName(o).forEach((n) => covered.add(n)));
     for (const s of p.on) (stacks[s] ?? []).forEach((l) => layerName(l).forEach((n) => covered.add(n)));
   }
   for (const name of Object.keys(tokens)) {
@@ -82,7 +84,7 @@ export function checkContrast(css, { pairs = PAIRS, stacks = STACKS, decorative 
   for (const p of pairs) {
     for (const theme of p.themes ?? THEMES) {
       for (const on of p.on) {
-        const label = `${p.fg} auf ${on}${p.overlay ? '+' + p.overlay : ''} [${theme}]`;
+        const label = `${p.fg} auf ${on}${overlays(p.overlay).map((o) => '+' + layerName(o).join('/')).join('')} [${theme}]`;
         try {
           const ratio = pairRatio({ fg: p.fg, on, overlay: p.overlay }, theme, tokens, stacks);
           checked++;

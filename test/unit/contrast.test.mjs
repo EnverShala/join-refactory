@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseTokens, checkContrast, pairRatio } from '../../tools/contrast.mjs';
+import { toLinear, composite, contrast } from '../../tools/color.mjs';
 import { PAIRS, SURFACES } from '../../tools/contrast-pairs.mjs';
 
 test('parseTokens: Einzeiler, light-dark, Nicht-Farben ignoriert', () => {
@@ -68,4 +69,34 @@ test('pairRatio: Overlay gamma-korrekt', () => {
   const l128 = ((128 / 255 + 0.055) / 1.055) ** 2.4;
   const r = pairRatio({ fg: 'fg', on: 's', overlay: 'ov' }, 'light', parseTokens(css), { s: ['base'] });
   assert.ok(Math.abs(r - (l128 + 0.05) / 0.05) <= 0.05, String(r));
+});
+
+const OV = '--base: oklch(1 0 0);\n--ov1: oklch(0.5 0.2 30 / 0.3);\n--ov2: oklch(0.2 0.1 250 / 0.4);\n--fg: oklch(0 0 0);';
+test('Overlay: String und Ein-Element-Array liefern denselben Wert', () => {
+  const t = parseTokens(OV);
+  const a = pairRatio({ fg: 'fg', on: 's', overlay: 'ov1' }, 'light', t, { s: ['base'] });
+  const b = pairRatio({ fg: 'fg', on: 's', overlay: ['ov1'] }, 'light', t, { s: ['base'] });
+  assert.equal(a, b);
+});
+test('Overlay-Stapel wird von unten nach oben komponiert, Reihenfolge zählt', () => {
+  const t = parseTokens(OV);
+  const st = { s: ['base'] };
+  const ab = pairRatio({ fg: 'fg', on: 's', overlay: ['ov1', 'ov2'] }, 'light', t, st);
+  const ba = pairRatio({ fg: 'fg', on: 's', overlay: ['ov2', 'ov1'] }, 'light', t, st);
+  const manual = contrast(
+    toLinear(t.fg.light),
+    composite(toLinear(t.ov2.light), t.ov2.light.a, composite(toLinear(t.ov1.light), t.ov1.light.a, toLinear(t.base.light))),
+  );
+  assert.ok(Math.abs(ab - manual) < 1e-9);
+  assert.notEqual(ab, ba);
+});
+test('checkContrast: Label mit Overlay-Stapel, beide Overlay-Tokens geprüft', () => {
+  const r = checkContrast(OV, { stacks: { s: ['base'] }, decorative: [], pairs: [{ fg: 'fg', on: ['s'], min: 99, overlay: ['ov1', 'ov2'], themes: ['light'] }] });
+  assert.equal(r.violations.length, 1);
+  assert.match(r.violations[0], /fg auf s\+ov1\+ov2 \[light\]/);
+  assert.ok(!r.violations.some((v) => v.includes('ungeprüfter')));
+});
+test('checkContrast: unbekannter Token im Overlay-Array ist Verstoß statt Exception', () => {
+  const r = checkContrast(OV, { stacks: { s: ['base'] }, decorative: [], pairs: [{ fg: 'fg', on: ['s'], min: 4.5, overlay: ['ov1', 'x'], themes: ['light'] }] });
+  assert.ok(r.violations.some((v) => v.includes('Token --x fehlt')));
 });

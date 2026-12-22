@@ -20,3 +20,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [x] 03-04: Abmelden-Ansage "Du wurdest abgemeldet." auf /login per E2E belegt (03-05, auth.spec.js).
 - [ ] (03-06) Gast-Login im Browser: Demo-Board erscheint (12 Tasks), zweiter Login seedet nicht doppelt, zwei Tabs gleichzeitig ohne Duplikate (Nachtlauf)
 - [ ] (03-05) Login/Signup visuell prüfen (Auth-Karte, Fehlerzusammenfassung, 320px) und Fehlerzusammenfassung mit NVDA/Firefox auf Ansage prüfen
+- Aus dem Nachtlauf (03-08): Kontaktseite mit NVDA und optisch prüfen (Liste/Detail, Dialog, Undo-Toast, 375px).

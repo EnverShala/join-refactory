@@ -65,7 +65,7 @@
 ### Kontakte (CON)
 
 - [x] **CON-01**: Nutzer sieht Kontakte alphabetisch gruppiert mit Initialen-Avatar
-- [ ] **CON-02**: Nutzer kann einen Kontakt anlegen (Name, E-Mail, Telefon)
+- [x] **CON-02**: Nutzer kann einen Kontakt anlegen (Name, E-Mail, Telefon)
 - [x] **CON-03**: Nutzer kann einen Kontakt in einer Detailansicht ansehen, bearbeiten und löschen (mit Undo)
 - [x] **CON-04**: Wird ein Kontakt gelöscht, wird er aus allen Task-Zuweisungen entfernt
 
@@ -164,7 +164,7 @@
 | AUTH-05 | Phase 3 | Complete |
 | AUTH-06 | Phase 3 | Complete |
 | CON-01 | Phase 3 | Complete |
-| CON-02 | Phase 3 | Pending |
+| CON-02 | Phase 3 | Complete |
 | CON-03 | Phase 3 | Complete |
 | CON-04 | Phase 3 | Complete |
 | BRD-01 | Phase 4 | Pending |

@@ -146,7 +146,7 @@ Plans:
 
 **Wave 5**
 
-- [ ] 03-08-PLAN.md — Kontaktseite: Liste/Detail, Dialog, Undo-Löschen, Deep-Link, (Du)-Kontakt, E2E
+- [x] 03-08-PLAN.md — Kontaktseite: Liste/Detail, Dialog, Undo-Löschen, Deep-Link, (Du)-Kontakt, E2E
 
 **Wave 6**
 
@@ -224,7 +224,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
-| 3. Shell, Auth & Kontakte | 7/9 | In Progress|  |
+| 3. Shell, Auth & Kontakte | 8/9 | In Progress|  |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |

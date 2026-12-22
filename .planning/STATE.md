@@ -55,6 +55,7 @@ Progress: [█████░░░░░] 50%
 - i18n als ES-Module mit dynamischem import(), Deep-Links als Hash-Query
 - Fractional Index plus Move-Intent, Repository async und intent-basiert
 - Theme-Init als externes Script (CSP), Persistenz erst nach aktiver Nutzerwahl
+- [2026-12-22, Nutzervorgabe] Saubere URLs ohne `.html` und ohne Hash: `/dashboard`, `/board`, `/contacts` usw. Dateien bleiben `<name>.html`, `serve.mjs` löst auf und leitet `/<name>.html` per 301 um (Prod: `try_files $uri $uri.html`). Ersetzt den URL-Teil von „Hash-Router" und „Deep-Links als Hash-Query": Deep-Links per Query-Parameter (`/board?task=…`)
 
 ### Pending Todos
 

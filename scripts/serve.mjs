@@ -40,8 +40,17 @@ export function createAppServer({ root = process.cwd() } = {}) {
       return;
     }
     try {
-      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      const url = new URL(req.url, 'http://x');
+      let p = decodeURIComponent(url.pathname);
+      // Saubere URLs: /<name>.html -> 301 auf /<name> (index.html -> /)
+      if (p.endsWith('.html') && ALLOW.some((re) => re.test(p))) {
+        const clean = p === '/index.html' ? '/' : p.slice(0, -5);
+        res.writeHead(301, { ...HEADERS, location: clean + url.search }).end();
+        return;
+      }
+      // Extensionslose Pfade (/styleguide) auf <name>.html im Root aufloesen
       if (p === '/') p = '/index.html';
+      else if (!extname(p) && !p.endsWith('/')) p += '.html';
       const file = normalize(join(ROOT, p));
       // Allowlist gegen den normalisierten Pfad pruefen (sonst umgeht /public/..%2f die Liste).
       const rel = '/' + file.slice(ROOT.length + 1).split(sep).join('/');

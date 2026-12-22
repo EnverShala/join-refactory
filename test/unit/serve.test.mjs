@@ -1,6 +1,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createAppServer } from '../../scripts/serve.mjs';
 import { CSP, CSP_META } from '../../tools/csp.mjs';
 
@@ -60,4 +63,39 @@ test('MIME-Typen', async () => {
   const res = await raw('/public/icons/icons.svg');
   assert.equal(res.headers['content-type'], 'image/svg+xml');
   assert.equal((await raw('/src/boot/theme-init.js')).headers['content-type'], 'text/javascript; charset=utf-8');
+});
+
+test('/index.html leitet per 301 auf / um', async () => {
+  const res = await raw('/index.html');
+  assert.equal(res.statusCode, 301);
+  assert.equal(res.headers.location, '/');
+});
+
+test('/styleguide.html leitet per 301 auf /styleguide um, Query bleibt', async () => {
+  const res = await raw('/styleguide.html?x=1');
+  assert.equal(res.statusCode, 301);
+  assert.equal(res.headers.location, '/styleguide?x=1');
+});
+
+test('extensionsloser Pfad wird auf <name>.html aufgeloest', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'serve-'));
+  writeFileSync(join(dir, 'styleguide.html'), '<!doctype html><title>sg</title>');
+  writeFileSync(join(dir, 'secret.html'), 'x');
+  const srv = createAppServer({ root: dir });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  try {
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const ok = await fetch(`${base}/styleguide`);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.equal((await fetch(`${base}/secret`)).status, 404);
+    assert.equal((await fetch(`${base}/package`)).status, 404);
+  } finally {
+    await new Promise((done) => srv.close(done));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('gesperrte .html-Dateien werden nicht umgeleitet', async () => {
+  assert.equal((await raw('/test.html')).statusCode, 404);
 });

@@ -63,4 +63,8 @@ export default [
     files: ['test/e2e/**'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    files: ['test/contract/**'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 ];

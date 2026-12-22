@@ -17,7 +17,7 @@ export async function collectNetwork(page) {
   });
   page.on('request', (req) => {
     const url = req.url();
-    if (!url.startsWith(BASE) && !url.startsWith('data:')) foreign.push(url);
+    if (!url.startsWith(BASE) && !url.startsWith('data:') && !url.startsWith('blob:')) foreign.push(url);
   });
   page.on('console', (msg) => {
     if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
@@ -33,7 +33,7 @@ export async function collectNetwork(page) {
         csp: window.__csp ?? [],
         res: performance.getEntriesByType('resource')
           .map((e) => e.name)
-          .filter((n) => !n.startsWith(location.origin) && !n.startsWith('data:')),
+          .filter((n) => !n.startsWith(location.origin) && !n.startsWith('data:') && !n.startsWith('blob:')),
       }));
       violations.push(...extra.csp);
       foreign.push(...extra.res);

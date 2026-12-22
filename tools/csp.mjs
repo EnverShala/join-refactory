@@ -1,10 +1,10 @@
 // Single Source der Content-Security-Policy (Header im Server, Meta in jeder HTML-Datei).
-// Phase 4 erweitert img-src bewusst um blob: (Anhaenge), nicht jetzt.
+// img-src erlaubt blob: (Phase 4, Anhaenge), kein data:.
 export const DIRECTIVES = [
   ['default-src', "'self'"],
   ['script-src', "'self'"],
   ['style-src', "'self'"],
-  ['img-src', "'self'"],
+  ['img-src', "'self' blob:"],
   ['font-src', "'self'"],
   ['object-src', "'none'"],
   ['base-uri', "'none'"],

@@ -1,0 +1,122 @@
+@layer components {
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .contacts {
+    display: grid;
+    gap: var(--space-lg);
+    grid-template-columns: 1fr;
+    align-items: start;
+
+    &[data-view="list"] .contact-detail { display: none; }
+    &[data-view="detail"] .contact-list { display: none; }
+
+    @media (min-width: 861px) {
+      grid-template-columns: 360px 1fr;
+
+      &[data-view] .contact-list,
+      &[data-view] .contact-detail { display: block; }
+
+      & .contact-back { display: none; }
+    }
+  }
+
+  .contact-list {
+    border-radius: 16px;
+    max-block-size: calc(100dvh - 12rem);
+    overflow-y: auto;
+    padding-block-end: var(--space-sm);
+  }
+
+  .contact-detail {
+    border-radius: 20px;
+    padding: var(--space-lg);
+    min-block-size: 12rem;
+  }
+
+  .contact-group ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .group-title {
+    position: sticky;
+    inset-block-start: 0;
+    margin: 0;
+    padding: var(--space-xs) var(--space-md);
+    background: var(--surface-solid);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .contact-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-block-size: 56px;
+    padding: var(--space-xs) var(--space-md);
+    color: var(--text);
+    text-decoration: none;
+    border: 2px solid transparent;
+    border-radius: 12px;
+
+    &[aria-current="true"] {
+      border-color: var(--border-control);
+    }
+
+    & .contact-text {
+      display: grid;
+      min-inline-size: 0;
+    }
+
+    & .contact-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    & .contact-mail {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .contact-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-block-end: var(--space-md);
+  }
+
+  .contact-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-xs) var(--space-md);
+    margin: 0 0 var(--space-lg);
+
+    & dt { color: var(--muted); font-weight: 700; }
+    & dd { margin: 0; overflow-wrap: anywhere; }
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  @media (forced-colors: active) {
+    .contact-row[aria-current="true"] {
+      border-color: Highlight;
+    }
+  }
+}

@@ -62,6 +62,8 @@ export const PAIRS = [
   { fg: 'on-danger', on: ['danger'], min: 4.5 },
   { fg: 'on-avatar', on: AVATARS, min: 4.5 },
   ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['col', 'col-glow'], min: 3 })),
+  { fg: 'muted', on: ['solid'], min: 4.5, margin: 0.05 },
+  { fg: 'text', on: ['solid'], min: 4.5, margin: 0.05 },
   { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },
   { fg: 'text', on: ['side-active'], min: 4.5, themes: ['dark'] },
   { fg: 'focus-side', on: ['side', 'side-active'], min: 3, themes: ['dark'] },

@@ -52,9 +52,24 @@
   </div>
 </header>
 <main id="main" class="page stack">
-  <h1 tabindex="-1" data-i18n="nav.contacts">Kontakte</h1>
-  <div class="empty-state"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p data-i18n="placeholder.contacts">Die Kontakte werden geladen.</p></div>
+  <div class="page-head"><h1 tabindex="-1" data-i18n="nav.contacts">Kontakte</h1><button type="button" id="contact-new" class="btn" data-variant="primary"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="contacts.new">Kontakt anlegen</span></button></div>
+  <div class="contacts" data-view="list">
+    <section class="contact-list glass" data-i18n-attr="aria-label:contacts.listLabel" aria-label="Kontaktliste"></section>
+    <div id="contact-detail" class="contact-detail glass" role="region" data-i18n-attr="aria-label:contacts.detailLabel" aria-label="Kontaktdetails"><p class="empty-title" data-i18n="contacts.select">Kontakt auswählen</p></div>
+  </div>
 </main>
+<dialog id="contact-dialog" class="dialog" aria-labelledby="contact-dialog-title">
+  <form id="contact-form" novalidate>
+    <div class="dialog-header"><h2 id="contact-dialog-title"></h2></div>
+    <div class="dialog-body stack">
+      <div class="field"><label for="c-name" data-i18n="field.name">Name</label><input id="c-name" name="name" type="text" required maxlength="80" autocomplete="name"></div>
+      <div class="field"><label for="c-email" data-i18n="field.email">E-Mail</label><input id="c-email" name="email" type="email" required autocomplete="email" inputmode="email"></div>
+      <p id="c-email-note" class="field-hint" hidden data-i18n="contacts.emailReadonly">Die E-Mail-Adresse deines Kontos kann hier nicht geändert werden.</p>
+      <div class="field"><label for="c-phone" data-i18n="contacts.phone">Telefon</label><input id="c-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="c-phone-hint"><p id="c-phone-hint" class="field-hint" data-i18n="contacts.optional">Optional</p></div>
+    </div>
+    <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close><span data-i18n="action.discard">Änderungen verwerfen</span></button><button type="submit" class="btn" data-variant="primary"><span id="c-submit-label" data-i18n="contacts.save">Speichern</span></button></div>
+  </form>
+</dialog>
 <nav class="bottom-nav" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
   <ul>
     <li><a class="bottom-item" href="/dashboard"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#layout-dashboard"></use></svg><span data-i18n="nav.dashboard">Übersicht</span></a></li>

@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryRepository } from '../../src/data/index.js';
+import { createDeleteQueue } from '../../src/task/delete-queue.js';
+
+async function setup() {
+  const repo = createMemoryRepository();
+  const col = await repo.columns.create({ title: 'Todo' });
+  const a = await repo.tasks.create({ title: 'A', columnId: col.id });
+  const b = await repo.tasks.create({ title: 'B', columnId: col.id });
+  return { repo, a, b };
+}
+const exists = (repo, id) => repo.tasks.get(id).then(() => true, () => false);
+
+test('schedule blendet aus, undo stellt wieder her', async () => {
+  const { repo, a } = await setup();
+  try {
+    const q = createDeleteQueue(repo);
+    await q.schedule(a);
+    assert.equal(q.isHidden(a.id), true);
+    assert.equal(await exists(repo, a.id), true);
+    assert.equal(q.undo(), a.id);
+    assert.equal(q.isHidden(a.id), false);
+    assert.equal(q.pendingId(), null);
+    assert.equal(await exists(repo, a.id), true);
+  } finally { await repo.close(); }
+});
+
+test('neue Löschung schreibt vorherige fest', async () => {
+  const { repo, a, b } = await setup();
+  try {
+    const q = createDeleteQueue(repo);
+    await q.schedule(a);
+    await q.schedule(b);
+    assert.equal(await exists(repo, a.id), false);
+    assert.equal(await exists(repo, b.id), true);
+    assert.equal(q.isHidden(b.id), true);
+    await q.commit();
+    assert.equal(await exists(repo, b.id), false);
+  } finally { await repo.close(); }
+});
+
+test('commit ohne Pending und bei bereits gelöschtem Task', async () => {
+  const { repo, a } = await setup();
+  try {
+    const q = createDeleteQueue(repo);
+    await q.commit();
+    await q.schedule(a);
+    await repo.tasks.delete(a.id, { version: a.version });
+    await q.commit();
+    assert.equal(q.isHidden(a.id), false);
+  } finally { await repo.close(); }
+});

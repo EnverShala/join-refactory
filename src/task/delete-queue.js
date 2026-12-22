@@ -1,0 +1,42 @@
+// @ts-check
+// Deferred Delete mit Undo (TSK-05, D-11). Genau ein Pending-Eintrag, kein DOM.
+
+/** @param {any} repo */
+export function createDeleteQueue(repo) {
+  /** @type {{ id: string, version: number } | null} */
+  let pending = null;
+  /** @type {Set<string>} */
+  const hidden = new Set();
+  return {
+    /** @param {string} id */
+    isHidden: (id) => hidden.has(id),
+    pendingId: () => pending?.id ?? null,
+    /** @param {{ id: string, version: number }} task */
+    async schedule(task) {
+      await this.commit();
+      pending = { id: task.id, version: task.version };
+      hidden.add(task.id);
+    },
+    /** @returns {string | null} */
+    undo() {
+      if (!pending) return null;
+      const { id } = pending;
+      hidden.delete(id);
+      pending = null;
+      return id;
+    },
+    async commit() {
+      if (!pending) return;
+      const { id, version } = pending;
+      pending = null;
+      try {
+        await repo.tasks.delete(id, { version });
+      } catch (e) {
+        const err = /** @type {any} */ (e);
+        if (err?.code !== 'NOT_FOUND' && err?.name !== 'NotFoundError') throw e;
+      } finally {
+        hidden.delete(id);
+      }
+    },
+  };
+}

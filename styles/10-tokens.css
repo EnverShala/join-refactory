@@ -19,28 +19,28 @@
     --muted: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
     --placeholder: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
     --side-text: oklch(0.788 0.039 253);
-    --accent: light-dark(oklch(0.480 0.125 238), oklch(0.769 0.124 228));
+    --accent: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
     --grad-a: oklch(0.698 0.133 232);
     --grad-b: oklch(0.640 0.190 273);
     --on-grad: oklch(0.150 0.030 261);
     --border-control: light-dark(oklch(0.560 0.030 254), oklch(0.640 0.035 254));
-    --focus: light-dark(oklch(0.480 0.125 238), oklch(0.769 0.124 228));
+    --focus: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
     --focus-side: oklch(0.769 0.124 228);
-    --urgent: light-dark(oklch(0.500 0.182 30), oklch(0.810 0.120 26));
-    --medium: light-dark(oklch(0.494 0.109 67), oklch(0.870 0.120 77));
-    --low: light-dark(oklch(0.490 0.105 158), oklch(0.850 0.130 159)); /* Kontrast: hell L 0.511 -> 0.490, 4,35:1 auf Dialog */
-    --tint-urgent: light-dark(oklch(0.500 0.182 30 / 0.14), oklch(0.810 0.120 26 / 0.10));
-    --tint-medium: light-dark(oklch(0.494 0.109 67 / 0.14), oklch(0.870 0.120 77 / 0.10));
-    --tint-low: light-dark(oklch(0.490 0.105 158 / 0.14), oklch(0.850 0.130 159 / 0.10));
-    --tint-accent: light-dark(oklch(0.480 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.10));
+    --urgent: light-dark(oklch(0.484 0.182 30), oklch(0.810 0.120 26));
+    --medium: light-dark(oklch(0.476 0.109 67), oklch(0.870 0.120 77));
+    --low: light-dark(oklch(0.455 0.105 158), oklch(0.850 0.130 159)); /* Kontrast (gamma-korrekt): hell L 0.490 -> 0.455, Tönung auf dialog-glow >= 4,5:1 */
+    --tint-urgent: light-dark(oklch(0.484 0.182 30 / 0.14), oklch(0.810 0.120 26 / 0.10));
+    --tint-medium: light-dark(oklch(0.476 0.109 67 / 0.14), oklch(0.870 0.120 77 / 0.10));
+    --tint-low: light-dark(oklch(0.455 0.105 158 / 0.14), oklch(0.850 0.130 159 / 0.10));
+    --tint-accent: light-dark(oklch(0.466 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.10));
     --danger-fill: light-dark(oklch(0.500 0.182 30), oklch(0.540 0.190 28));
     --on-danger: oklch(1 0 0);
     --line: light-dark(oklch(0.220 0.042 256 / 0.10), oklch(1 0 0 / 0.08));
     --shadow-grad: oklch(0.698 0.133 232 / 0.35);
     --dot-todo: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
-    --dot-progress: light-dark(oklch(0.480 0.125 238), oklch(0.769 0.124 228));
-    --dot-feedback: light-dark(oklch(0.494 0.109 67), oklch(0.870 0.120 77));
-    --dot-done: light-dark(oklch(0.490 0.105 158), oklch(0.850 0.130 159));
+    --dot-progress: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
+    --dot-feedback: light-dark(oklch(0.476 0.109 67), oklch(0.870 0.120 77));
+    --dot-done: light-dark(oklch(0.455 0.105 158), oklch(0.850 0.130 159));
     --avatar-1: oklch(0.5553 0.1455 49.00); /* #b45309 */
     --avatar-2: oklch(0.4568 0.2146 277.02); /* #4338ca */
     --avatar-3: oklch(0.5109 0.0861 186.39); /* #0f766e */

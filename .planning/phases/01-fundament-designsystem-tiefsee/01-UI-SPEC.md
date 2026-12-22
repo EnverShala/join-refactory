@@ -103,12 +103,12 @@ Dark-first. Der Token-Satz stammt aus `01-RESEARCH.md` (Abschnitt "Geprüfter To
 |------|-----------------------|-------|
 | Dominant (60%) | `--bg` `oklch(0.182 0.031 261)` / `oklch(0.962 0.009 248)` (ca. #0a1220 / #eef3f8), dazu Radialverlauf `--bg-glow` (`oklch(0.279 0.058 250)` / `oklch(0.932 0.029 237)`) oben rechts | Seitenhintergrund, Flächen hinter Glas |
 | Secondary (30%) | Glas `--surface` `oklch(0.260 0.046 259 / 0.7)` / `oklch(1 0 0 / 0.85)`; `--surface-col` (Spaltenfläche) `... / 0.35` / `oklch(1 0 0 / 0.5)`; Sidebar `--side` `oklch(0.220 0.042 256)` (in beiden Themes dunkel) | Karten, Spalten, Dialoge, Menüs, Toasts, Felder, Sidebar |
-| Accent (10%) | `--accent` `oklch(0.769 0.124 228)` / `oklch(0.480 0.125 238)` (Cyan); Verlauf `--grad-a` `oklch(0.698 0.133 232)` nach `--grad-b` `oklch(0.640 0.190 273)` mit Text `--on-grad` `oklch(0.150 0.030 261)` | siehe Liste unten |
+| Accent (10%) | `--accent` `oklch(0.769 0.124 228)` / `oklch(0.466 0.125 238)` (Cyan); Verlauf `--grad-a` `oklch(0.698 0.133 232)` nach `--grad-b` `oklch(0.640 0.190 273)` mit Text `--on-grad` `oklch(0.150 0.030 261)` | siehe Liste unten |
 | Destructive | `--danger-fill` `oklch(0.540 0.190 28)` / `oklch(0.500 0.182 30)` mit `--on-danger` `oklch(1 0 0)` | Nur destruktive Aktionen (Button `data-variant="danger"`) |
 
 Text- und Statustokens (alle aus der Research übernommen):
 - Text: `--text` `oklch(0.954 0.017 251)` / `oklch(0.220 0.042 256)`; `--muted` `oklch(0.750 0.039 253)` / `oklch(0.465 0.040 254)`; `--side-text` `oklch(0.788 0.039 253)`.
-- Priorität: `--urgent` (rot), `--medium` (bernstein), `--low` (grün), jeweils mit `--tint-*` (10 % Dunkel, 14 % Hell) als Chipfläche. Bedeutung nie nur über Farbe: Chip enthält Icon und Text (Dringend, Mittel, Niedrig).
+- Priorität: `--urgent` (rot, hell `oklch(0.484 0.182 30)`), `--medium` (bernstein, hell `oklch(0.476 0.109 67)`), `--low` (grün, hell `oklch(0.455 0.105 158)`), jeweils mit `--tint-*` (10 % Dunkel, 14 % Hell) als Chipfläche. Bedeutung nie nur über Farbe: Chip enthält Icon und Text (Dringend, Mittel, Niedrig).
 - Steuerelement-Rahmen: `--border-control` `oklch(0.640 0.035 254)` / `oklch(0.560 0.030 254)` (3:1 für Felder, Radios, Buttons mit Rahmen). `--line` ist nur Dekoration (Kartenränder), nie alleiniges Erkennungsmerkmal eines Steuerelements.
 - Fokus: `--focus` = `--accent`; auf der Sidebar `--focus-side` `oklch(0.769 0.124 228)`. Ring 2px, `outline-offset: 3px`; auf Primärbutton Ring in `--text` (3:1 gegen Nachbarfarbe).
 - Avatar: 6 Hintergründe (Skizzenwerte `#b45309 #4338ca #0f766e #7e22ce #be185d #1d4ed8` nach OKLCH übernommen, `data-hue="1..6"`), `--on-avatar` Weiß, alle 5,0 bis 6,0:1. Wert wird per `data-*` und Klasse gesetzt, nie per Inline-Style.
@@ -130,7 +130,7 @@ Nicht erlaubt für Accent: Kartenränder im Ruhezustand, Überschriften, Icons o
 
 Glas-Garantien:
 - Glas = `background: var(--surface)` + `border: 1px solid var(--line)` + `backdrop-filter: blur(12px) saturate(1.2)`.
-- Kontrast wird nie über Blur zugesichert, sondern über Alpha-Komposition gegen beide Extremhintergründe (`--bg` und `--bg-glow`) und gestapelt (`--surface` auf `--surface-col`) im Skript `tools/contrast.mjs`. axe prüft Glas nicht; das Skript ist das alleinige Gate.
+- Kontrast wird nie über Blur zugesichert, sondern über Alpha-Komposition gegen beide Extremhintergründe (`--bg` und `--bg-glow`) und gestapelt (`--surface` auf `--surface-col`) im Skript `tools/contrast.mjs`. Alpha wird wie im Browser im gamma-kodierten sRGB verrechnet; Tönungs-Chips werden auf allen Flächen inklusive Seitenverlauf geprüft (Gap-Closure 01-11). axe prüft Glas nicht; das Skript ist das alleinige Gate.
 - Fallback `@supports not (backdrop-filter: blur(1px))`: opake Fläche. `@media (forced-colors: active)`: `Canvas`-Fläche, `CanvasText`-Rand 1px, kein Filter, kein Verlauf, Fokus `Highlight`, Primärbutton `ButtonFace`/`ButtonText` mit Rahmen.
 
 Theme-Verhalten:

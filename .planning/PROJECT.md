@@ -1,0 +1,92 @@
+# Join (Refactoring 2026)
+
+## What This Is
+
+Join ist ein Kanban-basierter Task-Manager für kleine Teams: Aufgaben anlegen, priorisieren, Kontakten zuweisen und auf einem Board visuell durch die Spalten bewegen. Dieses Projekt ist ein vollständiges Refactoring des ursprünglichen Join (Developer Akademie, IHK-Zertifikat). Die Inhalte und Funktionen bleiben, das Design (inklusive Logo) wird komplett neu und modern gestaltet und um zeitgemäße Kanban-Features erweitert. Leichtgewichtig, barrierefrei, DSGVO-konform.
+
+## Core Value
+
+Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
+
+## Requirements
+
+### Validated
+
+(None yet — ship to validate)
+
+### Active
+
+<!-- Milestone v1 = Frontend komplett (mit LocalStorage-Datenschicht). -->
+
+- [ ] Neues, modernes Designsystem (Tokens, Komponenten, Light/Dark) und ein neues Logo. Der Nutzer wählt aus 2–3 vorgestellten Designrichtungen
+- [ ] Auth-UI: Registrierung, Login, Gast-Zugang, Logout (vorerst lokal simuliert)
+- [ ] Summary/Dashboard mit Kennzahlen (offene, dringende, erledigte Tasks, nächste Deadline, Begrüßung)
+- [ ] Board mit Spalten (Standard: To do, In progress, Await feedback, Done), Drag & Drop mit Maus, Touch **und Tastatur**
+- [ ] Tasks anlegen und bearbeiten: Titel, Beschreibung, Fälligkeit, Kategorie/Label, Priorität (Urgent/Medium/Low), Zuweisung an Kontakte, Subtasks, Bildanhänge
+- [ ] Task-Detailansicht: Subtasks abhaken, Anhänge in einer Lightbox ansehen und herunterladen, bearbeiten, löschen
+- [ ] Kontakte: anlegen, bearbeiten, löschen; alphabetisch gruppierte Liste mit Detailansicht und Initialen-Avatar
+- [ ] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben
+- [ ] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche
+- [ ] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel
+- [ ] Erweiterung: Dark Mode (folgt dem System, manuell umschaltbar)
+- [ ] Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar
+- [ ] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite
+- [ ] Datenschicht (Repository/API-Interface) mit LocalStorage/IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar
+- [ ] Vollständig responsive (Mobile, Tablet, Desktop)
+
+### Out of Scope (für Milestone v1)
+
+- Backend (Node.js + PostgreSQL, echte Auth) — Milestone v2, kommt nach dem fertigen Frontend
+- MCP-Server für KI-Anbindung — Milestone v3
+- Native Mobile App — Milestone v3+ (Technologie wird später entschieden)
+- Mehrere Boards/Projekte, Rollen und Einladungen — Zielgruppe sind kleine Teams mit einem gemeinsamen Board
+- Echtzeit-Kollaboration (WebSockets) — erst mit Backend sinnvoll
+- Frontend-Frameworks (React, Vue usw.) und Tailwind — Performance und minimale Abhängigkeiten haben Vorrang
+- Externe CDNs, Google Fonts, Tracking und Analytics — DSGVO (keine Datenübertragung an Dritte)
+
+## Context
+
+- **Altes Projekt:** `D:\Developer Akademie\IHK Zertifikat\Join`: Vanilla HTML/CSS/JS (~4.000 Zeilen JS in 17 Dateien), Firebase Realtime DB via REST, Seiten: login, signup, summary, task (Add Task), board, contacts, help, legalNotice, privacy. Altes Design: Navy-Sidebar `#2A3647`, Akzent `#29ABE2`, Logo „J“ mit Quadrat. Optik wirkt veraltet.
+- **Alte Konventionen:** JSDoc, Funktionen ≤ 14 Zeilen (IHK-Richtwert), CSS pro Feature. Das ist als Code-Qualitätsorientierung sinnvoll, aber nicht bindend.
+- **Später:** Die REST-API (Node.js minimal, z. B. `node:http` oder Hono) mit PostgreSQL ersetzt die lokale Datenschicht. Der MCP-Server nutzt dieselbe API, damit KIs Tasks lesen, anlegen und verschieben können.
+- **Nutzer:** kleine Teams, ein gemeinsames Board. Der Gast-Zugang bleibt für Demos.
+
+## Constraints
+
+- **Tech-Stack**: Vanilla HTML, modernes natives CSS (Custom Properties, Nesting, Container Queries, `:has()`), Vanilla JS (ES-Module). Keine Laufzeit-Abhängigkeiten, Build-Tooling nur wenn unvermeidbar. Grund: maximale Performance und Effizienz.
+- **Performance**: minimales JS/CSS-Gewicht, kein Framework, Lighthouse-Performance ~100, schnelle Interaktionen (INP < 200 ms).
+- **Barrierefreiheit**: WCAG 2.2 AA bzw. BITV 2.0 verpflichtend: Kontraste, Fokus sichtbar und nicht verdeckt, Tastaturbedienung inklusive Drag-Alternative (2.5.7), Zielgrößen ≥ 24 px (2.5.8), Screenreader-Ansagen, `prefers-reduced-motion`.
+- **Datenschutz**: DSGVO. Fonts und Assets selbst gehostet, keine Drittanbieter-Requests, keine Cookies ohne Notwendigkeit, Datensparsamkeit, später Hosting in der EU/DE.
+- **Hosting**: später selbst gehostet auf einem EU/DE-Server (z. B. Hetzner, netcup).
+- **i18n**: DE (Standard) und EN, schlanke eigene Lösung ohne Bibliothek.
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Natives CSS statt Tailwind | Keine Abhängigkeit, kein Build, moderne CSS-Features reichen | — Pending |
+| Frontend zuerst, mit LocalStorage-Datenschicht hinter einem API-Interface | Frontend voll nutzbar; Backend später ohne UI-Umbau einsteckbar | — Pending |
+| DE + EN umschaltbar | Zielgruppe DE, Original auf EN | — Pending |
+| Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending |
+| Komplett neues Design und Logo; der Nutzer wählt aus 2–3 Richtungen | Altes Design veraltet | — Pending |
+| Erweiterungen: Dark Mode, Filter/Suche, eigene Spalten/Labels, Command Palette | Moderner Kanban-Standard | — Pending |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd:complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-12-22 after initialization*

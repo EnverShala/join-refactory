@@ -42,15 +42,15 @@
 
 ### Board (BRD)
 
-- [ ] **BRD-01**: Nutzer sieht das Board mit den Standardspalten To do, In Arbeit, Warte auf Feedback, Erledigt
+- [x] **BRD-01**: Nutzer sieht das Board mit den Standardspalten To do, In Arbeit, Warte auf Feedback, Erledigt
 - [x] **BRD-02**: Nutzer sieht pro Karte Labels, Titel, gekürzte Beschreibung, Subtask-Fortschritt, Priorität (Icon + Text), Fälligkeit und Avatare der Zugewiesenen
 - [x] **BRD-03**: Nutzer erkennt überfällige und bald fällige Tasks an einem Fälligkeits-Badge (nicht nur über Farbe)
 - [ ] **BRD-04**: Nutzer kann Karten per Maus und Touch per Drag & Drop zwischen und innerhalb von Spalten verschieben
 - [ ] **BRD-05**: Nutzer kann Karten per Tastatur greifen, bewegen und ablegen; Position und Ergebnis werden angesagt
 - [ ] **BRD-06**: Nutzer kann Karten ohne Ziehen per „Verschieben nach …“-Menü versetzen (WCAG 2.5.7)
-- [ ] **BRD-07**: Nutzer kann direkt in einer Spalte per Quick-Add einen Task nur mit Titel anlegen
-- [ ] **BRD-08**: Nutzer sieht leere Spalten mit einem hilfreichen Leerzustand
-- [ ] **BRD-09**: Nutzer kann zwischen kompakter und bequemer Kartendichte wählen
+- [x] **BRD-07**: Nutzer kann direkt in einer Spalte per Quick-Add einen Task nur mit Titel anlegen
+- [x] **BRD-08**: Nutzer sieht leere Spalten mit einem hilfreichen Leerzustand
+- [x] **BRD-09**: Nutzer kann zwischen kompakter und bequemer Kartendichte wählen
 
 ### Tasks (TSK)
 
@@ -167,12 +167,12 @@
 | CON-02 | Phase 3 | Complete |
 | CON-03 | Phase 3 | Complete |
 | CON-04 | Phase 3 | Complete |
-| BRD-01 | Phase 4 | Pending |
+| BRD-01 | Phase 4 | Complete |
 | BRD-02 | Phase 4 | Complete |
 | BRD-03 | Phase 4 | Complete |
-| BRD-07 | Phase 4 | Pending |
-| BRD-08 | Phase 4 | Pending |
-| BRD-09 | Phase 4 | Pending |
+| BRD-07 | Phase 4 | Complete |
+| BRD-08 | Phase 4 | Complete |
+| BRD-09 | Phase 4 | Complete |
 | TSK-01 | Phase 4 | Complete |
 | TSK-02 | Phase 4 | Complete |
 | TSK-03 | Phase 4 | Complete |

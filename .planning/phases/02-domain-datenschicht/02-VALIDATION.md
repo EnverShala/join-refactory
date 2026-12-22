@@ -1,9 +1,9 @@
 ---
 phase: 2
 slug: domain-datenschicht
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-12-22
 ---
 
@@ -38,15 +38,15 @@ created: 2026-12-22
 
 | Req | Verhalten | Testtyp | Automated Command | File Exists | Status |
 |-----|-----------|---------|-------------------|-------------|--------|
-| DAT-01 | CRUD, UUID, `version`, Zeitstempel | contract (Node + Browser) | `node --test test/unit/repository-memory.test.mjs` / `npx playwright test test/e2e/repository-idb.spec.js` | ❌ W0 | ⬜ pending |
-| DAT-01 | Conflict/NotFound/Validation (über `code`) | contract | wie oben | ❌ W0 | ⬜ pending |
-| DAT-01 | Fractional Index, `moveTask`/`moveColumn` | unit + contract | `node --test test/unit/fractional-index.test.mjs` | ❌ W0 | ⬜ pending |
-| DAT-01 | Blob-Roundtrip, Kaskaden | contract | wie oben | ❌ W0 | ⬜ pending |
-| DAT-05 | Daten überleben ein Neuladen | e2e | `npx playwright test test/e2e/repository-idb.spec.js -g reload` | ❌ W0 | ⬜ pending |
-| DAT-05 | persist()-Anfrage, `storageStatus()` | e2e | `... -g persist` | ❌ W0 | ⬜ pending |
-| DAT-05 | Quota → `QuotaError` → Toast | unit + e2e | `node --test test/unit/errors-map.test.mjs` | ❌ W0 | ⬜ pending |
-| Roadmap SC4 | Migration v1→v2 ohne Datenverlust | e2e | `... -g migration` | ❌ W0 | ⬜ pending |
-| D-05/D-06 | Konto-Isolation, Zwei-Tab-Events, versionchange | e2e | `... -g "tab\|isolation\|versionchange"` | ❌ W0 | ⬜ pending |
+| DAT-01 | CRUD, UUID, `version`, Zeitstempel | contract (Node + Browser) | `node --test test/unit/repository-memory.test.mjs` / `npx playwright test test/e2e/repository-idb.spec.js` | ✅ | ✅ green |
+| DAT-01 | Conflict/NotFound/Validation (über `code`) | contract | wie oben | ✅ | ✅ green |
+| DAT-01 | Fractional Index, `moveTask`/`moveColumn` | unit + contract | `node --test test/unit/fractional-index.test.mjs` | ✅ | ✅ green |
+| DAT-01 | Blob-Roundtrip, Kaskaden | contract | wie oben | ✅ | ✅ green |
+| DAT-05 | Daten überleben ein Neuladen | e2e | `npx playwright test test/e2e/repository-idb.spec.js -g reload` | ✅ | ✅ green |
+| DAT-05 | persist()-Anfrage, `storageStatus()` | e2e | `... -g persist` | ✅ | ✅ green |
+| DAT-05 | Quota → `QuotaError` → Toast | unit + e2e | `node --test test/unit/errors-map.test.mjs` | ✅ | ✅ green |
+| Roadmap SC4 | Migration v1→v2 ohne Datenverlust | e2e | `... -g migration` | ✅ | ✅ green |
+| D-05/D-06 | Konto-Isolation, Zwei-Tab-Events, versionchange | e2e | `... -g "tab\|isolation\|versionchange"` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -54,10 +54,10 @@ created: 2026-12-22
 
 ## Wave 0 Requirements
 
-- [ ] `test/contract/cases.mjs`, `assert.mjs`, `browser-runner.mjs`: gemeinsame Suite
-- [ ] `test/unit/fractional-index.test.mjs`, `schema.test.mjs`, `repository-memory.test.mjs`, `errors-map.test.mjs`
-- [ ] `test/e2e/repository-idb.spec.js`
-- [ ] `npx playwright install firefox webkit`
+- [x] `test/contract/cases.mjs`, `assert.mjs`, `browser-runner.mjs`: gemeinsame Suite
+- [x] `test/unit/fractional-index.test.mjs`, `schema.test.mjs`, `repository-memory.test.mjs`, `errors-map.test.mjs`
+- [x] `test/e2e/repository-idb.spec.js`
+- [x] `npx playwright install firefox webkit`
 
 ---
 
@@ -65,17 +65,17 @@ created: 2026-12-22
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Blob-, Quota- und Eviction-Verhalten in echtem Safari | DAT-05 | Playwright-WebKit unter Windows ist kein echtes Safari | Auf Mac/iOS: Anhang speichern, neu laden, `storageStatus()` prüfen (spätestens Phase 7) |
+| Blob-, Quota- und Eviction-Verhalten in echtem Safari (offen, siehe `.planning/MORNING-CHECKS.md`) | DAT-05 | Playwright-WebKit unter Windows ist kein echtes Safari und kann keine Blobs in IndexedDB speichern (Blob-Fälle dort übersprungen) | Auf Mac/iOS: Anhang speichern, neu laden, `storageStatus()` prüfen (spätestens Phase 7) |
 
 ---
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** 2026-12-22 (Nachtlauf, automatisch)

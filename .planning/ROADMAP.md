@@ -12,7 +12,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
 - Dezimalphasen (2.1, 2.2): dringende Einschübe (via `/gsd:phase insert`)
 
 - [x] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage (completed 2026-12-22)
-- [ ] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher
+- [x] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher (completed 2026-12-22)
 - [ ] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung
 - [ ] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
 - [ ] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
@@ -107,7 +107,7 @@ Plans:
 
 **Wave 5**
 
-- [ ] 02-06-PLAN.md — Contract-Suite im Browser gegen IDB, Reload, Migration, Isolation, Zwei-Tab, Gate über Edge/Firefox/WebKit
+- [x] 02-06-PLAN.md — Contract-Suite im Browser gegen IDB, Reload, Migration, Isolation, Zwei-Tab, Gate über Edge/Firefox/WebKit
 
 ### Phase 3: Shell, Auth & Kontakte
 
@@ -195,7 +195,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
-| 2. Domain & Datenschicht | 5/6 | In Progress|  |
+| 2. Domain & Datenschicht | 6/6 | Complete   | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |

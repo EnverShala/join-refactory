@@ -1,0 +1,63 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { request } from 'node:http';
+import { createAppServer } from '../../scripts/serve.mjs';
+import { CSP, CSP_META } from '../../tools/csp.mjs';
+
+let server;
+let port;
+
+before(async () => {
+  server = createAppServer();
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  port = server.address().port;
+});
+after(() => new Promise((ok) => server.close(ok)));
+
+const raw = (path) => new Promise((ok, fail) => {
+  request({ host: '127.0.0.1', port, path, method: 'GET' }, (res) => {
+    res.resume();
+    res.on('end', () => ok(res));
+  }).on('error', fail).end();
+});
+
+test('CSP-Konstanten', () => {
+  assert.equal(CSP, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  assert.equal(CSP_META, CSP.replace('; frame-ancestors \'none\'', ''));
+  assert.ok(!CSP_META.includes('frame-ancestors'));
+});
+
+test('GET / liefert HTML mit Sicherheits-Headern', async () => {
+  const res = await fetch(`http://127.0.0.1:${port}/`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(res.headers.get('content-security-policy'), CSP);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+});
+
+for (const p of ['/package.json', '/.planning/STATE.md', '/node_modules/eslint/package.json', '/test/unit/serve.test.mjs', '/assets/logo-mark.svg']) {
+  test(`gesperrt: ${p}`, async () => {
+    const res = await raw(p);
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.headers['content-security-policy'], CSP);
+  });
+}
+
+for (const p of ['/public/..%2fpackage.json', '/src/%2e%2e/package.json', '/public/%ZZ']) {
+  test(`Traversal: ${p}`, async () => {
+    assert.equal((await raw(p)).statusCode, 404);
+  });
+}
+
+test('POST liefert 405', async () => {
+  const res = await fetch(`http://127.0.0.1:${port}/`, { method: 'POST' });
+  assert.equal(res.status, 405);
+});
+
+test('MIME-Typen', async () => {
+  const res = await raw('/public/icons/icons.svg');
+  assert.equal(res.headers['content-type'], 'image/svg+xml');
+  assert.equal((await raw('/src/boot/theme-init.js')).headers['content-type'], 'text/javascript; charset=utf-8');
+});

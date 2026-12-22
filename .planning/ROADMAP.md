@@ -65,7 +65,7 @@ Plans:
 
 **Gap-Closure Wave 1** *(FND-04 Kontrast-Gate)*
 
-- [ ] 01-11-PLAN.md — Gap-Closure: composite() gamma-korrekt, Tönungs-/Hover-Paare auf allen Flächen, Hell-Tokens für AA nachjustiert
+- [x] 01-11-PLAN.md — Gap-Closure: composite() gamma-korrekt, Tönungs-/Hover-Paare auf allen Flächen, Hell-Tokens für AA nachjustiert
 
 **Gap-Closure Wave 2** *(blocked on 01-11)*
 
@@ -172,7 +172,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 10/10 | Complete   | 2026-12-22 |
+| 1. Fundament & Designsystem Tiefsee | 11/12 | In Progress|  |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

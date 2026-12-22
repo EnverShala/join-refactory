@@ -11,7 +11,7 @@ import { ConflictError } from '../../data/errors.js';
 import { reportStorageError } from '../storage-notice.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
-import { deleteContact, undoDelete } from './actions.js';
+import { deleteContact, undoDelete, updateContact } from './actions.js';
 
 const mobile = () => window.matchMedia('(max-width: 860px)').matches;
 
@@ -175,7 +175,7 @@ export async function initContacts({ repo, gateway, root }) {
       let saved;
       if (editingId) {
         const cur = contacts.find((c) => c.id === editingId);
-        saved = await repo.contacts.update(editingId, { ...data, version: cur?.version });
+        saved = await updateContact(repo, editingId, { ...data, version: cur?.version });
         if (self) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }

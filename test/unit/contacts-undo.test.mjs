@@ -35,3 +35,20 @@ test('Self-Kontakt nicht löschbar', async () => {
     assert.equal(await isSelf(repo, k.id), false);
   } finally { await repo.close(); }
 });
+
+test('WR-06: updateContact schützt E-Mail und Namenslänge des eigenen Kontakts', async () => {
+  const { updateContact } = await import('../../src/app/contacts/actions.js');
+  const repo = createMemoryRepository();
+  const s = await repo.contacts.create({ name: 'Self', email: 'self@example.com' });
+  await repo.meta.set('selfContactId', s.id);
+  const k = await repo.contacts.create({ name: 'Karl', email: 'k@example.com' });
+  try {
+    const u = await updateContact(repo, s.id, { name: 'N'.repeat(70), email: 'evil@example.com', version: s.version });
+    assert.equal(u.email, 'self@example.com');
+    assert.equal(u.name.length, 60);
+    const v = await updateContact(repo, k.id, { email: 'neu@example.com', version: k.version });
+    assert.equal(v.email, 'neu@example.com');
+  } finally {
+    repo.close?.();
+  }
+});

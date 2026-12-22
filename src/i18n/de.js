@@ -261,4 +261,9 @@ export default Object.freeze({
   'label.default.bug': 'Bug',
   'label.default.technical': 'Technik',
   'label.default.design': 'Design',
+  'board.assigned': 'Zugewiesen: {names}',
+  'board.columnMenu': 'Spaltenmenü {column}',
+  'board.moreLabels': 'Mehr Labels: {n}',
+  'board.subtasks': 'Unteraufgaben',
+  'quick.created': 'Aufgabe {title} in {column} angelegt.',
 });

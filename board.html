@@ -16,7 +16,7 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script type="module" src="/src/pages/protected.js"></script>
+<script type="module" src="/src/pages/board.js"></script>
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip.toContent">Zum Inhalt springen</a>
@@ -26,6 +26,7 @@
   <ul>
     <li><a class="nav-item" href="/dashboard"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#layout-dashboard"></use></svg><span data-i18n="nav.dashboard">Übersicht</span></a></li>
     <li><a class="nav-item" href="/board" aria-current="page"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#kanban"></use></svg><span data-i18n="nav.board">Board</span></a></li>
+    <li><a class="nav-item" href="/board?new=1"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="nav.addTask">Aufgabe hinzufügen</span></a></li>
     <li><a class="nav-item" href="/contacts"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#users"></use></svg><span data-i18n="nav.contacts">Kontakte</span></a></li>
     <li><a class="nav-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a></li>
   </ul>
@@ -52,8 +53,19 @@
   </div>
 </header>
 <main id="main" class="page stack">
-  <h1 tabindex="-1" data-i18n="nav.board">Board</h1>
-  <div class="empty-state"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p data-i18n="placeholder.board">Das Board kommt in Kürze.</p></div>
+  <div class="page-head">
+    <h1 tabindex="-1" data-i18n="board.title">Board</h1>
+    <div class="board-controls">
+      <fieldset class="segmented" data-density-group>
+        <legend data-i18n="density.label">Kartendichte</legend>
+        <label class="segmented-option"><input type="radio" name="density" value="compact"><span data-i18n="density.compact">Kompakt</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="density" value="comfortable" checked><span data-i18n="density.comfortable">Bequem</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+      </fieldset>
+      <button type="button" class="btn" data-variant="secondary" data-action="open-archive"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#archive"></use></svg><span data-i18n="archive.title">Archiv</span></button>
+      <button type="button" class="btn" data-variant="primary" data-action="new-task"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="board.addTask">Aufgabe anlegen</span></button>
+    </div>
+  </div>
+  <div class="board" role="region" aria-label="Board" data-i18n-attr="aria-label:board.title" tabindex="0" aria-busy="true" data-density="comfortable"></div>
 </main>
 <nav class="bottom-nav" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
   <ul>

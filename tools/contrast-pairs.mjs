@@ -62,6 +62,12 @@ export const PAIRS = [
   { fg: 'on-danger', on: ['danger'], min: 4.5 },
   { fg: 'on-avatar', on: AVATARS, min: 4.5 },
   ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['col', 'col-glow'], min: 3 })),
+  // Board (Phase 4): Badges auf Tint, Karte und Spalte (surface-solid), Progress gegen Track.
+  { fg: 'urgent', on: ['solid'], min: 4.5, overlay: 'tint-urgent' },
+  { fg: 'medium', on: ['solid'], min: 4.5, overlay: 'tint-medium' },
+  { fg: 'low', on: ['solid'], min: 4.5, overlay: 'tint-low' },
+  { fg: 'muted', on: ['solid'], min: 4.5, overlay: 'hover' },
+  { fg: 'urgent', on: ['solid'], min: 4.5, margin: 0.05 },
   { fg: 'muted', on: ['solid'], min: 4.5, margin: 0.05 },
   { fg: 'text', on: ['solid'], min: 4.5, margin: 0.05 },
   { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },

@@ -106,3 +106,39 @@ test('CR-01: signUp validiert Name und Passwort im Gateway', async () => {
   await assert.rejects(gw.signUp({ ...user, password: 'kurz' }), { code: 'INVALID_INPUT' });
   await assert.rejects(gw.signUp({ ...user, password: 'x'.repeat(129) }), { code: 'INVALID_INPUT' });
 });
+
+test('WR-01: Fehler beim Seeding entfernt das Konto wieder (Wiederholung möglich)', async () => {
+  const registry = createMemoryRegistry();
+  const deleted = [];
+  let fail = true;
+  const gw = new LocalAuthGateway({
+    registry,
+    storage: { local: fakeStore(), session: fakeStore() },
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    deleteDb: async (n) => { deleted.push(n); },
+    openRepo: async () => {
+      if (fail) throw new Error('quota');
+      return createMemoryRepository();
+    },
+  });
+  await assert.rejects(gw.signUp(user), /quota/);
+  assert.equal(await registry.findByEmail('a@example.com'), undefined);
+  assert.equal(deleted.length, 1);
+  assert.match(deleted[0], /^join-/);
+  fail = false;
+  const acc = await gw.signUp(user);
+  assert.equal(acc.email, user.email);
+});
+
+test('WR-01: signUp meldet STORAGE, wenn die Session nicht geschrieben werden kann', async () => {
+  const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); }, removeItem: () => {} };
+  const gw = new LocalAuthGateway({
+    registry: createMemoryRegistry(),
+    storage: { local: broken, session: broken },
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    openRepo: async () => createMemoryRepository(),
+  });
+  await assert.rejects(gw.signUp(user), { code: 'STORAGE' });
+});

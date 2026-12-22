@@ -1,6 +1,6 @@
 // @ts-check
 // Lokale Auth-Simulation (D-04, D-06, D-08, D-11). Kein Sicherheitsversprechen, v2 ersetzt durch Server.
-import { openRepository, seedDefaultColumns } from '../../data/index.js';
+import { dbName, openRepository, seedDefaultColumns } from '../../data/index.js';
 import { RepositoryError, ERROR_CODES } from '../../data/errors.js';
 import { createId } from '../../data/schema.js';
 import { getLocale, t } from '../i18n.js';
@@ -67,15 +67,22 @@ export class LocalAuthGateway {
         createdAt: new Date().toISOString(),
       };
       await this.registry.create(record);
-      const repo = await this.openRepo(record.id);
       try {
-        await seedDefaultColumns(repo, this.titles());
-        const contact = await repo.contacts.create({ name: record.name, email: record.email });
-        await repo.meta.set('selfContactId', contact.id);
-      } finally {
-        repo.close();
+        const repo = await this.openRepo(record.id);
+        try {
+          await seedDefaultColumns(repo, this.titles());
+          const contact = await repo.contacts.create({ name: record.name, email: record.email });
+          await repo.meta.set('selfContactId', contact.id);
+        } finally {
+          repo.close();
+        }
+      } catch (e) {
+        // Kompensation: kein verwaistes Konto ohne Spalten/Self-Kontakt hinterlassen (WR-01)
+        await this.registry.remove(record.id).catch(() => {});
+        if (this.deleteDb) await this.deleteDb(dbName(record.id)).catch(() => {});
+        throw e;
       }
-      writeSession({ accountId: record.id }, { remember: false, ...this.#stores() });
+      if (!writeSession({ accountId: record.id }, { remember: false, ...this.#stores() })) throw new AuthError(AUTH_CODES.STORAGE);
       return toAccount(record);
     });
   }

@@ -61,6 +61,11 @@ export class Registry {
     });
   }
 
+  /** Kompensation bei fehlgeschlagenem Signup (WR-01). @param {string} id */
+  remove(id) {
+    return this.#engine.tx(['accounts'], 'readwrite', (s) => s.accounts.delete(id));
+  }
+
   close() {
     this.#engine.close();
   }

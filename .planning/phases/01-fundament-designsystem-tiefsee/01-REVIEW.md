@@ -1,311 +1,165 @@
 ---
 phase: 01-fundament-designsystem-tiefsee
-reviewed: 2026-12-22T18:00:00Z
+reviewed: 2026-12-22T21:00:00Z
 depth: standard
-files_reviewed: 44
+files_reviewed: 7
 files_reviewed_list:
-  - .gitignore
-  - eslint.config.js
-  - package.json
-  - playwright.config.js
-  - index.html
-  - styleguide.html
-  - manifest.webmanifest
-  - assets/logo-mark.svg
-  - public/icons/favicon.svg
-  - public/icons/icons.svg
-  - public/icons/logo.svg
-  - scripts/build-icons.mjs
-  - scripts/serve.mjs
-  - src/app/i18n.js
-  - src/app/prefs.js
-  - src/boot/theme-init.js
-  - src/i18n/de.js
-  - src/i18n/en.js
-  - src/main.js
-  - src/ui/announcer.js
-  - src/ui/dialog.js
-  - src/ui/dom.js
-  - src/ui/menu.js
-  - src/ui/toast.js
-  - styles/index.css
-  - styles/00-reset.css
   - styles/10-tokens.css
-  - styles/20-base.css
-  - styles/30-layout.css
-  - styles/90-utilities.css
-  - styles/components/avatar.css
-  - styles/components/button.css
-  - styles/components/card.css
-  - styles/components/chip.css
-  - styles/components/dialog.css
-  - styles/components/field.css
-  - styles/components/menu.css
-  - styles/components/segmented.css
-  - styles/components/toast.css
-  - tools/check-deps.mjs
+  - test/e2e/contrast-browser.spec.js
+  - test/unit/color.test.mjs
+  - test/unit/contrast.test.mjs
   - tools/color.mjs
   - tools/contrast-pairs.mjs
   - tools/contrast.mjs
-  - tools/csp.mjs
 findings:
-  critical: 3
-  warning: 12
-  info: 10
-  total: 25
+  critical: 0
+  warning: 4
+  info: 8
+  total: 12
 status: issues_found
 ---
 
-# Phase 01: Code-Review-Bericht
+# Phase 01: Code-Review-Bericht (Re-Review nach Gap-Closure 01-11 und 01-12)
 
-**Geprüft:** 2026-12-22T18:00:00Z
+**Geprüft:** 2026-12-22T21:00:00Z
 **Tiefe:** standard
-**Geprüfte Dateien:** 44
+**Geprüfte Dateien:** 7 (Diff `d16d25f..HEAD`)
 **Status:** issues_found
 
 ## Zusammenfassung
 
-Geprüft wurden der Dev-Server, CSP, die UI-Module (Dialog, Menü, Toast, Announcer, DOM-Helfer), i18n/Prefs, das CSS-Designsystem und die Qualitäts-Gates (Kontrast, Dependencies). Die Kernhärtung des Servers hält: Pfad-Traversal (`..`, `%2f`, `%5c`), Groß-/Kleinschreibung und Methoden-Filter wurden live geprüft und blocken korrekt. Mehrere Befunde wurden empirisch verifiziert (Server-Probes, Headless-Edge, Nachrechnung des Kontrast-Gates).
+Dieses Re-Review umfasst nur das Kontrast-Gate und seine Tests nach den Gap-Closure-Plänen 01-11 (gamma-korrektes Alpha-Compositing, Tönungspaare auf allen Flächen, exportiertes `pairRatio`, nachjustierte Hell-Tokens) und 01-12 (Browser-Pixel-Gegenprobe mit Toleranz 0,15). Der vorherige Bericht deckte die ganze Phase ab (44 Dateien). Dieser ersetzt ihn und beschränkt sich auf die oben gelisteten Dateien.
 
-Die schwersten Probleme:
+Die beiden kritischen Befunde CR-02 und CR-03 sind behoben. Ich habe das empirisch geprüft:
 
-1. Die dokumentierte Namenskonvention für Rechtstexte (`privacy.de.html`) ist über die Clean-URL-Logik nicht erreichbar. Der Server leitet per 301 auf eine 404 um.
-2. Das Kontrast-Gate verrechnet Alpha-Schichten im linearen Farbraum. Browser blenden aber im gamma-kodierten sRGB. Dadurch gehen im hellen Theme 8 tatsächliche AA-Verstöße als "alle AA" durch.
-3. Chips mit Tönung auf dem Seitenhintergrund (so im Styleguide verwendet) deckt das Paar-Manifest gar nicht ab. Sie verfehlen AA schon nach dem eigenen Rechenmodell des Tools.
+- `npm run contrast`: 342 Prüfungen, keine Verstöße. Die knappsten AA-Paare liegen bei 4,58:1 (`urgent` auf `bg-glow`/`dialog-glow` plus Tönung, hell).
+- `node --test`: 104 von 104 Tests bestanden.
+- `playwright test test/e2e/contrast-browser.spec.js`: 4 von 4 bestanden. Gemessene Modellabweichung 0,045 (hell) und 0,107 (dunkel).
+- Gegenrechnung mit dem alten linearen `composite` auf denselben Prüfflächen: Abweichung bis 1,05 (hell) bzw. 4,47 (dunkel). Die Toleranz 0,15 erkennt einen Rückfall also sicher.
+- Kombinationen, die das Manifest nicht abdeckt (Menüeintrag „danger“ mit Hover, Segmented mit Tönung plus Hover, Text auf Spaltenfläche), habe ich mit `pairRatio` nachgerechnet. Alle bestehen derzeit (mindestens 4,10:1 bei einer Schwelle von 3:1, mindestens 4,22:1 bei 3:1 bzw. 6,32:1 bei 4,5:1).
 
-Hinzu kommen echte Fehler in Toast (Pause-Logik, Verdrängung), Menü (Drift beim Scrollen), i18n (Race beim Sprachwechsel) und eine Layer-Kaskade, die das 36-px-Logo auf 20 px schrumpft (im Browser gemessen).
+Es gibt keine kritischen Befunde mehr. Offen sind vor allem Schwächen der Browser-Gegenprobe: Sie misst die Textfarbe nicht am gerenderten Chip, und die Abtastung reagiert auf eine sichtbare Scrollbar. Dazu kommen Lücken im Paar-Manifest und ein fehlender Sicherheitsabstand im Modell-Gate, das für alle Nicht-Chip-Paare das einzige Gate ist.
+
+## Status früherer Befunde
+
+| ID | Thema | Status | Beleg |
+|---|---|---|---|
+| CR-02 | Lineares statt gamma-kodiertes Alpha-Compositing | **behoben** | `tools/color.mjs:18-21` mischt im gamma-kodierten sRGB. Unit-Tests mit Browser-Referenzwerten (`color.test.mjs:22-38`), Overlay-Test für `pairRatio` (`contrast.test.mjs:66-71`), Browser-Abweichung höchstens 0,107 |
+| CR-03 | Getönte Chips auf Seitenhintergrund nicht geprüft | **behoben** | `contrast-pairs.mjs:45-47`: Tönungen, `muted`+`hover` und `urgent` ohne Tönung auf allen `SURFACES`. Abdeckungstests in `contrast.test.mjs:42-56`. Rest-Lücken (Spaltenfläche, Hover-Kombinationen) stehen unter WR-03 |
+| IN-08 | `var()`-Tokens werden vom Parser still übersprungen | **offen** | `tools/contrast.mjs:13-31` ist an dieser Stelle unverändert |
+| WR-11 | E2E nur in Edge | **offen, betrifft jetzt auch das Kontrast-Gate** | Die Gegenprobe lief nur als `[edge]`. Das „modellunabhängige“ zweite Gate bestätigt das Compositing-Modell also nur für Chromium |
+| CR-01, WR-01 bis WR-10, WR-12, IN-01 bis IN-07, IN-09, IN-10 | Server, UI-Module, CSS-Komponenten, Gates außerhalb des Kontrasts | **nicht erneut geprüft** | Die Dateien liegen außerhalb dieses Review-Umfangs. Der Status stammt aus dem vorherigen Bericht |
 
 ## Narrative Findings (AI reviewer)
 
-## Kritische Probleme
-
-### CR-01: Rechtstext-Seiten nach Konvention `<name>.<lang>.html` sind unerreichbar (301 auf 404)
-
-**Datei:** `scripts/serve.mjs:46-53`
-**Problem:** `/legal/privacy.de.html` wird per 301 auf `/legal/privacy.de` umgeleitet (Zeile 47 schneidet nur `.html` ab). Bei der Folgeanfrage liefert `extname('/legal/privacy.de')` den Wert `.de`. Damit greift Zeile 53 (`!extname(p)`) nicht, `.html` wird nicht angehängt und der Server antwortet mit 404. Live verifiziert mit `createAppServer({ root })` und einer Datei `legal/privacy.de.html`: `301 → /legal/privacy.de`, danach `404`. CLAUDE.md schreibt genau diese Benennung vor (`privacy.de.html`, `privacy.en.html`), und `/legal/` steht ausdrücklich in der Allowlist. Rechtstexte (Impressum, Datenschutz) wären damit nicht abrufbar, ein Rechts- und Funktionsfehler.
-**Fix:** Die `.html`-Auflösung nicht an `extname` koppeln, sondern an bekannte MIME-Endungen:
-```js
-const ext = extname(p);
-if (p === '/') p = '/index.html';
-else if (!p.endsWith('/') && !(ext in MIME)) p += '.html';
-```
-Zusätzlich einen Unit-Test für `/legal/privacy.de.html` → 301 → 200 anlegen.
-
-### CR-02: Kontrast-Gate verrechnet Alpha-Schichten linear statt in gamma-kodiertem sRGB (falsche Freigaben)
-
-**Datei:** `tools/color.mjs:18`, verwendet in `tools/contrast.mjs:45-57,82`
-**Problem:** `composite()` mischt lineare RGB-Werte (`v * alpha + bg * (1 - alpha)`). Browser führen Alpha-Compositing aber im gamma-kodierten sRGB aus. Im hellen Theme unterschätzt das lineare Modell die Abdunklung durch Tönungen und `--backdrop`, sodass dunkle Schrift auf getönten Flächen zu gut bewertet wird. Mit demselben Tool und gamma-korrektem `composite` ergeben sich 8 Verstöße, die das Gate aktuell als "282 Prüfungen, alle AA" meldet:
-```
-urgent auf dialog+tint-urgent [light]: 4.33:1   (Gate: 5.28)
-medium auf dialog+tint-medium [light]: 4.30:1
-low    auf dialog+tint-low    [light]: 4.05:1   (Gate: 4.78)
-accent auf dialog+tint-accent [light]: 4.38:1
-(+ jeweils die -glow-Varianten)
-```
-Das Gate ist laut Kommentar das *alleinige* Kontrast-Gate für Glas (axe erkennt Alpha-Stapel nicht). Ein systematisch zu optimistisches Gate verletzt die verpflichtende WCAG-2.2-AA-Anforderung (1.4.3).
-**Fix:**
-```js
-const enc = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-const dec = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-export const composite = (fg, alpha, bg) => fg.map((v, i) => dec(enc(v) * alpha + enc(bg[i]) * (1 - alpha)));
-```
-Danach die betroffenen Tönungen bzw. Vordergrund-L-Werte im hellen Theme nachjustieren.
-
-### CR-03: Getönte Chips auf Seitenhintergrund werden nicht geprüft und verfehlen AA
-
-**Datei:** `tools/contrast-pairs.mjs:44`, `styles/components/chip.css:12-35`, `styleguide.html:84-88,148`
-**Problem:** Die Tönungs-Paare (`tones.map(...)`) prüfen nur `on: GLASS`. Im Styleguide stehen die Chips (Zeilen 84-88) aber direkt in `.sg-section` auf dem Seitenhintergrund (`bg`/`bg-glow`), ohne Glasfläche. Diese Stapel fehlen im Manifest. Nachgerechnet mit dem **eigenen** (linearen) Modell des Gates:
-```
-low    auf bg-glow+tint-low    [light]: 4.34:1 < 4.5
-accent auf bg-glow+tint-accent [dark]:  4.45:1 < 4.5
-```
-Mit gamma-korrektem Compositing (siehe CR-02) zusätzlich `urgent`, `medium`, `accent` auf `bg-glow` sowie `low` auf `bg` im hellen Theme (4.06 bis 4.39:1). Auch `.chip[data-tone="neutral"]` (`--muted` auf `--hover`) ist nirgends als Paar erfasst.
-**Fix:** In `contrast-pairs.mjs` die Tönungs- und Hover-Paare auf alle Flächen ausdehnen, auf denen sie tatsächlich vorkommen:
-```js
-...tones.map((t) => ({ fg: t, on: SURFACES, min: 4.5, overlay: `tint-${t}` })),
-{ fg: 'muted', on: SURFACES, min: 4.5, overlay: 'hover' },
-```
-Danach die Tokens so anpassen, dass alle Paare bestehen.
-
 ## Warnungen
 
-### WR-01: `Location` wird aus dem dekodierten Pfad gebaut (falsche Statuszeile, Bedeutungswechsel)
+### WR-01: Browser-Gegenprobe misst die Textfarbe am Token-Swatch, nicht am gerenderten Chip
 
-**Datei:** `scripts/serve.mjs:44-48`
-**Problem:** `p` ist per `decodeURIComponent` dekodiert und landet unkodiert im `Location`-Header.
-- Nicht-Latin-1-Zeichen (z. B. `/src/%E2%82%AC.html`) lassen `writeHead` mit `ERR_INVALID_CHAR` werfen. Der catch-Zweig antwortet dann mit `HTTP/1.1 404 Moved Permanently`, weil `statusMessage` vom gescheiterten 301 hängen bleibt (live beobachtet). Solche Dateien sind nie erreichbar.
-- `/legal/x%253F.html` wird zu `Location: /legal/x%3F`, die Folgeanfrage dekodiert zu `/legal/x?` und zielt damit auf eine andere Ressource als die ursprüngliche Datei `x%3F.html` (Doppeldekodierung).
-**Fix:** Für den Redirect den rohen `url.pathname` verwenden und nur zur Dateiauflösung dekodieren:
+**Datei:** `test/e2e/contrast-browser.spec.js:12-18,75-82,136-147`
+**Problem:** Beide Tests lesen die Vordergrundfarbe von einem separaten, opaken 8×8-Feld mit `background: var(--<token>)`. Welcher Token zu welchem Ton gehört, ist im Test fest hinterlegt (`TONES` bzw. `tone === 'neutral' ? 'muted' : tone`) und dupliziert damit `styles/components/chip.css:12-35`. Die tatsächlich verwendete Textfarbe des Chips misst der Test nicht. Damit bleibt die Gegenprobe gerade bei den Fehlern blind, die sie unabhängig vom Modell finden soll:
+- Setzt `chip.css` `opacity`, `color-mix()` oder einen anderen Farb-Token (z. B. `color: var(--text)` für `neutral`), bestehen beide Tests weiter. Bei `opacity` ändert sich nur die abgetastete Fläche, das Swatch-Feld außerhalb des Chips nicht.
+- Kommt ein neuer Ton hinzu (`data-tone="info"`), sucht der Real-Chip-Test `var(--info)`. Fehlt der Token, ist das Feld transparent und der Test misst die Seite statt der Schrift.
+
+Der Kopfkommentar („modellunabhängig“, Zeile 1-3) verspricht also mehr, als der Test hält.
+**Fix:** Den Vordergrund aus dem gerenderten Chip ableiten. Das Swatch-Feld bekommt die berechnete Farbe und dieselbe effektive Deckkraft:
 ```js
-const raw = url.pathname;
-if (raw.endsWith('.html') && ALLOW.some((re) => re.test(p))) {
-  const clean = raw === '/index.html' ? '/' : raw.slice(0, -5);
-  ...
-}
+const { color, opacity } = await chip.evaluate((el) => {
+  const cs = getComputedStyle(el);
+  return { color: cs.color, opacity: cs.opacity };
+});
+// Swatch: background = color, opacity = opacity, über demselben Flächenstapel platziert.
 ```
-Im catch-Zweig zusätzlich `if (res.headersSent) return res.destroy();` setzen und den Status explizit zurücksetzen.
+Alternativ eine Glyphe sehr groß (z. B. `font-size: 64px`, Zeichen „█“) im Chip rendern und ihren Kernpixel abtasten. Dann misst der Test echte Textpixel einschließlich aller Kaskadeneffekte.
 
-### WR-02: Menü-Popover driftet beim Scrollen vom Trigger weg und wird nicht vertikal begrenzt
+### WR-02: Real-Chip-Test tastet bei sichtbarer Scrollbar die Scrollbar statt des Swatch ab
 
-**Datei:** `src/ui/menu.js:9-19,54-60`, `styles/components/menu.css:2-9`
-**Problem:** Das Menü ist `position: fixed` mit einmalig berechneten Koordinaten. Neu positioniert wird nur bei `resize`, nicht bei `scroll`. Live gemessen (Edge, 800×600): Nach 200 px Mausrad-Scroll bleibt das offene Menü bei `top 316`, der Trigger liegt bei `bottom 112`. Das Menü schwebt also losgelöst im Viewport. Passt das Menü außerdem weder unter noch über den Trigger, bleibt `top` unterhalb und das Menü ragt aus dem Viewport. `menu.css` setzt weder `max-block-size` noch `overflow`, sodass Einträge nicht erreichbar sind (Reflow bei 320 px oder 200 % Zoom).
-**Fix:** `scroll` (capture, passive) ebenso wie `resize` behandeln oder das Menü bei Scroll schließen. In `computeMenuPosition` den Wert clampen: `top = Math.max(margin, Math.min(top, viewport.height - menu.height - margin))`. In CSS `max-block-size: calc(100dvh - 2 * var(--space-sm)); overflow-y: auto;` ergänzen.
-
-### WR-03: Toast-Pause: Pointer- und Fokus-Zustand überschreiben sich, der Toast verschwindet trotz Fokus
-
-**Datei:** `src/ui/toast.js:72-80`
-**Problem:** `pointerleave` ruft `resume()` auf, auch wenn der Tastaturfokus noch im Toast liegt. Umgekehrt setzt `focusout` den Timer fort, während der Mauszeiger noch über dem Toast steht. Typischer Ablauf: Nutzer fährt mit der Maus über den Toast und klickt "Meldung schließen" nicht, sondern tabbt hinein; verlässt die Maus den Toast, läuft der Timer weiter und der Toast wird entfernt, während er fokussiert ist. Das verletzt die eigene Zusage ("pausiert bei Hover oder Fokus", `sg.toast.note`) und WCAG 2.2.1. Zusätzlich löst `focusout` beim Wechsel zwischen zwei Buttons im Toast `resume` aus, direkt gefolgt von `pause`. Das funktioniert nur zufällig.
-**Fix:** Zwei Flags führen und nur fortsetzen, wenn beide frei sind:
+**Datei:** `test/e2e/contrast-browser.spec.js:142-150`
+**Problem:** Das Swatch-Feld steht `position: fixed; inset: 0 0 auto auto`, also am rechten Rand des Layout-Viewports. Dieser endet links von einer klassischen Scrollbar. Abgetastet wird aber bei `page.viewportSize().width - 4`, und diese Breite schließt die Scrollbar ein. Der Test besteht heute nur, weil headless Chromium Scrollbars ausblendet. Mit `--headed`, `--debug`/UI-Mode oder einer Engine bzw. Plattform mit nicht überlagernden Scrollbars landet der Pixel auf der Scrollbar. Das Ergebnis ist ein falscher Fehlschlag oder, bei passender Scrollbar-Farbe, ein falscher Erfolg. Test 1 hat das Problem nicht, weil er relativ zum eigenen Fixture abtastet (`160 - 4, 4`).
+**Fix:** Die Position aus dem Swatch selbst lesen:
 ```js
-let hovered = false, focused = false;
-const sync = () => (hovered || focused ? pause() : resume());
-el.addEventListener('pointerenter', () => { hovered = true; sync(); });
-el.addEventListener('pointerleave', () => { hovered = false; sync(); });
-el.addEventListener('focusin', () => { focused = true; sync(); });
-el.addEventListener('focusout', (e) => { if (!el.contains(/** @type {Node} */ (e.relatedTarget))) { focused = false; sync(); } });
+const probe = await page.evaluate((name) => {
+  /* ... d anlegen wie bisher ... */
+  const r = d.getBoundingClientRect();
+  return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+}, fg);
+const fgPx = await pixelAt(page, context, probe.x, probe.y);
 ```
+Oder das Feld mit `left`/`top` an einer festen Koordinate links oben platzieren.
 
-### WR-04: Verdrängte Toasts verlieren Fokus und Undo-Möglichkeit stillschweigend
+### WR-03: Paar-Manifest deckt reale Kombinationen weiterhin nicht vollständig ab
 
-**Datei:** `src/ui/toast.js:87-89`
-**Problem:** Überschreitet die Anzahl `MAX_TOASTS`, entfernt `old.remove()` die ältesten Toasts direkt und umgeht `close()`. Liegt der Fokus in einem verdrängten Toast, fällt er auf `<body>` (keine Wiederherstellung von `previousFocus`, Verstoß gegen 2.4.3). Ein Toast mit Aktion ("Rückgängig") hat keinen Timer und bleibt sonst dauerhaft stehen. Er wird hier ohne Ansage entfernt, die Undo-Möglichkeit geht verloren, ohne dass `onAction` je aufrufbar war.
-**Fix:** Jeden Toast seine `close`-Funktion am Element hinterlegen lassen (z. B. in einer `WeakMap`) und beim Verdrängen diese aufrufen. Bevorzugt nicht-fokussierte Toasts ohne Aktion verdrängen.
+**Datei:** `tools/contrast-pairs.mjs:29-31,36-58`
+**Problem:** Laut Kommentar in `tools/contrast.mjs:1` ist das Modell-Gate das alleinige Kontrast-Gate für Glas, und die Browser-Gegenprobe deckt nur Chips ab. Folgende real verwendete Kombinationen tauchen in keinem Paar auf. Sie bestehen heute nur zufällig, und eine künftige Token-Änderung kann sie unbemerkt unter AA drücken:
+- **Spaltenfläche:** `.column` hat `--surface-col` (`card.css:13-15`). Darauf stehen die Spaltenüberschrift (`text`) und der Empty State (`muted`, `card.css:96-107`, `styleguide.html:155-156`). `col`/`col-glow` kommen nur bei den Status-Punkten vor, `SURFACES` enthält sie nicht. Nachgerechnet: `muted` auf `col-glow` [hell] 6,32:1, `border-control` auf `col-glow` [hell] 4,22:1.
+- **Menüeintrag „danger“ mit Hover/Fokus:** `urgent` auf Glas plus `hover` (`menu.css:44-52`) fehlt. Geprüft wird nur `urgent` ohne Overlay.
+- **Segmented, ausgewählt und gehovert:** `text` und `accent` auf Glas plus `tint-accent` plus `hover` (`segmented.css:39-49`). Das Modell kennt nur ein Overlay, Doppel-Overlays sind gar nicht ausdrückbar. Nachgerechnet: `accent` auf `dialog-glow`+`tint-accent`+`hover` [hell] 4,10:1.
 
-### WR-05: Race und unbehandelte Ablehnung beim Sprachwechsel
+**Fix:** `col` und `col-glow` in `SURFACES` aufnehmen, sofern Text auf Spalten erlaubt ist, oder ein eigenes Paar `{ fg: 'muted', on: ['col', 'col-glow'], min: 4.5 }` (analog für `text`) anlegen. `{ fg: 'urgent', on: GLASS, min: 4.5, overlay: 'hover' }` ergänzen. Für Doppel-Overlays den Overlay-Parameter als Liste zulassen (`overlay: ['tint-accent', 'hover']`) und in `surfaceColor` der Reihe nach verrechnen.
 
-**Datei:** `src/app/i18n.js:121-137`, `src/app/prefs.js:57-59`
-**Problem:** `setLocale` setzt `locale`/`dict` erst nach `await loadDict(l)`. Ein schneller Wechsel EN→DE (EN noch nicht geladen, DE gecacht) lässt DE zuerst fertig werden, danach überschreibt EN alles: `html[lang]=en`, Texte englisch, `localStorage` = `en`, während das Radio "Deutsch" anzeigt. Schlägt der dynamische Import fehl (Netz, Deploy-Hash), entsteht eine unbehandelte Promise-Ablehnung im `change`-Handler. Das Radio zeigt dann die neue Sprache, die Oberfläche bleibt in der alten.
-**Fix:** Eine Anfrage-Sequenznummer führen und veraltete Ergebnisse verwerfen. Im Handler `.catch()` setzen und das Radio auf `getLocale()` zurücksetzen:
+### WR-04: Modell-Gate ohne Sicherheitsabstand zur 8-Bit-Darstellung
+
+**Datei:** `tools/contrast.mjs:60-65,90`
+**Problem:** `pairRatio` rechnet mit exakten Fließkommafarben. Der Browser quantisiert dagegen Text- und Flächenfarbe auf 8 Bit. Der Kommentar in `contrast-browser.spec.js:21-26` belegt das selbst, gemessen wurden Abweichungen bis 0,107. Das Gate meldet einen Verstoß aber erst ab `ratio < p.min`. Ein Paar mit 4,50 bis ca. 4,55 im Modell besteht also das Gate und kann gerendert unter 4,5:1 liegen. Die Browser-Probe fängt das nur für Chips ab. Für `text`, `muted`, `accent`, `placeholder`, `on-avatar`, `on-grad`, `focus` und `border-control` ist das Modell-Gate die einzige Instanz. Dass der Browser heute nach oben abweicht, ist beobachtet, aber nicht garantiert, etwa bei dunklem Text auf heller Fläche oder anderer Rundung in Firefox/WebKit.
+**Fix:** Im Modell die Darstellung nachbilden und Flächen- und Textfarbe vor dem Kontrast auf 8 Bit quantisieren:
 ```js
-let seq = 0;
-export async function setLocale(l, opts) { const my = ++seq; const d = await loadDict(l); if (my !== seq) return; ... }
+const q8 = (lin) => toSrgb8(lin).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+return contrast(q8(composite(toLinear(fgC), fgC.a, base)), q8(base));
 ```
-
-### WR-06: Logo-Größe 36 px wird von der Utility-Ebene überschrieben (rendert 20 px)
-
-**Datei:** `styles/30-layout.css:57-60`, `styles/90-utilities.css:34-37`
-**Problem:** `.brand .icon { inline-size: 36px }` liegt in `@layer layout`, `.icon { inline-size: 20px }` in `@layer utilities`. Die spätere Ebene gewinnt unabhängig von der Spezifität. Im Browser gemessen: beide `.brand .icon` (index und Styleguide) sind 20 px breit. `data-size="36"` hat in `90-utilities.css` keine Regel.
-**Fix:** Die Größe in derselben Ebene wie `.icon` regeln:
-```css
-/* 90-utilities.css */
-.icon[data-size="36"] { inline-size: 36px; block-size: 36px; }
-```
-Die wirkungslose Regel in `30-layout.css` entfernen.
-
-### WR-07: Ausgeblendete Fehlermeldung bleibt per `aria-describedby` hörbar
-
-**Datei:** `styles/components/field.css:47-58`, `styleguide.html:76-77`
-**Problem:** `.field-error` ist `display: none`, solange kein `aria-invalid="true"` gesetzt ist. Die ID steht aber fest in `aria-describedby`. Nach der Accessible-Name-Spec werden direkt referenzierte, versteckte Knoten trotzdem in die Beschreibung aufgenommen. Sobald ein Feld gültig wird (`aria-invalid` entfernt), lesen Screenreader die Fehlermeldung weiter vor. Das Muster ist als Designsystem-Vorlage gedacht und wird so in alle Formulare kopiert.
-**Fix:** Die Fehler-ID nur bei Ungültigkeit in `aria-describedby` aufnehmen (per JS synchron mit `aria-invalid`) oder den Fehlertext beim Gültigwerden leeren (`textContent = ''`), statt ihn nur per CSS auszublenden.
-
-### WR-08: Sticky Dialog-Footer ohne Hintergrund überdeckt Inhalt und Fokus
-
-**Datei:** `styles/components/dialog.css:51-58`
-**Problem:** `.dialog-footer` ist `position: sticky; inset-block-end: 0`, hat aber keinen Hintergrund. Bei scrollendem Dialoginhalt (kleine Viewports, 200 % Zoom) laufen Text und Felder sichtbar durch die Buttons. Fokussierte Felder können unter dem Footer liegen, ohne dass `scroll-padding` des Dialogs das ausgleicht (WCAG 2.4.11, Fokus nicht verdeckt).
-**Fix:**
-```css
-.dialog { scroll-padding-block-end: calc(var(--target) + 2 * var(--space-md)); }
-.dialog-footer { background: var(--surface-solid); padding-block: var(--space-sm); }
-```
-
-### WR-09: `h()` wird als "XSS-sicher" beworben, erlaubt aber `javascript:`-URLs und beliebige Tags
-
-**Datei:** `src/ui/dom.js:2,4,13-21`
-**Problem:** `FORBIDDEN` blockt nur `style`, `on*`, `innerhtml`, `outerhtml`, `srcdoc`. `h('a', { href: userValue })` mit `javascript:alert(1)` sowie `formaction`, `action`, `xlink:href` und Tags wie `iframe`, `object` oder `script` werden ungeprüft durchgereicht. Aktuell entschärft nur die CSP (`script-src 'self'` ohne `unsafe-inline`) den Fall. Sobald Phase 4 nutzergenerierte Links oder Anhänge rendert oder jemand die CSP lockert, ist der Helfer die Lücke, und der Kommentar wiegt Aufrufer in falscher Sicherheit.
-**Fix:** URL-Attribute (`href`, `src`, `action`, `formaction`, `xlink:href`) auf `http:`, `https:`, `mailto:`, `blob:` oder relative URLs prüfen (`new URL(value, location.href).protocol`) und eine Tag-Blockliste (`script`, `iframe`, `object`, `embed`, `base`, `meta`) einführen.
-
-### WR-10: Dependency- und DSGVO-Gate hat große blinde Flecken
-
-**Datei:** `tools/check-deps.mjs:7-8,26-34,44,55`
-**Problem:**
-- CSS-Dateien werden gar nicht gescannt. Ein `@import url("https://fonts.googleapis.com/...")` oder `src: url(https://...)` in `styles/` geht durch, obwohl genau das das DSGVO-Risiko aus CLAUDE.md ist.
-- In `src/**/*.js` werden nur `import`-Spezifizierer geprüft, nicht `fetch('https://...')`, `new URL('https://...')`, `navigator.sendBeacon` oder `new Image().src`.
-- HTML wird nur auf oberster Ebene geprüft (`!name.includes('/')`), `legal/*.html` also nie. `ATTR_RE` ignoriert `srcset`, `action`, `formaction`, `poster`, `data=` und `<meta http-equiv="refresh" content="0;url=https://...">`.
-- Die Pin-Prüfung lehnt nur `^`/`~` ab. `*`, `>=1.0.0`, `1.x`, `latest` und Git-URLs gelten als "exakt gepinnt".
-**Fix:** `styles/**/*.css` auf `url\(\s*['"]?(https?:)?//` und `@import` prüfen. In JS nach absoluten `https?://`-Literalen suchen. HTML rekursiv laden. Die Pin-Prüfung als Positivliste umsetzen: `/^\d+\.\d+\.\d+(-[\w.]+)?$/`.
-
-### WR-11: E2E läuft standardmäßig nur in Edge, entgegen der Multi-Engine-Vorgabe
-
-**Datei:** `playwright.config.js:3-9`
-**Problem:** Das Default-Projekt ist ausschließlich `channel: 'msedge'`. Firefox und WebKit laufen nur mit `ALL_BROWSERS=1`. CLAUDE.md nennt Chromium, Firefox und WebKit wegen Safari-Eigenheiten (IndexedDB, Fokus) als Pflicht. Ein Linux-CI-Runner ohne Edge-Installation scheitert sofort, bevor ein Test läuft. Popover-, Dialog- und `light-dark()`-Verhalten wird so nie engine-übergreifend abgesichert.
-**Fix:** Als Default `devices['Desktop Chrome']` (gebündeltes Chromium) plus Firefox und WebKit nutzen. Edge höchstens optional per Env-Flag zuschalten.
-
-### WR-12: Dialog stellt Fokus auf einen veralteten Trigger zurück
-
-**Datei:** `src/ui/dialog.js:10-14,20-23`
-**Problem:** `openDialog(dialog)` ohne Trigger überschreibt den alten Eintrag in `triggers` nicht. Wurde der Dialog früher über Button A geöffnet und jetzt programmatisch (z. B. per Deep-Link `?task=42` oder Tastenkürzel), springt der Fokus beim Schließen auf Button A statt auf das zuvor fokussierte Element. Die native Fokuswiederherstellung des Browsers wird damit überschrieben.
-**Fix:**
-```js
-export function openDialog(dialog, trigger) {
-  if (trigger) triggers.set(dialog, trigger); else triggers.delete(dialog);
-  ...
-}
-```
+Ergänzend oder alternativ einen kleinen Puffer verlangen (`ratio < p.min + 0.05`).
 
 ## Info
 
-### IN-01: Server liefert NTFS-Alternate-Data-Streams und doppelte URLs aus
+### IN-01: Redundantes Paar `accent` auf Glas plus `tint-accent` mit 3:1
 
-**Datei:** `scripts/serve.mjs:52-60`
-**Problem:** `/src/main.js::$DATA` liefert `200 application/octet-stream` (live geprüft). `/index` liefert dasselbe wie `/`, und jeder extensionslose Pfad in `/src/`, `/public/` und `/styles/` wird auf `.html` aufgelöst. Kein Ausbruch aus der Allowlist, aber eine unnötige Angriffsfläche und doppelter Content.
-**Fix:** Pfade mit `:` ablehnen. Die `.html`-Auflösung auf Root und `/legal/` beschränken. `/index` auf `/` umleiten.
+**Datei:** `tools/contrast-pairs.mjs:50`
+**Problem:** Seit Zeile 45 prüft `accent` plus `tint-accent` alle `SURFACES` mit 4,5:1. Das Paar mit 3:1 auf `GLASS` ist vollständig enthalten und verdoppelt nur Zeilen in der `VERBOSE`-Ausgabe (z. B. zweimal `4.59 accent auf dialog-glow+tint-accent`).
+**Fix:** Zeile 50 entfernen. Ist ein Nicht-Text-Fall gemeint (Segmented-Häkchen), ihn per Kommentar benennen und mit dem tatsächlichen Hover-Stapel prüfen (siehe WR-03).
 
-### IN-02: Fehlende Härtungs-Header
+### IN-02: Veralteter Kontrast-Kommentar an `--side-active`
 
-**Datei:** `scripts/serve.mjs:28-33`
-**Problem:** `Permissions-Policy` (z. B. `camera=(), geolocation=(), interest-cohort=()`) und `Cross-Origin-Opener-Policy: same-origin` fehlen. Als Vorlage für das spätere Produktions-Hosting relevant.
-**Fix:** Beide Header in `HEADERS` ergänzen.
+**Datei:** `styles/10-tokens.css:15`
+**Problem:** Der Kommentar nennt „side-text 4,33:1“. Das Gate misst jetzt 7,40:1 (`side-text auf side-active [dark]`). 4,33:1 läge außerdem unter AA und verwirrt beim Lesen.
+**Fix:** Den Kommentar auf den aktuellen Wert bringen oder entfernen.
 
-### IN-03: `translate` greift auf Prototyp-Eigenschaften zu
+### IN-03: `--danger-fill` (hell) hängt am alten `--urgent`-Wert
 
-**Datei:** `src/app/i18n.js:28`
-**Problem:** `dict[key]` mit `key = 'constructor'` oder `'toString'` liefert eine Funktion, und `interpolate` wirft dann `str.replace is not a function`.
-**Fix:** `const value = Object.hasOwn(dict, key) ? dict[key] : undefined;`
+**Datei:** `styles/10-tokens.css:38`
+**Problem:** `--urgent`, `--medium`, `--low` und `--accent` samt Tönungen und Punkten wurden gemeinsam nachjustiert. `--danger-fill` (hell) steht weiter auf `oklch(0.500 0.182 30)`, dem früheren `--urgent`. Ob das Absicht ist (eigenes Paar `on-danger`), geht nicht hervor. Driften die Tokens weiter auseinander, wirken Gefahren-Button und Dringend-Chip nicht mehr wie dieselbe Farbe.
+**Fix:** Die Absicht kommentieren oder `--danger-fill` (hell) an `--urgent` angleichen. Das `on-danger`-Paar sichert den Kontrast in beiden Fällen ab.
 
-### IN-04: Storage-Schlüssel an drei Stellen dupliziert
+### IN-04: Doppelte sRGB-Transferfunktionen
 
-**Datei:** `src/app/prefs.js:6`, `src/app/i18n.js:131`, `src/boot/theme-init.js:6,8`
-**Problem:** `'join.theme'` und `'join.lang'` sind hart kodiert, die Whitelists (`dark|light`, `de|en`) doppelt gepflegt. Eine Umbenennung an nur einer Stelle bricht die Persistenz stillschweigend.
-**Fix:** Die Schlüssel in einem Modul exportieren. `theme-init.js` bleibt Script, daher dort mit einem Kommentar plus Unit-Test auf Gleichheit absichern.
+**Datei:** `tools/color.mjs:19-20,27,29`, `test/e2e/contrast-browser.spec.js:29-35`, `test/unit/color.test.mjs:22`
+**Problem:** `enc` und `dec` sind neu dazugekommen. `toSrgb8` (Zeile 27) und `fromSrgb8` (Zeile 29) enthalten aber weiterhin dieselben Formeln inline, und die Tests definieren `dec` ein drittes und viertes Mal. Eine Korrektur an einer Stelle (z. B. Schwellenwert) bleibt an den anderen unbemerkt.
+**Fix:** `enc` und `dec` exportieren und in `toSrgb8` bzw. `fromSrgb8` wiederverwenden. In den Tests nur dort eine eigene Referenz behalten, wo sie bewusst unabhängig sein soll (Browser-Spec), und das kommentieren.
 
-### IN-05: Announcer kann Meldungen verketten
+### IN-05: Tokens außerhalb des sRGB-Gamuts werden still abgeschnitten
 
-**Datei:** `src/ui/announcer.js:11-15`
-**Problem:** Zwei Aufrufe innerhalb von 50 ms: Der zweite `replaceChildren()` läuft vor dem Timeout des ersten, danach hängen beide Spans in der Region und werden gemeinsam angesagt.
-**Fix:** Die Timer-ID modulweit halten und vor jedem neuen Aufruf `clearTimeout` ausführen.
+**Datei:** `tools/color.mjs:16-17`, `styles/10-tokens.css:22,27-33,41-42`
+**Problem:** Mehrere Tokens liegen außerhalb von sRGB: `accent`/`focus`/`tint-accent`/`dot-progress` [hell] (linear R = −0,018), `medium`/`tint-medium`/`dot-feedback` [hell] (B = −0,003), `urgent`/`tint-urgent` [dunkel] (R = 1,057), `medium` [dunkel] (R = 1,015). `toLinear` schneidet diese Werte pro Kanal ab. Chromium rendert auf sRGB-Displays ähnlich. CSS Color 4 sieht aber Gamut-Mapping per Chroma-Reduktion vor, und P3-Displays zeigen die Farbe ungeschnitten. Die gerenderte Leuchtdichte weicht dann vom Modell ab. Nachgerechnet geht die Abweichung heute in die sichere Richtung (dunkler auf hell, heller auf dunkel). Es gibt aber keine Prüfung dafür.
+**Fix:** In `parseTokens` bzw. im Gate eine Warnung ausgeben, wenn ein Kanal von `oklchToLinearSrgb` außerhalb von [0, 1] liegt. Oder die Chroma der betroffenen Tokens so weit senken, dass sie im Gamut liegen.
 
-### IN-06: Toast-Region sagt auch Button-Beschriftungen an, Fehler nur höflich
+### IN-06: Browser-Kontext wird bei Fehlschlag nicht geschlossen
 
-**Datei:** `styleguide.html:207`, `src/ui/toast.js:56`
-**Problem:** Der gesamte Toast inklusive "Rückgängig" und "Meldung schließen" landet in der `role="status"`-Region und wird mit angesagt. Fehler-Toasts (`error.generic`) laufen nur `polite`.
-**Fix:** Nur den Meldungstext über `announce()` ansagen und die Region nicht live schalten, oder die Aktionen außerhalb des Live-Baums platzieren. Für Fehler eine Variante mit `role="alert"` vorsehen.
+**Datei:** `test/e2e/contrast-browser.spec.js:92,117-118,123,131,155-156`
+**Problem:** `context.close()` steht hinter `expect(...)`. Schlägt eine Assertion fehl (auch `toBeGreaterThan(0)` mitten in der Schleife), bleibt der manuell erzeugte Kontext bis zum Ende des Workers offen.
+**Fix:** `try { ... } finally { await context.close(); }` oder statt `browser.newContext` die Fixture `test.use({ colorScheme })` pro `describe` nutzen.
 
-### IN-07: Menü-Trigger-Suche scheitert still, Menü blitzt kurz bei 0/0 auf
+### IN-07: Token-Datei wird relativ zum Arbeitsverzeichnis gelesen
 
-**Datei:** `src/ui/menu.js:35-38,44-48`, `styles/components/menu.css:5-6`
-**Problem:** IDs mit Zeichen außerhalb von `[\w-]` führen dazu, dass das Menü nie positioniert wird (ohne Warnung). Da `toggle` asynchron nach dem Rendern feuert, steht das Menü einen Frame lang bei `top: 0; left: 0`. Mit `prefers-reduced-motion` (`--dur: 0s`) ist das sichtbar.
-**Fix:** `CSS.escape(menu.id)` verwenden. Im Handler für `beforetoggle` die Position vorab berechnen oder das Menü bis zur Positionierung mit `visibility: hidden` verbergen.
+**Datei:** `test/e2e/contrast-browser.spec.js:10`
+**Problem:** `readFileSync('styles/10-tokens.css')` hängt vom Arbeitsverzeichnis ab. Wird Playwright aus einem anderen Verzeichnis gestartet (z. B. mit `--config`), scheitert der Import der Spec mit ENOENT. `tools/contrast.mjs:101` macht es dagegen richtig.
+**Fix:** `readFileSync(new URL('../../styles/10-tokens.css', import.meta.url), 'utf8')`.
 
-### IN-08: Kontrast-Parser überspringt Tokens mit `var()` stillschweigend
+### IN-08: `PROBE_STACKS` fest verdrahtet und unvollständig
 
-**Datei:** `tools/contrast.mjs:15-28`
-**Problem:** Farb-Tokens, die als `var(--x)` oder `light-dark(var(--a), var(--b))` definiert sind, werden weder geprüft noch als "ungeprüft" gemeldet (`light-dark` mit `var()` wirft zwar, reines `var()` nicht).
-**Fix:** Unbekannte Werte von Tokens, die nach Farbe klingen, als Fehler melden oder `var()`-Aliase auflösen.
-
-### IN-09: `build-icons.mjs` arbeitet mit cwd-relativen Pfaden
-
-**Datei:** `scripts/build-icons.mjs:14,39-40`
-**Problem:** Aus einem anderen Verzeichnis aufgerufen, liest bzw. schreibt das Skript falsche Pfade (bis hin zu einer `favicon.ico` im fremden cwd).
-**Fix:** Pfade über `new URL('../assets/logo-mark.svg', import.meta.url)` bilden.
-
-### IN-10: Manifest ohne `start_url`, `id` und `scope`; Forced-Colors-Disabled-Button nicht als deaktiviert erkennbar
-
-**Datei:** `manifest.webmanifest:1-12`, `styles/components/button.css:74-91`
-**Problem:** Ohne `start_url` gilt die verlinkende Seite (z. B. `/styleguide`) als Start. Im Forced-Colors-Modus setzt die `.btn`-Regel `ButtonText` auch für `:disabled`, sodass der deaktivierte Zustand nur über `opacity` erkennbar ist.
-**Fix:** `"start_url": "/", "id": "/", "scope": "/"` ergänzen. In Forced Colors `&:disabled { color: GrayText; border-color: GrayText; }` setzen.
+**Datei:** `test/e2e/contrast-browser.spec.js:19`
+**Problem:** Die Liste dupliziert `SURFACES` ohne `glass-on-glass` und `glass-on-glass-glow`. Kommt in `contrast-pairs.mjs` eine Fläche hinzu, prüft der Browser-Test sie nicht.
+**Fix:** `import { SURFACES } from '../../tools/contrast-pairs.mjs'` und `const PROBE_STACKS = SURFACES;`. Bewusste Ausnahmen explizit herausfiltern und begründen.
 
 ---
 
-_Geprüft: 2026-12-22T18:00:00Z_
+_Geprüft: 2026-12-22T21:00:00Z_
 _Prüfer: Claude (gsd-code-reviewer)_
 _Tiefe: standard_

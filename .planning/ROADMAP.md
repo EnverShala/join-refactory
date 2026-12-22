@@ -127,7 +127,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 03-01-PLAN.md — serve.mjs-Allowlist, Session-Modul (Marker, safeNext) und klassischer Route-Guard
+- [x] 03-01-PLAN.md — serve.mjs-Allowlist, Session-Modul (Marker, safeNext) und klassischer Route-Guard
 - [ ] 03-07-PLAN.md — Kontaktlogik: Gruppierung (Collator de), Avatar-Hue/Initialen, Löschen/Undo mit Self-Schutz
 
 **Wave 2**
@@ -224,7 +224,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
-| 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
+| 3. Shell, Auth & Kontakte | 1/9 | In Progress|  |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |

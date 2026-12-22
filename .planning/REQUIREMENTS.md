@@ -23,14 +23,14 @@
 - [ ] **NAV-01**: Nutzer navigiert über Sidebar (Desktop) bzw. Bottom-/Burger-Navigation (Mobile) zwischen Übersicht, Board, Kontakte und Hilfe
 - [ ] **NAV-02**: Beim View-Wechsel ändert sich der Seitentitel, der Fokus springt auf die Hauptüberschrift, und Screenreader erfahren den Wechsel
 - [ ] **NAV-03**: Nutzer kann per Skip-Link direkt zum Hauptinhalt springen
-- [ ] **NAV-04**: Deep-Links (z. B. geöffneter Task, aktive Filter) sind per URL teilbar und mit Zurück/Vor bedienbar
+- [x] **NAV-04**: Deep-Links (z. B. geöffneter Task, aktive Filter) sind per URL teilbar und mit Zurück/Vor bedienbar
 
 ### Auth-UI (AUTH), lokal simuliert
 
 - [ ] **AUTH-01**: Nutzer kann sich mit Name, E-Mail und Passwort registrieren (mit Zustimmung zur Datenschutzerklärung)
 - [ ] **AUTH-02**: Nutzer kann sich mit E-Mail und Passwort anmelden; Passwort-Manager und Einfügen funktionieren (WCAG 3.3.8, kein Captcha)
 - [ ] **AUTH-03**: Nutzer kann als Gast fortfahren und startet mit einem befüllten Demo-Board
-- [ ] **AUTH-04**: Nutzer kann sich von jeder Ansicht aus abmelden
+- [x] **AUTH-04**: Nutzer kann sich von jeder Ansicht aus abmelden
 - [ ] **AUTH-05**: Formularfehler werden textuell, feldbezogen und per Screenreader angekündigt (3.3.1, 3.3.3)
 - [ ] **AUTH-06**: Die Auth-Simulation steckt hinter einem `AuthGateway`-Interface und speichert keine Klartext-Passwörter
 
@@ -156,11 +156,11 @@
 | NAV-01 | Phase 3 | Pending |
 | NAV-02 | Phase 3 | Pending |
 | NAV-03 | Phase 3 | Pending |
-| NAV-04 | Phase 3 | Pending |
+| NAV-04 | Phase 3 | Complete |
 | AUTH-01 | Phase 3 | Pending |
 | AUTH-02 | Phase 3 | Pending |
 | AUTH-03 | Phase 3 | Pending |
-| AUTH-04 | Phase 3 | Pending |
+| AUTH-04 | Phase 3 | Complete |
 | AUTH-05 | Phase 3 | Pending |
 | AUTH-06 | Phase 3 | Pending |
 | CON-01 | Phase 3 | Pending |

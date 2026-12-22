@@ -20,7 +20,7 @@ const MIME = {
 };
 
 const ALLOW = [
-  /^\/(index|styleguide)\.html$/,
+  /^\/(index|styleguide|login|signup|dashboard|board|contacts|help|settings|privacy|imprint)\.html$/,
   /^\/(favicon\.ico|manifest\.webmanifest)$/,
   /^\/(public|src|styles|legal)\//,
 ];

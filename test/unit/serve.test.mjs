@@ -99,3 +99,16 @@ test('extensionsloser Pfad wird auf <name>.html aufgeloest', async () => {
 test('gesperrte .html-Dateien werden nicht umgeleitet', async () => {
   assert.equal((await raw('/test.html')).statusCode, 404);
 });
+
+for (const name of ['login', 'signup', 'dashboard', 'board', 'contacts', 'help', 'settings', 'privacy', 'imprint']) {
+  test(`/${name}.html leitet per 301 auf /${name} um, Query bleibt`, async () => {
+    const res = await raw(`/${name}.html?contact=x`);
+    assert.equal(res.statusCode, 301);
+    assert.equal(res.headers.location, `/${name}?contact=x`);
+  });
+}
+
+test('unbekannte Pfade liefern 404', async () => {
+  assert.equal((await raw('/gibtsnicht')).statusCode, 404);
+  assert.equal((await raw('/gibtsnicht.html')).statusCode, 404);
+});

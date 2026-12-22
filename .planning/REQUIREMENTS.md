@@ -43,8 +43,8 @@
 ### Board (BRD)
 
 - [ ] **BRD-01**: Nutzer sieht das Board mit den Standardspalten To do, In Arbeit, Warte auf Feedback, Erledigt
-- [ ] **BRD-02**: Nutzer sieht pro Karte Labels, Titel, gekürzte Beschreibung, Subtask-Fortschritt, Priorität (Icon + Text), Fälligkeit und Avatare der Zugewiesenen
-- [ ] **BRD-03**: Nutzer erkennt überfällige und bald fällige Tasks an einem Fälligkeits-Badge (nicht nur über Farbe)
+- [x] **BRD-02**: Nutzer sieht pro Karte Labels, Titel, gekürzte Beschreibung, Subtask-Fortschritt, Priorität (Icon + Text), Fälligkeit und Avatare der Zugewiesenen
+- [x] **BRD-03**: Nutzer erkennt überfällige und bald fällige Tasks an einem Fälligkeits-Badge (nicht nur über Farbe)
 - [ ] **BRD-04**: Nutzer kann Karten per Maus und Touch per Drag & Drop zwischen und innerhalb von Spalten verschieben
 - [ ] **BRD-05**: Nutzer kann Karten per Tastatur greifen, bewegen und ablegen; Position und Ergebnis werden angesagt
 - [ ] **BRD-06**: Nutzer kann Karten ohne Ziehen per „Verschieben nach …“-Menü versetzen (WCAG 2.5.7)
@@ -54,11 +54,11 @@
 
 ### Tasks (TSK)
 
-- [ ] **TSK-01**: Nutzer kann einen Task mit Titel (Pflicht), Beschreibung, Fälligkeit, Priorität (Dringend/Mittel/Niedrig), mehreren Labels, zugewiesenen Kontakten und Subtasks anlegen
+- [x] **TSK-01**: Nutzer kann einen Task mit Titel (Pflicht), Beschreibung, Fälligkeit, Priorität (Dringend/Mittel/Niedrig), mehreren Labels, zugewiesenen Kontakten und Subtasks anlegen
 - [ ] **TSK-02**: Nutzer kann Bilder an einen Task anhängen; EXIF- und GPS-Daten werden beim Speichern entfernt, und es gilt ein Größenlimit
 - [ ] **TSK-03**: Nutzer kann einen Task in einer Detailansicht öffnen, Subtasks abhaken und Anhänge in einer Lightbox ansehen und herunterladen
 - [ ] **TSK-04**: Nutzer kann alle Felder eines Tasks bearbeiten
-- [ ] **TSK-05**: Nutzer kann einen Task löschen und per Undo-Toast wiederherstellen (statt Bestätigungsdialog)
+- [x] **TSK-05**: Nutzer kann einen Task löschen und per Undo-Toast wiederherstellen (statt Bestätigungsdialog)
 - [ ] **TSK-06**: Nutzer kann erledigte Tasks archivieren und das Archiv ansehen und wiederherstellen
 - [ ] **TSK-07**: Dialoge sind voll zugänglich: Fokus wird gefangen und zurückgegeben, Esc schließt, der Hintergrund ist inert
 
@@ -168,16 +168,16 @@
 | CON-03 | Phase 3 | Complete |
 | CON-04 | Phase 3 | Complete |
 | BRD-01 | Phase 4 | Pending |
-| BRD-02 | Phase 4 | Pending |
-| BRD-03 | Phase 4 | Pending |
+| BRD-02 | Phase 4 | Complete |
+| BRD-03 | Phase 4 | Complete |
 | BRD-07 | Phase 4 | Pending |
 | BRD-08 | Phase 4 | Pending |
 | BRD-09 | Phase 4 | Pending |
-| TSK-01 | Phase 4 | Pending |
+| TSK-01 | Phase 4 | Complete |
 | TSK-02 | Phase 4 | Pending |
 | TSK-03 | Phase 4 | Pending |
 | TSK-04 | Phase 4 | Pending |
-| TSK-05 | Phase 4 | Pending |
+| TSK-05 | Phase 4 | Complete |
 | TSK-06 | Phase 4 | Pending |
 | TSK-07 | Phase 4 | Pending |
 | BRD-04 | Phase 5 | Pending |

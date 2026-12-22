@@ -171,7 +171,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 04-01-PLAN.md — Reine Logik: Fälligkeit, Karten-Ableitungen, Delete-Queue, Standard-Labels
+- [x] 04-01-PLAN.md — Reine Logik: Fälligkeit, Karten-Ableitungen, Delete-Queue, Standard-Labels
 - [ ] 04-02-PLAN.md — CSP blob:, Toast onClose, 8 Icons, i18n-Schlüssel
 - [ ] 04-03-PLAN.md — Bild-Pipeline (Magic Bytes, Re-Encode) und ObjectUrlScope
 
@@ -248,7 +248,7 @@ Plans:
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
-| 4. Board, Tasks & Detail | 0/TBD | Not started | - |
+| 4. Board, Tasks & Detail | 1/7 | In Progress|  |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

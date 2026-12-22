@@ -1,0 +1,96 @@
+@layer components {
+  body:has(.auth-head) {
+    background: radial-gradient(ellipse at 50% 30%, var(--bg-glow), var(--bg) 70%);
+    min-block-size: 100dvh;
+  }
+
+  .auth-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-md);
+    position: relative;
+  }
+
+  .auth-foot {
+    justify-content: center;
+    padding: var(--space-lg) var(--space-md);
+  }
+
+  .auth-card {
+    inline-size: min(100%, 440px);
+    margin-inline: auto;
+    padding: var(--space-lg);
+    border-radius: 20px;
+    background: var(--surface);
+    text-align: start;
+
+    form {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .btn {
+      inline-size: 100%;
+    }
+  }
+
+  .auth-main {
+    align-items: center;
+  }
+
+  .password-wrap {
+    position: relative;
+    display: grid;
+
+    input {
+      padding-inline-end: calc(var(--target) + var(--space-xs));
+    }
+
+    .btn {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: var(--target);
+      min-inline-size: var(--target);
+      block-size: var(--target);
+      padding: 0;
+    }
+  }
+
+  .check-field {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+    min-block-size: var(--target);
+
+    label {
+      font-weight: var(--fw-regular);
+    }
+
+    .field-error {
+      flex-basis: 100%;
+    }
+  }
+
+  .auth-sep {
+    text-align: center;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .auth-hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--fs-label);
+    color: var(--muted);
+  }
+
+  @media (forced-colors: active) {
+    .auth-card {
+      background: Canvas;
+      color: CanvasText;
+      border: 1px solid CanvasText;
+    }
+  }
+}

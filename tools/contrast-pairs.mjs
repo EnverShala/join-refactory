@@ -47,6 +47,7 @@ export const PAIRS = [
   ...tones.map((t) => ({ fg: t, on: SURFACES, min: 4.5, overlay: `tint-${t}` })),
   { fg: 'muted', on: SURFACES, min: 4.5, overlay: 'hover' },
   { fg: 'urgent', on: SURFACES, min: 4.5, margin: 0.05 },
+  { fg: 'text', on: SURFACES, min: 4.5, overlay: 'tint-urgent' },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'hover' },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'tint-accent' },
   // Menüeintrag danger mit Hover/Fokus (menu.css): urgent auf Glas plus --hover.

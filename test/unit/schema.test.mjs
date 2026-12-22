@@ -131,3 +131,16 @@ test('validateRecord: order muss für keyBetween gültig sein (sonst VALIDATION 
   }
   for (const order of ['a0', 'a5', 'Zz', 'b00V']) assert.equal(validateRecord('columns', { ...rec, order }).order, order);
 });
+
+test('Subtasks: doppelte IDs sind duplicate, neue IDs kommen aus der injizierten uuid', () => {
+  const X = '00000000-0000-4000-8000-0000000000aa';
+  const dup = [{ id: X, title: 'a' }, { id: X, title: 'b' }];
+  assert.deepEqual(fieldsOf(() => normalizeCreate('tasks', { title: 'a', columnId: COL, subtasks: dup })), [{ field: 'subtasks', code: 'duplicate' }]);
+  assert.deepEqual(fieldsOf(() => normalizePatch('tasks', { subtasks: dup, version: 1 })), [{ field: 'subtasks', code: 'duplicate' }]);
+  let n = 0;
+  const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const t = normalizeCreate('tasks', { title: 'a', columnId: COL, subtasks: [{ title: 'S' }, { id: X, title: 'T' }] }, { uuid });
+  assert.deepEqual(t.subtasks.map((x) => x.id), ['00000000-0000-4000-8000-000000000001', X]);
+  const p = normalizePatch('tasks', { subtasks: [{ title: 'U' }], version: 1 }, { uuid });
+  assert.equal(p.changes.subtasks[0].id, '00000000-0000-4000-8000-000000000002');
+});

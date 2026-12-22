@@ -115,11 +115,13 @@ function uuidList(v, max) {
   return { ok: true, value: [...new Set(v)] };
 }
 
-/** @param {unknown} v */
-function subtaskList(v) {
+/** @param {unknown} v @param {() => string} uuid */
+function subtaskList(v, uuid) {
   if (!Array.isArray(v)) return { ok: false, code: 'type' };
   if (v.length > LIMITS.subtasks) return { ok: false, code: 'too_many' };
   const out = [];
+  /** @type {Set<string>} */
+  const seen = new Set();
   for (const s of v) {
     if (!isPlainObject(s)) return { ok: false, code: 'type' };
     const o = /** @type {Record<string, unknown>} */ (s);
@@ -128,7 +130,11 @@ function subtaskList(v) {
     if (!title.ok) return { ok: false, code: title.code };
     if (o.id !== undefined && !isUuid(o.id)) return { ok: false, code: 'invalid' };
     if (o.done !== undefined && typeof o.done !== 'boolean') return { ok: false, code: 'type' };
-    out.push({ id: o.id ?? createId(), title: title.value, done: o.done ?? false });
+    const id = /** @type {string} */ (o.id ?? uuid());
+    // Doppelte IDs würden beim Umschalten/Rendern per id den falschen Eintrag treffen.
+    if (seen.has(id)) return { ok: false, code: 'duplicate' };
+    seen.add(id);
+    out.push({ id, title: title.value, done: o.done ?? false });
   }
   return { ok: true, value: out };
 }
@@ -154,8 +160,8 @@ function oneOf(v, enumList) {
   return enumList.includes(v) ? { ok: true, value: v } : { ok: false, code: 'enum' };
 }
 
-/** Prüft ein einzelnes Feld. @param {string} entity @param {string} key @param {unknown} v */
-function checkField(entity, key, v) {
+/** Prüft ein einzelnes Feld. @param {string} entity @param {string} key @param {unknown} v @param {() => string} uuid */
+function checkField(entity, key, v, uuid) {
   switch (key) {
     case 'title':
       return str(v, entity === 'columns' ? LIMITS.columnTitle : LIMITS.taskTitle, true);
@@ -169,7 +175,7 @@ function checkField(entity, key, v) {
     case 'dueDate': return dueDate(v);
     case 'labelIds':
     case 'assigneeIds': return uuidList(v, LIMITS.refIds);
-    case 'subtasks': return subtaskList(v);
+    case 'subtasks': return subtaskList(v, uuid);
     case 'archived':
     case 'isDone': return typeof v === 'boolean' ? { ok: true, value: v } : { ok: false, code: 'type' };
     case 'wipLimit':
@@ -195,8 +201,9 @@ function checkField(entity, key, v) {
  * @param {string} entity
  * @param {unknown} input
  * @param {'create'|'patch'|'record'} mode
+ * @param {() => string} uuid ID-Quelle für neue Subtasks (vom Repository injiziert)
  */
-function run(entity, input, mode) {
+function run(entity, input, mode, uuid) {
   if (!ENTITIES.includes(entity)) throw new ValidationError([{ field: '_', code: 'invalid' }]);
   if (!isPlainObject(input)) throw new ValidationError([{ field: '_', code: 'type' }]);
   const src = /** @type {Record<string, unknown>} */ (input);
@@ -228,7 +235,7 @@ function run(entity, input, mode) {
 
   for (const key of fields) {
     if (!allowed.has(key) || !Object.hasOwn(src, key)) continue;
-    const r = /** @type {any} */ (checkField(entity, key, src[key]));
+    const r = /** @type {any} */ (checkField(entity, key, src[key], uuid));
     if (r.ok) out[key] = r.value;
     else errors.push({ field: key, code: r.code });
   }
@@ -295,27 +302,27 @@ function run(entity, input, mode) {
  * @returns {Record<string, any>}
  */
 export function normalizeCreate(entity, input, { uuid = createId } = {}) {
-  const out = /** @type {Record<string, any>} */ (run(entity, input, 'create'));
-  void uuid; // IDs vergibt das Repository; Parameter hält den Vertrag für Tests stabil.
-  return out;
+  return /** @type {Record<string, any>} */ (run(entity, input, 'create', uuid));
 }
 
 /**
  * Normalisiert einen Patch mit Pflichtfeld version (If-Match).
  * @param {string} entity
  * @param {unknown} patch
+ * @param {{ uuid?: () => string }} [options]
  * @returns {{ version: number, changes: Record<string, any> }}
  */
-export function normalizePatch(entity, patch) {
-  return /** @type {{ version: number, changes: Record<string, any> }} */ (run(entity, patch, 'patch'));
+export function normalizePatch(entity, patch, { uuid = createId } = {}) {
+  return /** @type {{ version: number, changes: Record<string, any> }} */ (run(entity, patch, 'patch', uuid));
 }
 
 /**
  * Prüft einen vollständigen Snapshot (restore) und liefert die normalisierte Kopie.
  * @param {string} entity
  * @param {unknown} record
+ * @param {{ uuid?: () => string }} [options]
  * @returns {Record<string, any>}
  */
-export function validateRecord(entity, record) {
-  return /** @type {Record<string, any>} */ (run(entity, record, 'record'));
+export function validateRecord(entity, record, { uuid = createId } = {}) {
+  return /** @type {Record<string, any>} */ (run(entity, record, 'record', uuid));
 }

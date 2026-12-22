@@ -173,7 +173,7 @@ export class Repository extends EventTarget {
    * @returns {Promise<Column[]>}
    */
   seedColumns(specs) {
-    const prepared = specs.map((sp) => normalizeCreate('columns', sp));
+    const prepared = specs.map((sp) => normalizeCreate('columns', sp, { uuid: this.#uuid }));
     return this.write(['columns', 'meta'], async (s) => {
       if (await s.meta.get('seeded')) return [];
       const at = this.#now();
@@ -349,7 +349,7 @@ export class Repository extends EventTarget {
       /** @param {string} id @param {Record<string, any>} patch */
       update: async (id, patch) => {
         assertId(entity, id);
-        const { version, changes } = normalizePatch(entity, patch);
+        const { version, changes } = normalizePatch(entity, patch, { uuid: this.#uuid });
         return this.write(entity === 'tasks' ? TASK_WRITE_STORES : [entity], async (s) => {
           const cur = await s[entity].get(id);
           if (!cur) throw new NotFoundError(entity, id);
@@ -422,11 +422,11 @@ export class Repository extends EventTarget {
         if (!snapIn || typeof snapIn !== 'object' || snapIn.entity !== entity) {
           throw new ValidationError([{ field: '_', code: 'invalid' }]);
         }
-        const rec = validateRecord(entity, snapIn.record);
+        const rec = validateRecord(entity, snapIn.record, { uuid: this.#uuid });
         const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
-        const atts = entity === 'tasks' ? list(snapIn.attachments).map((a) => validateRecord('attachments', a)) : [];
+        const atts = entity === 'tasks' ? list(snapIn.attachments).map((a) => validateRecord('attachments', a, { uuid: this.#uuid })) : [];
         if (atts.some((a) => a.taskId !== rec.id)) throw new ValidationError([{ field: 'attachments', code: 'invalid' }]);
-        const prior = ['contacts', 'labels', 'columns'].includes(entity) ? list(snapIn.tasks).map((t) => validateRecord('tasks', t)) : [];
+        const prior = ['contacts', 'labels', 'columns'].includes(entity) ? list(snapIn.tasks).map((t) => validateRecord('tasks', t, { uuid: this.#uuid })) : [];
         const moveTasksTo = snapIn.moveTasksTo ?? null;
         if (entity === 'columns' && prior.length > 0 && !isUuid(moveTasksTo)) {
           throw new ValidationError([{ field: 'moveTasksTo', code: 'invalid' }]);
@@ -469,7 +469,7 @@ export class Repository extends EventTarget {
       },
       /** @param {Record<string, any>} record */
       restore: async (record) => {
-        const rec = validateRecord(entity, record);
+        const rec = validateRecord(entity, record, { uuid: this.#uuid });
         return this.write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, false);

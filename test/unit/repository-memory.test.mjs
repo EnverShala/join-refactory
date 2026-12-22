@@ -60,3 +60,16 @@ test('Repository: markClosed schließt den Channel, ignoriert Fremdereignisse, f
   nodeAssert.deepEqual(reasons, ['versionchange']);
   nodeAssert.equal(closedCalls, 1);
 });
+
+test('Repository: injizierte uuid vergibt auch Subtask-IDs (create und update)', async () => {
+  let n = 0;
+  const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const repo = createMemoryRepository({ uuid });
+  const c = await repo.columns.create({ title: 'C' });
+  const t = await repo.tasks.create({ title: 'T', columnId: c.id, subtasks: [{ title: 'S' }] });
+  nodeAssert.ok(t.subtasks[0].id.startsWith('00000000-0000-4000-8000-'));
+  const u = await repo.tasks.update(t.id, { subtasks: [...t.subtasks, { title: 'S2' }], version: 1 });
+  nodeAssert.ok(u.subtasks[1].id.startsWith('00000000-0000-4000-8000-'));
+  nodeAssert.notEqual(u.subtasks[0].id, u.subtasks[1].id);
+  repo.close();
+});

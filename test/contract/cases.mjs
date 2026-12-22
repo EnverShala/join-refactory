@@ -606,6 +606,23 @@ export const cases = [
     },
   },
   {
+    name: 'Subtasks: doppelte IDs bei create und update VALIDATION/duplicate',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      const X = '00000000-0000-4000-8000-0000000000aa';
+      const dup = [{ id: X, title: 'a' }, { id: X, title: 'b' }];
+      let err;
+      try { await repo.tasks.create({ title: 'x', columnId: c.id, subtasks: dup }); } catch (e) { err = e; }
+      assert.equal(err?.code, 'VALIDATION');
+      assert.deepEqual(err.fields, [{ field: 'subtasks', code: 'duplicate' }]);
+      const t = await repo.tasks.create({ title: 'x', columnId: c.id, subtasks: [{ title: 'a' }, { title: 'b' }] });
+      assert.equal(new Set(t.subtasks.map((s) => s.id)).size, 2);
+      await assert.rejectsCode(() => repo.tasks.update(t.id, { subtasks: dup, version: 1 }), 'VALIDATION');
+      assert.equal((await repo.tasks.get(t.id)).version, 1);
+    },
+  },
+  {
     name: 'seedColumns: atomar, parallele Aufrufe legen genau einmal an',
     async run({ create, assert }) {
       const repo = await create();

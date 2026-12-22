@@ -55,8 +55,8 @@
 ### Tasks (TSK)
 
 - [x] **TSK-01**: Nutzer kann einen Task mit Titel (Pflicht), Beschreibung, Fälligkeit, Priorität (Dringend/Mittel/Niedrig), mehreren Labels, zugewiesenen Kontakten und Subtasks anlegen
-- [ ] **TSK-02**: Nutzer kann Bilder an einen Task anhängen; EXIF- und GPS-Daten werden beim Speichern entfernt, und es gilt ein Größenlimit
-- [ ] **TSK-03**: Nutzer kann einen Task in einer Detailansicht öffnen, Subtasks abhaken und Anhänge in einer Lightbox ansehen und herunterladen
+- [x] **TSK-02**: Nutzer kann Bilder an einen Task anhängen; EXIF- und GPS-Daten werden beim Speichern entfernt, und es gilt ein Größenlimit
+- [x] **TSK-03**: Nutzer kann einen Task in einer Detailansicht öffnen, Subtasks abhaken und Anhänge in einer Lightbox ansehen und herunterladen
 - [ ] **TSK-04**: Nutzer kann alle Felder eines Tasks bearbeiten
 - [x] **TSK-05**: Nutzer kann einen Task löschen und per Undo-Toast wiederherstellen (statt Bestätigungsdialog)
 - [ ] **TSK-06**: Nutzer kann erledigte Tasks archivieren und das Archiv ansehen und wiederherstellen
@@ -174,8 +174,8 @@
 | BRD-08 | Phase 4 | Pending |
 | BRD-09 | Phase 4 | Pending |
 | TSK-01 | Phase 4 | Complete |
-| TSK-02 | Phase 4 | Pending |
-| TSK-03 | Phase 4 | Pending |
+| TSK-02 | Phase 4 | Complete |
+| TSK-03 | Phase 4 | Complete |
 | TSK-04 | Phase 4 | Pending |
 | TSK-05 | Phase 4 | Complete |
 | TSK-06 | Phase 4 | Pending |

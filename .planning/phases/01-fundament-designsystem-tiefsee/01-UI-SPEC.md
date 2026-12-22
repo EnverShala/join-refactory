@@ -223,7 +223,7 @@ Regeln: Buttons nennen Verb plus Objekt ("Aufgabe anlegen", nie "OK" oder "Absen
 |----------|-------------|-------------|
 | shadcn official | keine (shadcn nicht eingesetzt) | not applicable |
 | Third-party Registries | keine | not applicable |
-| Lucide Icons (Einzel-SVG, kopiert, ISC-Lizenz) | 13 Icons laut Liste im Komponentenvertrag (plus `logo` als eigenes Symbol) | Ausführungs-Task, da vor Existenz der Dateien nicht prüfbar. Akzeptanz: `public/icons/icons.svg` enthält kein `<script>`, kein `<style>`, keine `on*`-Attribute, keine externen `href`/`xlink:href` (nur `#`-Fragmente) und nur `<path>`/`<circle>`/`<rect>`/`<line>`/`<polyline>`-Elemente; per `grep` im Task belegt, Ergebnis wird hier mit Datum nachgetragen. Bis dahin: pending |
+| Lucide Icons (Einzel-SVG, kopiert, ISC-Lizenz) | 13 Icons laut Liste im Komponentenvertrag (plus `logo` als eigenes Symbol) | Ausführungs-Task, da vor Existenz der Dateien nicht prüfbar. Akzeptanz: `public/icons/icons.svg` enthält kein `<script>`, kein `<style>`, keine `on*`-Attribute, keine externen `href`/`xlink:href` (nur `#`-Fragmente) und nur `<path>`/`<circle>`/`<rect>`/`<line>`/`<polyline>`-Elemente; per `grep` im Task belegt, Ergebnis wird hier mit Datum nachgetragen. Geprüft am 2026-12-22: 13 Icons + logo, test/unit/svg-safety.test.mjs grün (kein script/style/on*/externes href) |
 | Manrope (OFL, aus `@fontsource-variable/manrope` per `npm pack`, nicht als Dependency) | `manrope-latin-wght.woff2`, `OFL.txt` | slopcheck-Audit in Research bestanden, keine Runtime-Dependency (QLT-03) |
 
 ---

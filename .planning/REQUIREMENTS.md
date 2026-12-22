@@ -94,7 +94,7 @@
 - [ ] **DAT-02**: Nutzer kann alle seine Daten als JSON exportieren (Art. 15/20 DSGVO)
 - [ ] **DAT-03**: Nutzer kann alle seine Daten bzw. sein Konto vollständig löschen (Art. 17 DSGVO)
 - [ ] **DAT-04**: Nutzer kann einen JSON-Export wieder importieren (Backup)
-- [ ] **DAT-05**: Daten bleiben nach dem Neuladen erhalten, und die App fordert persistenten Speicher an
+- [x] **DAT-05**: Daten bleiben nach dem Neuladen erhalten, und die App fordert persistenten Speicher an
 
 ### Rechtliches & Barrierefreiheit (LEG)
 
@@ -152,7 +152,7 @@
 | QLT-03 | Phase 1 | Complete |
 | QLT-04 | Phase 1 | Complete |
 | DAT-01 | Phase 2 | Complete |
-| DAT-05 | Phase 2 | Pending |
+| DAT-05 | Phase 2 | Complete |
 | NAV-01 | Phase 3 | Pending |
 | NAV-02 | Phase 3 | Pending |
 | NAV-03 | Phase 3 | Pending |

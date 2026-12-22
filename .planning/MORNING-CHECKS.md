@@ -22,3 +22,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] (03-05) Login/Signup visuell prüfen (Auth-Karte, Fehlerzusammenfassung, 320px) und Fehlerzusammenfassung mit NVDA/Firefox auf Ansage prüfen
 - Aus dem Nachtlauf (03-08): Kontaktseite mit NVDA und optisch prüfen (Liste/Detail, Dialog, Undo-Toast, 375px).
 - Aus dem Nachtlauf (03-09): Manuelle Prüfungen laut 03-VALIDATION.md: NVDA/VoiceOver, 200 % Zoom, Passwort-Manager, echtes Safari; Toast-Position über der Bottom-Nav (375 px) und Benutzermenü-Name visuell prüfen.
+- [ ] Phase 3 (Code-Review-Fix, Entscheidungen): WR-04 Telefon ohne Punkt („030.12345“ wird abgelehnt, Schema-Regel gewinnt; neue Meldung `error.phone`) bestätigen. CR-01 neuer Gateway-Code `INVALID_INPUT` (Signup zeigt dafür `error.generic`). CR-02 Boot-Fehler zeigt ungestylten `<p class="boot-error" role="alert">` oben in `main`, optisch prüfen/stylen. WR-05 Kontowechsel in anderem Tab → Reload (bei unbekanntem Konto Redirect /login).

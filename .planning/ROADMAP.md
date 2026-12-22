@@ -103,7 +103,7 @@ Plans:
 
 **Wave 4**
 
-- [ ] 02-05-PLAN.md — persist()-Anfrage, storageStatus(), Quota-Toast (DE/EN), Standardspalten-Seed und E2E dazu
+- [x] 02-05-PLAN.md — persist()-Anfrage, storageStatus(), Quota-Toast (DE/EN), Standardspalten-Seed und E2E dazu
 
 **Wave 5**
 
@@ -195,7 +195,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
-| 2. Domain & Datenschicht | 4/6 | In Progress|  |
+| 2. Domain & Datenschicht | 5/6 | In Progress|  |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |

@@ -13,18 +13,18 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 ### Validated
 
 - [x] Datenschicht (Repository/API-Interface) mit IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar — Validated in Phase 2: Domain & Datenschicht
+- [x] Auth-UI: Registrierung, Login, Gast-Zugang, Logout (vorerst lokal simuliert) — Validated in Phase 3: Shell, Auth & Kontakte
+- [x] Kontakte: anlegen, bearbeiten, löschen; alphabetisch gruppierte Liste mit Detailansicht und Initialen-Avatar — Validated in Phase 3: Shell, Auth & Kontakte
 
 ### Active
 
 <!-- Milestone v1 = Frontend komplett (mit LocalStorage-Datenschicht). -->
 
 - [ ] Neues, modernes Designsystem (Tokens, Komponenten, Light/Dark) und ein neues Logo. Der Nutzer wählt aus 2–3 vorgestellten Designrichtungen
-- [ ] Auth-UI: Registrierung, Login, Gast-Zugang, Logout (vorerst lokal simuliert)
 - [ ] Summary/Dashboard mit Kennzahlen (offene, dringende, erledigte Tasks, nächste Deadline, Begrüßung)
 - [ ] Board mit Spalten (Standard: To do, In progress, Await feedback, Done), Drag & Drop mit Maus, Touch **und Tastatur**
 - [ ] Tasks anlegen und bearbeiten: Titel, Beschreibung, Fälligkeit, Kategorie/Label, Priorität (Urgent/Medium/Low), Zuweisung an Kontakte, Subtasks, Bildanhänge
 - [ ] Task-Detailansicht: Subtasks abhaken, Anhänge in einer Lightbox ansehen und herunterladen, bearbeiten, löschen
-- [ ] Kontakte: anlegen, bearbeiten, löschen; alphabetisch gruppierte Liste mit Detailansicht und Initialen-Avatar
 - [ ] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben
 - [ ] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche
 - [ ] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel
@@ -91,4 +91,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-22 after Phase 2 (Domain & Datenschicht)*
+*Last updated: 2026-12-23 after Phase 3 (Shell, Auth & Kontakte)*

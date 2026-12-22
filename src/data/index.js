@@ -5,6 +5,10 @@ import { IdbEngine, openIdb } from './idb-engine.js';
 import { MemoryEngine } from './memory-engine.js';
 import { Repository } from './repository.js';
 import { STORE_DEFS } from './schema.js';
+import { attachPersistence } from './storage.js';
+
+export { storageStatus } from './storage.js';
+export { seedDefaultColumns } from './defaults.js';
 
 /** Repository über der Memory-Engine; BroadcastChannel nur auf ausdrücklichen Wunsch. @param {{ channel?: any, now?: () => string, uuid?: () => string }} [options] */
 export function createMemoryRepository({ channel = null, now, uuid } = {}) {
@@ -29,9 +33,9 @@ export function dbName(accountId) {
  * Die Konto-Registry `join-accounts` folgt in Phase 3; das Löschen eines Kontos geschieht
  * nach `repo.close()` per `indexedDB.deleteDatabase(dbName(id))` in Phase 7.
  * @param {string} accountId
- * @param {{ migrations?: any, onBlocked?: () => void, channel?: boolean }} [options]
+ * @param {{ migrations?: any, onBlocked?: () => void, channel?: boolean, requestPersistence?: boolean }} [options]
  */
-export async function openRepository(accountId, { migrations, onBlocked, channel = true } = {}) {
+export async function openRepository(accountId, { migrations, onBlocked, channel = true, requestPersistence = true } = {}) {
   const name = dbName(accountId);
   /** @type {Repository | null} */
   let repo = null;
@@ -39,5 +43,6 @@ export async function openRepository(accountId, { migrations, onBlocked, channel
   // Channel erst nach erfolgreichem Öffnen, damit bei Fehlern nichts offen bleibt.
   const bc = channel && typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null;
   repo = new Repository(new IdbEngine(db), { channel: bc });
+  if (requestPersistence) attachPersistence(repo);
   return repo;
 }

@@ -57,7 +57,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 01-09-PLAN.md — E2E Teil A: Netzwerk/CSP, Icons, Styleguide, 320 px/Zielgrößen, reduced motion, forced-colors, Kontrast-Gegenprobe
+- [x] 01-09-PLAN.md — E2E Teil A: Netzwerk/CSP, Icons, Styleguide, 320 px/Zielgrößen, reduced motion, forced-colors, Kontrast-Gegenprobe
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
@@ -164,7 +164,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Fundament & Designsystem Tiefsee | 8/10 | In Progress|  |
+| 1. Fundament & Designsystem Tiefsee | 9/10 | In Progress|  |
 | 2. Domain & Datenschicht | 0/TBD | Not started | - |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |

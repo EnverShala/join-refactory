@@ -19,3 +19,16 @@ test('checked und Reihenfolge', () => {
   assert.deepEqual(r.map((e) => e.field), ['a', 'b']);
   assert.equal(r[1].code, 'checked');
 });
+
+test('WR-04: fromValidationError übernimmt den tatsächlichen Code', async () => {
+  const { fromValidationError } = await import('../../src/ui/form-errors.js');
+  const { ValidationError } = await import('../../src/data/errors.js');
+  assert.deepEqual(fromValidationError(new ValidationError([{ field: 'phone', code: 'invalid' }])), [{ field: 'phone', code: 'invalid' }]);
+  assert.deepEqual(fromValidationError({ fields: { name: { code: 'required' } } }), [{ field: 'name', code: 'required' }]);
+});
+
+test('WR-04: Telefonregel ist dieselbe wie im Repository', async () => {
+  const { PHONE_RE } = await import('../../src/data/schema.js');
+  assert.ok(PHONE_RE.test('+49 (30) 123-456/7'));
+  assert.ok(!PHONE_RE.test('030.12345'));
+});

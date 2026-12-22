@@ -6,14 +6,13 @@ import { openDialog } from '../../ui/dialog.js';
 import { toast } from '../../ui/toast.js';
 import { announce } from '../../ui/announcer.js';
 import { validate, showErrors, clearErrors, fromValidationError } from '../../ui/form-errors.js';
-import { isUuid } from '../../data/schema.js';
+import { isUuid, PHONE_RE } from '../../data/schema.js';
 import { ConflictError } from '../../data/errors.js';
 import { reportStorageError } from '../storage-notice.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
 import { deleteContact, undoDelete } from './actions.js';
 
-const PHONE_RE = /^[+0-9 ()\-/.]*$/;
 const mobile = () => window.matchMedia('(max-width: 860px)').matches;
 
 /** @param {{ repo: any, gateway: any, root: Document }} ctx */
@@ -168,7 +167,7 @@ export async function initContacts({ repo, gateway, root }) {
     });
     if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });
     if (errors.length) {
-      showErrors(form, errors, { messages: { 'c-phone': t('error.generic') } });
+      showErrors(form, errors);
       return;
     }
     const data = { name: values['c-name'], email: values['c-email'], phone: values['c-phone'] };
@@ -202,7 +201,7 @@ export async function initContacts({ repo, gateway, root }) {
       announce(t('toast.contactSaved'));
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
-      if (anyErr?.code === 'VALIDATION') showErrors(form, fromValidationError(anyErr).map((x) => ({ ...x, field: 'c-' + x.field })));
+      if (anyErr?.code === 'VALIDATION') showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
       else if (err instanceof ConflictError) {
         await load(); renderList(); applyUrl();
         dialog.close();

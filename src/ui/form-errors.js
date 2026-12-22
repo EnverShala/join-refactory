@@ -40,7 +40,7 @@ export function validate(values, rules) {
 
 /** @param {{ code: string }} e */
 function defaultMessage(e) {
-  const key = { required: 'error.required', email: 'error.email', minLength: 'error.passwordShort', checked: 'error.privacy', emailTaken: 'error.emailTaken' }[e.code];
+  const key = { required: 'error.required', email: 'error.email', minLength: 'error.passwordShort', checked: 'error.privacy', emailTaken: 'error.emailTaken', phone: 'error.phone' }[e.code];
   return t(key ?? 'error.generic');
 }
 
@@ -104,6 +104,7 @@ export function showSummaryOnly(/** @type {HTMLFormElement} */ form, /** @type {
 /** @param {{ fields?: Record<string, any> | string[] } | null | undefined} err */
 export function fromValidationError(err) {
   const f = err?.fields;
-  const names = Array.isArray(f) ? f : f ? Object.keys(f) : [];
-  return names.map((field) => ({ field, code: 'required' }));
+  // Tatsaechlichen Code uebernehmen statt pauschal 'required' (WR-04)
+  if (Array.isArray(f)) return f.map((x) => (typeof x === 'string' ? { field: x, code: 'invalid' } : { field: x.field, code: x.code ?? 'invalid' }));
+  return f ? Object.keys(f).map((field) => ({ field, code: f[field]?.code ?? 'invalid' })) : [];
 }

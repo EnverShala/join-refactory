@@ -30,6 +30,7 @@ export default Object.freeze({
   'column.default.awaitFeedback': 'Warten auf Feedback',
   'column.default.done': 'Erledigt',
   'error.generic': 'Das hat nicht geklappt. Versuche es noch einmal.',
+  'error.phone': 'Gib eine gültige Telefonnummer ein: nur Ziffern, Leerzeichen und + ( ) / -, zum Beispiel +49 30 1234567.',
   'error.email': 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.',
   'error.required': 'Dieses Feld ist erforderlich. Trage einen Wert ein.',
   'empty.tasks.heading': 'Noch keine Aufgaben',

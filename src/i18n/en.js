@@ -30,6 +30,7 @@ export default Object.freeze({
   'column.default.awaitFeedback': 'Awaiting feedback',
   'column.default.done': 'Done',
   'error.generic': 'That didn\u2019t work. Please try again.',
+  'error.phone': 'Enter a valid phone number: digits, spaces and + ( ) / - only, for example +49 30 1234567.',
   'error.email': 'Enter a valid email address, for example name@example.com.',
   'error.required': 'This field is required. Enter a value.',
   'empty.tasks.heading': 'No tasks yet',

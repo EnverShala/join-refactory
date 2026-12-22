@@ -37,6 +37,15 @@ const ORDERED = ['tasks', 'columns'];
 /** Längere Fractional-Index-Schlüssel lösen eine Neu-Nummerierung aus. */
 const MAX_ORDER_LEN = 48;
 
+/**
+ * Ungültige IDs nie an die Engine geben (IDB wirft sonst eine rohe DataError): Ein Datensatz mit
+ * solcher ID kann nicht existieren, also NOT_FOUND, identisch in beiden Engines.
+ * @param {string} entity @param {unknown} id
+ */
+function assertId(entity, id) {
+  if (!isUuid(id)) throw new NotFoundError(entity, String(id));
+}
+
 export class Repository extends EventTarget {
   #engine;
   #channel;
@@ -181,6 +190,7 @@ export class Repository extends EventTarget {
    */
   async moveTask(id, { columnId, beforeId, afterId, version } = /** @type {any} */ ({})) {
     this.#checkMoveArgs({ beforeId, afterId, version });
+    assertId('tasks', id);
     if (!isUuid(columnId)) throw new ValidationError([{ field: 'columnId', code: 'invalid' }]);
     /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
     const extra = [];
@@ -211,6 +221,7 @@ export class Repository extends EventTarget {
    */
   async moveColumn(id, { beforeId, afterId, version } = {}) {
     this.#checkMoveArgs({ beforeId, afterId, version });
+    assertId('columns', id);
     /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
     const extra = [];
     return this.write(['columns'], async (s) => {
@@ -274,19 +285,27 @@ export class Repository extends EventTarget {
     const ev = (/** @type {ChangeDetail['op']} */ op) => (/** @type {any} */ r) => [{ entity, op, id: r.id }];
     return {
       /** @param {Record<string, any>} [filter] */
-      list: (filter = {}) => this.#read(['tasks', 'columns', 'labels', 'contacts', 'attachments'].filter((n) => n === entity), async (s) => {
-        const st = s[entity];
-        if (entity === 'tasks' && filter.columnId !== undefined) return st.getAllByIndex('byColumn', filter.columnId);
-        if (entity === 'columns') return st.getAllByIndex('byOrder');
-        if (entity === 'attachments' && filter.taskId !== undefined) return st.getAllByIndex('byTask', filter.taskId);
-        return st.getAll();
-      }),
+      list: async (filter = {}) => {
+        // Filterwerte vor der Engine prüfen (IDBKeyRange wirft sonst eine rohe DataError).
+        const key = entity === 'tasks' ? 'columnId' : entity === 'attachments' ? 'taskId' : null;
+        if (key && filter?.[key] !== undefined && !isUuid(filter[key])) throw new ValidationError([{ field: key, code: 'invalid' }]);
+        return this.#read(['tasks', 'columns', 'labels', 'contacts', 'attachments'].filter((n) => n === entity), async (s) => {
+          const st = s[entity];
+          if (entity === 'tasks' && filter.columnId !== undefined) return st.getAllByIndex('byColumn', filter.columnId);
+          if (entity === 'columns') return st.getAllByIndex('byOrder');
+          if (entity === 'attachments' && filter.taskId !== undefined) return st.getAllByIndex('byTask', filter.taskId);
+          return st.getAll();
+        });
+      },
       /** @param {string} id */
-      get: (id) => this.#read([entity], async (s) => {
-        const r = await s[entity].get(id);
-        if (!r) throw new NotFoundError(entity, id);
-        return r;
-      }),
+      get: async (id) => {
+        assertId(entity, id);
+        return this.#read([entity], async (s) => {
+          const r = await s[entity].get(id);
+          if (!r) throw new NotFoundError(entity, id);
+          return r;
+        });
+      },
       /** @param {Record<string, any>} input */
       create: async (input) => {
         const rec = normalizeCreate(entity, input, { uuid: this.#uuid });
@@ -302,6 +321,7 @@ export class Repository extends EventTarget {
       },
       /** @param {string} id @param {Record<string, any>} patch */
       update: async (id, patch) => {
+        assertId(entity, id);
         const { version, changes } = normalizePatch(entity, patch);
         return this.write([entity], async (s) => {
           const cur = await s[entity].get(id);
@@ -314,6 +334,7 @@ export class Repository extends EventTarget {
       },
       /** @param {string} id @param {{ version?: number, moveTasksTo?: string }} [opts] */
       delete: async (id, { version, moveTasksTo } = {}) => {
+        assertId(entity, id);
         if (entity === 'columns' && moveTasksTo !== undefined && (!isUuid(moveTasksTo) || moveTasksTo === id)) {
           throw new ValidationError([{ field: 'moveTasksTo', code: 'invalid' }]);
         }

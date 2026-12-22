@@ -43,6 +43,15 @@ test('ConstraintError ist CONFLICT constraint', () => {
   assert.equal(m.reason, 'constraint');
 });
 
+test('DataError und DataCloneError werden zu VALIDATION mit cause', () => {
+  for (const n of ['DataError', 'DataCloneError']) {
+    const e = dom('x', n);
+    const m = mapError(e);
+    assert.equal(m.code, 'VALIDATION');
+    assert.equal(m.cause, e);
+  }
+});
+
 test('RepositoryError und TypeError bleiben unverändert', () => {
   const c = new ConflictError('task', 'a');
   assert.equal(mapError(c), c);

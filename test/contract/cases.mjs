@@ -125,6 +125,25 @@ export const cases = [
     },
   },
   {
+    name: 'ungültige IDs: get/update/delete/move NOT_FOUND, ungültiger list-Filter VALIDATION (Engine-Parität)',
+    async run({ create, assert }) {
+      const repo = await create();
+      const c = await col(repo);
+      for (const bad of [undefined, null, {}, Number.NaN, 42, 'kein-uuid']) {
+        await assert.rejectsCode(() => repo.tasks.get(bad), 'NOT_FOUND');
+        await assert.rejectsCode(() => repo.labels.update(bad, { name: 'x', version: 1 }), 'NOT_FOUND');
+        await assert.rejectsCode(() => repo.contacts.delete(bad), 'NOT_FOUND');
+        await assert.rejectsCode(() => repo.moveTask(bad, { columnId: c.id }), 'NOT_FOUND');
+        await assert.rejectsCode(() => repo.moveColumn(bad), 'NOT_FOUND');
+      }
+      for (const bad of [null, {}, 42, 'kein-uuid']) {
+        await assert.rejectsCode(() => repo.tasks.list({ columnId: bad }), 'VALIDATION');
+        await assert.rejectsCode(() => repo.attachments.list({ taskId: bad }), 'VALIDATION');
+      }
+      assert.deepEqual(await repo.tasks.list({ columnId: c.id }), []);
+    },
+  },
+  {
     name: 'create task: unbekannte columnId NOT_FOUND, leerer Titel VALIDATION mit fields',
     async run({ create, assert }) {
       const repo = await create();

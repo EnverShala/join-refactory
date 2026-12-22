@@ -1,7 +1,7 @@
 // @ts-check
 // IndexedDB-Engine hinter derselben Schnittstelle wie die MemoryEngine.
 // Kein Top-Level-Zugriff auf indexedDB, IDBKeyRange oder navigator (Node-importierbar).
-import { ConflictError, QuotaError, RepositoryError, StorageUnavailableError } from './errors.js';
+import { ConflictError, QuotaError, RepositoryError, StorageUnavailableError, ValidationError } from './errors.js';
 import { MIGRATIONS } from './migrations.js';
 import { STORE_DEFS } from './schema.js';
 
@@ -12,6 +12,10 @@ export function mapError(e) {
   if (name === 'QuotaExceededError' || e?.code === 22) return new QuotaError({ cause: e });
   if (name === 'ConstraintError') {
     return Object.assign(new ConflictError('constraint', '', { reason: 'constraint' }), { cause: e });
+  }
+  // Netz hinter der ID-Prüfung im Repository: ungültige Schlüssel/nicht klonbare Werte nie roh weitergeben.
+  if (name === 'DataError' || name === 'DataCloneError') {
+    return Object.assign(new ValidationError([{ field: '_', code: 'invalid' }]), { cause: e });
   }
   if (name === 'VersionError') return new StorageUnavailableError('version-downgrade', { cause: e });
   if (name === 'UnknownError' && /preparing blob/i.test(String(e?.message))) {

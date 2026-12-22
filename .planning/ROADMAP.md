@@ -94,7 +94,7 @@ Plans:
 
 **Wave 2**
 
-- [ ] 02-02-PLAN.md — MemoryEngine, Repository (CRUD, restore, meta, Ereignisse) und importfreie Contract-Suite mit Node-Runner
+- [x] 02-02-PLAN.md — MemoryEngine, Repository (CRUD, restore, meta, Ereignisse) und importfreie Contract-Suite mit Node-Runner
 
 **Wave 3**
 
@@ -195,7 +195,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
-| 2. Domain & Datenschicht | 1/6 | In Progress|  |
+| 2. Domain & Datenschicht | 2/6 | In Progress|  |
 | 3. Shell, Auth & Kontakte | 0/TBD | Not started | - |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |

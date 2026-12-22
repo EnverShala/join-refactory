@@ -1,0 +1,111 @@
+@layer components {
+  .glass,
+  .card,
+  .column,
+  .dialog,
+  .toast,
+  .menu {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px) saturate(1.2);
+  }
+
+  .column {
+    background: var(--surface-col);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass,
+    .card,
+    .dialog,
+    .toast,
+    .menu {
+      background: var(--surface-solid);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .glass,
+    .card,
+    .column,
+    .dialog,
+    .toast,
+    .menu {
+      background: Canvas;
+      border: 1px solid CanvasText;
+      backdrop-filter: none;
+    }
+  }
+
+  .card {
+    border-radius: var(--radius-lg);
+    padding: var(--space-md);
+    display: grid;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+    transition:
+      transform var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+
+    @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+      &:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-control);
+      }
+    }
+
+    &.stat .stat-value {
+      font-size: var(--fs-display);
+      font-weight: var(--fw-bold);
+      line-height: var(--lh-heading);
+      font-feature-settings: "tnum";
+    }
+  }
+
+  .column {
+    border-radius: var(--radius-xl);
+    padding: var(--space-md);
+    display: grid;
+    gap: var(--space-md);
+    container-type: inline-size;
+    min-inline-size: 0;
+  }
+
+  .column-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-label);
+  }
+
+  .dot {
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    flex: none;
+
+    &[data-status="todo"] { background: var(--dot-todo); }
+    &[data-status="progress"] { background: var(--dot-progress); }
+    &[data-status="feedback"] { background: var(--dot-feedback); }
+    &[data-status="done"] { background: var(--dot-done); }
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
+  }
+
+  .empty-state {
+    display: grid;
+    gap: var(--space-sm);
+    justify-items: center;
+    text-align: center;
+    padding: var(--space-3xl) var(--space-md);
+    color: var(--muted);
+
+    :is(h2, h3) {
+      color: var(--text);
+    }
+  }
+}

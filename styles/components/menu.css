@@ -1,0 +1,63 @@
+@layer components {
+  .menu[popover] {
+    position: fixed;
+    inset: auto;
+    top: var(--menu-top, 0px);
+    left: var(--menu-left, 0px);
+    margin: 0;
+    min-inline-size: 200px;
+    max-inline-size: calc(100vw - 2 * var(--space-sm));
+    border-radius: var(--radius-lg);
+    padding: var(--space-xs);
+    color: var(--text);
+    opacity: 0;
+    transition:
+      opacity var(--dur) var(--ease),
+      overlay var(--dur) allow-discrete,
+      display var(--dur) allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+    }
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    inline-size: 100%;
+    min-block-size: var(--target);
+    padding-inline: var(--space-md);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    font: inherit;
+
+    &:hover,
+    &:focus-visible,
+    &[data-demo="hover"] {
+      background: var(--hover);
+    }
+
+    &[data-tone="danger"] {
+      color: var(--urgent);
+    }
+
+    @media (forced-colors: active) {
+      &:hover,
+      &:focus-visible,
+      &[data-demo="hover"] {
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
+  }
+}

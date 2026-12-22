@@ -1,0 +1,40 @@
+@layer components {
+  .toast-region {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: var(--space-md);
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    padding-inline: var(--space-md);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .toast {
+    pointer-events: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    border-radius: var(--radius-lg);
+    padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
+    max-inline-size: 560px;
+    inline-size: 100%;
+    color: var(--text);
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur) var(--ease);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .toast-actions {
+    display: flex;
+    gap: var(--space-xs);
+    margin-inline-start: auto;
+  }
+}

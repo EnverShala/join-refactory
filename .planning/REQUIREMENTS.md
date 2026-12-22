@@ -31,7 +31,7 @@
 - [x] **AUTH-02**: Nutzer kann sich mit E-Mail und Passwort anmelden; Passwort-Manager und Einfügen funktionieren (WCAG 3.3.8, kein Captcha)
 - [x] **AUTH-03**: Nutzer kann als Gast fortfahren und startet mit einem befüllten Demo-Board
 - [x] **AUTH-04**: Nutzer kann sich von jeder Ansicht aus abmelden
-- [ ] **AUTH-05**: Formularfehler werden textuell, feldbezogen und per Screenreader angekündigt (3.3.1, 3.3.3)
+- [x] **AUTH-05**: Formularfehler werden textuell, feldbezogen und per Screenreader angekündigt (3.3.1, 3.3.3)
 - [x] **AUTH-06**: Die Auth-Simulation steckt hinter einem `AuthGateway`-Interface und speichert keine Klartext-Passwörter
 
 ### Übersicht / Summary (SUM)
@@ -161,7 +161,7 @@
 | AUTH-02 | Phase 3 | Complete |
 | AUTH-03 | Phase 3 | Complete |
 | AUTH-04 | Phase 3 | Complete |
-| AUTH-05 | Phase 3 | Pending |
+| AUTH-05 | Phase 3 | Complete |
 | AUTH-06 | Phase 3 | Complete |
 | CON-01 | Phase 3 | Complete |
 | CON-02 | Phase 3 | Pending |

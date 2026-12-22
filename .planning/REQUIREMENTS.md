@@ -107,8 +107,8 @@
 
 - [ ] **QLT-01**: Lighthouse-Performance ≥ 95 und Accessibility = 100 auf allen Views
 - [ ] **QLT-02**: Interaktionen (Karte verschieben, Dialog öffnen, Filter) bleiben bei 200 Tasks unter 200 ms INP
-- [ ] **QLT-03**: Keine Laufzeit-Abhängigkeiten. Dev-Abhängigkeiten nur für Test und Lint
-- [ ] **QLT-04**: Nutzerdaten werden nie per `innerHTML` gerendert (Lint-Regel, XSS-Schutz)
+- [x] **QLT-03**: Keine Laufzeit-Abhängigkeiten. Dev-Abhängigkeiten nur für Test und Lint
+- [x] **QLT-04**: Nutzerdaten werden nie per `innerHTML` gerendert (Lint-Regel, XSS-Schutz)
 
 ## v2 Requirements (Milestone v2: Backend)
 
@@ -149,8 +149,8 @@
 | FND-06 | Phase 1 | Pending |
 | FND-07 | Phase 1 | Pending |
 | FND-08 | Phase 1 | Pending |
-| QLT-03 | Phase 1 | Pending |
-| QLT-04 | Phase 1 | Pending |
+| QLT-03 | Phase 1 | Complete |
+| QLT-04 | Phase 1 | Complete |
 | DAT-01 | Phase 2 | Pending |
 | DAT-05 | Phase 2 | Pending |
 | NAV-01 | Phase 3 | Pending |

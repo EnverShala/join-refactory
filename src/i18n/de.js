@@ -18,6 +18,7 @@ export default Object.freeze({
   'dialog.close': 'Dialog schließen',
   'toast.dismiss': 'Meldung schließen',
   'toast.taskDeleted': 'Aufgabe gelöscht.',
+  'toast.restored': 'Aufgabe wiederhergestellt.',
   'error.generic': 'Das hat nicht geklappt. Versuche es noch einmal.',
   'error.email': 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.',
   'error.required': 'Dieses Feld ist erforderlich. Trage einen Wert ein.',

@@ -18,6 +18,7 @@ export default Object.freeze({
   'dialog.close': 'Close dialog',
   'toast.dismiss': 'Dismiss message',
   'toast.taskDeleted': 'Task deleted.',
+  'toast.restored': 'Task restored.',
   'error.generic': 'That didn\u2019t work. Please try again.',
   'error.email': 'Enter a valid email address, for example name@example.com.',
   'error.required': 'This field is required. Enter a value.',

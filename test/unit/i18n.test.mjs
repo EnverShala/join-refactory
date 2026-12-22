@@ -31,9 +31,15 @@ test('.one und .other kommen paarweise', () => {
 });
 
 test('Pflicht-Schluessel vorhanden', () => {
-  for (const k of ['skip.toContent', 'theme.system', 'announce.lang', 'error.email', 'count.tasks.one', 'priority.urgent']) {
+  for (const k of ['skip.toContent', 'theme.system', 'announce.lang', 'error.email', 'count.tasks.one', 'priority.urgent', 'storage.quota.message', 'column.default.done']) {
     assert.ok(k in de && k in en, k);
   }
+});
+
+test('storage-notice importierbar, unbehandelte Fehler liefern false', async () => {
+  const { reportStorageError } = await import('../../src/app/storage-notice.js');
+  assert.equal(reportStorageError({ code: 'VALIDATION' }), false);
+  assert.equal(reportStorageError(null), false);
 });
 
 test('interpolate', () => {

@@ -5,6 +5,7 @@ import { initDialogs } from './ui/dialog.js';
 import { initMenus } from './ui/menu.js';
 import { announce } from './ui/announcer.js';
 import { toast } from './ui/toast.js';
+import { installStorageNotice } from './app/storage-notice.js';
 
 function renderDemos() {
   for (const el of document.querySelectorAll('[data-demo-date]')) el.textContent = fmtDate(new Date(2026, 11, 22));
@@ -16,6 +17,7 @@ function renderDemos() {
 
 async function boot() {
   await initI18n();
+  installStorageNotice(window);
   initPrefs(document);
   initDialogs(document);
   initMenus(document);

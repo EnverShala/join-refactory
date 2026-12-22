@@ -73,3 +73,10 @@ test('Repository: injizierte uuid vergibt auch Subtask-IDs (create und update)',
   nodeAssert.notEqual(u.subtasks[0].id, u.subtasks[1].id);
   repo.close();
 });
+
+test('Repository: kein öffentlicher Schreib-Hook (write/now/uuid), Seed als benannte Methode', () => {
+  const repo = createMemoryRepository();
+  for (const k of ['write', 'now', 'uuid']) nodeAssert.equal(k in repo, false, k);
+  nodeAssert.equal(typeof repo.seedColumns, 'function');
+  repo.close();
+});

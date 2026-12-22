@@ -130,10 +130,6 @@ export class Repository extends EventTarget {
     this.dispatchEvent(new CustomEvent('closed', { detail: { reason } }));
   }
 
-  /** Interne Hilfen für Erweiterungen (Plan 03). */
-  get now() { return this.#now; }
-  get uuid() { return this.#uuid; }
-
   /**
    * @template T
    * @param {string[]} storeNames @param {(s: Record<string, StoreApi>) => Promise<T>} fn
@@ -145,13 +141,15 @@ export class Repository extends EventTarget {
 
   /**
    * Ein Aufruf = ein readwrite-Tx. Ereignisse erst nach erfolgreichem Commit.
+   * Bewusst privat: Jeder Schreibweg läuft über benannte Methoden mit Validierung (D-08);
+   * Sonderfälle (z. B. der Seed) bekommen eine eigene Methode statt eines offenen Hooks.
    * @template T
    * @param {string[]} storeNames
    * @param {(s: Record<string, StoreApi>) => Promise<T>} fn
    * @param {(result: T) => Array<{ entity: string, op: ChangeDetail['op'], id: string }>} toEvents
    * @returns {Promise<T>}
    */
-  async write(storeNames, fn, toEvents) {
+  async #write(storeNames, fn, toEvents) {
     if (this.#closed) throw new StorageUnavailableError('closed');
     const result = await this.#engine.tx(storeNames, 'readwrite', fn);
     for (const e of toEvents(result)) {
@@ -160,9 +158,6 @@ export class Repository extends EventTarget {
     }
     return result;
   }
-
-  /** @template T @param {string[]} n @param {(s: Record<string, StoreApi>) => Promise<T>} fn @param {any} ev */
-  #write(n, fn, ev) { return this.write(n, fn, ev); }
 
   /**
    * Legt Standardspalten atomar an: Prüfung (meta.seeded, vorhandene Spalten) und Schreiben laufen
@@ -174,7 +169,7 @@ export class Repository extends EventTarget {
    */
   seedColumns(specs) {
     const prepared = specs.map((sp) => normalizeCreate('columns', sp, { uuid: this.#uuid }));
-    return this.write(['columns', 'meta'], async (s) => {
+    return this.#write(['columns', 'meta'], async (s) => {
       if (await s.meta.get('seeded')) return [];
       const at = this.#now();
       if ((await s.columns.getAllByIndex('byOrder')).length > 0) {
@@ -221,7 +216,7 @@ export class Repository extends EventTarget {
     if (!isUuid(columnId)) throw new ValidationError([{ field: 'columnId', code: 'invalid' }]);
     /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
     const extra = [];
-    return this.write(['tasks', 'columns'], async (s) => {
+    return this.#write(['tasks', 'columns'], async (s) => {
       const task = await s.tasks.get(id);
       if (!task) throw new NotFoundError('tasks', id);
       if (version !== undefined && version !== task.version) throw new ConflictError('tasks', id, { currentVersion: task.version });
@@ -251,7 +246,7 @@ export class Repository extends EventTarget {
     assertId('columns', id);
     /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
     const extra = [];
-    return this.write(['columns'], async (s) => {
+    return this.#write(['columns'], async (s) => {
       const col = await s.columns.get(id);
       if (!col) throw new NotFoundError('columns', id);
       if (version !== undefined && version !== col.version) throw new ConflictError('columns', id, { currentVersion: col.version });
@@ -339,7 +334,7 @@ export class Repository extends EventTarget {
         rec.id ??= this.#uuid();
         const ts = this.#now();
         Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
-        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
+        return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, ORDERED.includes(entity));
           await s[entity].put(rec);
@@ -350,7 +345,7 @@ export class Repository extends EventTarget {
       update: async (id, patch) => {
         assertId(entity, id);
         const { version, changes } = normalizePatch(entity, patch, { uuid: this.#uuid });
-        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : [entity], async (s) => {
+        return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : [entity], async (s) => {
           const cur = await s[entity].get(id);
           if (!cur) throw new NotFoundError(entity, id);
           if (cur.version !== version) throw new ConflictError(entity, id, { currentVersion: cur.version });
@@ -373,7 +368,7 @@ export class Repository extends EventTarget {
         const stores = entity === 'tasks' ? ['tasks', 'attachments']
           : entity === 'contacts' || entity === 'labels' ? [entity, 'tasks']
             : entity === 'columns' ? ['columns', 'tasks'] : [entity];
-        return this.write(stores, async (s) => {
+        return this.#write(stores, async (s) => {
           const cur = await s[entity].get(id);
           if (!cur) throw new NotFoundError(entity, id);
           if (version !== undefined && version !== cur.version) throw new ConflictError(entity, id, { currentVersion: cur.version });
@@ -436,7 +431,7 @@ export class Repository extends EventTarget {
         const stores = entity === 'tasks' ? [...TASK_WRITE_STORES, 'attachments']
           : entity === 'attachments' ? ['attachments', 'tasks']
             : entity === 'contacts' || entity === 'labels' || entity === 'columns' ? [entity, 'tasks'] : [entity];
-        return this.write(stores, async (s) => {
+        return this.#write(stores, async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, false);
           await s[entity].put(rec);
@@ -470,7 +465,7 @@ export class Repository extends EventTarget {
       /** @param {Record<string, any>} record */
       restore: async (record) => {
         const rec = validateRecord(entity, record, { uuid: this.#uuid });
-        return this.write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
+        return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, false);
           await s[entity].put(rec);

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="dark light">
+<meta name="app" content="join">
+<meta name="robots" content="noindex">
+<title data-i18n="sg.title.doc">Styleguide – Join</title>
+<script src="/src/boot/theme-init.js"></script>
+<link rel="preload" href="/public/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/index.css">
+<link rel="icon" href="/public/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip.toContent">Zum Inhalt springen</a>
+<main id="main" tabindex="-1" class="page">
+  <header class="stack">
+    <span class="brand"><svg class="icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></span>
+    <h1 data-i18n="sg.title">Styleguide</h1>
+    <div class="cluster">
+      <fieldset class="segmented" data-pref="theme">
+        <legend data-i18n="theme.legend">Farbschema</legend>
+        <label class="segmented-option"><input type="radio" name="theme" value="dark"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#moon"></use></svg><span data-i18n="theme.dark">Dunkel</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="theme" value="light"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#sun"></use></svg><span data-i18n="theme.light">Hell</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="theme" value="system" checked><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#monitor"></use></svg><span data-i18n="theme.system">System</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+      </fieldset>
+      <fieldset class="segmented" data-pref="lang">
+        <legend data-i18n="lang.legend">Sprache</legend>
+        <label class="segmented-option"><input type="radio" name="lang" value="de" checked><span lang="de" data-i18n="lang.de">Deutsch</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+        <label class="segmented-option"><input type="radio" name="lang" value="en"><span lang="en" data-i18n="lang.en">English</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
+      </fieldset>
+    </div>
+  </header>
+    <section class="sg-section" aria-labelledby="sg-buttons">
+      <h2 id="sg-buttons" data-i18n="sg.section.buttons">Buttons</h2>
+      <div class="cluster">
+        <div class="stack"><button type="button" class="btn" data-variant="primary"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button><span class="field-hint" data-i18n="sg.state.rest">Ruhe</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="primary" data-demo="hover"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button><span class="field-hint" data-i18n="sg.state.hover">Hover</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="primary" data-demo="focus"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button><span class="field-hint" data-i18n="sg.state.focus">Fokus</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="primary" data-demo="active"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button><span class="field-hint" data-i18n="sg.state.active">Gedrückt</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="primary" disabled><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button><span class="field-hint" data-i18n="sg.state.disabled">Deaktiviert</span></div>
+      </div>
+      <div class="cluster">
+        <div class="stack"><button type="button" class="btn" data-variant="secondary"><span data-i18n="action.discard">Änderungen verwerfen</span></button><span class="field-hint" data-i18n="sg.state.rest">Ruhe</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="secondary" data-demo="hover"><span data-i18n="action.discard">Änderungen verwerfen</span></button><span class="field-hint" data-i18n="sg.state.hover">Hover</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="secondary" data-demo="focus"><span data-i18n="action.discard">Änderungen verwerfen</span></button><span class="field-hint" data-i18n="sg.state.focus">Fokus</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="secondary" data-demo="active"><span data-i18n="action.discard">Änderungen verwerfen</span></button><span class="field-hint" data-i18n="sg.state.active">Gedrückt</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="secondary" disabled><span data-i18n="action.discard">Änderungen verwerfen</span></button><span class="field-hint" data-i18n="sg.state.disabled">Deaktiviert</span></div>
+      </div>
+      <div class="cluster">
+        <div class="stack"><button type="button" class="btn" data-variant="ghost"><span data-i18n="action.undo">Rückgängig</span></button><span class="field-hint" data-i18n="sg.state.rest">Ruhe</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="ghost" data-demo="hover"><span data-i18n="action.undo">Rückgängig</span></button><span class="field-hint" data-i18n="sg.state.hover">Hover</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="ghost" data-demo="focus"><span data-i18n="action.undo">Rückgängig</span></button><span class="field-hint" data-i18n="sg.state.focus">Fokus</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="ghost" data-demo="active"><span data-i18n="action.undo">Rückgängig</span></button><span class="field-hint" data-i18n="sg.state.active">Gedrückt</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="ghost" disabled><span data-i18n="action.undo">Rückgängig</span></button><span class="field-hint" data-i18n="sg.state.disabled">Deaktiviert</span></div>
+      </div>
+      <div class="cluster">
+        <div class="stack"><button type="button" class="btn" data-variant="danger" data-demo-toast><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="action.deleteTask">Aufgabe löschen</span></button><span class="field-hint" data-i18n="sg.state.rest">Ruhe</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="danger" data-demo="hover"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="action.deleteTask">Aufgabe löschen</span></button><span class="field-hint" data-i18n="sg.state.hover">Hover</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="danger" data-demo="focus"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="action.deleteTask">Aufgabe löschen</span></button><span class="field-hint" data-i18n="sg.state.focus">Fokus</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="danger" data-demo="active"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="action.deleteTask">Aufgabe löschen</span></button><span class="field-hint" data-i18n="sg.state.active">Gedrückt</span></div>
+        <div class="stack"><button type="button" class="btn" data-variant="danger" disabled><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="action.deleteTask">Aufgabe löschen</span></button><span class="field-hint" data-i18n="sg.state.disabled">Deaktiviert</span></div>
+      </div>
+      <div class="cluster"><button type="button" class="btn" data-variant="ghost" data-icon-only data-i18n-attr="aria-label:action.more" aria-label="Weitere Aktionen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#ellipsis"></use></svg></button></div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-fields">
+      <h2 id="sg-fields" data-i18n="sg.section.fields">Felder</h2>
+      <div class="sg-grid">
+        <div class="field"><label for="sg-title"><span data-i18n="sg.field.title.label">Titel</span></label><input id="sg-title" type="text" autocomplete="off" aria-describedby="sg-title-hint"><span id="sg-title-hint" class="field-hint" data-i18n="sg.field.title.hint">Gib der Aufgabe einen kurzen, klaren Titel.</span></div>
+        <div class="field"><label for="sg-email" data-i18n="sg.field.email.label">E-Mail</label><input id="sg-email" type="email" autocomplete="email" value="anna@" aria-invalid="true" aria-describedby="sg-email-hint sg-email-error"><span id="sg-email-hint" class="field-hint" data-i18n="sg.field.email.hint">Wir nutzen sie nur für die Anmeldung.</span><span id="sg-email-error" class="field-error"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#triangle-alert"></use></svg><span data-i18n="error.email">Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.</span></span></div>
+        <div class="field"><label for="sg-required" data-i18n="sg.field.required.label">Beschreibung (Pflichtfeld)</label><input id="sg-required" type="text" required aria-invalid="true" aria-describedby="sg-required-error"><span id="sg-required-error" class="field-error"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#triangle-alert"></use></svg><span data-i18n="error.required">Dieses Feld ist erforderlich. Trage einen Wert ein.</span></span></div>
+        <div class="field"><label for="sg-disabled" data-i18n="sg.field.disabled.label">Deaktiviertes Feld</label><input id="sg-disabled" type="text" disabled></div>
+      </div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-chips">
+      <h2 id="sg-chips" data-i18n="sg.section.chips">Chips</h2>
+      <div class="cluster">
+        <span class="chip" data-tone="urgent"><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#chevrons-up"></use></svg><span data-i18n="priority.urgent">Dringend</span></span>
+        <span class="chip" data-tone="medium"><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#equal"></use></svg><span data-i18n="priority.medium">Mittel</span></span>
+        <span class="chip" data-tone="low"><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#chevrons-down"></use></svg><span data-i18n="priority.low">Niedrig</span></span>
+        <span class="chip" data-tone="accent" data-i18n="sg.chip.accent">Design</span>
+        <span class="chip" data-tone="neutral" data-i18n="sg.chip.neutral">Backend</span>
+      </div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-avatars">
+      <h2 id="sg-avatars" data-i18n="sg.section.avatars">Avatare</h2>
+      <ul class="cluster" role="list">
+        <li class="cluster"><span class="avatar" data-hue="1" data-size="32" aria-hidden="true">AB</span><span>Anna Becker</span></li>
+        <li class="cluster"><span class="avatar" data-hue="2" data-size="40" aria-hidden="true">BC</span><span>Ben Ceylan</span></li>
+        <li class="cluster"><span class="avatar" data-hue="3" data-size="32" aria-hidden="true">CD</span><span>Clara Dietz</span></li>
+        <li class="cluster"><span class="avatar" data-hue="4" data-size="40" aria-hidden="true">DE</span><span>David Eich</span></li>
+        <li class="cluster"><span class="avatar" data-hue="5" data-size="32" aria-hidden="true">EF</span><span>Emre Fuchs</span></li>
+        <li class="cluster"><span class="avatar" data-hue="6" data-size="40" aria-hidden="true">FG</span><span>Fiona Groß</span></li>
+      </ul>
+      <div class="avatar-stack">
+        <span class="avatar" data-hue="1" aria-hidden="true">AB</span><span class="avatar" data-hue="2" aria-hidden="true">BC</span><span class="avatar" data-hue="3" aria-hidden="true">CD</span>
+        <span class="visually-hidden" data-i18n="sg.avatars.stack">Anna Becker, Ben Ceylan und Clara Dietz</span>
+      </div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-dialog">
+      <h2 id="sg-dialog" data-i18n="sg.section.dialog">Dialog</h2>
+      <div class="cluster"><button type="button" class="btn" data-variant="secondary" data-dialog-open="sg-dialog"><span data-i18n="sg.dialog.open">Dialog öffnen</span></button></div>
+      <dialog id="sg-dialog" class="dialog" aria-labelledby="sg-dialog-title">
+        <div class="dialog-header"><h2 id="sg-dialog-title" data-i18n="sg.dialog.title">Neue Aufgabe</h2><button type="button" class="btn dialog-close" data-variant="ghost" data-icon-only data-dialog-close data-i18n-attr="aria-label:dialog.close" aria-label="Dialog schließen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#x"></use></svg></button></div>
+        <div class="dialog-body stack">
+          <div class="field"><label for="sg-dialog-input" data-i18n="sg.field.title.label">Titel</label><input id="sg-dialog-input" type="text" autocomplete="off"></div>
+          <p data-i18n="sg.dialog.body">Der Dialog fängt den Fokus, Esc schließt ihn.</p>
+        </div>
+        <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close><span data-i18n="action.discard">Änderungen verwerfen</span></button><button type="button" class="btn" data-variant="primary" data-dialog-close><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="action.createTask">Aufgabe anlegen</span></button></div>
+      </dialog>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-toast">
+      <h2 id="sg-toast" data-i18n="sg.section.toast">Toast</h2>
+      <div class="cluster">
+        <button type="button" class="btn" data-variant="secondary" data-demo-toast><span data-i18n="sg.toast.trigger">Aufgabe löschen (Toast)</span></button>
+        <button type="button" class="btn" data-variant="secondary" data-demo-error-toast><span data-i18n="sg.toast.errorTrigger">Fehlermeldung zeigen</span></button>
+      </div>
+      <p class="field-hint" data-i18n="sg.toast.note">Ein Toast bleibt mindestens 8 Sekunden und pausiert bei Hover oder Fokus.</p>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-menu">
+      <h2 id="sg-menu" data-i18n="sg.section.menu">Menü</h2>
+      <div class="cluster">
+        <button type="button" class="btn" data-variant="ghost" data-icon-only popovertarget="sg-menu" data-i18n-attr="aria-label:action.more" aria-label="Weitere Aktionen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#ellipsis"></use></svg></button>
+        <div id="sg-menu" class="menu" popover>
+          <button type="button" class="menu-item" data-i18n="sg.menu.edit">Bearbeiten</button>
+          <button type="button" class="menu-item" data-i18n="sg.menu.duplicate">Duplizieren</button>
+          <button type="button" class="menu-item" data-tone="danger"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="sg.menu.delete">Löschen</span></button>
+        </div>
+      </div>
+      <p class="field-hint" data-i18n="sg.menu.preview">Vorschau mit Hover-Zustand</p>
+      <div class="menu" role="presentation">
+        <div class="menu-item" data-i18n="sg.menu.edit">Bearbeiten</div>
+        <div class="menu-item" data-demo="hover" data-i18n="sg.menu.duplicate">Duplizieren</div>
+        <div class="menu-item" data-tone="danger"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="sg.menu.delete">Löschen</span></div>
+      </div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-cards">
+      <h2 id="sg-cards" data-i18n="sg.section.cards">Karten und Spalte</h2>
+      <div class="sg-grid">
+        <div class="card stat"><span class="stat-value tnum">12</span><span data-i18n="sg.stat.label">Aufgaben gesamt</span></div>
+        <article class="card">
+          <span class="chip" data-tone="accent" data-i18n="sg.chip.accent">Design</span>
+          <h3 data-i18n="sg.card.title">Startseite gestalten</h3>
+          <p data-i18n="sg.card.body">Entwurf für Hero und Navigation abstimmen.</p>
+          <div class="avatar-stack"><span class="avatar" data-hue="1" aria-hidden="true">AB</span><span class="avatar" data-hue="2" aria-hidden="true">BC</span><span class="visually-hidden">Anna Becker, Ben Ceylan</span></div>
+          <span class="chip" data-tone="urgent"><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#chevrons-up"></use></svg><span data-i18n="priority.urgent">Dringend</span></span>
+        </article>
+        <section class="column" aria-labelledby="sg-col-todo">
+          <div class="column-head"><span class="dot" data-status="todo" aria-hidden="true"></span><h3 id="sg-col-todo" data-i18n="sg.column.todo">To do</h3></div>
+          <div class="empty-state"><h3 data-i18n="empty.tasks.heading">Noch keine Aufgaben</h3><p data-i18n="empty.tasks.body">Lege die erste Aufgabe an, um loszulegen.</p></div>
+        </section>
+      </div>
+      <ul class="cluster" role="list">
+        <li class="cluster"><span class="dot" data-status="todo" aria-hidden="true"></span><span data-i18n="sg.column.todo">To do</span></li>
+        <li class="cluster"><span class="dot" data-status="progress" aria-hidden="true"></span><span data-i18n="sg.column.progress">In Arbeit</span></li>
+        <li class="cluster"><span class="dot" data-status="feedback" aria-hidden="true"></span><span data-i18n="sg.column.feedback">Feedback</span></li>
+        <li class="cluster"><span class="dot" data-status="done" aria-hidden="true"></span><span data-i18n="sg.column.done">Erledigt</span></li>
+      </ul>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-logo">
+      <h2 id="sg-logo" data-i18n="sg.section.logo">Logo und Icons</h2>
+      <div class="cluster">
+        <span class="brand"><svg class="icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></span>
+        <img src="/public/icons/logo.svg" alt="Join-Logo" data-i18n-attr="alt:sg.logo.alt" width="72" height="72">
+      </div>
+      <ul class="sg-grid" role="list">
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><code>plus</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#x"></use></svg><code>x</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#ellipsis"></use></svg><code>ellipsis</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg><code>check</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#chevrons-up"></use></svg><code>chevrons-up</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#equal"></use></svg><code>equal</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#chevrons-down"></use></svg><code>chevrons-down</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#sun"></use></svg><code>sun</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#moon"></use></svg><code>moon</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#monitor"></use></svg><code>monitor</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><code>info</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#triangle-alert"></use></svg><code>triangle-alert</code></li>
+        <li class="cluster"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><code>trash-2</code></li>
+      </ul>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-type">
+      <h2 id="sg-type" data-i18n="sg.section.type">Typografie</h2>
+      <div class="stack">
+        <h3 data-i18n="sg.type.heading">Überschrift der dritten Ebene</h3>
+        <p data-i18n="sg.type.body">Fließtext in Manrope, gut lesbar bei 200 % Zoom.</p>
+        <div class="field"><label for="sg-type-input" data-i18n="sg.type.label">Beschriftung eines Feldes</label><input id="sg-type-input" type="text"></div>
+        <div class="card stat"><span class="stat-value tnum">42</span><span data-i18n="sg.type.display">Kennzahl (Display)</span></div>
+      </div>
+    </section>
+    <section class="sg-section" aria-labelledby="sg-formats">
+      <h2 id="sg-formats" data-i18n="sg.section.formats">Formate</h2>
+      <dl class="stack">
+        <div><dt data-i18n="sg.format.date">Datum</dt><dd data-demo-date class="tnum">22.12.2026</dd></div>
+        <div><dt data-i18n="sg.format.number">Zahl</dt><dd data-demo-number class="tnum">1.234,5</dd></div>
+        <div><dt data-i18n="sg.format.plural">Plural</dt><dd data-demo-plural="1">1 Aufgabe</dd><dd data-demo-plural="3">3 Aufgaben</dd></div>
+      </dl>
+    </section>
+</main>
+<div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+<div id="toasts" class="toast-region" role="status" aria-live="polite"></div>
+</body>
+</html>

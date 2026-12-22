@@ -12,7 +12,7 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Datenschicht (Repository/API-Interface) mit IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar — Validated in Phase 2: Domain & Datenschicht
 
 ### Active
 
@@ -31,7 +31,6 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - [ ] Erweiterung: Dark Mode (folgt dem System, manuell umschaltbar)
 - [ ] Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar
 - [ ] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite
-- [ ] Datenschicht (Repository/API-Interface) mit LocalStorage/IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar
 - [ ] Vollständig responsive (Mobile, Tablet, Desktop)
 
 ### Out of Scope (für Milestone v1)
@@ -92,4 +91,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-22 after initialization*
+*Last updated: 2026-12-22 after Phase 2 (Domain & Datenschicht)*

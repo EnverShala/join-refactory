@@ -25,7 +25,7 @@ const raw = (path) => new Promise((ok, fail) => {
 });
 
 test('CSP-Konstanten', () => {
-  assert.equal(CSP, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  assert.equal(CSP, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   assert.equal(CSP_META, CSP.replace('; frame-ancestors \'none\'', ''));
   assert.ok(!CSP_META.includes('frame-ancestors'));
 });

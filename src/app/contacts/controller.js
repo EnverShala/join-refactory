@@ -193,7 +193,10 @@ export async function initContacts({ repo, gateway, root }) {
       renderList();
       renderDetail();
       wrap.dataset.view = selectedId && mobile() ? 'detail' : 'list';
-      dialog.close();
+      await new Promise((r) => {
+        dialog.addEventListener('close', () => setTimeout(r, 0), { once: true });
+        dialog.close();
+      });
       await refocusRow(saved.id);
       toast(t('toast.contactSaved'));
       announce(t('toast.contactSaved'));

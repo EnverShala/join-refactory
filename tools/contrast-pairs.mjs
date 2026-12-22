@@ -1,5 +1,6 @@
 // Flaechen-Stapel, Paar-Manifest und Deko-Liste fuer das Kontrast-Gate.
 // Stapel: Schichtliste von Token-Namen, unterste Schicht immer opak.
+// Optionales Paar-Feld margin: Sicherheitsabstand über min (Gate: ratio >= min + margin).
 // Paar-Feld overlay: Token-Name oder Liste, von unten nach oben komponiert.
 // Ein Objekt { mix: [a, b, t] } ist eine virtuelle OKLab-Mischung (Verlauf-Mittelpunkt).
 export const STACKS = {
@@ -35,20 +36,27 @@ const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`);
 
 const tones = ['urgent', 'medium', 'low', 'accent'];
 export const PAIRS = [
-  { fg: 'text', on: SURFACES, min: 4.5 },
-  { fg: 'muted', on: SURFACES, min: 4.5 },
-  { fg: 'accent', on: SURFACES, min: 4.5 },
+  { fg: 'text', on: SURFACES, min: 4.5, margin: 0.05 },
+  { fg: 'muted', on: SURFACES, min: 4.5, margin: 0.05 },
+  { fg: 'accent', on: SURFACES, min: 4.5, margin: 0.05 },
   { fg: 'focus', on: SURFACES, min: 3 },
   { fg: 'border-control', on: [...SURFACES, 'field'], min: 3 },
-  { fg: 'text', on: ['field'], min: 4.5 },
-  { fg: 'placeholder', on: ['field'], min: 4.5 },
+  { fg: 'text', on: ['field'], min: 4.5, margin: 0.05 },
+  { fg: 'placeholder', on: ['field'], min: 4.5, margin: 0.05 },
   // Chips stehen im Styleguide direkt auf dem Seitenverlauf (bg/bg-glow), daher alle SURFACES.
   ...tones.map((t) => ({ fg: t, on: SURFACES, min: 4.5, overlay: `tint-${t}` })),
   { fg: 'muted', on: SURFACES, min: 4.5, overlay: 'hover' },
-  { fg: 'urgent', on: SURFACES, min: 4.5 },
+  { fg: 'urgent', on: SURFACES, min: 4.5, margin: 0.05 },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'hover' },
   { fg: 'text', on: GLASS, min: 4.5, overlay: 'tint-accent' },
-  { fg: 'accent', on: GLASS, min: 3, overlay: 'tint-accent' },
+  // Menüeintrag danger mit Hover/Fokus (menu.css): urgent auf Glas plus --hover.
+  { fg: 'urgent', on: GLASS, min: 4.5, overlay: 'hover', margin: 0.05 },
+  // Spaltenüberschrift und Empty State stehen direkt auf der Spaltenfläche (card.css).
+  { fg: 'text', on: ['col', 'col-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'muted', on: ['col', 'col-glow'], min: 4.5, margin: 0.05 },
+  // Segmented ausgewählt plus Hover erzeugt kein Doppel-Overlay (background-Kurzschreibweise setzt
+  // background-image zurück, im Browser geprüft), daher kein Stapel-Paar. Das Häkchen (accent auf
+  // tint-accent) deckt das Chip-Paar der Tönungen bereits mit 4,5 ab (IN-01).
   { fg: 'on-grad', on: GRAD, min: 4.5 },
   { fg: 'on-danger', on: ['danger'], min: 4.5 },
   { fg: 'on-avatar', on: AVATARS, min: 4.5 },

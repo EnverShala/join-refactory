@@ -89,7 +89,7 @@ export function checkContrast(css, { pairs = PAIRS, stacks = STACKS, decorative 
           const ratio = pairRatio({ fg: p.fg, on, overlay: p.overlay }, theme, tokens, stacks);
           checked++;
           if (verbose) console.log(`${ratio.toFixed(2)} (min ${p.min}) ${label}`);
-          if (ratio < p.min) violations.push(`${label}: ${ratio.toFixed(2)}:1 < ${p.min}:1`);
+          if (ratio < p.min + (p.margin ?? 0)) violations.push(`${label}: ${ratio.toFixed(2)}:1 < ${p.min + (p.margin ?? 0)}:1`);
         } catch (e) {
           violations.push(`${label}: ${e.message}`);
         }

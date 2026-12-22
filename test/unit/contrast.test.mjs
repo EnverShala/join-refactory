@@ -100,3 +100,20 @@ test('checkContrast: unbekannter Token im Overlay-Array ist Verstoß statt Excep
   const r = checkContrast(OV, { stacks: { s: ['base'] }, decorative: [], pairs: [{ fg: 'fg', on: ['s'], min: 4.5, overlay: ['ov1', 'x'], themes: ['light'] }] });
   assert.ok(r.violations.some((v) => v.includes('Token --x fehlt')));
 });
+
+test('Manifest: urgent+hover und text/muted auf Spaltenfläche', () => {
+  assert.ok(PAIRS.some((q) => q.fg === 'urgent' && q.overlay === 'hover' && q.min === 4.5));
+  for (const fg of ['text', 'muted']) {
+    const p = PAIRS.find((q) => q.fg === fg && q.on.includes('col') && q.on.includes('col-glow') && !q.overlay);
+    assert.ok(p && p.min === 4.5, fg);
+  }
+});
+
+test('margin: Verstoß erst unter min + margin', () => {
+  const css = '--grad-a: oklch(0.698 0.133 232);\n--on-grad: oklch(0.15 0.03 261);';
+  const stacks = { grad: ['grad-a'] };
+  const r = pairRatio({ fg: 'on-grad', on: 'grad' }, 'light', parseTokens(css), stacks);
+  const run = (margin) => checkContrast(css, { stacks, decorative: [], pairs: [{ fg: 'on-grad', on: ['grad'], min: r - 0.02, margin, themes: ['light'] }] });
+  assert.equal(run(0).violations.length, 0);
+  assert.equal(run(0.05).violations.length, 1);
+});

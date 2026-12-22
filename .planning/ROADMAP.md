@@ -13,7 +13,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
 
 - [x] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage (completed 2026-12-22)
 - [x] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher (completed 2026-12-22)
-- [ ] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung
+- [x] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung (completed 2026-12-22)
 - [ ] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
 - [ ] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
 - [ ] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
@@ -150,7 +150,7 @@ Plans:
 
 **Wave 6**
 
-- [ ] 03-09-PLAN.md — Qualitäts-Gate: axe, Netzwerk/CSP, 320-px-Reflow, Tastatur-Komplettablauf
+- [x] 03-09-PLAN.md — Qualitäts-Gate: axe, Netzwerk/CSP, 320-px-Reflow, Tastatur-Komplettablauf
 **UI hint**: yes
 
 ### Phase 4: Board, Tasks & Detail
@@ -224,7 +224,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
-| 3. Shell, Auth & Kontakte | 8/9 | In Progress|  |
+| 3. Shell, Auth & Kontakte | 9/9 | Complete   | 2026-12-22 |
 | 4. Board, Tasks & Detail | 0/TBD | Not started | - |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |

@@ -1,0 +1,261 @@
+// @ts-check
+// Kontaktseite: Liste, Detail, Dialog, Löschen/Undo, Deep-Link (CON-01..04, NAV-04).
+import { h, icon } from '../../ui/dom.js';
+import { t } from '../i18n.js';
+import { openDialog } from '../../ui/dialog.js';
+import { toast } from '../../ui/toast.js';
+import { announce } from '../../ui/announcer.js';
+import { validate, showErrors, clearErrors, fromValidationError } from '../../ui/form-errors.js';
+import { isUuid } from '../../data/schema.js';
+import { ConflictError } from '../../data/errors.js';
+import { reportStorageError } from '../storage-notice.js';
+import { groupContacts } from './group.js';
+import { hueFor, initials } from './avatar.js';
+import { deleteContact, undoDelete } from './actions.js';
+
+const PHONE_RE = /^[+0-9 ()\-/.]*$/;
+const mobile = () => window.matchMedia('(max-width: 860px)').matches;
+
+/** @param {{ repo: any, gateway: any, root: Document }} ctx */
+export async function initContacts({ repo, gateway, root }) {
+  const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (root.getElementById(id));
+  const wrap = /** @type {HTMLElement} */ (root.querySelector('.contacts'));
+  const listEl = /** @type {HTMLElement} */ (root.querySelector('.contact-list'));
+  const detailEl = $('contact-detail');
+  const dialog = /** @type {HTMLDialogElement} */ ($('contact-dialog'));
+  const form = /** @type {HTMLFormElement} */ ($('contact-form'));
+  /** @type {any[]} */
+  let contacts = [];
+  /** @type {string | null} */
+  let selfId = null;
+  /** @type {string | null} */
+  let selectedId = null;
+  /** @type {string | null} */
+  let editingId = null;
+
+  const rowFor = (/** @type {string | null} */ id) =>
+    id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${id}"]`)) : null;
+
+  async function load() {
+    contacts = await repo.contacts.list();
+    selfId = (await repo.meta.get('selfContactId')) ?? null;
+  }
+
+  function renderList() {
+    listEl.replaceChildren();
+    if (!contacts.length) {
+      listEl.append(h('div', { class: 'empty-state' }, h('p', { class: 'empty-title' }, t('contacts.empty')), h('p', {}, t('contacts.emptyHint'))));
+      return;
+    }
+    for (const g of groupContacts(contacts)) {
+      const hid = `group-${g.letter === '#' ? 'other' : g.letter}`;
+      const ul = h('ul');
+      for (const c of g.items) {
+        const name = h('span', { class: 'contact-name' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
+        const a = h('a', {
+          class: 'contact-row', href: `?contact=${c.id}`, 'data-id': c.id, 'aria-controls': 'contact-detail',
+          'aria-current': c.id === selectedId ? 'true' : false,
+        },
+        h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'data-size': 40, 'aria-hidden': 'true' }, initials(c.name)),
+        h('span', { class: 'contact-text' }, name, h('span', { class: 'contact-mail' }, c.email)));
+        ul.append(h('li', {}, a));
+      }
+      listEl.append(h('section', { class: 'contact-group', 'aria-labelledby': hid }, h('h2', { class: 'group-title', id: hid }, g.letter), ul));
+    }
+  }
+
+  function row(/** @type {string} */ label, /** @type {string} */ value, /** @type {HTMLElement | null} */ link) {
+    return [h('dt', {}, label), h('dd', {}, link ?? (value || t('contacts.notGiven')))];
+  }
+
+  function renderDetail() {
+    const c = contacts.find((x) => x.id === selectedId);
+    detailEl.replaceChildren();
+    if (!c) {
+      detailEl.append(h('p', { class: 'empty-title' }, t('contacts.select')));
+      return;
+    }
+    const mail = h('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@') }, c.email);
+    const digits = String(c.phone ?? '').replace(/[^+0-9]/g, '');
+    const tel = digits ? h('a', { href: 'tel:' + digits }, c.phone) : null;
+    const back = h('button', { type: 'button', class: 'btn contact-back', 'data-variant': 'ghost' }, icon('chevron-left'), h('span', {}, t('contacts.back')));
+    back.addEventListener('click', () => history.back());
+    const title = h('h2', { tabindex: '-1', id: 'contact-detail-title' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
+    const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary' }, icon('pencil'), h('span', {}, t('contacts.edit')));
+    edit.addEventListener('click', () => openForm(c, edit));
+    const actions = h('div', { class: 'contact-actions' }, edit);
+    if (c.id === selfId) {
+      actions.append(h('p', { class: 'field-hint' }, t('contacts.selfNote')));
+    } else {
+      const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
+      del.addEventListener('click', () => remove(c.id));
+      actions.append(del);
+    }
+    detailEl.append(back,
+      h('div', { class: 'contact-head' }, h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'data-size': 80, 'aria-hidden': 'true' }, initials(c.name)), title),
+      h('dl', { class: 'contact-details' }, row(t('field.email'), c.email, mail), row(t('contacts.phone'), c.phone, tel)),
+      actions);
+  }
+
+  function mark() {
+    for (const a of listEl.querySelectorAll('a.contact-row')) {
+      if (a.getAttribute('data-id') === selectedId) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+  }
+
+  /** Zustand aus der URL übernehmen (NAV-04, T-03-27). */
+  function applyUrl({ focus = false } = {}) {
+    const raw = new URLSearchParams(location.search).get('contact');
+    const prev = selectedId;
+    let id = raw && isUuid(raw) && contacts.some((c) => c.id === raw) ? raw : null;
+    if (raw && !id) history.replaceState(null, '', location.pathname);
+    selectedId = id;
+    mark();
+    renderDetail();
+    wrap.dataset.view = id && mobile() ? 'detail' : 'list';
+    if (!focus) return;
+    if (id && mobile()) /** @type {HTMLElement | null} */ (detailEl.querySelector('h2'))?.focus();
+    else if (id) rowFor(id)?.focus();
+    else if (prev) rowFor(prev)?.focus();
+  }
+
+  listEl.addEventListener('click', (e) => {
+    const a = /** @type {HTMLElement} */ (e.target).closest('a.contact-row');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    history.pushState(null, '', `?contact=${a.getAttribute('data-id')}`);
+    applyUrl({ focus: true });
+  });
+  window.addEventListener('popstate', () => applyUrl({ focus: true }));
+
+  /** @param {any | null} c @param {HTMLElement} trigger */
+  function openForm(c, trigger) {
+    editingId = c?.id ?? null;
+    const self = !!c && c.id === selfId;
+    clearErrors(form);
+    form.reset();
+    const f = /** @type {any} */ (form.elements);
+    f.name.value = c?.name ?? '';
+    f.email.value = c?.email ?? '';
+    f.phone.value = c?.phone ?? '';
+    f.name.maxLength = self ? 60 : 80;
+    f.email.readOnly = self;
+    $('c-email-note').hidden = !self;
+    $('contact-dialog-title').textContent = t(c ? 'contacts.dialog.edit' : 'contacts.dialog.new');
+    $('c-submit-label').textContent = t(c ? 'contacts.save' : 'contacts.create');
+    openDialog(dialog, trigger);
+    f.name.focus();
+  }
+
+  $('contact-new').addEventListener('click', (e) => openForm(null, /** @type {HTMLElement} */ (e.currentTarget)));
+
+  async function refocusRow(/** @type {string} */ id) {
+    await new Promise((r) => setTimeout(r, 0));
+    const target = !mobile() || wrap.dataset.view === 'list' ? rowFor(id) : /** @type {HTMLElement | null} */ (detailEl.querySelector('h2'));
+    target?.focus();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearErrors(form);
+    const f = /** @type {any} */ (form.elements);
+    const self = editingId !== null && editingId === selfId;
+    const values = { 'c-name': f.name.value.trim(), 'c-email': f.email.value.trim(), 'c-phone': f.phone.value.trim() };
+    const errors = validate(values, {
+      'c-name': ['required', ['maxLength', self ? 60 : 80]],
+      'c-email': ['required', 'email'],
+    });
+    if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });
+    if (errors.length) {
+      showErrors(form, errors, { messages: { 'c-phone': t('error.generic') } });
+      return;
+    }
+    const data = { name: values['c-name'], email: values['c-email'], phone: values['c-phone'] };
+    try {
+      let saved;
+      if (editingId) {
+        const cur = contacts.find((c) => c.id === editingId);
+        saved = await repo.contacts.update(editingId, { ...data, version: cur?.version });
+        if (self) {
+          try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
+        }
+      } else {
+        saved = await repo.contacts.create(data);
+      }
+      await load();
+      if (editingId) {
+        selectedId = saved.id;
+      } else if (!mobile()) {
+        selectedId = saved.id;
+        history.pushState(null, '', `?contact=${saved.id}`);
+      }
+      renderList();
+      renderDetail();
+      wrap.dataset.view = selectedId && mobile() ? 'detail' : 'list';
+      dialog.close();
+      await refocusRow(saved.id);
+      toast(t('toast.contactSaved'));
+      announce(t('toast.contactSaved'));
+    } catch (err) {
+      const anyErr = /** @type {any} */ (err);
+      if (anyErr?.code === 'VALIDATION') showErrors(form, fromValidationError(anyErr).map((x) => ({ ...x, field: 'c-' + x.field })));
+      else if (err instanceof ConflictError) {
+        await load(); renderList(); applyUrl();
+        dialog.close();
+        toast(t('error.generic'));
+      } else if (!reportStorageError(err)) toast(t('error.generic'));
+    }
+  });
+
+  async function remove(/** @type {string} */ id) {
+    const order = [...listEl.querySelectorAll('a.contact-row')];
+    const idx = order.findIndex((a) => a.getAttribute('data-id') === id);
+    const neighbour = /** @type {HTMLElement | undefined} */ (order[idx + 1] ?? order[idx - 1]);
+    const neighbourId = neighbour?.getAttribute('data-id') ?? null;
+    let snap;
+    try {
+      snap = await deleteContact(repo, id);
+    } catch (err) {
+      if (!reportStorageError(err)) toast(t('error.generic'));
+      return;
+    }
+    await load();
+    selectedId = null;
+    history.replaceState(null, '', location.pathname);
+    renderList();
+    renderDetail();
+    wrap.dataset.view = 'list';
+    (rowFor(neighbourId) ?? $('contact-new')).focus();
+    toast(t('toast.contactDeleted'), {
+      actionLabel: t('action.undo'),
+      async onAction() {
+        try {
+          await undoDelete(repo, snap);
+          await load();
+          renderList();
+          rowFor(id)?.focus();
+          announce(t('toast.contactRestored'));
+        } catch (err) {
+          if (!reportStorageError(err)) toast(t('error.generic'));
+        }
+      },
+    });
+  }
+
+  async function refresh() {
+    await load();
+    renderList();
+    applyUrl();
+  }
+  repo.addEventListener('change', async (e) => {
+    if (!/** @type {CustomEvent} */ (e).detail?.remote) return;
+    const keep = /** @type {HTMLElement | null} */ (document.activeElement)?.closest?.('a.contact-row')?.getAttribute('data-id');
+    await refresh();
+    if (keep) rowFor(keep)?.focus();
+  });
+  document.addEventListener('localechange', () => { renderList(); renderDetail(); });
+
+  await refresh();
+  history.scrollRestoration = 'auto';
+}

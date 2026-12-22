@@ -1,0 +1,49 @@
+@layer utilities {
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .skip {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: 8px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    transform: translateY(-300%);
+
+    &:focus {
+      transform: none;
+    }
+  }
+
+  .icon {
+    inline-size: 20px;
+    block-size: 20px;
+    flex: none;
+
+    &[data-size="16"] {
+      inline-size: 16px;
+      block-size: 16px;
+    }
+
+    &[data-size="24"] {
+      inline-size: 24px;
+      block-size: 24px;
+    }
+  }
+}

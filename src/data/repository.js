@@ -130,6 +130,34 @@ export class Repository extends EventTarget {
   #write(n, fn, ev) { return this.write(n, fn, ev); }
 
   /**
+   * Legt Standardspalten atomar an: Prüfung (meta.seeded, vorhandene Spalten) und Schreiben laufen
+   * in EINEM readwrite-Tx über columns und meta. Bricht der Tx ab, bleibt nichts zurück; überlappende
+   * Aufrufe (auch aus anderen Tabs) serialisiert die Engine, sodass nur einer anlegt.
+   * Aufruf über seedDefaultColumns (defaults.js), das die Titel prüft.
+   * @param {Array<{ title: string, isDone: boolean }>} specs
+   * @returns {Promise<Column[]>}
+   */
+  seedColumns(specs) {
+    const prepared = specs.map((sp) => normalizeCreate('columns', sp));
+    return this.write(['columns', 'meta'], async (s) => {
+      if (await s.meta.get('seeded')) return [];
+      const at = this.#now();
+      if ((await s.columns.getAllByIndex('byOrder')).length > 0) {
+        await s.meta.put({ key: 'seeded', value: { at, skipped: true } });
+        return [];
+      }
+      const keys = keysBetween(null, null, prepared.length);
+      /** @type {Column[]} */
+      const created = prepared.map((rec, i) => /** @type {Column} */ ({
+        ...rec, id: this.#uuid(), order: keys[i], version: 1, createdAt: at, updatedAt: at,
+      }));
+      for (const c of created) await s.columns.put(c);
+      await s.meta.put({ key: 'seeded', value: { at } });
+      return created;
+    }, (created) => created.map((c) => ({ entity: 'columns', op: /** @type {const} */ ('create'), id: c.id })));
+  }
+
+  /**
    * Prüft Referenzen und vergibt `order` am Ende. Läuft innerhalb des Tx.
    * @param {string} entity @param {Record<string, any>} rec @param {Record<string, StoreApi>} s
    * @param {boolean} assignOrder

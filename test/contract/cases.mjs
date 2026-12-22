@@ -481,4 +481,31 @@ export const cases = [
       await repo.contacts.get(k.id);
     },
   },
+  {
+    name: 'seedColumns: atomar, parallele Aufrufe legen genau einmal an',
+    async run({ create, assert }) {
+      const repo = await create();
+      const specs = ['A', 'B', 'C', 'D'].map((title, i) => ({ title, isDone: i === 3 }));
+      const events = listen(repo);
+      const [a, b] = await Promise.all([repo.seedColumns(specs), repo.seedColumns(specs)]);
+      assert.equal(a.length + b.length, 4);
+      const cols = await repo.columns.list();
+      assert.deepEqual(cols.map((c) => c.title), ['A', 'B', 'C', 'D']);
+      assert.deepEqual(cols.map((c) => c.isDone), [false, false, false, true]);
+      for (const c of cols) assert.equal(c.version, 1);
+      assert.equal(events.filter((e) => e.op === 'create').length, 4);
+      assert.ok((await repo.meta.get('seeded')).at);
+      assert.deepEqual(await repo.seedColumns(specs), []);
+    },
+  },
+  {
+    name: 'seedColumns: vorhandene Spalte setzt nur den Merker',
+    async run({ create, assert }) {
+      const repo = await create();
+      await repo.columns.create({ title: 'Eigene' });
+      assert.deepEqual(await repo.seedColumns([{ title: 'A', isDone: false }]), []);
+      assert.equal((await repo.columns.list()).length, 1);
+      assert.equal((await repo.meta.get('seeded')).skipped, true);
+    },
+  },
 ];

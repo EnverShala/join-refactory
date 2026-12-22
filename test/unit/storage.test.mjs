@@ -86,6 +86,23 @@ test('seed ueberspringt bei vorhandener Spalte', async () => {
   assert.ok(await repo.meta.get('seeded'));
 });
 
+test('seed bricht mittendrin ab: kein Teil-Seed, kein Merker, Wiederholung legt alle vier an', async () => {
+  let calls = 0;
+  let failAt = 3; // 1 = instanceId, 2.. = Spalten-IDs
+  const uuid = () => {
+    calls++;
+    if (calls === failAt) throw new Error('Abbruch');
+    return crypto.randomUUID();
+  };
+  const repo = createMemoryRepository({ uuid });
+  await assert.rejects(seedDefaultColumns(repo, ['A', 'B', 'C', 'D']), /Abbruch/);
+  assert.deepEqual(await repo.columns.list(), []);
+  assert.equal(await repo.meta.get('seeded'), undefined);
+  failAt = -1;
+  assert.equal((await seedDefaultColumns(repo, ['A', 'B', 'C', 'D'])).length, 4);
+  assert.deepEqual((await repo.columns.list()).map((c) => c.isDone), [false, false, false, true]);
+});
+
 test('seed mit falschen Titeln wirft VALIDATION', async () => {
   await assert.rejects(seedDefaultColumns(createMemoryRepository(), ['A']), { code: 'VALIDATION' });
 });

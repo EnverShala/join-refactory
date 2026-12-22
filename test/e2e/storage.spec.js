@@ -125,3 +125,21 @@ test('seed: Standardspalten idempotent', async ({ page }) => {
   expect(await run(id)).toEqual(expected);
   expect(errors).toEqual([]);
 });
+
+test('seed: zwei Repositories (Tabs) gleichzeitig legen nur vier Spalten an', async ({ page }) => {
+  const errors = [];
+  await open(page, errors);
+  const cols = await page.evaluate(async (id) => {
+    const m = await import('/src/data/index.js');
+    const a = await m.openRepository(id, { requestPersistence: false });
+    const b = await m.openRepository(id, { requestPersistence: false });
+    const titles = ['To do', 'In Arbeit', 'Warten auf Feedback', 'Erledigt'];
+    await Promise.all([m.seedDefaultColumns(a, titles), m.seedDefaultColumns(b, titles)]);
+    const list = await a.columns.list();
+    a.close();
+    b.close();
+    return list.map((c) => [c.title, !!c.isDone]);
+  }, account());
+  expect(cols).toEqual([['To do', false], ['In Arbeit', false], ['Warten auf Feedback', false], ['Erledigt', true]]);
+  expect(errors).toEqual([]);
+});

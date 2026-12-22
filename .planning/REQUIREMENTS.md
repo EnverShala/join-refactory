@@ -16,7 +16,7 @@
 - [x] **FND-05**: Die App lädt keine Ressourcen von Fremd-Origins (Fonts und Icons selbst gehostet). Eine CSP `default-src 'self'` ist aktiv
 - [x] **FND-06**: Nutzer kann die Sprache zwischen Deutsch (Standard) und Englisch umschalten; `lang` und Datums-/Zahlenformate passen sich an
 - [x] **FND-07**: Alle Animationen respektieren `prefers-reduced-motion`
-- [ ] **FND-08**: Die App ist auf Mobile (ab 320 px), Tablet und Desktop voll nutzbar (Reflow 1.4.10, Zielgrößen ≥ 24 px)
+- [x] **FND-08**: Die App ist auf Mobile (ab 320 px), Tablet und Desktop voll nutzbar (Reflow 1.4.10, Zielgrößen ≥ 24 px)
 
 ### Navigation & Shell (NAV)
 
@@ -148,7 +148,7 @@
 | FND-05 | Phase 1 | Complete |
 | FND-06 | Phase 1 | Complete |
 | FND-07 | Phase 1 | Complete |
-| FND-08 | Phase 1 | Pending |
+| FND-08 | Phase 1 | Complete |
 | QLT-03 | Phase 1 | Complete |
 | QLT-04 | Phase 1 | Complete |
 | DAT-01 | Phase 2 | Pending |

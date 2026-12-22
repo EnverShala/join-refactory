@@ -51,3 +51,91 @@ for (const theme of ['dark', 'light']) {
     });
   }
 }
+
+// Phase 3: alle App-Seiten in beiden Themes, Sprachen und Viewports.
+const PUBLIC_PAGES = ['/login', '/signup', '/privacy', '/imprint'];
+const APP_PAGES = ['/dashboard', '/board', '/contacts', '/help', '/settings'];
+
+async function prepare(page, { theme, lang, width, guest }) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.addInitScript(([t, l]) => {
+    localStorage.setItem('join.theme', t);
+    localStorage.setItem('join.lang', l);
+  }, [theme, lang]);
+  if (guest) {
+    // Echter Gast-Login, damit die Demo-Daten gesät sind (sonst nur Leerzustände).
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Gast|guest/i }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.waitForLoadState('networkidle');
+  }
+}
+
+async function settle(page) {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+}
+
+for (const theme of ['dark', 'light']) {
+  for (const lang of ['de', 'en']) {
+    for (const width of [320, 1280]) {
+      test.describe(`Phase 3 ${theme} / ${lang} / ${width}`, () => {
+        for (const path of PUBLIC_PAGES) {
+          test(`axe ${path}`, async ({ page }) => {
+            await prepare(page, { theme, lang, width });
+            await gotoClean(page, path);
+            await settle(page);
+            await scan(page);
+          });
+        }
+        for (const path of APP_PAGES) {
+          test(`axe ${path}`, async ({ page }) => {
+            await prepare(page, { theme, lang, width, guest: true });
+            await gotoClean(page, path);
+            await settle(page);
+            await scan(page);
+          });
+        }
+      });
+    }
+  }
+}
+
+test.describe('Phase 3 Zustände', () => {
+  test('contacts Detail (?contact=id)', async ({ page }) => {
+    await prepare(page, { theme: 'dark', lang: 'de', width: 1280, guest: true });
+    await gotoClean(page, '/contacts');
+    await page.locator('a.contact-row').first().click();
+    await expect(page).toHaveURL(/contact=/);
+    await settle(page);
+    await scan(page);
+  });
+
+  test('contacts Dialog offen', async ({ page }) => {
+    await prepare(page, { theme: 'light', lang: 'en', width: 320, guest: true });
+    await gotoClean(page, '/contacts');
+    await page.locator('#contact-new').click();
+    await expect(page.locator('#contact-dialog')).toBeVisible();
+    await page.waitForTimeout(400);
+    await scan(page);
+  });
+
+  test('Benutzermenü offen', async ({ page }) => {
+    await prepare(page, { theme: 'dark', lang: 'de', width: 1280, guest: true });
+    await gotoClean(page, '/dashboard');
+    await page.locator('[popovertarget="user-menu"]').click();
+    await expect(page.locator('#user-menu:popover-open')).toHaveCount(1);
+    await page.waitForTimeout(400);
+    await scan(page);
+  });
+
+  test('Login mit Fehlerzusammenfassung', async ({ page }) => {
+    await prepare(page, { theme: 'dark', lang: 'de', width: 1280 });
+    await gotoClean(page, '/login');
+    await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+    await page.locator('form button[type="submit"]').first().click();
+    await expect(page.locator('.error-summary')).toBeVisible();
+    await settle(page);
+    await scan(page);
+  });
+});

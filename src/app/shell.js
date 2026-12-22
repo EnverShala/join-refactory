@@ -18,7 +18,9 @@ export function renderShell(account, gateway) {
     const name = displayName();
     for (const el of document.querySelectorAll('[data-user-name]')) el.textContent = name;
     const trigger = document.querySelector('[popovertarget="user-menu"]');
-    trigger?.setAttribute('aria-label', t('menu.userNamed', { name }));
+    // Kein aria-label: sichtbarer Name bleibt Teil des zugänglichen Namens (2.5.3).
+    const hint = trigger?.querySelector('[data-user-hint]');
+    if (hint) hint.textContent = t('menu.user');
     const slot = document.querySelector('[data-guest-slot]');
     if (slot) {
       slot.replaceChildren();
@@ -29,6 +31,11 @@ export function renderShell(account, gateway) {
   };
 
   const trigger = document.querySelector('[popovertarget="user-menu"]');
+  if (trigger && !trigger.querySelector('[data-user-hint]')) {
+    trigger.removeAttribute('aria-label');
+    trigger.removeAttribute('data-i18n-attr');
+    trigger.append(h('span', { class: 'visually-hidden', 'data-user-hint': '' }));
+  }
   if (trigger && !trigger.querySelector('[data-avatar]')) {
     trigger.prepend(h('span', { class: 'avatar', 'data-avatar': '', 'aria-hidden': 'true' }));
     trigger.querySelector(':scope > svg.icon')?.remove();

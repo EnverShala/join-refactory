@@ -15,6 +15,22 @@ test.describe('320 px', () => {
     }
   });
 
+  test('Phase-3-Seiten ohne horizontalen Scroll', async ({ page }) => {
+    for (const p of ['/login', '/signup', '/privacy', '/imprint']) {
+      await gotoClean(page, p);
+      expect(await scrollW(page), p).toBeLessThanOrEqual(320);
+    }
+    await page.evaluate(() => sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
+    for (const p of ['/dashboard', '/board', '/contacts', '/help', '/settings']) {
+      await gotoClean(page, p);
+      expect(await scrollW(page), p).toBeLessThanOrEqual(320);
+    }
+    await gotoClean(page, '/contacts');
+    await page.locator('#contact-new').click();
+    await expect(page.locator('#contact-dialog')).toBeVisible();
+    expect(await scrollW(page)).toBeLessThanOrEqual(320);
+  });
+
   test('auch mit offenem Dialog und Menue', async ({ page }) => {
     await gotoClean(page, '/styleguide');
     await page.locator('[data-dialog-open="sg-dialog"]').click();

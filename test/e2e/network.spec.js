@@ -67,3 +67,22 @@ test('Resource-Timing enthaelt nur eigenen Origin', async ({ page }) => {
     for (const n of names) expect(n.startsWith(origin)).toBe(true);
   }
 });
+
+test('Phase-3-Seiten: keine Fremd-Origins, keine CSP-Verletzungen', async ({ page }) => {
+  const net = await collectNetwork(page);
+  for (const p of ['/login', '/signup', '/privacy', '/imprint']) await gotoClean(page, p);
+  await page.evaluate(() => sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
+  for (const p of ['/dashboard', '/board', '/contacts', '/help', '/settings']) await gotoClean(page, p);
+  await net.finish();
+  expect(net.foreign).toEqual([]);
+  expect(net.violations).toEqual([]);
+  expect(net.errors).toEqual([]);
+});
+
+test('Phase-3-Seiten: Meta-CSP aktiv', async ({ page }) => {
+  for (const p of ['/login', '/signup', '/dashboard', '/board', '/contacts', '/help', '/settings', '/privacy', '/imprint']) {
+    await page.goto(p);
+    const content = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(content, p).toContain("default-src 'self'");
+  }
+});

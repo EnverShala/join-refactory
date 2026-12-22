@@ -8,6 +8,10 @@ const ALLOWED = new Set(['cases.mjs', 'assert.mjs', 'browser-runner.mjs']);
 
 const account = () => 'e2e-' + crypto.randomUUID();
 
+// Playwright-WebKit (Windows-Build, kein echtes Safari) kann keine Blobs in IndexedDB ablegen
+// ("preparing blob", als STORAGE_UNAVAILABLE/blob-unsupported abgebildet). Blob-Fälle laufen dort nicht.
+const blobsUnsupported = (browserName) => browserName === 'webkit';
+
 test.beforeEach(async ({ page }) => {
   page.errors = [];
   page.on('pageerror', (err) => page.errors.push(String(err)));
@@ -25,15 +29,17 @@ test.afterEach(({ page }) => {
 });
 
 for (const c of cases) {
-  test(`IDB contract: ${c.name}`, async ({ page }) => {
+  test(`IDB contract: ${c.name}`, async ({ page, browserName }) => {
+    test.skip(blobsUnsupported(browserName) && /attachments\./.test(c.run.toString()), 'Playwright-WebKit: keine Blobs in IndexedDB');
     const res = await page.evaluate(async (name) => (await import('/__contract/browser-runner.mjs')).runCase(name), c.name);
     expect(res.message).toBe('');
   });
 }
 
-test('reload: Daten überleben Neuladen', async ({ page }) => {
+test('reload: Daten überleben Neuladen', async ({ page, browserName }) => {
+  const withBlob = !blobsUnsupported(browserName);
   const id = account();
-  const before = await page.evaluate(async (id) => {
+  const before = await page.evaluate(async ({ id, withBlob }) => {
     const { openRepository } = await import('/src/data/index.js');
     const repo = await openRepository(id, { requestPersistence: false });
     const col = await repo.columns.create({ title: 'To do' });
@@ -44,36 +50,44 @@ test('reload: Daten überleben Neuladen', async ({ page }) => {
     });
     const t2 = await repo.tasks.create({ title: 'Zwei', columnId: col.id });
     const blob = new Blob([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], { type: 'image/png' });
-    const att = await repo.attachments.create({ taskId: t1.id, name: 'p.png', blob });
+    let attMeta = null;
+    if (withBlob) {
+      attMeta = { ...(await repo.attachments.create({ taskId: t1.id, name: 'p.png', blob })) };
+      delete attMeta.blob;
+    }
     repo.close();
-    const attMeta = { ...att }; delete attMeta.blob;
     return JSON.parse(JSON.stringify({ col, label, tasks: [t1, t2], attMeta }));
-  }, id);
+  }, { id, withBlob });
   await page.reload();
   await page.waitForLoadState('networkidle');
-  const after = await page.evaluate(async (id) => {
+  const after = await page.evaluate(async ({ id, withBlob }) => {
     const { openRepository } = await import('/src/data/index.js');
     const repo = await openRepository(id, { requestPersistence: false });
     const col = (await repo.columns.list())[0];
     const label = (await repo.labels.list())[0];
     const tasks = await repo.tasks.list();
-    const att = (await repo.attachments.list({ taskId: tasks.find((t) => t.title === 'Eins').id }))[0];
-    const full = await repo.attachments.get(att.id);
-    const bytes = [...new Uint8Array(await full.blob.arrayBuffer())];
-    const attMeta = { ...full }; delete attMeta.blob;
+    let attMeta = null;
+    let bytes = null;
+    if (withBlob) {
+      const att = (await repo.attachments.list({ taskId: tasks.find((t) => t.title === 'Eins').id }))[0];
+      const full = await repo.attachments.get(att.id);
+      bytes = [...new Uint8Array(await full.blob.arrayBuffer())];
+      attMeta = { ...full };
+      delete attMeta.blob;
+    }
     repo.close();
     return JSON.parse(JSON.stringify({ col, label, tasks, attMeta, bytes }));
-  }, id);
+  }, { id, withBlob });
   expect(after.col).toEqual(before.col);
   expect(after.label).toEqual(before.label);
   expect(after.attMeta).toEqual(before.attMeta);
-  expect(after.bytes).toEqual([137, 80, 78, 71, 1, 2, 3]);
+  if (withBlob) expect(after.bytes).toEqual([137, 80, 78, 71, 1, 2, 3]);
   const byId = (a) => Object.fromEntries(a.map((t) => [t.id, t]));
   expect(byId(after.tasks)).toEqual(byId(before.tasks));
 });
 
 // Gemeinsamer Helfer im Seitenkontext: v1-DB mit drei Tasks und einem Anhang anlegen.
-const SEED_V1 = async (name) => {
+const SEED_V1 = async (name, withBlob) => {
   const { openIdb, IdbEngine } = await import('/src/data/idb-engine.js');
   const { MIGRATIONS } = await import('/src/data/migrations.js');
   const { Repository } = await import('/src/data/repository.js');
@@ -82,15 +96,16 @@ const SEED_V1 = async (name) => {
   const col = await repo.columns.create({ title: 'A' });
   const tasks = [];
   for (const title of ['T1', 'T2', 'T3']) tasks.push(await repo.tasks.create({ title, columnId: col.id, dueDate: '2030-05-05' }));
-  await repo.attachments.create({ taskId: tasks[0].id, name: 'p.png', blob: new Blob([new Uint8Array([9, 8, 7, 6])], { type: 'image/png' }) });
+  if (withBlob) await repo.attachments.create({ taskId: tasks[0].id, name: 'p.png', blob: new Blob([new Uint8Array([9, 8, 7, 6])], { type: 'image/png' }) });
   repo.close();
   return JSON.parse(JSON.stringify(tasks));
 };
 
-test('migration: v1 zu v2 ohne Datenverlust', async ({ page }) => {
+test('migration: v1 zu v2 ohne Datenverlust', async ({ page, browserName }) => {
+  const withBlob = !blobsUnsupported(browserName);
   const name = 'join-' + account();
-  const res = await page.evaluate(async ({ name, seed }) => {
-    const originals = await (new Function(`return (${seed})`))()(name);
+  const res = await page.evaluate(async ({ name, seed, withBlob }) => {
+    const originals = await (new Function(`return (${seed})`))()(name, withBlob);
     const { openIdb } = await import('/src/data/idb-engine.js');
     const { MIGRATIONS } = await import('/src/data/migrations.js');
     const m2 = (db, tx) => {
@@ -108,25 +123,26 @@ test('migration: v1 zu v2 ohne Datenverlust', async ({ page }) => {
     const all = await new Promise((ok, fail) => { const r = tx.objectStore('tasks').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
     const hasIndex = tx.objectStore('tasks').indexNames.contains('byDue');
     const atts = await new Promise((ok, fail) => { const r = tx.objectStore('attachments').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-    const bytes = [...new Uint8Array(await atts[0].blob.arrayBuffer())];
+    const bytes = atts.length ? [...new Uint8Array(await atts[0].blob.arrayBuffer())] : [];
     const version = db.version;
     db.close();
     return { originals, all: JSON.parse(JSON.stringify(all)), hasIndex, bytes, version, attCount: atts.length };
-  }, { name, seed: SEED_V1.toString() });
+  }, { name, seed: SEED_V1.toString(), withBlob });
   expect(res.version).toBe(2);
   expect(res.hasIndex).toBe(true);
   expect(res.all).toHaveLength(3);
   for (const o of res.originals) {
     expect(res.all.find((t) => t.id === o.id)).toEqual({ ...o, migratedV2: true });
   }
-  expect(res.attCount).toBe(1);
-  expect(res.bytes).toEqual([9, 8, 7, 6]);
+  expect(res.attCount).toBe(withBlob ? 1 : 0);
+  if (withBlob) expect(res.bytes).toEqual([9, 8, 7, 6]);
 });
 
-test('migration: fehlschlagender Schritt lässt v1 intakt', async ({ page }) => {
+test('migration: fehlschlagender Schritt lässt v1 intakt', async ({ page, browserName }) => {
+  const withBlob = !blobsUnsupported(browserName);
   const name = 'join-' + account();
-  const res = await page.evaluate(async ({ name, seed }) => {
-    const originals = await (new Function(`return (${seed})`))()(name);
+  const res = await page.evaluate(async ({ name, seed, withBlob }) => {
+    const originals = await (new Function(`return (${seed})`))()(name, withBlob);
     const { openIdb } = await import('/src/data/idb-engine.js');
     const { MIGRATIONS } = await import('/src/data/migrations.js');
     let rejected = false;
@@ -141,7 +157,7 @@ test('migration: fehlschlagender Schritt lässt v1 intakt', async ({ page }) => 
     const version = db.version;
     db.close();
     return { rejected, version, originals, all: JSON.parse(JSON.stringify(all)) };
-  }, { name, seed: SEED_V1.toString() });
+  }, { name, seed: SEED_V1.toString(), withBlob });
   expect(res.rejected).toBe(true);
   expect(res.version).toBe(1);
   const byId = (a) => Object.fromEntries(a.map((t) => [t.id, t]));

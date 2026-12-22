@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: context exhaustion at 75% (2026-12-22)
-last_updated: "2026-12-22T16:41:11.637Z"
+last_updated: "2026-12-22T16:41:19.300Z"
 last_activity: 2026-12-22
 progress:
   total_phases: 7
@@ -50,6 +50,7 @@ Progress: [█████████░] 90%
 
 | Phase 01 P06 | 15min | 3 tasks | 15 files |
 | Phase 01 P07 | 15min | 3 tasks | 9 files |
+| Phase 01 P09 | 25min | 3 tasks | 10 files |
 
 ### Decisions
 
@@ -61,6 +62,7 @@ Progress: [█████████░] 90%
 - [2026-12-22, Nutzervorgabe] Saubere URLs ohne `.html` und ohne Hash: `/dashboard`, `/board`, `/contacts` usw. Dateien bleiben `<name>.html`, `serve.mjs` löst auf und leitet `/<name>.html` per 301 um (Prod: `try_files $uri $uri.html`). Ersetzt den URL-Teil von „Hash-Router" und „Deep-Links als Hash-Query": Deep-Links per Query-Parameter (`/board?task=…`)
 - [Phase 01]: [01-06] CSS-Imports ohne layer(); jede Datei wickelt sich selbst in @layer, Glas-Regel zentral in card.css
 - [Phase 01]: [01-07] Menüposition per CSS-Variablen (CSSOM), Toast mit Aktion schließt nie automatisch
+- [Phase 01]: 01-09: E2E auf saubere Pfade; Styleguide-Abschnitts-IDs sg-h-* wegen ID-Kollision
 
 ### Pending Todos
 

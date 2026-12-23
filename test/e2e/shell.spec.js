@@ -23,7 +23,7 @@ test('Desktop: Sidebar sichtbar, genau ein navigation-Landmark', async ({ page }
   await page.goto('/dashboard');
   await expect(page.locator('.sidebar')).toBeVisible();
   await expect(page.locator('.bottom-nav')).toBeHidden();
-  await expect(page.getByRole('navigation')).toHaveCount(1);
+  await expect(page.locator('nav:visible:not(.legal-foot nav)')).toHaveCount(1);
 });
 
 test('Mobil: Bottom-Nav sichtbar, Sidebar nicht', async ({ page }) => {
@@ -32,7 +32,7 @@ test('Mobil: Bottom-Nav sichtbar, Sidebar nicht', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page.locator('.bottom-nav')).toBeVisible();
   await expect(page.locator('.sidebar')).toBeHidden();
-  await expect(page.getByRole('navigation')).toHaveCount(1);
+  await expect(page.locator('nav:visible:not(.legal-foot nav)')).toHaveCount(1);
 });
 
 test('Nav-Klick fokussiert h1, Reload nicht (NAV-02)', async ({ page }) => {

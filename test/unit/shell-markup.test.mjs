@@ -65,3 +65,22 @@ test('Skip-Link direkt nach <body> (NAV-03) und guard.js eingebunden', () => {
 test('ein data-pref="theme"-Satz pro Seite (settings: Menue plus Seite)', () => {
   for (const p of ALL) assert.equal((read(`${p}.html`).match(/data-pref="theme"/g) || []).length, p === 'settings' ? 2 : 1, p);
 });
+
+function footer(s) {
+  const a = s.indexOf('<footer class="legal-foot');
+  const b = s.indexOf('</footer>', a);
+  assert.ok(a > 0 && b > a, 'Footer nicht gefunden');
+  return s.slice(a, b).replace('<footer class="legal-foot auth-foot">', '<footer class="legal-foot">').replace(/\s+/g, ' ');
+}
+
+test('Footer Rechtliches ist auf App-Seiten, Login und Registrierung identisch', () => {
+  const ref = footer(read('dashboard.html'));
+  for (const p of ALL) assert.equal(footer(read(`${p}.html`)), ref, `${p}: Footer weicht ab`);
+});
+
+test('jeder Footer hat genau vier data-legal-Links in fester Reihenfolge', () => {
+  for (const p of ALL) {
+    const names = [...footer(read(`${p}.html`)).matchAll(/data-legal="([a-z]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(names, ['imprint', 'privacy', 'accessibility', 'help'], p);
+  }
+});

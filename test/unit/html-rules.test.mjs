@@ -77,3 +77,10 @@ test('Styleguide: genau ein Primärbutton im Ruhezustand (außerhalb des Dialogs
 test('index.html verlinkt den Styleguide per sauberem Pfad', () => {
   assert.match(html['index.html'], /href="\/styleguide"/);
 });
+
+each('WR-05: keine Template-Reste (<built-in …>, {platzhalter}) im statischen Markup', (f, s) => {
+  assert.ok(!/<built-in\b/i.test(s), `${f}: <built-in …>-Artefakt`);
+  const text = s.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const m = /\{[a-zA-Z_][\w.]*\}/.exec(text);
+  assert.ok(!m, `${f}: Platzhalter-Rest ${m?.[0]}`);
+});

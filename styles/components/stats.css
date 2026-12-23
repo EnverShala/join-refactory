@@ -89,4 +89,40 @@
       outline-color: Highlight;
     }
   }
+
+  .export-reminder {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: center;
+    padding: var(--space-md);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--tint-neutral);
+    color: var(--text);
+
+    &[hidden] { display: none; }
+
+    & .icon { flex: none; }
+
+    & a {
+      color: var(--text);
+      text-decoration: underline;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 40px;
+
+      @media (pointer: coarse) { min-block-size: 44px; }
+    }
+
+    & .btn {
+      min-block-size: 40px;
+
+      @media (pointer: coarse) { min-block-size: 44px; }
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
 }

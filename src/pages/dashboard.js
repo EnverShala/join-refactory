@@ -4,6 +4,7 @@ import { openRepository } from '../data/index.js';
 import { computeStats, greetingKey } from '../app/dashboard-stats.js';
 import { t, plural, fmtDate, fmtNumber } from '../app/i18n.js';
 import { h, icon } from '../ui/dom.js';
+import { readLastExport, readSnooze, snoozeReminder, shouldRemind } from '../app/backup-prefs.js';
 
 /** @param {string} id */
 const boardUrl = (id) => `/board?column=${encodeURIComponent(id)}`;
@@ -75,6 +76,21 @@ bootPage({
     const heading = /** @type {HTMLElement} */ (document.getElementById('greeting'));
     const subtitle = /** @type {HTMLElement} */ (document.querySelector('.dashboard-subtitle'));
     const stats = /** @type {HTMLElement} */ (document.querySelector('.stats'));
+    const reminder = /** @type {HTMLElement} */ (document.querySelector('[data-export-reminder]'));
+    /** @type {{ show: boolean, days: number | null }} */
+    let remind = { show: false, days: null };
+    function paintReminder() {
+      reminder.hidden = !remind.show;
+      if (!remind.show) return;
+      reminder.querySelector('[data-reminder-text]').textContent = remind.days === null ? t('reminder.never') : t('reminder.days', { n: remind.days });
+    }
+    reminder.querySelector('[data-action="dismiss-reminder"]')?.addEventListener('click', () => {
+      snoozeReminder(localStorage, account.id, new Date());
+      remind = { show: false, days: null };
+      paintReminder();
+      heading.focus();
+    });
+    document.addEventListener('localechange', paintReminder);
     const timer = setTimeout(() => stats.setAttribute('data-loading', ''), 200);
 
     async function render() {
@@ -83,6 +99,8 @@ bootPage({
       heading.textContent = t(greetingKey(new Date()), { name });
       const { tiles, s, open } = buildTiles(tasks, columns);
       const empty = s.total === 0;
+      remind = shouldRemind({ lastExport: readLastExport(localStorage, account.id), snoozedUntil: readSnooze(localStorage, account.id), now: new Date(), taskCount: tasks.length });
+      paintReminder();
       subtitle.textContent = plural('dashboard.subtitle', open);
       stats.replaceChildren(...(empty
         ? [h('div', { class: 'empty-state' }, icon('info', { size: 24 }),

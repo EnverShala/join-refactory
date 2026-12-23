@@ -141,3 +141,44 @@ test('Aenderung aus zweitem Tab aktualisiert die Kennzahlen', async ({ page, con
   });
   await expect(tile(page, 'Aufgaben gesamt')).toContainText(/^\s*5/);
 });
+
+test.describe('Export-Erinnerung', () => {
+  const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const reminder = (page) => page.locator('[data-export-reminder]');
+
+  test('ohne Export sichtbar, ohne Fokusraub und ohne Live-Region', async ({ page }) => {
+    await setup(page, full);
+    await page.goto('/dashboard');
+    await expect(reminder(page)).toBeVisible();
+    await expect(reminder(page)).toContainText('noch keinen Export');
+    await expect(reminder(page)).not.toHaveAttribute('role', /.+/);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await expect(reminder(page).getByRole('link', { name: 'Zu den Datensicherungen' })).toHaveAttribute('href', '/settings#daten');
+  });
+
+  test('Export vor 10 Tagen: keine Erinnerung', async ({ page }) => {
+    await setup(page, full);
+    await page.evaluate((v) => localStorage.setItem('join.lastExport.guest', v), daysAgo(10));
+    await page.goto('/dashboard');
+    await expect(page.locator('.stats a.stat-tile').first()).toBeVisible();
+    await expect(reminder(page)).toBeHidden();
+  });
+
+  test('Export vor 40 Tagen: Erinnerung nennt 40 Tage', async ({ page }) => {
+    await setup(page, full);
+    await page.evaluate((v) => localStorage.setItem('join.lastExport.guest', v), daysAgo(40));
+    await page.goto('/dashboard');
+    await expect(reminder(page)).toContainText('40 Tage');
+  });
+
+  test('Ausblenden bleibt nach Reload und setzt Fokus auf h1', async ({ page }) => {
+    await setup(page, full);
+    await page.goto('/dashboard');
+    await reminder(page).getByRole('button', { name: 'Erinnerung ausblenden' }).click();
+    await expect(reminder(page)).toBeHidden();
+    await expect(page.locator('#greeting')).toBeFocused();
+    await page.reload();
+    await expect(page.locator('.stats a.stat-tile').first()).toBeVisible();
+    await expect(reminder(page)).toBeHidden();
+  });
+});

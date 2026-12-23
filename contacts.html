@@ -72,7 +72,7 @@
       <div class="field"><label for="c-name" data-i18n="field.name">Name</label><input id="c-name" name="name" type="text" required maxlength="80" autocomplete="name"></div>
       <div class="field"><label for="c-email" data-i18n="field.email">E-Mail</label><input id="c-email" name="email" type="email" required autocomplete="email" inputmode="email"></div>
       <p id="c-email-note" class="field-hint" hidden data-i18n="contacts.emailReadonly">Die E-Mail-Adresse deines Kontos kann hier nicht geändert werden.</p>
-      <div class="field"><label for="c-phone" data-i18n="contacts.phone">Telefon</label><input id="c-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="c-phone-hint"><p id="c-phone-hint" class="field-hint" data-i18n="contacts.optional">Optional</p></div>
+      <div class="field"><label for="c-phone" data-i18n="contacts.phone">Telefon</label><input id="c-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" inputmode="tel" aria-describedby="c-phone-hint"><p id="c-phone-hint" class="field-hint" data-i18n="contacts.optional">Optional</p></div>
     </div>
     <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close><span data-i18n="action.discard">Änderungen verwerfen</span></button><button type="submit" class="btn" data-variant="primary"><span id="c-submit-label" data-i18n="contacts.save">Speichern</span></button></div>
   </form>

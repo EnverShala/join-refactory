@@ -30,6 +30,8 @@ export default Object.freeze({
   'column.default.awaitFeedback': 'Warten auf Feedback',
   'column.default.done': 'Erledigt',
   'error.generic': 'Das hat nicht geklappt. Versuche es noch einmal.',
+  'input.filter.phone': 'Nur Ziffern, Leerzeichen und + ( ) / - sind erlaubt. Andere Zeichen wurden nicht übernommen.',
+  'input.filter.digits': 'Nur Ziffern sind erlaubt. Andere Zeichen wurden nicht übernommen.',
   'error.phone': 'Gib eine gültige Telefonnummer ein: nur Ziffern, Leerzeichen und + ( ) / -, zum Beispiel +49 30 1234567.',
   'error.email': 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.',
   'error.required': 'Dieses Feld ist erforderlich. Trage einen Wert ein.',

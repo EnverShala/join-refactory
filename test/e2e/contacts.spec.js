@@ -150,3 +150,35 @@ test('Eigenes Konto: (Du), kein Löschen, E-Mail schreibgeschützt, Namensänder
   await page.reload();
   await expect(page.locator('[data-user-name]')).toHaveText('Selma Neu');
 });
+
+test('Telefon: Buchstaben werden beim Tippen und Einfügen abgewiesen, Hinweis sichtbar und angesagt', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await guest(page);
+  await page.locator('#contact-new').click();
+  const phone = page.locator('#c-phone');
+  await phone.focus();
+  await page.keyboard.type('03a0 b12');
+  await expect(phone).toHaveValue('030 12');
+  const hint = page.locator('#c-phone-filter-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('Nur Ziffern, Leerzeichen');
+  await expect(phone).toHaveAttribute('aria-describedby', /c-phone-filter-hint/);
+  await expect(page.locator('#announcer')).toContainText('Nur Ziffern');
+  // Nach Verlassen des Felds blendet die nächste erlaubte Eingabe den Hinweis aus.
+  await page.getByLabel('Name', { exact: true }).focus();
+  await expect(hint).toBeVisible();
+  await phone.focus();
+  await page.keyboard.type('3');
+  await expect(hint).toBeHidden();
+  // Einfügen gemischter Texte: nur der unerlaubte Teil entfällt.
+  await page.evaluate(() => navigator.clipboard.writeText('+49 (30) abc 99'));
+  await phone.fill('');
+  await phone.focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(phone).toHaveValue('+49 (30)  99');
+  await expect(hint).toBeVisible();
+  await page.getByLabel('Name', { exact: true }).fill('Telefon Test');
+  await page.getByLabel('E-Mail').fill('telefon@example.com');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contact-dialog')).toBeHidden();
+});

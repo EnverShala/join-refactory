@@ -5,6 +5,7 @@ import { t } from '../i18n.js';
 import { openDialog } from '../../ui/dialog.js';
 import { toast } from '../../ui/toast.js';
 import { announce } from '../../ui/announcer.js';
+import { attachInputFilter } from '../../ui/input-filter.js';
 import { validate, showErrors, clearErrors, fromValidationError } from '../../ui/form-errors.js';
 import { isUuid, PHONE_RE } from '../../data/schema.js';
 import { ConflictError } from '../../data/errors.js';
@@ -31,6 +32,7 @@ export async function initContacts({ repo, gateway, root }) {
   let selectedId = null;
   /** @type {string | null} */
   let editingId = null;
+  const phoneFilter = attachInputFilter(/** @type {HTMLInputElement} */ (form.elements.namedItem('phone')), { rule: 'phone', hintKey: 'input.filter.phone' });
 
   const rowFor = (/** @type {string | null} */ id) =>
     id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${id}"]`)) : null;
@@ -134,6 +136,7 @@ export async function initContacts({ repo, gateway, root }) {
     const self = !!c && c.id === selfId;
     clearErrors(form);
     form.reset();
+    phoneFilter.reset();
     const f = /** @type {any} */ (form.elements);
     f.name.value = c?.name ?? '';
     f.email.value = c?.email ?? '';

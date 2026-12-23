@@ -6,6 +6,7 @@ import { t, plural } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
+import { attachInputFilter } from '../ui/input-filter.js';
 import { reportStorageError } from '../app/storage-notice.js';
 
 const NAME_MAX = 40;
@@ -88,7 +89,8 @@ export function initColumns({ board, controller, repo, root = document }) {
     if (!col) return;
     const inputId = 'column-wip-input';
     const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.wip'));
-    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'number', id: inputId, min: '1', max: '99', step: '1', inputmode: 'numeric', 'aria-describedby': `${inputId}-help` }));
+    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: inputId, maxlength: '3', inputmode: 'numeric', autocomplete: 'off', 'aria-describedby': `${inputId}-help` }));
+    attachInputFilter(input, { rule: 'digits', hintKey: 'input.filter.digits' });
     input.value = col.wipLimit ? String(col.wipLimit) : '';
     const form = fill(wipDlg, t('column.wip.title'),
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.wip')), input,

@@ -171,3 +171,14 @@ test('Tastatur: Menü per Enter, ArrowDown, Esc gibt den Fokus zurück', async (
   await expect(col(page, 0).locator('.menu')).toBeHidden();
   await expect(menuBtn(page, 0)).toBeFocused();
 });
+
+test('WIP-Limit nimmt nur Ziffern an', async ({ page }) => {
+  await act(page, 0, 'wip');
+  const input = dlg(page).locator('input');
+  await input.focus();
+  await input.fill('');
+  await page.keyboard.type('1e+');
+  await expect(input).toHaveValue('1');
+  await expect(page.locator('#column-wip-input-filter-hint')).toBeVisible();
+  await expect(input).toHaveAttribute('aria-describedby', /column-wip-input-filter-hint/);
+});

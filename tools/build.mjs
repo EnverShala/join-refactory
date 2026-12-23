@@ -4,9 +4,20 @@ import { build } from 'esbuild';
 import { cp, rm, readdir, readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findPlaceholders } from './check-placeholders.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
+
+// Release-Gate (WR-09): mit offenen Platzhaltern in Impressum/Datenschutz kein dist/ (§ 5 DDG).
+// Nur fuer lokale Messungen (lighthouse:dist) per --allow-placeholders bzw. `npm run build:dev` uebergehbar.
+const placeholders = findPlaceholders();
+if (placeholders.length && !process.argv.includes('--allow-placeholders')) {
+  console.error(`Build abgebrochen: ${placeholders.length} offene Platzhalter (npm run check:placeholders).\n` +
+    'Für lokale Test-Builds: npm run build:dev');
+  process.exit(1);
+}
+if (placeholders.length) console.warn(`WARNUNG: ${placeholders.length} offene Platzhalter, dist/ ist nicht veröffentlichbar.`);
 
 /** Loest absolute Pfade (/src/..., /styles/...) auf die Projektwurzel auf; /public/* bleibt extern. */
 const rootResolve = {

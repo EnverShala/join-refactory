@@ -16,7 +16,8 @@
     "check:placeholders": "node tools/check-placeholders.mjs",
     "icons": "node scripts/build-icons.mjs",
     "build": "node tools/build.mjs",
-    "lighthouse:dist": "npm run build && node tools/lighthouse-audit.mjs --root dist"
+    "build:dev": "node tools/build.mjs --allow-placeholders",
+    "lighthouse:dist": "npm run build:dev && node tools/lighthouse-audit.mjs --root dist"
   },
   "type": "module",
   "private": true,

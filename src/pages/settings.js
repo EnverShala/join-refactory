@@ -1,0 +1,30 @@
+// @ts-check
+import { bootPage } from '../app/boot-page.js';
+import { t } from '../app/i18n.js';
+import { announce } from '../ui/announcer.js';
+import { readDensity, setDensity, readShortcutsEnabled, setShortcutsEnabled } from '../app/prefs.js';
+
+/** @param {HTMLInputElement} box */
+function paintState(box) {
+  const state = document.querySelector('[data-switch-state]');
+  if (state) state.textContent = t(box.checked ? 'settings.state.on' : 'settings.state.off');
+}
+
+function init() {
+  setDensity(readDensity());
+  const box = /** @type {HTMLInputElement} */ (document.getElementById('settings-shortcuts'));
+  box.checked = readShortcutsEnabled();
+  paintState(box);
+  document.addEventListener('localechange', () => paintState(box));
+  document.querySelector('[data-density-settings]')?.addEventListener('change', (e) => {
+    setDensity(/** @type {HTMLInputElement} */ (e.target).value, { persist: true });
+    announce(t('settings.saved', { name: `${t('settings.density')}: ${t('density.' + readDensity())}` }));
+  });
+  box.addEventListener('change', () => {
+    setShortcutsEnabled(box.checked);
+    paintState(box);
+    announce(t('settings.saved', { name: t(box.checked ? 'settings.shortcuts.on' : 'settings.shortcuts.off').replace(/\.$/, '') }));
+  });
+}
+
+bootPage({ guard: 'protected', onReady: init }).catch((err) => console.error(err));

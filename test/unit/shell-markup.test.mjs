@@ -62,6 +62,6 @@ test('Skip-Link direkt nach <body> (NAV-03) und guard.js eingebunden', () => {
   }
 });
 
-test('genau ein data-pref="theme"-Satz pro Seite', () => {
-  for (const p of ALL) assert.equal((read(`${p}.html`).match(/data-pref="theme"/g) || []).length, 1, p);
+test('ein data-pref="theme"-Satz pro Seite (settings: Menue plus Seite)', () => {
+  for (const p of ALL) assert.equal((read(`${p}.html`).match(/data-pref="theme"/g) || []).length, p === 'settings' ? 2 : 1, p);
 });

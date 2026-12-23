@@ -444,4 +444,6 @@ export default Object.freeze({
   'settings.shortcuts.off': 'Einzeltasten-Kürzel deaktiviert.',
   'settings.showAll': 'Alle Kürzel anzeigen',
   'settings.saved': 'Einstellung gespeichert: {name}.',
+  'settings.state.on': 'An',
+  'settings.state.off': 'Aus',
 });

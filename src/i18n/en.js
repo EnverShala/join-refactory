@@ -444,4 +444,6 @@ export default Object.freeze({
   'settings.shortcuts.off': 'Single-key shortcuts disabled.',
   'settings.showAll': 'Show all shortcuts',
   'settings.saved': 'Setting saved: {name}.',
+  'settings.state.on': 'On',
+  'settings.state.off': 'Off',
 });

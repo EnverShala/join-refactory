@@ -1,0 +1,68 @@
+@layer components {
+  .settings {
+    display: grid;
+    gap: var(--space-xl, 32px);
+    max-inline-size: 640px;
+  }
+
+  .settings-group {
+    display: grid;
+    gap: var(--space-md);
+
+    & h2 { font-size: 20px; font-weight: 700; }
+    & .segmented { justify-self: start; }
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    min-block-size: 56px;
+
+    & input[role="switch"] {
+      appearance: none;
+      flex: none;
+      inline-size: 48px;
+      block-size: 28px;
+      border: 2px solid var(--border-control);
+      border-radius: 999px;
+      background: transparent;
+      position: relative;
+      cursor: pointer;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-block-start: 3px;
+        inset-inline-start: 3px;
+        inline-size: 18px;
+        block-size: 18px;
+        border-radius: 50%;
+        background: var(--text);
+        transition: transform var(--dur) var(--ease);
+      }
+
+      &:checked {
+        background: var(--accent);
+        border-color: var(--accent);
+        &::before { transform: translateX(20px); background: var(--bg, #fff); }
+      }
+
+      &:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+    }
+
+    & label { flex: 1; }
+    & [data-switch-state] { font-weight: 700; min-inline-size: 3ch; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .settings-row input[role="switch"]::before { transition: none; }
+  }
+
+  @media (forced-colors: active) {
+    .settings-row input[role="switch"] { border-color: ButtonText; }
+    .settings-row input[role="switch"]::before { background: ButtonText; }
+    .settings-row input[role="switch"]:checked { background: Highlight; border-color: Highlight; }
+    .settings-row input[role="switch"]:checked::before { background: HighlightText; }
+  }
+}

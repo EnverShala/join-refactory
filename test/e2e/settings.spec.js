@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+import { clearAll } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await clearAll(page);
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/settings');
+  await expect(page.locator('#settings-shortcuts')).toBeAttached();
+});
+
+test('Dichte kompakt wirkt sofort und ueberlebt Reload', async ({ page }) => {
+  await page.getByLabel('Kompakt').check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
+  await expect(page.locator('#announcer')).toContainText('Einstellung gespeichert');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
+  await expect(page.getByLabel('Kompakt')).toBeChecked();
+});
+
+test('Kuerzel-Schalter: Standard an, aus wird gespeichert', async ({ page }) => {
+  await expect(page.locator('#settings-shortcuts')).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('join.shortcuts'))).toBeNull();
+  await page.locator('#settings-shortcuts').uncheck();
+  expect(await page.evaluate(() => localStorage.getItem('join.shortcuts'))).toBe('off');
+  await expect(page.locator('[data-switch-state]')).toHaveText('Aus');
+  await page.reload();
+  await expect(page.locator('#settings-shortcuts')).not.toBeChecked();
+});
+
+test('Theme Hell synchron mit Benutzermenue', async ({ page }) => {
+  await page.locator('input[name="settings-theme"][value="light"]').check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('input[name="theme"][value="light"]')).toBeChecked({ timeout: 2000 });
+});
+
+test('Sprache EN auf Settings', async ({ page }) => {
+  await page.locator('input[name="settings-lang"][value="en"]').check({ force: true });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('h1')).toHaveText('Settings');
+});

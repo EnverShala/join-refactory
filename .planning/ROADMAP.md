@@ -21,7 +21,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
  (completed 2026-12-23)
 - [x] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
  (completed 2026-12-23)
-- [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
+- [x] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele (completed 2026-12-23)
 
 ## Phasendetails
 
@@ -338,7 +338,7 @@ Plans:
 
 **Wave 9**
 
-- [ ] 07-12-PLAN.md — Audit-Ergebnisse in Barrierefreiheitserklärung, Gesamtlauf, MORNING-CHECKS, menschliche Abnahme (Checkpoint)
+- [x] 07-12-PLAN.md — Audit-Ergebnisse in Barrierefreiheitserklärung, Gesamtlauf, MORNING-CHECKS, menschliche Abnahme (Checkpoint)
 
 **UI hint**: yes
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 11/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 12/12 | Complete   | 2026-12-23 |

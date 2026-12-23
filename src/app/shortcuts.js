@@ -80,7 +80,10 @@ export function initShortcuts({ palette, root = document }) {
     const e = /** @type {KeyboardEvent} */ (ev);
     if (isPaletteCombo(e)) {
       e.preventDefault();
-      if (!palette.isOpen()) palette.open(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
+      // Nicht über anderen modalen Dialogen stapeln: Aktionen aus der Palette würden
+      // sonst ungespeicherte Eingaben im Task-Dialog ohne Rückfrage verwerfen (CR-01).
+      if (palette.isOpen() || document.querySelector('dialog[open]')) return;
+      palette.open(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
       return;
     }
     if (!shouldHandle(e, { enabled: readShortcutsEnabled(), overlayOpen: overlayOpen() })) return;

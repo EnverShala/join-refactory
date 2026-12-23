@@ -128,7 +128,15 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     /** @type {HTMLElement} */ (form.querySelector('#title')).focus();
   }
 
+  /** Offener Dialog mit ungespeicherten Änderungen: erst nachfragen statt Inhalt zu ersetzen (CR-01). */
+  function guardDirty() {
+    if (!dialog.open || !dirty()) return false;
+    askDiscard();
+    return true;
+  }
+
   async function openTask(/** @type {string} */ id, /** @type {HTMLElement | undefined} */ trigger, push = true) {
+    if (guardDirty()) return false;
     let task;
     try { task = await repo.tasks.get(id); } catch {
       toast(t('task.notFound'));
@@ -146,6 +154,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   }
 
   async function openCreate(/** @type {string | null} */ columnId, /** @type {HTMLElement | undefined} */ trigger, push = true) {
+    if (guardDirty()) return;
     const cols = await columns();
     const col = cols.find((/** @type {any} */ c) => c.id === columnId) ?? cols[0];
     if (!col) return;

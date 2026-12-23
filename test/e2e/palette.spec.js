@@ -173,3 +173,14 @@ test('bei offenem Dialog löst n nichts aus', async ({ page }) => {
   await page.keyboard.press('n');
   await expect(dlg).toHaveCount(1);
 });
+
+test('Strg+K stapelt sich nicht über einen Task-Dialog mit Eingaben (CR-01)', async ({ page }) => {
+  await toBoard(page);
+  await page.locator('[data-action="new-task"]').click();
+  const title = page.locator('dialog[open] #title');
+  await title.fill('Ungespeichert');
+  await page.keyboard.press('Control+k');
+  await expect(pal(page)).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await expect(title).toHaveValue('Ungespeichert');
+});

@@ -87,3 +87,5 @@ Siehe `.planning/phases/06-bersicht-erweiterungen/06-REVIEW-FIX.md`.
 - [ ] Test-Flake: perf-filter.spec.js läuft im Gesamtlauf in 30-s-Timeout beim Seeden (einzeln ~22 s, grün) – Timeout anheben
 - [ ] 07-01: npm test zeigte 2 rote edge-E2E (labels.spec Fokus-Flake, perf-filter INP/Timeout unter Last); beide schon bekannt, auf ruhigem Rechner erneut laufen lassen.
 - [ ] 07-03: Impressum DE/EN enthält nur Platzhalter; vor Veröffentlichung füllen und juristisch prüfen (node tools/check-placeholders.mjs --release). Neue Farbpaare (Platzhalter-mark, Hinweisbox, Footer-Links in legal.css) ins Kontrast-Manifest aufnehmen und Seiten in Hell/Dunkel visuell prüfen.
+- [ ] 07-04: Datenschutz- und Barrierefreiheitserklärung DE/EN enthalten nur Platzhalter; Betreiberangaben, Rechtsgrundlagen (`[JURISTISCH PRÜFEN]`), Aufsichtsbehörde und Schlichtungsstelle eintragen und juristisch prüfen. Status „teilweise vereinbar“ erst nach manuellen Screenreader-Tests ändern.
+- [ ] 07-04: settings.spec.js flakt unter Last (wechselnde Tests: Sprache EN, Dichte, Kürzel; Klick vor Hydration?). Auf ruhigem Rechner erneut laufen lassen, sonst Wartebedingung ergänzen.

@@ -309,7 +309,7 @@ Plans:
 **Wave 2**
 
 - [x] 07-02-PLAN.md — deleteAccount (DB -> Registry -> Session), resetAccountData, Backup-Merker (DAT-03)
-- [ ] 07-04-PLAN.md — Datenschutzerklärung und Erklärung zur Barrierefreiheit DE/EN (LEG-01, LEG-02)
+- [x] 07-04-PLAN.md — Datenschutzerklärung und Erklärung zur Barrierefreiheit DE/EN (LEG-01, LEG-02)
 
 **Wave 3**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 3/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 4/12 | In Progress|  |

@@ -99,7 +99,7 @@
 ### Rechtliches & Barrierefreiheit (LEG)
 
 - [x] **LEG-01**: Nutzer findet Impressum, Datenschutzerklärung und Barrierefreiheitserklärung als statische Seiten, die ohne JavaScript lesbar sind
-- [ ] **LEG-02**: Die Barrierefreiheitserklärung enthält einen Feedback-Mechanismus (Kontakt) und eine Schlichtungsstelle und beruht auf einer echten Prüfung
+- [x] **LEG-02**: Die Barrierefreiheitserklärung enthält einen Feedback-Mechanismus (Kontakt) und eine Schlichtungsstelle und beruht auf einer echten Prüfung
 - [ ] **LEG-03**: Nutzer findet eine Hilfe-Seite zur Bedienung von Join
 - [ ] **LEG-04**: Alle Views bestehen die automatisierten axe-Tests ohne Verstöße und einen manuellen Tastatur- und Screenreader-Test (NVDA, VoiceOver)
 
@@ -197,7 +197,7 @@
 | CMD-02 | Phase 6 | Complete |
 | CMD-03 | Phase 6 | Complete |
 | LEG-01 | Phase 7 | Complete |
-| LEG-02 | Phase 7 | Pending |
+| LEG-02 | Phase 7 | Complete |
 | LEG-03 | Phase 7 | Pending |
 | LEG-04 | Phase 7 | Pending |
 | DAT-02 | Phase 7 | Complete |

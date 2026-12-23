@@ -318,7 +318,7 @@ Plans:
 **Wave 4**
 
 - [x] 07-06-PLAN.md — Footer „Rechtliches“ auf App-Seiten, Login, Registrierung; legal-links.js; legal.spec.js (LEG-01, LEG-03)
-- [ ] 07-09-PLAN.md — Perf-Projekt mit harter INP-Messung bei 200 Tasks, Flake-Härtung (QLT-02)
+- [x] 07-09-PLAN.md — Perf-Projekt mit harter INP-Messung bei 200 Tasks, Flake-Härtung (QLT-02)
 
 **Wave 5**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 6/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 7/12 | In Progress|  |

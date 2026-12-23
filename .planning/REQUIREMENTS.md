@@ -106,7 +106,7 @@
 ### Qualität & Performance (QLT)
 
 - [ ] **QLT-01**: Lighthouse-Performance ≥ 95 und Accessibility = 100 auf allen Views
-- [ ] **QLT-02**: Interaktionen (Karte verschieben, Dialog öffnen, Filter) bleiben bei 200 Tasks unter 200 ms INP
+- [x] **QLT-02**: Interaktionen (Karte verschieben, Dialog öffnen, Filter) bleiben bei 200 Tasks unter 200 ms INP
 - [x] **QLT-03**: Keine Laufzeit-Abhängigkeiten. Dev-Abhängigkeiten nur für Test und Lint
 - [x] **QLT-04**: Nutzerdaten werden nie per `innerHTML` gerendert (Lint-Regel, XSS-Schutz)
 
@@ -204,7 +204,7 @@
 | DAT-03 | Phase 7 | Complete |
 | DAT-04 | Phase 7 | Complete |
 | QLT-01 | Phase 7 | Pending |
-| QLT-02 | Phase 7 | Pending |
+| QLT-02 | Phase 7 | Complete |
 
 **Coverage:**
 - v1 requirements: 64 total

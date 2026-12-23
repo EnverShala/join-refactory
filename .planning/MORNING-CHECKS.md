@@ -61,3 +61,4 @@ Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`
 - [ ] Aus dem Nachtlauf (06-04): Spaltenmenü, Lösch-Dialog (Zielspalte), WIP-Badge und die verzögerte WIP-Ansage (700 ms, wird an die Live-Region angehängt) mit NVDA prüfen. Außerdem Spalte-hinzufügen-Formular und Fokus auf der neuen Überschrift.
 - [ ] Aus dem Nachtlauf (06-05): Labels-Dialog mit NVDA prüfen (Ansage "Label gespeichert", Farb-Radiogruppen, Verschachtelung Labels-Dialog über Task-Dialog, Fokus-Rückgabe) und Kontrast der Farbfelder in beiden Themes.
 - [ ] Aus dem Nachtlauf (06-06): Board-Filter mit NVDA prüfen (Ansage der Trefferzahl nach 500 ms, Filter-Popovers mit Checkboxen/Radios, Fokus nach "Filter zurücksetzen"), Toolbar-Kontrast und Sticky-Verhalten in beiden Themes.
+- [ ] Aus dem Nachtlauf (06-07): Dashboard mit NVDA prüfen (Kachel-Namen, Begrüßung als h1), Kontrast des Warn-Icons bei Überfällig in beiden Themes, Layout bei 320 px.

@@ -3,7 +3,7 @@
 import { h, icon } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
 import { setDensity, readDensity } from '../app/prefs.js';
-import { announce, announceDebounced } from '../ui/announcer.js';
+import { announce } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
@@ -23,6 +23,11 @@ export async function initBoard({ repo, root }) {
   /** @type {Map<string, boolean>} */ const wipOver = new Map();
   let lastRemote = true;
   /** @type {Promise<void> | null} */ let loadP = null;
+
+  /** Haengt die WIP-Ansage verzoegert an, ohne die Ansage der Aktion selbst zu verdraengen. */
+  function queueWipAnnounce(/** @type {string} */ msg) {
+    setTimeout(() => root.getElementById('announcer')?.append(h('span', {}, ` ${msg}`)), 700);
+  }
 
   const colEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${id}"]`));
 
@@ -47,7 +52,7 @@ export async function initBoard({ repo, root }) {
     wipOver.set(column.id, wip.over);
     // WIP-Ansage nur bei Nutzeraktion und nur an der Flanke (CUS-03, Pitfall 9).
     if (prevOver !== undefined && !lastRemote && wipCrossed(prevOver, wip.over)) {
-      announceDebounced(t('column.wip.announce', { name: column.title, n: wip.count, max: wip.limit ?? 0 }), {}, 700);
+      queueWipAnnounce(t('column.wip.announce', { name: column.title, n: wip.count, max: wip.limit ?? 0 }));
     }
     const old = colEl(column.id);
     const hadQuick = quickColumn === column.id;
@@ -229,6 +234,7 @@ export async function initBoard({ repo, root }) {
     pending = true;
     await Promise.resolve();
     pending = false;
+    if (loadP) return; // Ein anstehendes Voll-Laden rendert alles ohnehin (genau ein Neurendern).
     try { await rerender(); } catch (error) { console.error(error); }
   }
 

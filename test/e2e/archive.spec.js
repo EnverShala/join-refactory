@@ -11,11 +11,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
 });
 
-const done = (page) => page.locator('section.column').filter({ has: page.locator('button[popovertarget]') });
+const done = (page) => page.locator('section.column[data-done]');
 const arch = (page) => page.locator('dialog.archive-dialog');
 
 async function archiveAll(page) {
-  await done(page).locator('button[popovertarget]').click();
+  await done(page).locator('[data-column-menu]').click();
   await page.locator('[data-action="archive-done"]').click();
 }
 

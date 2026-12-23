@@ -3,6 +3,7 @@
 import { h, icon } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
 import { positionMenu } from '../ui/menu.js';
+import { announce } from '../ui/announcer.js';
 
 const ID_RE = /^[\w-]+$/;
 
@@ -27,7 +28,11 @@ export function initMoveMenu({ board, controller }) {
    */
   function open(id, from, { container = document.body, onDone } = {}) {
     const li = cardOf(id);
-    if (!li) return;
+    if (!li) {
+      // Karte nicht im Board (archiviert, in der Lösch-Queue, Board lädt): nicht stumm bleiben (WR-06).
+      announce(t('move.notOnBoard'));
+      return;
+    }
     const cur = /** @type {string} */ (li.closest('ul.cards')?.getAttribute('data-column-id'));
     const ids = controller.mover.cardIds(cur);
     const pos = ids.indexOf(id);

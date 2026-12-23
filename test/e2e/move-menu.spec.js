@@ -145,3 +145,13 @@ test('Speicherfehler rollt zurück und zeigt Fehler-Toast', async ({ page }) => 
   await expect(page.locator('#toasts')).toContainText('konnte nicht verschoben werden');
   expect(await cardOrder(page)).toEqual(order);
 });
+
+test('WR-06: Verschieben ohne gerenderte Karte gibt einen Hinweis', async ({ page }) => {
+  const { id } = await firstCard(page);
+  await page.evaluate((taskId) => {
+    document.querySelector(`li[data-task-id="${taskId}"]`)?.remove();
+    window.joinBoard.moveMenu.open(taskId, document.body);
+  }, id);
+  await expect(page.locator('#announcer')).toContainText('nicht sichtbar');
+  await expect(menu(page)).toBeHidden();
+});

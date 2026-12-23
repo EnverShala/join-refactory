@@ -307,6 +307,7 @@ export default Object.freeze({
   'move.undone': 'Move undone.',
   'move.toast': 'Task moved to {column}.',
   'move.undo': 'Undo',
+  'move.notOnBoard': 'This task is not currently visible on the board, so it cannot be moved.',
   'move.error': 'The task could not be moved. It is back in its old place. Try again.',
   'move.dropHere': 'Drop task here',
 });

@@ -307,6 +307,7 @@ export default Object.freeze({
   'move.undone': 'Verschiebung rückgängig gemacht.',
   'move.toast': 'Aufgabe in {column} verschoben.',
   'move.undo': 'Rückgängig',
+  'move.notOnBoard': 'Diese Aufgabe ist auf dem Board gerade nicht sichtbar und kann deshalb nicht verschoben werden.',
   'move.error': 'Die Aufgabe konnte nicht verschoben werden. Sie liegt wieder an ihrem alten Platz. Versuche es noch einmal.',
   'move.dropHere': 'Aufgabe hier ablegen',
 });

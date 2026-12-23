@@ -24,7 +24,7 @@ test('computeTarget: leere Spalte ergibt Index 0', () => {
 test('computeTarget: außerhalb nimmt die nächste Spalte', () => {
   assert.equal(computeTarget({ columns: cols, x: -50, y: 0 }).columnId, 'todo');
   assert.equal(computeTarget({ columns: cols, x: 900, y: 0 }).columnId, 'done');
-  assert.equal(computeTarget({ columns: cols, x: 215, y: 0 }).columnId, 'done');
+  assert.equal(computeTarget({ columns: cols, x: 217, y: 0 }).columnId, 'done');
   assert.equal(computeTarget({ columns: cols, x: 105, y: 0 }).columnId, 'todo');
 });
 

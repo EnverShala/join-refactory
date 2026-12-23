@@ -243,7 +243,8 @@ export async function parseExport(text, { steps = STEPS, maxChars = EXPORT_LIMIT
   validateGraph(data);
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    exportedAt: typeof doc.exportedAt === 'string' ? doc.exportedAt : null,
+    // ungültiges Datum -> null, sonst wirft Intl.DateTimeFormat#format in der Vorschau (WR-04)
+    exportedAt: typeof doc.exportedAt === 'string' && !Number.isNaN(Date.parse(doc.exportedAt)) ? doc.exportedAt : null,
     counts: {
       tasks: data.tasks.length,
       contacts: data.contacts.length,

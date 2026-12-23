@@ -149,3 +149,11 @@ test('200 Tasks mit Generator sind gültig', async () => {
   const r = await parseExport(JSON.stringify(makeExport()));
   assert.equal(r.counts.tasks, 200);
 });
+
+test('WR-04: ungültiges exportedAt wird zu null, der Import bleibt gültig', async () => {
+  const doc = makeExport({ tasks: 1 });
+  doc.exportedAt = 'kein Datum';
+  const r = await parseExport(JSON.stringify(doc));
+  assert.equal(r.exportedAt, null);
+  assert.equal(r.counts.tasks, 1);
+});

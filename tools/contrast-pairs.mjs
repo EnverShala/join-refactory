@@ -101,6 +101,9 @@ export const PAIRS = [
   { fg: 'muted', on: SIDE, min: 4.5, margin: 0.05 },
   { fg: 'accent', on: SIDE, min: 4.5, overlay: 'tint-accent' },
   { fg: 'focus', on: SIDE, min: 3 },
+  // Board-Toolbar (Quick p1c) steht auf dem Shell-Glas: aktiver Filter-Chip und Chip-Rand.
+  { fg: 'text', on: SIDE, min: 4.5, margin: 0.05, overlay: 'tint-neutral' },
+  { fg: 'border-control', on: SIDE, min: 3 },
   { fg: 'accent', on: SIDE, min: 3, overlay: 'side-active' },
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),

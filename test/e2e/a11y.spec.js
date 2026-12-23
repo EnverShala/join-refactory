@@ -223,3 +223,80 @@ for (const theme of ['dark', 'light']) {
     }
   }
 }
+
+// Phase 6: Filter, Palette, Labels-, Spalten- und Kürzel-Dialog.
+for (const theme of ['dark', 'light']) {
+  for (const lang of ['de', 'en']) {
+    test.describe(`Phase 6 ${theme} / ${lang}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/login');
+        await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
+        await page.reload();
+        await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
+        await page.waitForURL(/\/dashboard$/);
+        await page.locator('[data-action="open-palette"]').waitFor();
+      });
+
+      const toBoard = async (page, query = '') => {
+        await page.goto(`/board${query}`);
+        await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+        await page.locator('[data-action="open-palette"]').waitFor();
+        await settle(page);
+      };
+
+      test('Board mit aktivem Filter', async ({ page }) => {
+        await toBoard(page, '?priority=urgent');
+        await scan(page);
+      });
+
+      test('Board mit offenem Filter-Popover', async ({ page }) => {
+        await toBoard(page);
+        await page.locator('[popovertarget="filter-priority"]').click();
+        await expect(page.locator('#filter-priority:popover-open')).toHaveCount(1);
+        await page.waitForTimeout(400);
+        await settle(page);
+        await scan(page);
+      });
+
+      test('Palette mit Eingabe und aktiver Option', async ({ page }) => {
+        await toBoard(page);
+        await page.keyboard.press('Control+k');
+        await expect(page.locator('dialog.palette')).toBeVisible();
+        await page.locator('dialog.palette input[role="combobox"]').fill('a');
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(400);
+        await settle(page);
+        await scan(page);
+      });
+
+      test('Labels-Dialog', async ({ page }) => {
+        await toBoard(page);
+        await page.locator('.board-toolbar [data-action="manage-labels"]').click();
+        await expect(page.locator('dialog.labels-dialog[open]')).toBeVisible();
+        await page.waitForTimeout(400);
+        await settle(page);
+        await scan(page);
+      });
+
+      test('Spalte-löschen-Dialog', async ({ page }) => {
+        await toBoard(page);
+        const col = page.locator('section.column').first();
+        await col.locator('[data-column-menu]').click();
+        await col.locator('[data-column-action="delete"]').click();
+        await expect(page.locator('dialog.column-dialog[open]')).toBeVisible();
+        await page.waitForTimeout(400);
+        await settle(page);
+        await scan(page);
+      });
+
+      test('Kürzel-Dialog', async ({ page }) => {
+        await page.keyboard.press('?');
+        await expect(page.locator('dialog.shortcut-help')).toBeVisible();
+        await page.waitForTimeout(400);
+        await settle(page);
+        await scan(page);
+      });
+    });
+  }
+}

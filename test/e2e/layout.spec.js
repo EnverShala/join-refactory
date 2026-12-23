@@ -75,3 +75,27 @@ test('Desktop: Buttons mindestens 40 px hoch', async ({ page }) => {
   expect(hs.length).toBeGreaterThan(0);
   for (const h of hs) expect(h).toBeGreaterThanOrEqual(40);
 });
+
+test.describe('Phase 6 bei 320 px', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('Dashboard, Einstellungen und Board-Toolbar ohne horizontalen Scroll, Palette passt', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    for (const p of ['/dashboard', '/settings', '/board']) {
+      await gotoClean(page, p);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(320);
+    }
+    await page.locator('.board:not([aria-busy="true"])').waitFor();
+    const bar = await page.locator('.board-toolbar').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    expect(bar.sw).toBeLessThanOrEqual(bar.cw);
+    await page.keyboard.press('Control+k');
+    const pal = page.locator('dialog.palette');
+    await expect(pal).toBeVisible();
+    await page.waitForTimeout(400);
+    const box = await pal.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320.5);
+  });
+});

@@ -34,3 +34,19 @@ test('ohne Reduktion hat .btn eine Transition', async ({ page }) => {
   const ds = await durations(page, '.btn');
   expect(ds.some((d) => parseFloat(d) > 0)).toBe(true);
 });
+
+test('Phase 6: Palette und Dialoge ohne Transition', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.locator('[data-action="open-palette"]').waitFor();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('dialog.palette')).toBeVisible();
+  for (const d of await durations(page, 'dialog.palette')) expect(d).toBe('0s');
+  expect(await page.locator('dialog.palette').evaluate((el) => el.getAnimations().length)).toBe(0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('?');
+  await expect(page.locator('dialog.shortcut-help')).toBeVisible();
+  for (const d of await durations(page, 'dialog.shortcut-help')) expect(d).toBe('0s');
+});

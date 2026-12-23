@@ -195,8 +195,13 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         await commitAttachments(created.id);
         closeUi();
         await board.rerender();
-        /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${created.id}"] a`))?.focus();
-        toast(t('task.saved'));
+        if (board.isHiddenByFilter?.(created.id)) {
+          /** @type {HTMLElement | null} */ (root.querySelector('[data-action="new-task"]'))?.focus();
+          toast(t('board.hiddenByFilter'));
+        } else {
+          /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${created.id}"] a`))?.focus();
+          toast(t('task.saved'));
+        }
         announce(t('task.saved'));
       } else {
         const updated = await repo.tasks.update(state.task.id, { ...data, version: state.task.version });

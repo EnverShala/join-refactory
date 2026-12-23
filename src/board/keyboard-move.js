@@ -36,7 +36,7 @@ export function initKeyboardMove({ board, controller }) {
     if (!grab) return false;
     if (grab.li.isConnected) return true;
     const id = grab.li.getAttribute('data-task-id') ?? '';
-    const li = /** @type {HTMLElement | null} */ ([...board.querySelectorAll('li[data-task-id]')].find((n) => n.getAttribute('data-task-id') === id) ?? null);
+    const li = /** @type {HTMLElement | null} */ ([...board.querySelectorAll('li[data-task-id]:not([hidden])')].find((n) => n.getAttribute('data-task-id') === id) ?? null);
     const link = /** @type {HTMLElement | null} */ (li?.querySelector(LINK) ?? null);
     if (!li || !link) {
       grab = null;

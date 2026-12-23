@@ -36,7 +36,7 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
   function cardIds(columnId, exceptId) {
     const ul = listOf(columnId);
     if (!ul) return [];
-    return [...ul.querySelectorAll(':scope > li[data-task-id]')]
+    return [...ul.querySelectorAll(':scope > li[data-task-id]:not([hidden])')]
       .map((li) => /** @type {string} */ (li.getAttribute('data-task-id')))
       .filter((id) => id !== exceptId);
   }
@@ -58,11 +58,11 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
     const fromList = li.closest('ul.cards');
     const active = /** @type {HTMLElement | null} */ (root.activeElement);
     const hadFocus = !!active && li.contains(active);
-    const siblings = [...target.querySelectorAll(':scope > li[data-task-id]')].filter((n) => n !== li);
+    const siblings = [...target.querySelectorAll(':scope > li[data-task-id]:not([hidden])')].filter((n) => n !== li);
     const ref = siblings[index] ?? null;
     target.insertBefore(li, ref);
     target.querySelector(':scope > li.empty')?.setAttribute('hidden', '');
-    if (fromList && fromList !== target && !fromList.querySelector(':scope > li[data-task-id]')) {
+    if (fromList && fromList !== target && !fromList.querySelector(':scope > li[data-task-id]:not([hidden])')) {
       fromList.querySelector(':scope > li.empty')?.removeAttribute('hidden');
     }
     if (hadFocus && active) active.focus({ preventScroll: true });

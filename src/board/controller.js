@@ -10,6 +10,7 @@ import { reportStorageError } from '../app/storage-notice.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
 import { wipState, wipCrossed } from './wip-logic.js';
+import { emptyFilter, isFilterActive, matches } from './filter.js';
 
 
 /** @param {{ repo: any, root: Document }} ctx */
@@ -23,6 +24,9 @@ export async function initBoard({ repo, root }) {
   /** @type {Map<string, boolean>} */ const wipOver = new Map();
   let lastRemote = true;
   /** @type {Promise<void> | null} */ let loadP = null;
+  /** @type {Map<string, any>} */ const taskMap = new Map();
+  let filter = emptyFilter();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */ let highlightTimer;
 
   /** Haengt die WIP-Ansage verzoegert an, ohne die Ansage der Aktion selbst zu verdraengen. */
   function queueWipAnnounce(/** @type {string} */ msg) {
@@ -46,6 +50,8 @@ export async function initBoard({ repo, root }) {
   /** @param {string} [selector] Fokus-Selektor nach Re-Render */
   async function renderOne(/** @type {any} */ column, /** @type {number} */ index) {
     const tasks = await columnTasks(column.id);
+    for (const [id, tk] of taskMap) if (tk.columnId === column.id) taskMap.delete(id);
+    for (const tk of tasks) taskMap.set(tk.id, tk);
     const node = renderColumn(column, tasks, lookups, { index, total: columns.length });
     const wip = wipState(tasks.length, column.wipLimit);
     const prevOver = wipOver.get(column.id);
@@ -71,6 +77,7 @@ export async function initBoard({ repo, root }) {
     for (const { c, i } of targets) await renderOne(c, i);
     for (const id of [...wipOver.keys()]) if (!columns.some((c) => c.id === id)) wipOver.delete(id);
     ensureAdd();
+    applyFilter();
     board.removeAttribute('aria-busy');
     if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] ${wasMenuBtn ? '.card-menu-btn' : 'a'}`))?.focus();
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
@@ -133,8 +140,12 @@ export async function initBoard({ repo, root }) {
         await rerender([columnId]);
         const fresh = /** @type {HTMLInputElement | null} */ (colEl(columnId)?.querySelector('.quick-add input'));
         fresh?.focus();
-        colEl(columnId)?.querySelector(`[data-task-id="${created.id}"]`)?.scrollIntoView({ block: 'nearest' });
-        announce(t('quick.created', { title, column: column?.title ?? '' }));
+        if (isHiddenByFilter(created.id)) {
+          announce(`${t('quick.created', { title, column: column?.title ?? '' })} ${t('board.hiddenByFilter')}`);
+        } else {
+          colEl(columnId)?.querySelector(`[data-task-id="${created.id}"]`)?.scrollIntoView({ block: 'nearest' });
+          announce(t('quick.created', { title, column: column?.title ?? '' }));
+        }
       } catch (error) {
         reportStorageError(error);
       } finally {
@@ -238,6 +249,68 @@ export async function initBoard({ repo, root }) {
     try { await rerender(); } catch (error) { console.error(error); }
   }
 
+
+  /** @param {string} id */
+  function isHiddenByFilter(id) {
+    const tk = taskMap.get(id);
+    if (!tk || !isFilterActive(filter)) return false;
+    return !matches(tk, filter, { now: new Date(), doneIds: doneColumnIds() });
+  }
+
+  function doneColumnIds() {
+    return new Set(columns.filter((c) => c.isDone).map((c) => c.id));
+  }
+
+  /** Blendet nicht passende Karten per hidden aus, ohne neu zu rendern (FLT-01). */
+  function applyFilter() {
+    const active = isFilterActive(filter);
+    const doneIds = doneColumnIds();
+    const now = new Date();
+    let visible = 0;
+    let total = 0;
+    for (const sec of board.querySelectorAll('section.column')) {
+      const lis = [...sec.querySelectorAll('ul.cards > li[data-task-id]')];
+      let vis = 0;
+      for (const li of lis) {
+        const tk = taskMap.get(/** @type {string} */ (li.getAttribute('data-task-id')));
+        const show = !active || !tk || matches(tk, filter, { now, doneIds });
+        /** @type {HTMLElement} */ (li).hidden = !show;
+        if (show) vis++;
+      }
+      visible += vis;
+      total += lis.length;
+      const ul = sec.querySelector('ul.cards');
+      ul?.querySelector(':scope > li.no-matches')?.remove();
+      if (active && lis.length && !vis && ul) ul.append(h('li', { class: 'no-matches' }, t('board.noMatches')));
+      const chip = sec.querySelector('.column-head > .chip');
+      if (chip) {
+        chip.querySelector('[data-of]')?.remove();
+        const num = chip.firstChild;
+        if (num) num.textContent = String(active ? vis : lis.length);
+        if (active) chip.append(h('span', { class: 'visually-hidden', 'data-of': '' }, ` ${t('board.countOf', { total: lis.length })}`));
+      }
+    }
+    const detail = { visible, total };
+    root.dispatchEvent(new CustomEvent('board:filtered', { detail }));
+    return detail;
+  }
+
+  /** @param {any} f */
+  function setFilter(f) {
+    filter = f;
+    return applyFilter();
+  }
+
+  /** @param {string} id */
+  function highlightColumn(id) {
+    const sec = colEl(id);
+    if (!sec) return;
+    sec.scrollIntoView({ inline: 'center', block: 'nearest' });
+    sec.setAttribute('data-highlight', '');
+    clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => sec.removeAttribute('data-highlight'), 3000);
+  }
+
   await load();
   /** @param {string} id */
   function focusColumnMenu(id) {
@@ -246,6 +319,6 @@ export async function initBoard({ repo, root }) {
 
   return {
     rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
-    getTotal: () => columns.length, focusColumnMenu, settled: async () => { await Promise.resolve(); if (loadP) await loadP; },
+    getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled: async () => { await Promise.resolve(); if (loadP) await loadP; },
   };
 }

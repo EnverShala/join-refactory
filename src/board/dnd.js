@@ -29,7 +29,7 @@ export function initDnd({ board, controller }) {
   function measure() {
     s.cols = [...board.querySelectorAll('section.column')].map((sec) => {
       const r = sec.getBoundingClientRect();
-      const mids = [...sec.querySelectorAll('ul.cards > li[data-task-id]')]
+      const mids = [...sec.querySelectorAll('ul.cards > li[data-task-id]:not([hidden])')]
         .filter((li) => li !== s.li && !/** @type {HTMLElement} */ (li).hidden)
         .map((li) => { const b = li.getBoundingClientRect(); return b.top + b.height / 2; });
       return { id: /** @type {string} */ (sec.getAttribute('data-column-id')), left: r.left, right: r.right, mids };
@@ -49,7 +49,7 @@ export function initDnd({ board, controller }) {
   function placePlaceholder(target) {
     const ul = board.querySelector(`ul.cards[data-column-id="${target.columnId}"]`);
     if (!ul) return;
-    const cards = [...ul.querySelectorAll(':scope > li[data-task-id]')].filter((li) => li !== s.li);
+    const cards = [...ul.querySelectorAll(':scope > li[data-task-id]:not([hidden])')].filter((li) => li !== s.li);
     ul.insertBefore(s.placeholder, cards[target.index] ?? null);
     const hint = s.placeholder.querySelector('.drop-hint');
     if (cards.length === 0 && !hint) {

@@ -26,4 +26,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - Aus dem Nachtlauf (04-03): Bild-Re-Encode (processImage) im echten Browser prüfen (WebP/JPEG-Fallback Safari, EXIF entfernt) – E2E kommt in 04-06.
 - Phase 4 / 04-04: Board manuell pruefen (Kontrast Hell/Dunkel, Mobil 375px Wischen, NVDA-Ansage Quick-Add, Spaltenmenue Erledigt)
 - 04-05 (Nachtlauf): Task-Dialog manuell prüfen: Screenreader-Ansagen (Subtask, Löschen/Undo), Fokusfalle mit NVDA, Mobil-Layout (volle Breite) und Dirty-Hinweis visuell.
-- Nachtlauf 04-06: E2E task-dialog 'delete commit' schlaegt fehl (schon vor 04-06, aus 04-05): zweite geloeschte Aufgabe wird nach Toast-Schliessen nicht aus IDB entfernt (delete-queue). Zusaetzlich manuell pruefen: Lightbox mit Screenreader und mobil.
+- [x] Nachtlauf 04-06: E2E task-dialog 'delete commit' behoben (Test-Race: .last() traf den Toast von 'Erste', bevor der Toast von 'Zweite' gerendert war; delete-queue korrekt). Offen, manuell pruefen: Lightbox mit Screenreader und mobil.

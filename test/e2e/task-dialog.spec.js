@@ -127,7 +127,11 @@ test('delete commit', async ({ page }) => {
   await page.getByRole('link', { name: 'Zweite', exact: true }).click();
   await dlg(page).getByRole('button', { name: 'Aufgabe löschen' }).click();
   await expect.poll(() => idbTitles(page)).not.toContain('Erste');
-  await page.locator('.toast').last().getByRole('button', { name: 'Meldung schließen' }).click();
+  // Erste wird schon in schedule() festgeschrieben, BEVOR der Toast fuer Zweite existiert:
+  // erst auf beide Loesch-Toasts warten, sonst trifft .last() den Toast von Erste.
+  const deleted = page.locator('.toast', { hasText: 'Aufgabe gelöscht.' });
+  await expect(deleted).toHaveCount(2);
+  await deleted.last().getByRole('button', { name: 'Meldung schließen' }).click();
   await expect.poll(() => idbTitles(page)).not.toContain('Zweite');
 });
 

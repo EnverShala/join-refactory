@@ -67,7 +67,9 @@
       font-weight: 700;
 
       &[data-danger] {
-        color: color-mix(in oklch, var(--danger-fill) 60%, var(--text));
+        & .icon {
+          color: var(--danger-fill);
+        }
       }
     }
 

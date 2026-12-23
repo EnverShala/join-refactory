@@ -72,12 +72,32 @@
   }
 
   .column-head {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: var(--space-sm);
+    column-gap: var(--space-sm);
+    row-gap: var(--space-xs);
     font-size: var(--fs-label);
     font-weight: var(--fw-bold);
     line-height: var(--lh-label);
+
+    & h2 {
+      min-inline-size: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &:focus-visible { outline-offset: -2px; }
+    }
+
+    & .column-meta {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      /* reserviert die Badge-Höhe (Zeile + Padding + Rahmen), damit alle Spalten gleich hoch beginnen */
+      min-block-size: calc(var(--fs-label) * var(--lh-label) + 2 * var(--space-xs) + 4px);
+    }
   }
 
   .dot {

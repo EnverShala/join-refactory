@@ -117,11 +117,12 @@ export function renderColumn(column, tasks, lookups, { index, total = 4, now = n
   return h('section', { class: 'column', 'data-column-id': column.id, 'data-done': column.isDone ? '' : null, 'aria-labelledby': hid },
     h('div', { class: 'column-head' },
       h('span', { class: 'dot', 'data-status': column.isDone ? 'done' : (DOTS[index] ?? 'todo'), 'aria-hidden': 'true' }),
-      h('h2', { id: hid, tabindex: '-1' }, column.title), count, doneBadge, wipBadge,
+      h('h2', { id: hid, tabindex: '-1', title: column.title }, column.title), count,
       h('span', { class: 'column-actions' },
         h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-quick-open': column.id, 'aria-expanded': 'false',
           'aria-label': t('board.columnAdd', { column: column.title }) }, icon('plus', { size: 20 })),
-        menu)),
+        menu),
+      h('span', { class: 'column-meta' }, doneBadge, wipBadge)),
     h('ul', { class: 'cards', 'data-column-id': column.id }, items),
     h('div', { class: 'quick-slot' }));
 }

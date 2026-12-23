@@ -37,11 +37,11 @@
     display: flex;
 
     .avatar {
-      box-shadow: 0 0 0 2px var(--bg);
+      box-shadow: 0 0 0 2px var(--avatar-ring, var(--bg));
     }
 
     .avatar + .avatar {
-      margin-inline-start: -4px;
+      margin-inline-start: -2px;
     }
   }
 }

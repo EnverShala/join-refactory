@@ -4,6 +4,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-sm);
+
+    & .segmented { padding: 2px; align-self: center; }
+    & .segmented-option { min-block-size: calc(var(--target) - 6px); }
   }
 
   :root {
@@ -55,8 +58,8 @@
     }
 
     & .column-actions {
-      margin-inline-start: auto;
       display: flex;
+      flex-wrap: nowrap;
       gap: var(--space-xs);
     }
 
@@ -175,8 +178,8 @@
       align-items: center;
       gap: var(--space-sm);
 
-      & .avatar-stack { margin-inline-start: auto; }
-      & .avatar { inline-size: 24px; block-size: 24px; font-size: 14px; }
+      & .avatar-stack { margin-inline-start: auto; --avatar-ring: var(--surface-solid); }
+      & .avatar { inline-size: 28px; block-size: 28px; font-size: 12px; letter-spacing: -0.02em; }
     }
   }
 
@@ -237,8 +240,6 @@
   }
 
   .menu-hint { padding: var(--space-xs) var(--space-md); color: var(--muted); font-size: var(--fs-label); }
-
-  .board .column-head { flex-wrap: wrap; }
 
   .wip-badge,
   .done-badge {

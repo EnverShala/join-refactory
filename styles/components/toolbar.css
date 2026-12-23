@@ -54,16 +54,16 @@
     }
 
     & .filter-chip {
-      min-block-size: 40px;
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target);
       padding-inline: var(--space-md);
       border: 2px solid transparent;
+      border-radius: var(--radius-md);
       font: inherit;
+      font-size: inherit;
       font-weight: var(--fw-bold);
       cursor: pointer;
-
-      @media (pointer: coarse) {
-        min-block-size: 44px;
-      }
 
       &[data-active] {
         border-color: var(--border-control);

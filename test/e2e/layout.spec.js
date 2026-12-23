@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean } from './helpers.js';
+import { gotoClean, guestBoard } from './helpers.js';
 
 const TARGETS = 'button, a[href]:not(p a):not(dd a), input:not([type="radio"]), select, summary, [role="button"], .segmented-option';
 
@@ -97,5 +97,22 @@ test.describe('Phase 6 bei 320 px', () => {
     const box = await pal.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(320.5);
+  });
+});
+
+test.describe('Board-Spaltenköpfe 1440x900', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('Kartenlisten starten auf gleicher Höhe, Aktionen stehen in Zeile 1', async ({ page }) => {
+    await guestBoard(page);
+    const ys = await page.locator('.board .cards').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
+    expect(ys.length).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
+    const rows = await page.locator('.board .column').evaluateAll((cols) => cols.map((c) => {
+      const h = c.querySelector('h2').getBoundingClientRect();
+      const b = c.querySelector('[data-quick-open]').getBoundingClientRect();
+      return Math.abs(b.y + b.height / 2 - (h.y + h.height / 2));
+    }));
+    for (const d of rows) expect(d).toBeLessThanOrEqual(2);
   });
 });

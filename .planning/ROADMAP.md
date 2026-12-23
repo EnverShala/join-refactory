@@ -19,7 +19,8 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
  (completed 2026-12-23)
 - [x] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
  (completed 2026-12-23)
-- [x] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette (completed 2026-12-23)
+- [x] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
+ (completed 2026-12-23)
 - [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
 
 ## Phasendetails
@@ -297,7 +298,48 @@ Plans:
   4. Alle Views bestehen axe ohne Verstöße sowie den manuellen Tastatur- und Screenreader-Test (NVDA, VoiceOver)
   5. Lighthouse zeigt Performance ≥ 95 und Accessibility 100 auf allen Views, und Verschieben, Dialog öffnen und Filtern bleiben bei 200 Tasks unter 200 ms INP
 
-**Plans**: TBD
+**Plans**: 12 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 07-01-PLAN.md — Datenkern: Exportformat join-export v1, Import-Validierung/Migration, replaceAll/clearAll/exportSnapshot (DAT-02..04)
+- [ ] 07-03-PLAN.md — Statische Seiten: Sprachaushandlung in serve.mjs, theme-init lang-Schutz, legal.css, Impressum DE/EN, Platzhalter-Skript (LEG-01)
+
+**Wave 2**
+
+- [ ] 07-02-PLAN.md — deleteAccount (DB -> Registry -> Session), resetAccountData, Backup-Merker (DAT-03)
+- [ ] 07-04-PLAN.md — Datenschutzerklärung und Erklärung zur Barrierefreiheit DE/EN (LEG-01, LEG-02)
+
+**Wave 3**
+
+- [ ] 07-05-PLAN.md — Hilfe DE/EN als öffentliche statische Seite, Tests auf statische Hilfe umgestellt (LEG-03)
+
+**Wave 4**
+
+- [ ] 07-06-PLAN.md — Footer „Rechtliches“ auf App-Seiten, Login, Registrierung; legal-links.js; legal.spec.js (LEG-01, LEG-03)
+- [ ] 07-09-PLAN.md — Perf-Projekt mit harter INP-Messung bei 200 Tasks, Flake-Härtung (QLT-02)
+
+**Wave 5**
+
+- [ ] 07-07-PLAN.md — /settings „Daten“: Export, Import-Dialog, Alle Daten löschen, Konto löschen, data.spec.js (DAT-02..04)
+
+**Wave 6**
+
+- [ ] 07-08-PLAN.md — Export-Erinnerung auf dem Dashboard, axe-Gate aller Seiten/Dialoge, Kontrastpaare (LEG-04)
+
+**Wave 7**
+
+- [ ] 07-10-PLAN.md — lighthouse-Audit-Skript, Byte-Budget-Test, Header-Doku mit Drift-Test (QLT-01, D-09)
+
+**Wave 8**
+
+- [ ] 07-11-PLAN.md — Lighthouse-Messgate, bedingte Optimierung bzw. esbuild-Release-Build (QLT-01)
+
+**Wave 9**
+
+- [ ] 07-12-PLAN.md — Audit-Ergebnisse in Barrierefreiheitserklärung, Gesamtlauf, MORNING-CHECKS, menschliche Abnahme (Checkpoint)
+
 **UI hint**: yes
 
 ## Fortschritt
@@ -312,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |
+| 7. Rechtliches, Datenhoheit & Härtung | 0/12 | Planned | - |

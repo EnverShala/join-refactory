@@ -313,7 +313,7 @@ Plans:
 
 **Wave 3**
 
-- [ ] 07-05-PLAN.md — Hilfe DE/EN als öffentliche statische Seite, Tests auf statische Hilfe umgestellt (LEG-03)
+- [x] 07-05-PLAN.md — Hilfe DE/EN als öffentliche statische Seite, Tests auf statische Hilfe umgestellt (LEG-03)
 
 **Wave 4**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 4/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 5/12 | In Progress|  |

@@ -108,4 +108,33 @@
       color: var(--text);
     }
   }
+
+  li[data-task-id] {
+    scroll-margin-block: 24px;
+    scroll-margin-inline: 24px;
+  }
+
+  .card-task {
+    touch-action: pan-x pan-y;
+    -webkit-touch-callout: none;
+
+    & .card-labels,
+    & .card-title {
+      padding-inline-end: 40px;
+    }
+
+    & .card-menu-btn {
+      position: absolute;
+      inset-block-start: 8px;
+      inset-inline-end: 8px;
+      inline-size: var(--target);
+      block-size: var(--target);
+      z-index: 2;
+
+      @media (max-width: 640px) {
+        inline-size: var(--target-touch);
+        block-size: var(--target-touch);
+      }
+    }
+  }
 }

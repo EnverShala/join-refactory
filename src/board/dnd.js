@@ -114,7 +114,15 @@ export function initDnd({ board, controller }) {
   }
 
   function startDrag() {
-    const li = s.li;
+    // Während der Pending-Phase kann ein Re-Render die Karte ersetzt haben (CR-01): frisch auflösen.
+    const id = s.li.getAttribute('data-task-id') ?? '';
+    const li = s.li.isConnected ? s.li
+      : /** @type {HTMLElement | null} */ ([...board.querySelectorAll('li[data-task-id]')].find((n) => n.getAttribute('data-task-id') === id) ?? null);
+    if (!li || mover.isBusy()) {
+      teardown();
+      return;
+    }
+    s.li = li;
     s.phase = 'dragging';
     s.origin = mover.captureOrigin(li);
     mover.beginGesture();

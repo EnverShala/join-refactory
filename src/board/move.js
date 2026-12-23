@@ -158,10 +158,13 @@ export function createMover({ repo, board, root, rerender, getColumns }) {
         moveToast = toast(t('move.toast', { column }), {
           actionLabel: t('move.undo'),
           onAction: () => {
+            // Kein Undo parallel zu einer laufenden Geste oder einem laufenden Schreibvorgang (CR-01).
+            if (isBusy()) return;
             const cur = cardOf(taskId);
             if (!cur) return;
             const back = resolveUndoIndex({ prevId: origin.prevId, nextId: origin.nextId, ids: cardIds(origin.columnId, taskId) });
-            applyMove(taskId, { columnId: origin.columnId, index: back }, { origin: captureOrigin(cur), source: 'undo', focus: 'link' });
+            applyMove(taskId, { columnId: origin.columnId, index: back }, { origin: captureOrigin(cur), source: 'undo', focus: 'link' })
+              .catch((e) => console.error(e));
           },
         });
       }

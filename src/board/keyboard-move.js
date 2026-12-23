@@ -28,8 +28,31 @@ export function initKeyboardMove({ board, controller }) {
     return { col, taskId, index: Math.max(0, mover.cardIds(colId).indexOf(taskId)), cols };
   }
 
+  /**
+   * Hängt ein Re-Render den gegriffenen Knoten ab, auf die frische Karte umhängen (CR-01).
+   * @returns {boolean} false, wenn die Karte nicht mehr im Board steht (Grab beendet).
+   */
+  function ensureLive() {
+    if (!grab) return false;
+    if (grab.li.isConnected) return true;
+    const id = grab.li.getAttribute('data-task-id') ?? '';
+    const li = /** @type {HTMLElement | null} */ ([...board.querySelectorAll('li[data-task-id]')].find((n) => n.getAttribute('data-task-id') === id) ?? null);
+    const link = /** @type {HTMLElement | null} */ (li?.querySelector(LINK) ?? null);
+    if (!li || !link) {
+      grab = null;
+      mover.endGesture();
+      return false;
+    }
+    grab.li = li;
+    grab.link = link;
+    li.dataset.grabbed = '';
+    return true;
+  }
+
   /** @param {HTMLElement} li @param {HTMLElement} link */
   function pickUp(li, link) {
+    // Während eines laufenden applyMove nicht greifen, sonst arbeitet der Grab mit einem abgehängten <li> (CR-01).
+    if (mover.isBusy() || !li.isConnected) return;
     const origin = mover.captureOrigin(li);
     grab = { li, link, origin };
     li.dataset.grabbed = '';
@@ -41,7 +64,7 @@ export function initKeyboardMove({ board, controller }) {
 
   /** @param {string} key */
   function step(key) {
-    if (!grab) return;
+    if (!ensureLive() || !grab) return;
     const { li, link } = grab;
     const { col, index, cols, taskId } = whereIs(li);
     const model = cols.map((c) => ({ id: c.id, count: mover.cardIds(c.id, taskId).length }));
@@ -69,7 +92,7 @@ export function initKeyboardMove({ board, controller }) {
 
   /** @param {'link' | 'keep'} focus */
   async function drop(focus) {
-    if (!grab) return;
+    if (!ensureLive() || !grab) return;
     const { li, origin } = grab;
     grab = null;
     delete li.dataset.grabbed;
@@ -82,7 +105,7 @@ export function initKeyboardMove({ board, controller }) {
   }
 
   function cancel() {
-    if (!grab) return;
+    if (!ensureLive() || !grab) return;
     const { li, link, origin } = grab;
     grab = null;
     delete li.dataset.grabbed;

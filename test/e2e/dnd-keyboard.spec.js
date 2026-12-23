@@ -173,3 +173,28 @@ test('Leere Spalte wird als leer angesagt', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(announcer(page)).toContainText('leer. Position 1 von 1.');
 });
+
+test('CR-01: Leertaste direkt nach dem Ablegen greift nicht die abgehängte Karte (keine Duplikate)', async ({ page }) => {
+  const { cols, id } = await grabFirst(page);
+  await page.keyboard.press('ArrowRight');
+  // Ablegen, sofort wieder greifen und bewegen, alles synchron, während applyMove noch läuft.
+  const grabbedWhileBusy = await page.evaluate(() => {
+    const key = (k) => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    key(' ');
+    key(' ');
+    const grabbed = document.querySelectorAll('li[data-grabbed]').length;
+    key('ArrowDown');
+    return grabbed;
+  });
+  expect(grabbedWhileBusy, 'Greifen während applyMove muss blockiert sein').toBe(0);
+  await expect(announcer(page)).toContainText('abgelegt in Spalte In Arbeit');
+  // Nach dem Re-Render: ein weiterer Pfeil darf keinen abgehängten <li> zurück ins Board holen.
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('li[data-grabbed]')).toHaveCount(0);
+  const dupes = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('li[data-task-id]')].map((li) => li.getAttribute('data-task-id'));
+    return ids.filter((x, i) => ids.indexOf(x) !== i);
+  });
+  expect(dupes).toEqual([]);
+  expect((await cardOrder(page))[cols[1]]).toContain(id);
+});

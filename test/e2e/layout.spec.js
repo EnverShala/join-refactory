@@ -171,3 +171,43 @@ test.describe('Board-Spaltenköpfe 1440x900', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
   });
 });
+
+for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`Auth-Footer ist unter der Karte zentriert (${vp.width}px)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    for (const p of ['/login', '/signup']) {
+      await gotoClean(page, p);
+      const card = await page.locator('.auth-card').boundingBox();
+      const boxes = await page.locator('.auth-foot li').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, y: Math.round(b.top) }; }));
+      const rows = new Map();
+      for (const b of boxes) rows.set(b.y, [...(rows.get(b.y) ?? []), b]);
+      for (const row of rows.values()) {
+        const mid = (Math.min(...row.map((b) => b.l)) + Math.max(...row.map((b) => b.r))) / 2;
+        expect(Math.abs(mid - (card.x + card.width / 2)), `${p} ${vp.width}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+}
+
+test('Gastmodus-Hinweis mobil einzeilig, Langfassung bleibt zugänglich', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  for (const p of ['/dashboard', '/board']) {
+    await gotoClean(page, p);
+    const chip = page.locator('.guest-chip');
+    const box = await chip.boundingBox();
+    expect(box.height, p).toBeLessThanOrEqual(32);
+    await expect(chip.locator('.guest-short')).toBeVisible();
+    await expect(chip.locator('.guest-short')).toHaveText('Gastmodus');
+    const long = await chip.locator('.guest-long').boundingBox();
+    expect(long.width).toBeLessThanOrEqual(1);
+    await expect(chip.locator('.guest-long')).toHaveText('Gastmodus: Daten nur lokal in diesem Browser');
+    await expect(chip).toHaveAttribute('title', 'Gastmodus: Daten nur lokal in diesem Browser');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(390);
+  }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await gotoClean(page, '/dashboard');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

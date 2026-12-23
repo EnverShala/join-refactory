@@ -15,6 +15,11 @@
   .auth-foot {
     justify-content: center;
     padding: var(--space-lg) var(--space-md);
+
+    /* Der Flex-Container ist die innere Liste (.cluster), nicht der Footer. */
+    & ul {
+      justify-content: center;
+    }
   }
 
   .auth-card {

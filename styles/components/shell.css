@@ -63,6 +63,32 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     font-size: 0.8125rem;
+    white-space: nowrap;
+
+    & .guest-short {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      min-block-size: 24px;
+
+      & .guest-short {
+        display: inline;
+      }
+
+      /* wie .visually-hidden: weiter vorlesbar, nicht sichtbar */
+      & .guest-long {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
   }
 
   .avatar {

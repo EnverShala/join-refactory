@@ -39,6 +39,7 @@ export default Object.freeze({
   'task.due.pastHint': 'This date is in the past. You can still save.',
   'task.subtask.limit': 'At most {max} subtasks per task.',
   'attach.empty': 'No attachments.',
+  'shell.guestChip.short': 'Guest mode',
   'error.phone': 'Enter a valid phone number: digits, spaces and + ( ) / - only, for example +49 30 1234567.',
   'error.email': 'Enter a valid email address, for example name@example.com.',
   'error.required': 'This field is required. Enter a value.',

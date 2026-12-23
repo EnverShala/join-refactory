@@ -24,7 +24,12 @@ export function renderShell(account, gateway) {
     const slot = document.querySelector('[data-guest-slot]');
     if (slot) {
       slot.replaceChildren();
-      if (account.isGuest) slot.append(icon('info', { size: 20 }), h('span', {}, t('shell.guestChip')));
+      slot.removeAttribute('title');
+      if (account.isGuest) {
+        // Mobil nur Kurztext sichtbar, Langfassung bleibt für Screenreader und als Tooltip erhalten.
+        slot.setAttribute('title', t('shell.guestChip'));
+        slot.append(icon('info', { size: 20 }), h('span', { class: 'guest-short', 'aria-hidden': 'true' }, t('shell.guestChip.short')), h('span', { class: 'guest-long' }, t('shell.guestChip')));
+      }
     }
     const avatar = trigger?.querySelector('[data-avatar]');
     if (avatar) avatar.textContent = initials(name);

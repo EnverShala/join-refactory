@@ -249,7 +249,7 @@ export function initTaskDialog({ repo, board, root = document }) {
     toast(t('toast.taskDeleted'), {
       actionLabel: t('action.undo'),
       onAction: async () => {
-        if (!board.deleteQueue.undo()) return;
+        if (!board.deleteQueue.undo(task.id)) return;
         await board.rerender();
         /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${task.id}"] a`))?.focus();
         announce(t('toast.restored'));

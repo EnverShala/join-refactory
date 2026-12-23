@@ -51,3 +51,16 @@ test('commit ohne Pending und bei bereits gelöschtem Task', async () => {
     assert.equal(q.isHidden(a.id), false);
   } finally { await repo.close(); }
 });
+
+test("undo mit fremder ID stellt nicht den falschen Task wieder her (CR-01)", async () => {
+  const { repo, a, b } = await setup();
+  try {
+    const q = createDeleteQueue(repo);
+    await q.schedule(a);
+    await q.schedule(b);
+    assert.equal(q.undo(a.id), null);
+    assert.equal(q.isHidden(b.id), true);
+    assert.equal(q.pendingId(), b.id);
+    assert.equal(q.undo(b.id), b.id);
+  } finally { await repo.close(); }
+});

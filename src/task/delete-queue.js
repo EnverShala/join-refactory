@@ -17,9 +17,9 @@ export function createDeleteQueue(repo) {
       pending = { id: task.id, version: task.version };
       hidden.add(task.id);
     },
-    /** @returns {string | null} */
-    undo() {
-      if (!pending) return null;
+    /** @param {string} [expectedId] nur rückgängig machen, wenn dieser Task noch pending ist @returns {string | null} */
+    undo(expectedId) {
+      if (!pending || (expectedId !== undefined && pending.id !== expectedId)) return null;
       const { id } = pending;
       hidden.delete(id);
       pending = null;

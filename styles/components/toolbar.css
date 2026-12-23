@@ -1,7 +1,7 @@
 @layer components {
   .board-toolbar {
     position: sticky;
-    inset-block-start: 64px;
+    inset-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap));
     z-index: 5;
     display: flex;
     flex-wrap: wrap;

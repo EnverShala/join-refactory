@@ -10,7 +10,7 @@
   }
 
   :root {
-    scroll-padding-block-start: 160px;
+    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + 96px);
   }
 
   .board {
@@ -41,7 +41,7 @@
       background: var(--surface-solid);
 
       @media (min-width: 1200px) {
-        max-block-size: calc(100dvh - 224px);
+        max-block-size: calc(100dvh - 224px - 2 * var(--shell-gap));
         overflow-y: auto;
         scroll-padding-block-start: 48px;
       }

@@ -3,11 +3,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-lg);
-    inline-size: 256px;
     padding: var(--space-md);
-    background: var(--side);
     color: var(--side-text);
-    color-scheme: dark;
 
     .brand {
       color: var(--text);
@@ -43,7 +40,7 @@
     }
 
     &:focus-visible {
-      outline: var(--focus-width) solid var(--focus-side);
+      outline: var(--focus-width) solid var(--focus);
       outline-offset: var(--focus-offset);
     }
 
@@ -58,7 +55,7 @@
         inset-inline-start: 0;
         inline-size: 3px;
         border-radius: 2px;
-        background: var(--focus-side);
+        background: var(--accent);
       }
     }
 
@@ -73,6 +70,7 @@
     ul {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-xs);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -88,6 +86,7 @@
     position: relative;
     min-block-size: 44px;
     padding-block: var(--space-xs);
+    border-radius: var(--radius-md);
     color: var(--muted);
     font-size: var(--fs-label);
     font-weight: var(--fw-bold);

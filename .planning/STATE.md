@@ -91,6 +91,7 @@ None yet.
 | 261223-gbw | Board-Feinschliff: Spaltenköpfe, Avatar-Stapel, Board-Steuerung | 2026-12-23 | 3e65b64 | [261223-gbw-board-feinschliff](./quick/261223-gbw-board-feinschliff/) |
 | 261223-lxn | Board-Nachbesserung: Spaltentitel umbrechen, Haken statt Erledigt-Chip | 2026-12-23 | 0eb4cd5 | [261223-lxn-board-nachbesserung](./quick/261223-lxn-board-nachbesserung/) |
 | 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
+| 261223-n7y | Glas-Design: schwebende Sidebar, Top-Bar, Bottom-Nav, Hintergrund-Farbflächen | 2026-12-23 | dc212f2 | [261223-n7y-glas-design-shell](./quick/261223-n7y-glas-design-shell/) |
 
 ## Session Continuity
 

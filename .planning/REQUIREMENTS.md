@@ -91,9 +91,9 @@
 ### Daten & Datenschutz (DAT)
 
 - [x] **DAT-01**: Alle Daten liegen lokal in IndexedDB hinter einem async Repository-Interface, das später gegen die REST-API austauschbar ist (UUIDs, Fractional-Index-Positionen, Versionen)
-- [ ] **DAT-02**: Nutzer kann alle seine Daten als JSON exportieren (Art. 15/20 DSGVO)
-- [ ] **DAT-03**: Nutzer kann alle seine Daten bzw. sein Konto vollständig löschen (Art. 17 DSGVO)
-- [ ] **DAT-04**: Nutzer kann einen JSON-Export wieder importieren (Backup)
+- [x] **DAT-02**: Nutzer kann alle seine Daten als JSON exportieren (Art. 15/20 DSGVO)
+- [x] **DAT-03**: Nutzer kann alle seine Daten bzw. sein Konto vollständig löschen (Art. 17 DSGVO)
+- [x] **DAT-04**: Nutzer kann einen JSON-Export wieder importieren (Backup)
 - [x] **DAT-05**: Daten bleiben nach dem Neuladen erhalten, und die App fordert persistenten Speicher an
 
 ### Rechtliches & Barrierefreiheit (LEG)
@@ -200,9 +200,9 @@
 | LEG-02 | Phase 7 | Pending |
 | LEG-03 | Phase 7 | Pending |
 | LEG-04 | Phase 7 | Pending |
-| DAT-02 | Phase 7 | Pending |
-| DAT-03 | Phase 7 | Pending |
-| DAT-04 | Phase 7 | Pending |
+| DAT-02 | Phase 7 | Complete |
+| DAT-03 | Phase 7 | Complete |
+| DAT-04 | Phase 7 | Complete |
 | QLT-01 | Phase 7 | Pending |
 | QLT-02 | Phase 7 | Pending |
 

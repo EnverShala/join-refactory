@@ -303,7 +303,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 07-01-PLAN.md — Datenkern: Exportformat join-export v1, Import-Validierung/Migration, replaceAll/clearAll/exportSnapshot (DAT-02..04)
+- [x] 07-01-PLAN.md — Datenkern: Exportformat join-export v1, Import-Validierung/Migration, replaceAll/clearAll/exportSnapshot (DAT-02..04)
 - [ ] 07-03-PLAN.md — Statische Seiten: Sprachaushandlung in serve.mjs, theme-init lang-Schutz, legal.css, Impressum DE/EN, Platzhalter-Skript (LEG-01)
 
 **Wave 2**
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 0/12 | Planned | - |
+| 7. Rechtliches, Datenhoheit & Härtung | 1/12 | In Progress|  |

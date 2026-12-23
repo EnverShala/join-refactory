@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: context exhaustion at 75% (2026-12-22)
-last_updated: "2026-12-23T00:30:19.351Z"
+status: ready_to_plan
+stopped_at: Phase 4 complete (7/7) — ready to discuss Phase 05
+last_updated: 2026-12-23T00:50:26.450Z
 last_activity: 2026-12-23
 progress:
   total_phases: 7
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-22)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Phase 4 — Board, Tasks & Detail
+**Current focus:** Phase 05 — drag drop und tastatur verschieben
 
 ## Current Position
 
-Phase: 4 (Board, Tasks & Detail) — EXECUTING
-Plan: 7 of 7
-Status: Phase complete — ready for verification
+Phase: 05
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-12-23
 
 Progress: [██████████] 100%
@@ -36,7 +36,7 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total plans completed: 27
+- Total plans completed: 34
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -47,6 +47,7 @@ Progress: [██████████] 100%
 | 01 | 12 | - | - |
 | 2 | 6 | - | - |
 | 3 | 9 | - | - |
+| 4 | 7 | - | - |
 
 ## Accumulated Context
 

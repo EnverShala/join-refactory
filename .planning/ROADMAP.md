@@ -248,7 +248,7 @@ Plans:
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
-| 4. Board, Tasks & Detail | 7/7 | Complete   | 2026-12-23 |
+| 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

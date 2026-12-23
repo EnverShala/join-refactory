@@ -17,7 +17,8 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
  (completed 2026-12-22)
 - [x] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
  (completed 2026-12-23)
-- [x] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen (completed 2026-12-23)
+- [x] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
+ (completed 2026-12-23)
 - [ ] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
 - [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
 
@@ -249,7 +250,38 @@ Plans:
   4. Nutzer sucht per Volltext und filtert nach Priorität, Person, Label und Fälligkeit (kombinierbar). Die Trefferzahl wird angesagt, und der Filterzustand steht in der URL
   5. Nutzer öffnet mit Strg/Cmd+K die Command Palette (Combobox mit Pfeiltasten, Enter, Esc) und führt Aktionen aus. Alle Kürzel stehen in der Hilfe-Übersicht, Einzeltasten-Kürzel lassen sich abschalten
 
-**Plans**: TBD
+**Plans**: 9 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 06-01-PLAN.md — Reine Logik: filter, wip-logic, fuzzy, dashboard-stats, Shortcut-Gate (Unit-Tests)
+- [ ] 06-02-PLAN.md — setDoneColumn, Label-Farbpalette mit Kontrast-Gate, Icons, i18n-Schlüssel DE/EN
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 06-03-PLAN.md — Prefs (Dichte, Kürzel) und Einstellungsseite /settings
+
+**Wave 3**
+
+- [ ] 06-04-PLAN.md — Spaltenverwaltung im Board (Menü, Dialoge, WIP-Limit, Erledigt, Spalte hinzufügen)
+
+**Wave 4**
+
+- [ ] 06-05-PLAN.md — Labels verwalten (Dialog, Pillen auf Karten und im Formular)
+
+**Wave 5**
+
+- [ ] 06-06-PLAN.md — Board-Toolbar: Suche, Filter-Chips, URL-Zustand, Trefferansage
+
+**Wave 6**
+
+- [ ] 06-07-PLAN.md — Dashboard mit Begrüßung und Kennzahlen-Links
+- [ ] 06-08-PLAN.md — Command Palette, Einzeltasten-Kürzel, Kürzel-Hilfe
+
+**Wave 7**
+
+- [ ] 06-09-PLAN.md — a11y/Layout/forced-colors-Abdeckung, INP-Probe, Morgen-Checks, Abnahme (Checkpoint)
 **UI hint**: yes
 
 ### Phase 7: Rechtliches, Datenhoheit & Härtung
@@ -279,5 +311,5 @@ Plans:
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
-| 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
+| 6. Übersicht & Erweiterungen | 0/9 | Planned | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

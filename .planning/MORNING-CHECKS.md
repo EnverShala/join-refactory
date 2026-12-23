@@ -32,5 +32,5 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 
 ## Phase 04 Code-Review-Fix (2026-12-23)
 
-- [ ] Offen (wegen Kontextlimit nicht bearbeitet): WR-02 (Pixel-Check vor dem Dekodieren), WR-03 (parallele Datei-Auswahl umgeht MAX_IMAGES), WR-04 (UUID statt Dateiname in der Fehlermeldung), WR-05 (Browser-Zurück verwirft ungespeicherte Änderungen), WR-06 (unbehandelte Rejections), WR-07 (Quick-Add busy pro Spalte). Bitte erneut `/gsd:code-review 04 --fix` ausführen.
+- [x] Erledigt (Iteration 2): WR-02 bis WR-07 behoben (Commits 244b5c6, e5883fe, e836412, 6484b65). Manuell prüfen: Browser-Zurück bei geändertem Dialog fragt nach (WR-05), zwei schnelle Datei-Auswahlen bei 9 Bildern ergeben höchstens 10 (WR-03).
 - [ ] CR-01: Den älteren Undo-Toast beim neuen Löschen zusätzlich schließen? (Bisher ist er nur wirkungslos.)

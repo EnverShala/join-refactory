@@ -1,12 +1,12 @@
 ---
 phase: 04-board-tasks-detail
-fixed_at: 2026-12-23T18:00:00Z
+fixed_at: 2026-12-23T22:00:00Z
 review_path: .planning/phases/04-board-tasks-detail/04-REVIEW.md
-iteration: 1
+iteration: 2
 findings_in_scope: 9
-fixed: 3
-skipped: 6
-status: partial
+fixed: 9
+skipped: 0
+status: all_fixed
 ---
 
 # Phase 4: Bericht zu den Code-Review-Fixes
@@ -79,3 +79,49 @@ Alle folgenden Befunde wurden übersprungen, weil das Kontextbudget der Fixer-Si
 _Behoben: 2026-12-23_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
+
+## Iteration 2 (2026-12-23)
+
+Alle restlichen Befunde WR-02 bis WR-07 sind behoben. Gesamtstand: 9 von 9 behoben, 0 übersprungen.
+
+### WR-02: Pixel-Check erst nach der vollständigen Dekodierung
+
+**Geänderte Dateien:** `src/task/image-pipeline.js`, `test/unit/image-pipeline.test.mjs`
+**Commit:** 244b5c6
+**Umgesetzter Fix:** Neue Funktion `readImageSize()` liest Breite und Höhe aus dem Header (PNG IHDR, GIF, WebP VP8/VP8L/VP8X, JPEG SOFn, bis 256 KB wegen EXIF). `processImage` lehnt Bilder über `MAX_PIXELS` vor `createImageBitmap` ab. Der Check danach bleibt als Rückfallebene. Unit-Test deckt alle Formate ab.
+
+### WR-03: Parallele Datei-Auswahlen umgehen `MAX_IMAGES`
+
+**Geänderte Dateien:** `src/task/attachments.js`
+**Commit:** e5883fe (zusammen mit WR-04, gleiche Datei)
+**Umgesetzter Fix:** Die Batches laufen nacheinander über eine Promise-Kette. Direkt vor `items.push` wird das Limit nach dem `await` erneut geprüft. Status: behoben, menschliche Prüfung nötig (Nebenläufigkeit).
+
+### WR-04: Fehlermeldung zeigt UUIDs statt Dateinamen
+
+**Geänderte Dateien:** `src/task/attachments.js`
+**Commit:** e5883fe
+**Umgesetzter Fix:** `removed` führt `{ id, name }`. Fehlschläge melden den Namen, erfolgreich gelöschte Einträge werden aus der Liste entfernt.
+
+### WR-05: Browser-Zurück schließt geänderten Dialog ohne Nachfrage
+
+**Geänderte Dateien:** `src/task/dialog.js`
+**Commit:** e836412 (zusammen mit WR-06, gleiche Datei)
+**Umgesetzter Fix:** `show()` merkt sich die Dialog-URL. Ist der Dialog bei `popstate` geändert, stellt `syncFromUrl` die URL per `pushState` wieder her und zeigt `askDiscard()`. Status: behoben, menschliche Prüfung nötig (Zustandslogik, manuell mit Zurück-Taste testen).
+
+### WR-06: Unbehandelte Rejections in Event-Handlern
+
+**Geänderte Dateien:** `src/task/dialog.js`
+**Commit:** e836412
+**Umgesetzter Fix:** `.catch(reportStorageError)` an `board.rerender()` (Subtask), `openTask`, `openCreate` und `syncFromUrl`. `openTask` prüft `if (!task)` und zeigt dann `task.notFound`.
+
+### WR-07: Quick-Add-Submit nach Re-Render auf altem Formular
+
+**Geänderte Dateien:** `src/board/controller.js`
+**Commit:** 6484b65
+**Umgesetzter Fix:** Der Busy-Zustand liegt in `quickBusy` (Set pro Spalte) auf Controller-Ebene. Ein während des Submits neu gerendertes Formular startet `readOnly` und `aria-busy`. Status: behoben, menschliche Prüfung nötig.
+
+---
+
+_Fixed: 2026-12-23_
+_Fixer: Claude (gsd-code-fixer)_
+_Iteration: 2_

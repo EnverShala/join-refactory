@@ -37,7 +37,7 @@ Keine Lockerung für Export und Import nötig: Der Download läuft über einen `
 ### Caching
 
 - HTML: `Cache-Control: no-cache`
-- `public/fonts`, `public/icons` und gehashte `dist`-Assets: `Cache-Control: public, max-age=31536000, immutable`
+- `public/fonts`, `public/icons` und gehashte Chunks (`/src/chunks/` im Release-Build): `Cache-Control: public, max-age=31536000, immutable`
 - Rechtsseiten: `Vary: Accept-Language` und `Content-Language` setzen.
 
 ## nginx
@@ -60,11 +60,17 @@ map $http_accept_language $join_lang { default de; ~^en en; }
 
 server {
   server_name [DOMAIN];
-  root /srv/join;
+  # Nur das Release-Verzeichnis ausliefern (Inhalt von dist/ nach `npm run build`), nie das Repo.
+  root /srv/join/dist;
   server_tokens off;
   autoindex off;
 
   include snippets/join-security.conf;
+
+  # Allowlist-Absicherung, falls doch mehr als dist/ auf dem Server liegt (WR-07).
+  location ~ /\. { deny all; }
+  location ~ ^/(tools|test|docs|scripts|node_modules|\.planning)/ { return 404; }
+  location ~ ^/(package(-lock)?\.json|.*\.(md|mjs|map))$ { return 404; }
 
   location ~ ^/(imprint|privacy|accessibility|help)$ {
     include snippets/join-security.conf;
@@ -73,7 +79,7 @@ server {
     try_files /$1.$join_lang.html =404;
   }
   location ~ ^/(imprint|privacy|accessibility|help)\.(de|en)$ { try_files /$1.$2.html =404; }
-  location ~ ^/(public/(fonts|icons)|dist/assets)/ {
+  location ~ ^/(public/(fonts|icons)|src/chunks)/ {
     include snippets/join-security.conf;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
   }
@@ -93,8 +99,11 @@ Hinweis: Wer weitere `location`-Blöcke mit eigenem `add_header` ergänzt, muss 
 
 ```caddy
 [DOMAIN] {
-  root * /srv/join
+  # Nur dist/ ausliefern (WR-07)
+  root * /srv/join/dist
   encode zstd gzip
+  @hidden path /.* /tools/* /test/* /docs/* /scripts/* /node_modules/* /package.json /package-lock.json *.md *.mjs *.map
+  respond @hidden 404
   header {
     Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     X-Content-Type-Options nosniff
@@ -105,7 +114,7 @@ Hinweis: Wer weitere `location`-Blöcke mit eigenem `add_header` ergänzt, muss 
     Cross-Origin-Resource-Policy same-origin
     -Server
   }
-  @fonts path /public/fonts/* /public/icons/* /dist/assets/*
+  @fonts path /public/fonts/* /public/icons/* /src/chunks/*
   header @fonts Cache-Control "public, max-age=31536000, immutable"
   @legalen {
     path_regexp legal ^/(imprint|privacy|accessibility|help)$

@@ -80,3 +80,13 @@ test('nginx-Vorlage: jede location mit add_header bindet das Sicherheits-Snippet
     assert.ok(body.includes('include snippets/join-security.conf;'), `${head.trim()} ohne include`);
   }
 });
+
+test('WR-07: Hosting-Vorlagen liefern nur dist/ aus und sperren Repo-Interna', () => {
+  const doc = readFileSync(new URL('docs/hosting-headers.md', ROOT), 'utf8');
+  const server = nginxBlocks().find((b) => b.includes('server {'));
+  assert.match(server, /^\s*root \/srv\/join\/dist;/m);
+  assert.match(server, /location ~ \/\\\. \{ deny all; \}/);
+  assert.match(server, /tools\|test\|docs\|scripts/);
+  assert.match(doc, /root \* \/srv\/join\/dist/);
+  assert.match(doc, /respond @hidden 404/);
+});

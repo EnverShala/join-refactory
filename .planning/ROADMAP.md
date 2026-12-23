@@ -19,7 +19,7 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
  (completed 2026-12-23)
 - [x] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
  (completed 2026-12-23)
-- [ ] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
+- [x] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette (completed 2026-12-23)
 - [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
 
 ## Phasendetails
@@ -281,7 +281,7 @@ Plans:
 
 **Wave 7**
 
-- [ ] 06-09-PLAN.md — a11y/Layout/forced-colors-Abdeckung, INP-Probe, Morgen-Checks, Abnahme (Checkpoint)
+- [x] 06-09-PLAN.md — a11y/Layout/forced-colors-Abdeckung, INP-Probe, Morgen-Checks, Abnahme (Checkpoint)
 **UI hint**: yes
 
 ### Phase 7: Rechtliches, Datenhoheit & Härtung
@@ -311,5 +311,5 @@ Plans:
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
-| 6. Übersicht & Erweiterungen | 8/9 | In Progress|  |
+| 6. Übersicht & Erweiterungen | 9/9 | Complete   | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

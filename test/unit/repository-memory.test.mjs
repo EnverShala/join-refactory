@@ -80,3 +80,48 @@ test('Repository: kein öffentlicher Schreib-Hook (write/now/uuid), Seed als ben
   nodeAssert.equal(typeof repo.seedColumns, 'function');
   repo.close();
 });
+
+test('setDoneColumn: wechselt die Erledigt-Spalte atomar mit Events', async () => {
+  const repo = createMemoryRepository();
+  const a = await repo.columns.create({ title: 'A' });
+  const b = await repo.columns.create({ title: 'B' });
+  await repo.setDoneColumn(a.id);
+  const events = [];
+  repo.addEventListener('change', (e) => events.push(e.detail));
+  const changed = await repo.setDoneColumn(b.id);
+  nodeAssert.equal(changed.length, 2);
+  const cols = await repo.columns.list();
+  nodeAssert.equal(cols.find((c) => c.id === a.id).isDone, false);
+  nodeAssert.equal(cols.find((c) => c.id === b.id).isDone, true);
+  nodeAssert.deepEqual(events.map((e) => e.id).sort(), [a.id, b.id].sort());
+  nodeAssert.ok(events.every((e) => e.entity === 'columns' && e.op === 'update'));
+  repo.close();
+});
+
+test('setDoneColumn(null): keine Spalte mehr erledigt', async () => {
+  const repo = createMemoryRepository();
+  const a = await repo.columns.create({ title: 'A' });
+  await repo.setDoneColumn(a.id);
+  await repo.setDoneColumn(null);
+  nodeAssert.equal((await repo.columns.list()).some((c) => c.isDone), false);
+  repo.close();
+});
+
+test('setDoneColumn: bereits markierte Spalte bleibt ohne Änderung und Events', async () => {
+  const repo = createMemoryRepository();
+  const a = await repo.columns.create({ title: 'A' });
+  await repo.setDoneColumn(a.id);
+  const events = [];
+  repo.addEventListener('change', (e) => events.push(e.detail));
+  const changed = await repo.setDoneColumn(a.id);
+  nodeAssert.equal(changed.length, 0);
+  nodeAssert.equal(events.length, 0);
+  repo.close();
+});
+
+test('setDoneColumn: unbekannte oder ungültige ID wird abgelehnt', async () => {
+  const repo = createMemoryRepository();
+  await nodeAssert.rejects(() => repo.setDoneColumn('00000000-0000-4000-8000-000000000000'), (e) => e?.code === 'not_found' || e?.name === 'NotFoundError');
+  await nodeAssert.rejects(() => repo.setDoneColumn('kaputt'), (e) => e?.name === 'NotFoundError' || e?.name === 'ValidationError');
+  repo.close();
+});

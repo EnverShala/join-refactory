@@ -263,6 +263,29 @@ export class Repository extends EventTarget {
     }, (r) => [{ entity: 'columns', op: 'move', id: r.id }, ...extra]);
   }
 
+  /**
+   * Markiert genau eine Spalte als Erledigt-Spalte (oder keine bei null), atomar in einer Transaktion.
+   * @param {string|null} id
+   * @returns {Promise<Column[]>} geänderte Spalten
+   */
+  async setDoneColumn(id) {
+    if (id !== null) assertId('columns', id);
+    return this.#write(['columns'], async (s) => {
+      const all = /** @type {Column[]} */ (await s.columns.getAllByIndex('byOrder'));
+      if (id !== null && !all.some((c) => c.id === id)) throw new NotFoundError('columns', id);
+      const ts = this.#now();
+      /** @type {Column[]} */
+      const changed = [];
+      for (const c of all) {
+        if (Boolean(c.isDone) === (c.id === id)) continue;
+        const next = { ...c, isDone: c.id === id, version: c.version + 1, updatedAt: ts };
+        await s.columns.put(next);
+        changed.push(next);
+      }
+      return changed;
+    }, (changed) => changed.map((c) => ({ entity: 'columns', op: 'update', id: c.id })));
+  }
+
   /** @param {{ beforeId?: string, afterId?: string, version?: number }} a */
   #checkMoveArgs({ beforeId, afterId, version }) {
     if (beforeId !== undefined && afterId !== undefined) throw new ValidationError([{ field: 'afterId', code: 'invalid' }]);

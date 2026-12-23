@@ -2,52 +2,77 @@
 
 ## What This Is
 
-Join ist ein Kanban-basierter Task-Manager für kleine Teams: Aufgaben anlegen, priorisieren, Kontakten zuweisen und auf einem Board visuell durch die Spalten bewegen. Dieses Projekt ist ein vollständiges Refactoring des ursprünglichen Join (Developer Akademie, IHK-Zertifikat). Die Inhalte und Funktionen bleiben, das Design (inklusive Logo) wird komplett neu und modern gestaltet und um zeitgemäße Kanban-Features erweitert. Leichtgewichtig, barrierefrei, DSGVO-konform.
+Join ist ein Kanban-basierter Task-Manager für kleine Teams: Aufgaben anlegen, priorisieren, Kontakten zuweisen und auf einem Board visuell durch die Spalten bewegen. Dieses Projekt ist ein vollständiges Refactoring des ursprünglichen Join (Developer Akademie, IHK-Zertifikat). Die Inhalte und Funktionen bleiben, das Design (inklusive Logo) ist komplett neu im Stil „Tiefsee“ und um zeitgemäße Kanban-Features erweitert (eigene Spalten und Labels, Filter und Suche, Command Palette, Dark Mode). Leichtgewichtig, barrierefrei, DSGVO-konform.
+
+Mit v1.0 ist das Frontend fertig: eine Vanilla-MPA ohne Laufzeit-Abhängigkeiten, deren Daten lokal in IndexedDB hinter einem austauschbaren async Repository liegen. Die Anmeldung ist lokal simuliert, ein echtes Backend folgt in v2.
 
 ## Core Value
 
 Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
 
+## Current State
+
+**v1.0 Frontend v1 – Tiefsee** shipped 2026-12-23 (Phasen 1–7, 62 Pläne, 153 Tasks). Audit-Status `tech_debt`, keine Blocker. Vor einer Veröffentlichung fehlen noch die Betreiberdaten in den Rechtstexten, die manuellen Screenreader-, Touch- und Safari-Prüfungen sowie eine ruhige Lighthouse-Messung (siehe `.planning/MORNING-CHECKS.md`).
+
 ## Requirements
 
 ### Validated
 
-- [x] Datenschicht (Repository/API-Interface) mit IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar — Validated in Phase 2: Domain & Datenschicht
-- [x] Auth-UI: Registrierung, Login, Gast-Zugang, Logout (vorerst lokal simuliert) — Validated in Phase 3: Shell, Auth & Kontakte
-- [x] Kontakte: anlegen, bearbeiten, löschen; alphabetisch gruppierte Liste mit Detailansicht und Initialen-Avatar — Validated in Phase 3: Shell, Auth & Kontakte
-- [x] Tasks anlegen und bearbeiten: Titel, Beschreibung, Fälligkeit, Kategorie/Label, Priorität (Urgent/Medium/Low), Zuweisung an Kontakte, Subtasks, Bildanhänge — Validated in Phase 4: Board, Tasks & Detail
-- [x] Task-Detailansicht: Subtasks abhaken, Anhänge in einer Lightbox ansehen und herunterladen, bearbeiten, löschen — Validated in Phase 4: Board, Tasks & Detail
-- [x] Board mit Spalten (Standard: To do, In progress, Await feedback, Done), Drag & Drop mit Maus, Touch **und Tastatur** — Validated in Phase 5: Drag & Drop und Tastatur-Verschieben
-- [x] Summary/Dashboard mit Kennzahlen (offene, dringende, erledigte Tasks, nächste Deadline, Begrüßung) — Validated in Phase 6: Übersicht & Erweiterungen
-- [x] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche — Validated in Phase 6: Übersicht & Erweiterungen
-- [x] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel — Validated in Phase 6: Übersicht & Erweiterungen
-- [x] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben — Validated in Phase 6: Übersicht & Erweiterungen
-- [x] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite — Validated in Phase 7: Rechtliches, Datenhoheit & Härtung
+- ✓ Neues Designsystem „Tiefsee“ (OKLCH-Tokens, `@layer`, Glas-Flächen, Komponenten, Dunkel/Hell) und neues Logo (J + Verlaufskachel); Richtung C aus drei vorgestellten Sketches gewählt — v1.0
+- ✓ Dark Mode: folgt dem System, manuell umschaltbar, Speicherung erst nach aktiver Wahl — v1.0
+- ✓ Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar, `lang` und `Intl`-Formate passen sich an — v1.0
+- ✓ Vollständig responsive ab 320 px (Reflow, Zielgrößen ≥ 24 px) — v1.0 (manuelle Zoom-/Touch-Prüfung offen)
+- ✓ Datenschicht (Repository/API-Interface) mit IndexedDB-Implementierung, später 1:1 gegen die REST-API austauschbar — v1.0
+- ✓ Auth-UI: Registrierung, Login, Gast-Zugang, Logout (lokal simuliert) — v1.0
+- ✓ Kontakte: anlegen, bearbeiten, löschen mit Undo; alphabetisch gruppierte Liste mit Detailansicht und Initialen-Avatar — v1.0
+- ✓ Tasks anlegen und bearbeiten: Titel, Beschreibung, Fälligkeit, Label, Priorität, Zuweisung, Subtasks, Bildanhänge (EXIF-frei) — v1.0
+- ✓ Task-Detailansicht: Subtasks abhaken, Anhänge in einer Lightbox ansehen und herunterladen, bearbeiten, löschen, archivieren — v1.0
+- ✓ Board mit Spalten (Standard: To do, In progress, Await feedback, Done), Drag & Drop mit Maus, Touch **und Tastatur** sowie Menü „Verschieben nach …“ — v1.0
+- ✓ Summary/Dashboard mit Kennzahlen (gesamt, pro Spalte, dringend, erledigt, nächste Deadline, Begrüßung) — v1.0
+- ✓ Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche mit URL-Zustand — v1.0
+- ✓ Erweiterung: Command Palette (Strg/Cmd+K) und abschaltbare Tastaturkürzel — v1.0
+- ✓ Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren, weiches WIP-Limit) und eigene Labels mit kontrastgeprüfter Farbpalette — v1.0
+- ✓ Datenhoheit: Export/Import als JSON (`join-export` v1), Daten und Konto vollständig löschen — v1.0
+- ✓ Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite, je DE/EN statisch — v1.0 (Inhalte noch mit Platzhaltern, siehe Active)
+- ✓ Qualität: keine Laufzeit-Abhängigkeiten, kein `innerHTML` für Nutzerdaten, axe ohne Verstöße, Lighthouse-Accessibility 100 — v1.0
 
 ### Active
 
-<!-- Milestone v1 = Frontend komplett (mit LocalStorage-Datenschicht). -->
+<!-- Nachlauf aus v1.0 (vor Veröffentlichung) -->
 
-- [ ] Neues, modernes Designsystem (Tokens, Komponenten, Light/Dark) und ein neues Logo. Der Nutzer wählt aus 2–3 vorgestellten Designrichtungen
-- [ ] Erweiterung: Dark Mode (folgt dem System, manuell umschaltbar)
-- [ ] Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar
-- [ ] Vollständig responsive (Mobile, Tablet, Desktop)
+- [ ] Rechtstexte: 42 Platzhalter (Betreiber, Rechtsgrundlagen, Aufsichtsbehörde, Schlichtungsstelle) ausfüllen und juristisch prüfen lassen (LEG-01/LEG-02)
+- [ ] Manueller Screenreader-Test (NVDA + Firefox, VoiceOver + Safari) und Ergebnis in die Barrierefreiheitserklärung eintragen (LEG-02/LEG-04)
+- [ ] Lighthouse-Performance ≥ 95 auf ruhigem Rechner nachweisen (QLT-01, gemessen 0,86–0,92)
 
-### Out of Scope (für Milestone v1)
+<!-- Ziele für die nächsten Milestones, Details bei /gsd-new-milestone -->
 
-- Backend (Node.js + PostgreSQL, echte Auth) — Milestone v2, kommt nach dem fertigen Frontend
-- MCP-Server für KI-Anbindung — Milestone v3
-- Native Mobile App — Milestone v3+ (Technologie wird später entschieden)
+- [ ] v2 Backend: REST-API mit Node.js (minimal, z. B. Hono) und PostgreSQL ersetzt den lokalen IndexedDB-Adapter (API-01)
+- [ ] v2 Backend: echte Authentifizierung mit Session-Cookie (HttpOnly) und Passwort-Hashing per Argon2/scrypt (API-02)
+- [ ] v2 Backend: mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen (API-03)
+- [ ] v2 Backend: Hosting auf einem EU/DE-Server mit Deployment-Doku (API-04)
+- [ ] v2 Backend: Aktivitätsprotokoll pro Task (API-05)
+- [ ] v3: MCP-Server, über den KIs Tasks lesen, anlegen, verschieben und kommentieren (über die REST-API) (MCP-01)
+- [ ] v3: native Mobile App (voraussichtlich Capacitor) bzw. PWA mit Offline-Fähigkeit (APP-01, APP-02)
+
+### Out of Scope
+
 - Mehrere Boards/Projekte, Rollen und Einladungen — Zielgruppe sind kleine Teams mit einem gemeinsamen Board
-- Echtzeit-Kollaboration (WebSockets) — erst mit Backend sinnvoll
-- Frontend-Frameworks (React, Vue usw.) und Tailwind — Performance und minimale Abhängigkeiten haben Vorrang
+- Echtzeit-Kollaboration (WebSockets), Kommentare, Benachrichtigungen — erst mit Backend sinnvoll, frühestens v2
+- Swimlanes, Gantt, Sprints — Overkill für kleine Teams
+- Harte WIP-Limits — weiche Warnung hat sich in v1.0 bewährt
+- Freie Farbwahl für Labels — Kontrast nicht garantierbar, kuratierte Palette bleibt
+- Cookie-Banner — ohne nicht notwendigen Speicher nicht nötig (§ 25 Abs. 2 TDDDG)
+- Frontend-Frameworks (React, Vue usw.) und Tailwind — Performance und minimale Abhängigkeiten haben Vorrang; v1.0 hat gezeigt, dass natives CSS und Vanilla JS reichen
 - Externe CDNs, Google Fonts, Tracking und Analytics — DSGVO (keine Datenübertragung an Dritte)
 
 ## Context
 
-- **Altes Projekt:** `D:\Developer Akademie\IHK Zertifikat\Join`: Vanilla HTML/CSS/JS (~4.000 Zeilen JS in 17 Dateien), Firebase Realtime DB via REST, Seiten: login, signup, summary, task (Add Task), board, contacts, help, legalNotice, privacy. Altes Design: Navy-Sidebar `#2A3647`, Akzent `#29ABE2`, Logo „J“ mit Quadrat. Optik wirkt veraltet.
-- **Alte Konventionen:** JSDoc, Funktionen ≤ 14 Zeilen (IHK-Richtwert), CSS pro Feature. Das ist als Code-Qualitätsorientierung sinnvoll, aber nicht bindend.
-- **Später:** Die REST-API (Node.js minimal, z. B. `node:http` oder Hono) mit PostgreSQL ersetzt die lokale Datenschicht. Der MCP-Server nutzt dieselbe API, damit KIs Tasks lesen, anlegen und verschieben können.
+- **Stand nach v1.0:** ca. 26 000 Zeilen ohne Planung (JS 15 534, MJS 5 449, CSS 3 556, HTML 1 508); `src/` 9 852 Zeilen, `test/` 10 273 Zeilen. 16 HTML-Seiten (App-Seiten plus statische Rechts- und Hilfeseiten DE/EN). 502 Unit-Tests (`node:test`) und 158 gezielte E2E-Tests (Playwright, Edge) grün.
+- **Tech-Stack:** Vanilla HTML, natives CSS (`@layer`, OKLCH, `light-dark()`, Container Queries), Vanilla ES-Module mit JSDoc, IndexedDB über eigenen Wrapper, Manrope selbst gehostet, Lucide-SVG-Sprite, eigener Dev-Server `scripts/serve.mjs`. Dev-Abhängigkeiten: Playwright, axe-core, ESLint, Lighthouse, esbuild (nur Release-Build).
+- **Bekannte Schulden:** 84 Tech-Debt-Punkte laut Audit (35 davon Info-Befunde), Nyquist-Validierung der Phasen 3, 4, 6, 7 nicht finalisiert, Standard-E2E nur in Edge, Dashboard-Kachel „Dringend“ vs. Erledigt-Spalte offen (WR-06b). Details: `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
+- **Altes Projekt:** `D:\Developer Akademie\IHK Zertifikat\Join`: Vanilla HTML/CSS/JS (~4.000 Zeilen JS in 17 Dateien), Firebase Realtime DB via REST. Altes Design: Navy-Sidebar `#2A3647`, Akzent `#29ABE2`, Logo „J“ mit Quadrat.
+- **Alte Konventionen:** JSDoc, Funktionen ≤ 14 Zeilen (IHK-Richtwert), CSS pro Feature. Als Orientierung sinnvoll, nicht bindend.
+- **Später:** Die REST-API ersetzt die lokale Datenschicht über dasselbe Repository-Interface (inklusive `delete()`-Snapshot und `restoreDeleted()`). Der MCP-Server nutzt dieselbe API.
 - **Nutzer:** kleine Teams, ein gemeinsames Board. Der Gast-Zugang bleibt für Demos.
 
 ## Constraints
@@ -56,22 +81,30 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - **Performance**: minimales JS/CSS-Gewicht, kein Framework, Lighthouse-Performance ~100, schnelle Interaktionen (INP < 200 ms).
 - **Barrierefreiheit**: WCAG 2.2 AA bzw. BITV 2.0 verpflichtend: Kontraste, Fokus sichtbar und nicht verdeckt, Tastaturbedienung inklusive Drag-Alternative (2.5.7), Zielgrößen ≥ 24 px (2.5.8), Screenreader-Ansagen, `prefers-reduced-motion`.
 - **Datenschutz**: DSGVO. Fonts und Assets selbst gehostet, keine Drittanbieter-Requests, keine Cookies ohne Notwendigkeit, Datensparsamkeit, später Hosting in der EU/DE.
-- **Hosting**: später selbst gehostet auf einem EU/DE-Server (z. B. Hetzner, netcup).
+- **Hosting**: später selbst gehostet auf einem EU/DE-Server (z. B. Hetzner, netcup). Header-Vorgaben in `docs/hosting-headers.md`.
 - **i18n**: DE (Standard) und EN, schlanke eigene Lösung ohne Bibliothek.
 - **Zielbrowser**: Chrome/Edge ≥ 123, Firefox ≥ 125, Safari macOS/iOS ≥ 18.3 (Baseline Widely plus Popover API; Anchor Positioning, `closedby`, Invoker Commands werden nicht vorausgesetzt). Quelle: Phase-1-Research, webstatus.dev 2026-12-22.
+- **URLs**: saubere Pfade ohne `.html` und ohne Hash (`/board`, `/contacts`); Deep-Links per Query-Parameter.
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Natives CSS statt Tailwind | Keine Abhängigkeit, kein Build, moderne CSS-Features reichen | — Pending |
-| Frontend zuerst, mit LocalStorage-Datenschicht hinter einem API-Interface | Frontend voll nutzbar; Backend später ohne UI-Umbau einsteckbar | — Pending |
-| DE + EN umschaltbar | Zielgruppe DE, Original auf EN | — Pending |
-| Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending |
-| Designrichtung C „Tiefsee“ (Sketch 001): Navy/Cyan-Evolution, Dark-first, Glas, Verlaufs-Logo „J + Kachel“ | Vom Nutzer gewählt; vertraut zur alten Marke, aber modern | — Pending |
-| Schrift: Manrope Variable, selbst gehostet (WOFF2, OFL) | DSGVO, Variable Font, gute Lesbarkeit | — Pending |
-| Standardsprache DE ohne navigator.language-Ableitung; Theme ohne Wahl = System, Design dark-first | Auto-Mode-Entscheidung des Orchestrators | — Pending |
-| Erweiterungen: Dark Mode, Filter/Suche, eigene Spalten/Labels, Command Palette | Moderner Kanban-Standard | — Pending |
+| Natives CSS statt Tailwind | Keine Abhängigkeit, kein Build, moderne CSS-Features reichen | ✓ Good — `@layer`, OKLCH und `light-dark()` haben das ganze Designsystem getragen |
+| Frontend zuerst, lokale Datenschicht hinter einem API-Interface | Frontend voll nutzbar; Backend später ohne UI-Umbau einsteckbar | ✓ Good — umgesetzt mit IndexedDB statt LocalStorage, Contract-Suite sichert den späteren HttpRepository-Tausch |
+| DE + EN umschaltbar | Zielgruppe DE, Original auf EN | ✓ Good — Schlüsselgleichheit per Test gesichert |
+| Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending (v2) |
+| Designrichtung C „Tiefsee“ (Sketch 001): Navy/Cyan-Evolution, Dark-first, Glas, Verlaufs-Logo „J + Kachel“ | Vom Nutzer gewählt; vertraut zur alten Marke, aber modern | ✓ Good — Glas brauchte ein zweistufiges Kontrast-Gate und forced-colors-Fallbacks |
+| Schrift: Manrope Variable, selbst gehostet (WOFF2, OFL) | DSGVO, Variable Font, gute Lesbarkeit | ✓ Good — CLS = 0 beim Font-Swap |
+| Standardsprache DE ohne navigator.language-Ableitung; Theme ohne Wahl = System, Design dark-first | Auto-Mode-Entscheidung des Orchestrators | ✓ Good |
+| Erweiterungen: Dark Mode, Filter/Suche, eigene Spalten/Labels, Command Palette | Moderner Kanban-Standard | ✓ Good — alle in v1.0 geliefert |
+| Saubere URLs ohne `.html`/Hash, MPA statt Hash-Router | Nutzervorgabe 2026-12-22; teilbar, robust für Screenreader | ✓ Good — Prod braucht `try_files $uri $uri.html` |
+| Repository async und intent-basiert mit UUIDs, Fractional Index und Versionen | REST-förmig, Verschieben ohne Neunummerierung | ✓ Good |
+| `delete()` liefert Snapshot, `restoreDeleted()` für Undo; unbekannte IDs → `NOT_FOUND` | Undo über alle Entitäten inklusive Anhänge und Zuweisungen | ⚠️ Revisit — muss vom HttpRepository in v2 nachgebildet werden |
+| Lokale Auth-Simulation mit PBKDF2 (600 000) und Gast-Seed | Realistische UI ohne Backend | — Pending — wird in v2 durch echte Sessions ersetzt |
+| Exportformat `join-export` v1 ohne Konto-Identität | Datensparsamkeit, Import in beliebiges Konto | ✓ Good — Roundtrip identisch belegt |
+| Verschieben mit optimistischem Update, View Transition und Rollback | Schnelle Interaktion, sichtbare Fehlerbehandlung | ✓ Good — `moveTask` ohne Version (Last-Write-Wins) ⚠️ Revisit in v2 |
+| esbuild nur als optionaler Release-Build | Byte-Budget und Perf-Ziel, Dev bleibt build-frei | ⚠️ Revisit — Perf-Ziel ≥ 95 noch nicht bestätigt |
 
 ## Evolution
 
@@ -91,4 +124,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23 after Phase 7 (Rechtliches, Datenhoheit & Härtung)*
+*Last updated: 2026-12-23 after v1.0 milestone*

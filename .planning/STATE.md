@@ -1,11 +1,11 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-milestone_name: milestone
-status: milestone_complete
-stopped_at: Milestone complete (Phase 7 was final phase)
-last_updated: 2026-12-23T10:32:47.932Z
-last_activity: 2026-12-23
+milestone_name: Frontend v1 – Tiefsee
+status: Awaiting next milestone
+stopped_at: Milestone v1.0 abgeschlossen und archiviert (2026-12-23)
+last_updated: "2026-12-23T19:39:10.027Z"
+last_activity: 2026-12-23 — Milestone v1.0 completed and archived
 progress:
   total_phases: 7
   completed_phases: 7
@@ -18,33 +18,30 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-22)
+See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Milestone complete
+**Current focus:** Nächsten Milestone planen (v2 Backend) – vorher Nachlauf aus v1.0 (Rechtstexte, manuelle Prüfungen, Lighthouse)
 
 ## Current Position
 
-Phase: 7
-Plan: Not started
-Status: Milestone complete
-Last activity: 2026-12-23
-
-Progress: [██████████] 100%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-23 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 62
-- Average duration: -
-- Total execution time: 0 hours
+- Total plans completed: 62 (153 Tasks)
+- Zeitraum: 2026-12-22 → 2026-12-23
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 12 | - | - |
+| 1 | 12 | - | - |
 | 2 | 6 | - | - |
 | 3 | 9 | - | - |
 | 4 | 7 | - | - |
@@ -54,23 +51,13 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
-| Phase 01 P06 | 15min | 3 tasks | 15 files |
-| Phase 01 P07 | 15min | 3 tasks | 9 files |
-| Phase 01 P09 | 25min | 3 tasks | 10 files |
-| Phase 01 P10 | 20min | 3 tasks | 6 files |
-
 ### Decisions
 
-- Designrichtung C „Tiefsee“ gewählt (Dark-first, Glas, Verlaufs-Logo). Glas braucht Kontrast- und forced-colors-Fallbacks
-- Hybrid-Routing: SPA-Shell mit Hash-Router, statische Legal-Seiten
-- i18n als ES-Module mit dynamischem import(), Deep-Links als Hash-Query
-- Fractional Index plus Move-Intent, Repository async und intent-basiert
-- Theme-Init als externes Script (CSP), Persistenz erst nach aktiver Nutzerwahl
-- [2026-12-22, Nutzervorgabe] Saubere URLs ohne `.html` und ohne Hash: `/dashboard`, `/board`, `/contacts` usw. Dateien bleiben `<name>.html`, `serve.mjs` löst auf und leitet `/<name>.html` per 301 um (Prod: `try_files $uri $uri.html`). Ersetzt den URL-Teil von „Hash-Router" und „Deep-Links als Hash-Query": Deep-Links per Query-Parameter (`/board?task=…`)
-- [Phase 01]: [01-06] CSS-Imports ohne layer(); jede Datei wickelt sich selbst in @layer, Glas-Regel zentral in card.css
-- [Phase 01]: [01-07] Menüposition per CSS-Variablen (CSSOM), Toast mit Aktion schließt nie automatisch
-- [Phase 01]: 01-09: E2E auf saubere Pfade; Styleguide-Abschnitts-IDs sg-h-* wegen ID-Kollision
-- [Phase 01]: 01-10: Dialog-Fokusfalle als 'im Dialog oder Browser-Oberflaeche' geprueft; Toast-Bereich am DOM-Ende ist UX-Kandidat
+Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Key Decisions). Für v2 wichtig:
+
+- Repository-Interface (inklusive `delete()`-Snapshot und `restoreDeleted()`) muss vom HttpRepository 1:1 nachgebildet werden
+- `moveTask` arbeitet ohne Version (Last-Write-Wins); mit mehreren Nutzern optimistisches Locking nachziehen
+- Saubere URLs ohne `.html`/Hash; Prod-Server braucht `try_files $uri $uri.html` und die Header aus `docs/hosting-headers.md`
 
 ### Pending Todos
 
@@ -78,10 +65,38 @@ None yet.
 
 ### Blockers/Concerns
 
-- Browser-Zielmatrix in Phase 1 festlegen
-- Rechtstexte und Betreiberdaten (Impressum) brauchen juristische Prüfung vor Veröffentlichung
-- Phase 5: Screenreader-Verhalten nur per Realtest (NVDA, VoiceOver) klärbar
-- Safari-Eviction von IndexedDB: Export/Import als Sicherheitsnetz
+- Rechtstexte und Betreiberdaten (Impressum, Datenschutz, Barrierefreiheit) brauchen Befüllung und juristische Prüfung vor Veröffentlichung (42 Platzhalter, `npm run build` bricht bis dahin ab)
+- Screenreader-Verhalten (NVDA, VoiceOver) nur per Realtest klärbar; Ergebnis muss in die Barrierefreiheitserklärung
+- Safari-Eviction von IndexedDB: Export/Import ist das Sicherheitsnetz, echtes Safari ungetestet
+- Lighthouse-Performance auf ruhigem Rechner nachmessen (QLT-01)
+
+## Deferred Items
+
+Items acknowledged and deferred at milestone close on 2026-12-23:
+
+| Category | Item | Status |
+|----------|------|--------|
+| uat_gap | Phase 02: 02-HUMAN-UAT.md (2 offene Szenarien) | partial |
+| uat_gap | Phase 03: 03-HUMAN-UAT.md (5 offene Szenarien) | partial |
+| uat_gap | Phase 04: 04-HUMAN-UAT.md (3 offene Szenarien) | partial |
+| uat_gap | Phase 05: 05-HUMAN-UAT.md (3 offene Szenarien) | partial |
+| uat_gap | Phase 06: 06-HUMAN-UAT.md (3 offene Szenarien) | partial |
+| uat_gap | Phase 07: 07-HUMAN-UAT.md (3 offene Szenarien) | partial |
+| verification_gap | Phase 01: 01-VERIFICATION.md | human_needed |
+| verification_gap | Phase 02: 02-VERIFICATION.md | human_needed |
+| verification_gap | Phase 03: 03-VERIFICATION.md | human_needed |
+| verification_gap | Phase 04: 04-VERIFICATION.md | human_needed |
+| verification_gap | Phase 05: 05-VERIFICATION.md | human_needed |
+| verification_gap | Phase 06: 06-VERIFICATION.md | human_needed |
+| verification_gap | Phase 07: 07-VERIFICATION.md | human_needed |
+| quick_task | 261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-gbw-board-feinschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-lxn-board-nachbesserung | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-mk7-eingabe-feinschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-n7y-glas-design-shell | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-p1c-glas-nachschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+
+Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (bleibt bestehen). Quick-Tasks bleiben in `.planning/quick/`.
 
 ### Quick Tasks Completed
 
@@ -96,6 +111,11 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-12-23T09:59:12.546Z
-Stopped at: context exhaustion at 75% (2026-12-22)
+Last session: 2026-12-23T19:39:10.027Z
+Stopped at: Milestone v1.0 abgeschlossen und archiviert
 Resume file: None
+
+## Operator Next Steps
+
+- Nachlauf v1.0: `.planning/MORNING-CHECKS.md` abarbeiten (Rechtstexte, NVDA/VoiceOver, Touch, Safari, Lighthouse)
+- Start the next milestone with /gsd-new-milestone

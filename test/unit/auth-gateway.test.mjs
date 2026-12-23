@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryRepository } from '../../src/data/index.js';
-import { LocalAuthGateway } from '../../src/app/auth/local-gateway.js';
+import { LocalAuthGateway, deleteDatabaseWait } from '../../src/app/auth/local-gateway.js';
 import { createMemoryRegistry } from '../../src/app/auth/registry.js';
 import { SESSION_KEY } from '../../src/app/auth/session.js';
 
@@ -191,4 +191,76 @@ test('WR-03: Teil-Seed (demoSeeded fehlt) setzt die Gast-DB zurück und wiederho
   assert.equal(acc.isGuest, true);
   assert.deepEqual(deleted, ['join-guest']);
   assert.equal(await repos.get('guest').meta.get('demoSeeded'), true);
+});
+
+function deleteSetup({ dbFails = false, registryFails = false } = {}) {
+  const log = [];
+  const registry = createMemoryRegistry();
+  const origRemove = registry.remove.bind(registry);
+  registry.remove = async (id) => { log.push('registry'); if (registryFails) throw new Error('reg'); return origRemove(id); };
+  const storage = { local: fakeStore(), session: fakeStore() };
+  const gw = new LocalAuthGateway({
+    registry,
+    storage,
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    deleteDb: async (n) => { log.push('db:' + n); if (dbFails) throw new Error('db'); },
+    openRepo: async () => createMemoryRepository(),
+  });
+  return { gw, registry, storage, log };
+}
+
+test('deleteAccount ohne Session: INVALID_CREDENTIALS, nichts gelöscht', async () => {
+  const { gw, log } = deleteSetup();
+  await assert.rejects(gw.deleteAccount(), { code: 'INVALID_CREDENTIALS' });
+  assert.deepEqual(log, []);
+});
+
+test('deleteAccount: Reihenfolge DB, Registry, Session; Merker weg, Prefs bleiben', async () => {
+  const { gw, registry, storage, log } = deleteSetup();
+  const acc = await gw.signUp(user);
+  storage.local.setItem('join.lastExport.' + acc.id, '2026-01-01T00:00:00.000Z');
+  storage.local.setItem('join.exportReminder.' + acc.id, '2026-02-01T00:00:00.000Z');
+  for (const k of ['join.theme', 'join.lang', 'join.density', 'join.shortcuts']) storage.local.setItem(k, 'x');
+  await gw.deleteAccount();
+  assert.deepEqual(log, ['db:join-' + acc.id, 'registry']);
+  assert.equal(await gw.currentAccount(), null);
+  assert.equal(await registry.get(acc.id), undefined);
+  assert.equal(storage.local.getItem('join.lastExport.' + acc.id), null);
+  assert.equal(storage.local.getItem('join.exportReminder.' + acc.id), null);
+  for (const k of ['join.theme', 'join.lang', 'join.density', 'join.shortcuts']) assert.equal(storage.local.getItem(k), 'x');
+});
+
+test('deleteAccount: DB-Fehler -> STORAGE, Konto und Session bleiben', async () => {
+  const { gw, registry, storage, log } = deleteSetup({ dbFails: true });
+  const acc = await gw.signUp(user);
+  await assert.rejects(gw.deleteAccount(), { code: 'STORAGE' });
+  assert.deepEqual(log, ['db:join-' + acc.id]);
+  assert.ok(await registry.get(acc.id));
+  assert.ok(storage.session.getItem(SESSION_KEY));
+});
+
+test('deleteAccount: Registry-Fehler wird weitergereicht, Session bleibt', async () => {
+  const { gw, storage } = deleteSetup({ registryFails: true });
+  await gw.signUp(user);
+  await assert.rejects(gw.deleteAccount(), /reg/);
+  assert.ok(storage.session.getItem(SESSION_KEY));
+});
+
+test('deleteAccount Gast: DB gelöscht, Registry unberührt, Session weg', async () => {
+  const { gw, storage, log } = deleteSetup();
+  await gw.logInGuest();
+  await gw.deleteAccount();
+  assert.deepEqual(log, ['db:join-guest']);
+  assert.equal(storage.session.getItem(SESSION_KEY), null);
+});
+
+test('deleteDatabaseWait: blocked dann success löst auf', async () => {
+  const idb = { deleteDatabase: () => { const r = {}; setTimeout(() => { r.onblocked(); setTimeout(() => r.onsuccess(), 5); }, 1); return r; } };
+  await deleteDatabaseWait('x', { idb, timeout: 500 });
+});
+
+test('deleteDatabaseWait: ohne success Reject nach Timeout', async () => {
+  const idb = { deleteDatabase: () => ({}) };
+  await assert.rejects(deleteDatabaseWait('x', { idb, timeout: 20 }), /timeout/);
 });

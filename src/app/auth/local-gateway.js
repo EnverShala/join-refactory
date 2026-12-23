@@ -6,6 +6,7 @@ import { createId } from '../../data/schema.js';
 import { getLocale, t } from '../i18n.js';
 import { AUTH_CODES, AuthError } from './gateway.js';
 import { KDF, PBKDF2_ITERATIONS, PW_MAX, hashPassword, isValidPassword, newSalt, pwLen, verifyPassword } from './password.js';
+import { clearBackupPrefs } from '../backup-prefs.js';
 import { openRegistry } from './registry.js';
 import { clearSession, readSession, writeSession } from './session.js';
 
@@ -156,6 +157,27 @@ export class LocalAuthGateway {
     return toAccount(rec);
   }
 
+  /**
+   * Konto samt Daten löschen. Konto-ID nur aus der Session (T-07-09).
+   * Reihenfolge DB -> Registry -> Session: scheitert die DB-Löschung, bleibt alles unverändert;
+   * scheitert die Registry, bleibt die Session und eine Wiederholung ist möglich.
+   * So bleiben nie verwaiste Personendaten ohne Zugang zurück.
+   */
+  async deleteAccount() {
+    const marker = readSession(this.#stores());
+    if (!marker) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
+    if (!this.deleteDb) throw new AuthError(AUTH_CODES.STORAGE);
+    const id = marker.accountId;
+    try {
+      await this.deleteDb(dbName(id));
+    } catch (cause) {
+      throw new AuthError(AUTH_CODES.STORAGE, { cause });
+    }
+    if (id !== GUEST_ID) await this.#guard(() => this.registry.remove(id));
+    clearSession(this.#stores());
+    clearBackupPrefs(this.storage ? this.storage.local : globalThis.localStorage, id);
+  }
+
   /** @param {string} name */
   async renameCurrent(name) {
     const marker = readSession(this.#stores());
@@ -167,6 +189,22 @@ export class LocalAuthGateway {
   }
 }
 
+/**
+ * deleteDatabase mit Warten: onblocked ist nur eine Warnung, harter Timeout gegen Hängen (T-07-10).
+ * @param {string} name
+ * @param {{ timeout?: number, idb?: IDBFactory }} [opts]
+ * @returns {Promise<void>}
+ */
+export function deleteDatabaseWait(name, { timeout = 5000, idb = globalThis.indexedDB } = {}) {
+  return new Promise((res, rej) => {
+    const r = idb.deleteDatabase(name);
+    const timer = setTimeout(() => rej(new Error('delete timeout')), timeout);
+    r.onsuccess = () => { clearTimeout(timer); res(); };
+    r.onerror = () => { clearTimeout(timer); rej(r.error); };
+    r.onblocked = () => console.warn('deleteDatabase blocked, warte');
+  });
+}
+
 /** Browser-Variante. */
 export async function createAuthGateway() {
   const registry = await openRegistry();
@@ -174,7 +212,7 @@ export async function createAuthGateway() {
     registry,
     openRepo: (id) => openRepository(id, { channel: false, requestPersistence: false }),
     getLocale,
-    deleteDb: (name) => new Promise((res, rej) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = () => res(); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('delete blocked')); }),
+    deleteDb: (name) => deleteDatabaseWait(name),
     titles: () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k)),
   });
 }

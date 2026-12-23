@@ -90,6 +90,7 @@ None yet.
 | 261222-ty6 | Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays | 2026-12-22 | dafea93 | [261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko](./quick/261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko/) |
 | 261223-gbw | Board-Feinschliff: Spaltenköpfe, Avatar-Stapel, Board-Steuerung | 2026-12-23 | 3e65b64 | [261223-gbw-board-feinschliff](./quick/261223-gbw-board-feinschliff/) |
 | 261223-lxn | Board-Nachbesserung: Spaltentitel umbrechen, Haken statt Erledigt-Chip | 2026-12-23 | 0eb4cd5 | [261223-lxn-board-nachbesserung](./quick/261223-lxn-board-nachbesserung/) |
+| 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
 
 ## Session Continuity
 

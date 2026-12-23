@@ -117,3 +117,18 @@ test('Karten-Link: draggable=false und Bedienhilfe', async ({ page }) => {
   await expect(a).toHaveAttribute('draggable', 'false');
   await expect(a).toHaveAttribute('aria-describedby', /drag-help/);
 });
+
+test('WR-01: aufgeschobene Spaltenänderung lädt nach der Geste die Spalten neu', async ({ page }) => {
+  await guestBoard(page);
+  const [c1] = await columnIds(page);
+  await page.evaluate(async (id) => {
+    const b = window.joinBoard;
+    b.mover.beginGesture();
+    const col = await b.repo.columns.get(id);
+    await b.repo.columns.update(id, { version: col.version, title: 'Umbenannt' });
+  }, c1);
+  // Während der Geste bleibt der alte Titel stehen (aufgeschoben).
+  await expect(page.locator(`section.column[data-column-id="${c1}"] h2`)).not.toContainText('Umbenannt');
+  await page.evaluate(() => window.joinBoard.mover.endGesture());
+  await expect(page.locator(`section.column[data-column-id="${c1}"] h2`)).toContainText('Umbenannt');
+});

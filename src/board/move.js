@@ -14,12 +14,14 @@ export function canAnimate() {
 }
 
 /**
- * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, getColumns: () => any[] }} ctx
+ * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, reload?: () => Promise<void>, getColumns: () => any[] }} ctx
  */
-export function createMover({ repo, board, root, rerender, getColumns }) {
+export function createMover({ repo, board, root, rerender, reload, getColumns }) {
   let gestures = 0;
   let ownWrites = 0;
   let dirty = false;
+  /** Aufgeschobene Spalten-, Label- oder Kontaktänderung: nach der Geste neu laden statt nur rendern (WR-01). */
+  let needsLoad = false;
   /** @type {{ close(): void } | null} */
   let moveToast = null;
 
@@ -76,17 +78,20 @@ export function createMover({ repo, board, root, rerender, getColumns }) {
   function flushDirty() {
     if (isBusy() || !dirty) return;
     dirty = false;
-    rerender().catch((e) => console.error(e));
+    const full = needsLoad && reload;
+    needsLoad = false;
+    (full ? reload() : rerender()).catch((e) => console.error(e));
   }
 
   function beginGesture() { gestures++; }
   function endGesture() { gestures = Math.max(0, gestures - 1); flushDirty(); }
 
-  /** @param {{ remote?: boolean, op?: string }} detail */
+  /** @param {{ remote?: boolean, op?: string, entity?: string }} detail */
   function shouldDefer(detail) {
     if (!isBusy()) return false;
     if (detail?.remote === false && detail?.op === 'move' && ownWrites > 0) return true;
     dirty = true;
+    if (detail?.entity && detail.entity !== 'tasks') needsLoad = true;
     return true;
   }
 

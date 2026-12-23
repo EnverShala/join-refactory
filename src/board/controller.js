@@ -57,7 +57,7 @@ export async function initBoard({ repo, root }) {
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
   }
 
-  const mover = createMover({ repo, board, root, rerender, getColumns: () => columns });
+  const mover = createMover({ repo, board, root, rerender, reload: () => load(), getColumns: () => columns });
 
   /** @param {string} columnId @param {number} index */
   function focusCardOrFallback(columnId, index) {

@@ -25,3 +25,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] Phase 3 (Code-Review-Fix, Entscheidungen): WR-04 Telefon ohne Punkt („030.12345“ wird abgelehnt, Schema-Regel gewinnt; neue Meldung `error.phone`) bestätigen. CR-01 neuer Gateway-Code `INVALID_INPUT` (Signup zeigt dafür `error.generic`). CR-02 Boot-Fehler zeigt ungestylten `<p class="boot-error" role="alert">` oben in `main`, optisch prüfen/stylen. WR-05 Kontowechsel in anderem Tab → Reload (bei unbekanntem Konto Redirect /login).
 - Aus dem Nachtlauf (04-03): Bild-Re-Encode (processImage) im echten Browser prüfen (WebP/JPEG-Fallback Safari, EXIF entfernt) – E2E kommt in 04-06.
 - Phase 4 / 04-04: Board manuell pruefen (Kontrast Hell/Dunkel, Mobil 375px Wischen, NVDA-Ansage Quick-Add, Spaltenmenue Erledigt)
+- 04-05 (Nachtlauf): Task-Dialog manuell prüfen: Screenreader-Ansagen (Subtask, Löschen/Undo), Fokusfalle mit NVDA, Mobil-Layout (volle Breite) und Dirty-Hinweis visuell.

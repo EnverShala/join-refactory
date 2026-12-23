@@ -181,7 +181,7 @@ Plans:
 
 **Wave 3**
 
-- [ ] 04-05-PLAN.md — Task-Dialog: Anlegen, Detail, Bearbeiten, Subtasks, Löschen mit Undo
+- [x] 04-05-PLAN.md — Task-Dialog: Anlegen, Detail, Bearbeiten, Subtasks, Löschen mit Undo
 
 **Wave 4**
 
@@ -248,7 +248,7 @@ Plans:
 | 1. Fundament & Designsystem Tiefsee | 12/12 | Complete   | 2026-12-22 |
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
-| 4. Board, Tasks & Detail | 4/7 | In Progress|  |
+| 4. Board, Tasks & Detail | 5/7 | In Progress|  |
 | 5. Drag & Drop und Tastatur-Verschieben | 0/TBD | Not started | - |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

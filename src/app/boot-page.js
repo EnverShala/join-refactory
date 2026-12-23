@@ -25,6 +25,11 @@ export function showBootError(err) {
   (document.querySelector('main') ?? document.body).prepend(box);
 }
 
+/** Seite vollständig verdrahtet (Listener aktiv, Zustand synchronisiert): Marker für Tests und Diagnose. */
+function markReady() {
+  document.documentElement.dataset.ready = '';
+}
+
 /**
  * @param {{ guard: 'protected' | 'public-only' | 'public', onReady?: (ctx: { account: any, gateway: any }) => void | Promise<void> }} opts
  */
@@ -53,6 +58,7 @@ export async function bootPage({ guard, onReady }) {
 
   if (guard === 'public') {
     await onReady?.({ account: null, gateway: null });
+    markReady();
     return;
   }
 
@@ -82,6 +88,7 @@ export async function bootPage({ guard, onReady }) {
       console.error(err);
     }
     await onReady?.({ account, gateway });
+    markReady();
     return;
   }
 
@@ -92,4 +99,5 @@ export async function bootPage({ guard, onReady }) {
   }
   document.documentElement.removeAttribute('data-guard');
   await onReady?.({ account: null, gateway });
+  markReady();
 }

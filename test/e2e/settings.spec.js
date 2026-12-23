@@ -5,10 +5,12 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login');
   await clearAll(page);
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/settings');
-  await expect(page.locator('#settings-shortcuts')).toBeAttached();
+  // Steuerelemente sind statisches Markup: erst nach dem Boot (Listener, Zustand) bedienen.
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' });
 });
 
 test('Dichte kompakt wirkt sofort und ueberlebt Reload', async ({ page }) => {
@@ -47,6 +49,7 @@ test('Einzeltasten aus: n tut nichts, Strg+K öffnet die Palette weiterhin', asy
   await page.goto('/board');
   await page.locator('.board:not([aria-busy="true"])').waitFor();
   await page.locator('[data-action="open-palette"]').waitFor();
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' });
   await page.keyboard.press('n');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.keyboard.press('Control+k');

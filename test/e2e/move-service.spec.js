@@ -52,7 +52,8 @@ test('Speicherfehler rollt zurück und meldet', async ({ page }) => {
   expect(await move(page, { toCol: 1, index: 0 })).toBe('failed');
   expect((await cardOrder(page))[c1]).toEqual(before[c1]);
   await expect(page.locator('#toasts')).toContainText('Die Aufgabe konnte nicht verschoben werden');
-  await expect(page.locator('#announcer')).toContainText('Die Aufgabe konnte nicht verschoben werden');
+  // WR-07: nur der Toast (Live-Region) meldet den Fehler, keine Doppelansage.
+  await expect(page.locator('#announcer')).not.toContainText('Die Aufgabe konnte nicht verschoben werden');
 });
 
 test('gleiche Position schreibt nicht', async ({ page }) => {

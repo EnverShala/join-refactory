@@ -142,8 +142,8 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
         await finishVt();
         // Ein Fehler beim Zurückrendern darf Meldung und Fokus nicht verhindern (WR-05).
         await rerender().catch((e) => console.error(e));
+        // Nur ein Kanal: #toasts ist selbst eine Live-Region (WR-07).
         toast(t('move.error'));
-        announce(t('move.error'));
         /** @type {HTMLElement | null} */ (cardOf(taskId)?.querySelector('a'))?.focus();
         return 'failed';
       }

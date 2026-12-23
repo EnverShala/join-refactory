@@ -23,7 +23,7 @@ const files = walk(ROOT).map((p) => ({
 }));
 
 function expectedLayer(rel) {
-  if (rel.startsWith("components/")) return "components";
+  if (rel.startsWith("components/") || rel === "legal.css") return "components";
   const prefix = rel.slice(0, 2);
   return { "00": "reset", 10: "tokens", 20: "base", 30: "layout", 90: "utilities" }[prefix];
 }

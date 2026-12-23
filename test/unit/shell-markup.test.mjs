@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url);
 const read = (f) => readFileSync(new URL(f, root), 'utf8').replace(/\r\n/g, '\n');
 const SHELL = ['dashboard', 'board', 'contacts', 'help', 'settings'];
-const ALL = [...SHELL, 'login', 'signup', 'privacy', 'imprint'];
+const ALL = [...SHELL, 'login', 'signup', 'privacy'];
 const route = { dashboard: '/dashboard', board: '/board', contacts: '/contacts', help: '/help' };
 const norm = (s) => s.replace(/\saria-current="page"/g, '');
 

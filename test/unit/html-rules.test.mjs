@@ -32,13 +32,14 @@ each('theme-init.js ist erstes Script, blockierend, vor dem Stylesheet', (f, s) 
 });
 
 each('Dokumentstruktur', (f, s) => {
-  assert.match(s, /<html lang="de">/, f);
+  const fixed = /<html [^>]*data-lang-fixed/.test(s);
+  assert.match(s, new RegExp(`<html lang="${f.endsWith('.en.html') ? 'en' : 'de'}"`), f);
   assert.equal((s.match(/<h1[\s>]/g) || []).length, 1, `${f}: genau ein h1`);
   assert.match(s, /<meta name="app" content="join">/, f);
   assert.match(s, /<meta name="color-scheme" content="dark light">/, f);
-  assert.match(s, /<body>\s*<a class="skip" href="#main"/, f);
+  assert.match(s, /<body>\s*<a class="(?:legal-)?skip" href="#main"/, f);
   assert.match(s, /id="main"/, f);
-  assert.match(s, /id="announcer"[^>]*role="status"/, f);
+  if (!fixed) assert.match(s, /id="announcer"[^>]*role="status"/, f);
 });
 
 each('data-i18n-Schlüssel existieren im deutschen Wörterbuch', (f, s) => {

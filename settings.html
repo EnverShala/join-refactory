@@ -88,6 +88,30 @@
       <p id="settings-shortcuts-desc" class="field-hint" data-i18n="settings.shortcuts.desc">n, / und ? funktionieren nur außerhalb von Eingabefeldern. Strg/⌘+K bleibt immer aktiv.</p>
       <button type="button" class="btn" data-variant="secondary" data-action="show-shortcuts" data-i18n="settings.showAll">Alle Kürzel anzeigen</button>
     </section>
+    <section class="settings-group" id="daten" aria-labelledby="set-data" tabindex="-1">
+      <h2 id="set-data" data-i18n="settings.data">Daten</h2>
+      <div class="settings-sub">
+        <h3 id="set-backup" data-i18n="data.backup.title">Daten sichern</h3>
+        <aside class="note"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p data-i18n="data.backup.hint">Dein Browser kann gespeicherte Daten löschen, zum Beispiel Safari nach längerer Inaktivität. Lade regelmäßig einen Export herunter.</p></aside>
+        <div class="cluster"><button type="button" class="btn" data-variant="primary" data-action="export"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#download"></use></svg><span data-i18n="data.export.button">Export herunterladen</span></button></div>
+        <p class="field-hint" data-last-export data-i18n="data.noExport">Noch kein Export</p>
+      </div>
+      <div class="settings-sub">
+        <h3 id="set-restore" data-i18n="data.restore.title">Wiederherstellen</h3>
+        <div class="cluster"><button type="button" class="btn" data-variant="secondary" data-action="import"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#upload"></use></svg><span data-i18n="data.import.button">Export importieren</span></button></div>
+      </div>
+      <div class="settings-sub">
+        <h3 id="set-delete" data-i18n="data.delete.title">Löschen</h3>
+        <div class="settings-row settings-row--action">
+          <div><p class="row-label" data-i18n="data.clear.label">Alle Daten löschen</p><p id="clear-desc" class="field-hint" data-i18n="data.clear.desc">Entfernt alle Aufgaben, Kontakte, Labels und Anhänge. Dein Konto bleibt.</p></div>
+          <button type="button" class="btn" data-variant="secondary" data-tone="danger" data-action="clear-all" aria-describedby="clear-desc"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="data.clear.label">Alle Daten löschen</span></button>
+        </div>
+        <div class="settings-row settings-row--action">
+          <div><p class="row-label" data-i18n="data.account.label">Konto löschen</p><p id="account-desc" class="field-hint" data-i18n="data.account.desc">Entfernt dein Konto und alle zugehörigen Daten von diesem Gerät.</p></div>
+          <button type="button" class="btn" data-variant="secondary" data-tone="danger" data-action="delete-account" aria-describedby="account-desc"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#trash-2"></use></svg><span data-i18n="data.account.label">Konto löschen</span></button>
+        </div>
+      </div>
+    </section>
   </div>
   <footer class="legal-foot">
   <nav data-i18n-attr="aria-label:legal.nav" aria-label="Rechtliches"><ul class="cluster">
@@ -105,6 +129,34 @@
   </ul>
 </nav>
 </div>
+<dialog id="import-dialog" class="dialog" aria-labelledby="import-title" aria-describedby="import-help">
+  <div class="dialog-header"><h2 id="import-title" data-i18n="data.import.button">Export importieren</h2><button type="button" class="btn dialog-close" data-variant="ghost" data-icon-only data-dialog-close data-i18n-attr="aria-label:dialog.close" aria-label="Dialog schließen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#x"></use></svg></button></div>
+  <div class="dialog-body stack">
+    <p id="import-help" data-i18n="data.import.help">Wähle eine Join-Exportdatei (.json). Deine aktuellen Daten werden dabei ersetzt.</p>
+    <div class="field"><label for="import-file" data-i18n="data.import.file">Exportdatei</label><input type="file" id="import-file" accept="application/json,.json"></div>
+    <p data-import-summary hidden></p>
+    <div class="import-error" role="alert" hidden><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#triangle-alert"></use></svg><p data-import-error></p></div>
+    <p class="field-hint" data-i18n="data.import.warn">Deine aktuellen Daten werden durch die Sicherung ersetzt.</p>
+  </div>
+  <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close><span data-i18n="data.import.keep">Aktuelle Daten behalten</span></button><button type="button" class="btn" data-variant="danger" data-action="import-confirm" disabled><span data-i18n="data.import.confirm">Daten ersetzen</span></button></div>
+</dialog>
+<dialog id="clear-dialog" class="dialog" aria-labelledby="clear-title" aria-describedby="clear-text">
+  <div class="dialog-header"><h2 id="clear-title" data-i18n="data.clear.title">Alle Daten löschen?</h2><button type="button" class="btn dialog-close" data-variant="ghost" data-icon-only data-dialog-close data-i18n-attr="aria-label:dialog.close" aria-label="Dialog schließen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#x"></use></svg></button></div>
+  <div class="dialog-body stack">
+    <p id="clear-text"><span data-i18n="data.clear.text">Alle Aufgaben, Kontakte, Labels und Anhänge werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</span> <span data-i18n="data.clear.columns">Spalten werden auf den Standard zurückgesetzt.</span></p>
+    <div class="cluster"><button type="button" class="btn" data-variant="secondary" data-action="export"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#download"></use></svg><span data-i18n="data.export.button">Export herunterladen</span></button></div>
+    <div class="check-field"><input type="checkbox" id="clear-confirm"><label for="clear-confirm" data-i18n="data.clear.checkbox">Ich möchte alle meine Aufgaben, Kontakte und Anhänge löschen.</label></div>
+  </div>
+  <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close autofocus><span data-i18n="data.clear.keep">Daten behalten</span></button><button type="button" class="btn" data-variant="danger" data-action="clear-confirm" disabled><span data-i18n="data.clear.confirm">Alle Daten löschen</span></button></div>
+</dialog>
+<dialog id="delete-dialog" class="dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <div class="dialog-header"><h2 id="delete-title" data-i18n="data.account.title">Konto löschen?</h2><button type="button" class="btn dialog-close" data-variant="ghost" data-icon-only data-dialog-close data-i18n-attr="aria-label:dialog.close" aria-label="Dialog schließen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#x"></use></svg></button></div>
+  <div class="dialog-body stack">
+    <p id="delete-text" data-i18n="data.account.text">Dein Konto und alle Daten werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Exportiere vorher, wenn du etwas behalten willst.</p>
+    <div class="field"><label for="delete-input" data-delete-label data-i18n="data.account.input">Gib zur Bestätigung <built-in function input> ein</label><input type="text" id="delete-input" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  </div>
+  <div class="dialog-footer"><button type="button" class="btn" data-variant="secondary" data-dialog-close autofocus><span data-i18n="data.account.keep">Konto behalten</span></button><button type="button" class="btn" data-variant="danger" data-action="delete-confirm" disabled><span data-i18n="data.account.confirm">Konto löschen</span></button></div>
+</dialog>
 <div id="toasts" class="toast-region" role="status" aria-live="polite"></div>
 <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
 </body>

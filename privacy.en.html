@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-lang-fixed>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="dark light">
+<meta name="app" content="join">
+<title>Privacy policy · Join</title>
+<script src="/src/boot/theme-init.js"></script>
+<link rel="alternate" hreflang="de" href="/privacy.de">
+<link rel="alternate" hreflang="en" href="/privacy.en">
+<link rel="alternate" hreflang="x-default" href="/privacy">
+<link rel="preload" href="/public/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/00-reset.css">
+<link rel="stylesheet" href="/styles/10-tokens.css">
+<link rel="stylesheet" href="/styles/20-base.css">
+<link rel="stylesheet" href="/styles/legal.css">
+<link rel="icon" href="/public/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
+</head>
+<body>
+<a class="legal-skip" href="#main">Skip to content</a>
+<header class="legal-head">
+  <a class="legal-brand" href="/"><svg class="legal-icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></a>
+  <nav aria-label="Page tools">
+    <a href="/dashboard">Back to the app</a>
+    <a href="/privacy.de" hreflang="de" lang="de">Deutsch</a>
+  </nav>
+</header>
+<main id="main" class="legal-page">
+  <article class="legal-doc">
+    <h1>Privacy policy</h1>
+    <p class="legal-date">Last updated: <mark class="placeholder">[DATE]</mark></p>
+    <div class="legal-note"><svg class="legal-icon" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p>This text is a template. The details in square brackets are still missing. Fill them in and have the text legally reviewed before you publish.</p></div>
+    <!-- PLATZHALTER: vor Veröffentlichung ausfüllen und juristisch prüfen lassen -->
+    <nav class="legal-toc" aria-label="Contents">
+      <details open>
+      <summary>Contents</summary>
+      <ul>
+      <li><a href="#verantwortlicher">Controller</a></li>
+      <li><a href="#ueberblick">Overview</a></li>
+      <li><a href="#daten">What data is processed</a></li>
+      <li><a href="#speicherorte">Where the data is stored</a></li>
+      <li><a href="#cookies">Cookies</a></li>
+      <li><a href="#drittanbieter">Third parties</a></li>
+      <li><a href="#server-logs">Server logs</a></li>
+      <li><a href="#rechtsgrundlagen">Legal bases</a></li>
+      <li><a href="#speicherdauer">Retention</a></li>
+      <li><a href="#rechte">Your rights</a></li>
+      <li><a href="#sicherheit">Security</a></li>
+      <li><a href="#aenderungen">Changes</a></li>
+      </ul>
+      </details>
+    </nav>
+    <h2 id="verantwortlicher">Controller</h2>
+    <p><mark class="placeholder">[NAME]</mark><br><mark class="placeholder">[ADDRESS]</mark><br>Email: <mark class="placeholder">[EMAIL]</mark></p>
+    <h2 id="ueberblick">Overview</h2>
+    <p>Your data stays in your browser. Join sets no cookies and loads nothing from third parties.</p>
+    <p>Join is a learning and portfolio project and currently runs entirely locally. No server receives your content.</p>
+    <h2 id="daten">What data is processed</h2>
+    <ul>
+      <li>Account: name, email address and a password hash, stored locally in your browser only.</li>
+      <li>Content: tasks, contacts, labels and attachments.</li>
+      <li>Settings: colour scheme, language, density and keyboard shortcuts.</li>
+    </ul>
+    <h2 id="speicherorte">Where the data is stored</h2>
+    <p>All data is kept in your browser storage on your device:</p>
+    <dl>
+      <dt>IndexedDB</dt>
+      <dd><code>join-&lt;account id&gt;</code> (content per account) and <code>join-accounts</code> (account directory)</dd>
+      <dt>localStorage</dt>
+      <dd><code>join.theme</code>, <code>join.lang</code>, <code>join.density</code>, <code>join.shortcuts</code>, <code>join.lastExport.&lt;account id&gt;</code>, <code>join.exportReminder.&lt;account id&gt;</code> and, with “Stay signed in”, <code>join.session</code></dd>
+      <dt>sessionStorage</dt>
+      <dd><code>join.session</code>, <code>join.nav</code> and <code>join.flash</code> (session, ends with the tab)</dd>
+    </dl>
+    <h2 id="cookies">Cookies</h2>
+    <p>Join sets no cookies.</p>
+    <h2 id="drittanbieter">Third parties</h2>
+    <p>There are no third parties. Fonts and icons are self-hosted, Join makes no external requests and shares no data.</p>
+    <h2 id="server-logs">Server logs</h2>
+    <p>When Join is hosted later by <mark class="placeholder">[HOSTER]</mark>, access data (for example IP address and time) may be written to server logs for technical reasons. This section only applies then and will be completed before launch.</p>
+    <h2 id="rechtsgrundlagen">Legal bases</h2>
+    <p>Processing is based on Art. 6(1)(b) or (f) GDPR. Access to the storage of your device is necessary to provide the functions you use (Section 25(2) TDDDG). <mark class="placeholder">[LEGAL REVIEW]</mark></p>
+    <h2 id="speicherdauer">Retention</h2>
+    <p>The data stays stored until you delete it. Browsers may remove data on their own, for example Safari after a longer period of inactivity. Export a backup regularly.</p>
+    <h2 id="rechte">Your rights</h2>
+    <p>You have the rights under Art. 15 to 21 GDPR. Access and portability (Art. 15 and 20) are available through the export, erasure (Art. 17) through “Delete all data” or “Delete account”.</p>
+    <p><a href="/settings#daten">Export or delete your data</a></p>
+    <p>You may lodge a complaint with the supervisory authority: <mark class="placeholder">[SUPERVISORY AUTHORITY]</mark>.</p>
+    <h2 id="sicherheit">Security</h2>
+    <p>The data is stored unencrypted in the browser. The export file is also unencrypted but contains no passwords. Keep it safe.</p>
+    <h2 id="aenderungen">Changes</h2>
+    <p>This policy will be updated when processing changes, for example through a backend. The date above shows the current version.</p>
+  </article>
+</main>
+<footer class="legal-foot">
+  <nav aria-label="Legal">
+  <ul>
+    <li><a href="/imprint.en">Legal notice</a></li>
+    <li><a href="/privacy.en" aria-current="page">Privacy policy</a></li>
+    <li><a href="/accessibility.en">Accessibility</a></li>
+    <li><a href="/help.en">Help</a></li>
+  </ul>
+  </nav>
+</footer>
+</body>
+</html>

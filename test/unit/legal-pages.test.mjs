@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CSP_META } from '../../tools/csp.mjs';
 
 // 07-04 und 07-05 erweitern die Liste.
-const STATIC_PAGES = ['imprint'];
+const STATIC_PAGES = ['imprint', 'privacy', 'accessibility'];
 const ALL = ['imprint', 'privacy', 'accessibility', 'help'];
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const text = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<mark class="placeholder">[^<]*<\/mark>/g, '').replace(/<[^>]+>/g, ' ');
@@ -47,3 +47,21 @@ for (const name of STATIC_PAGES) {
     assert.deepEqual(ids(a), ids(b));
   });
 }
+
+test('privacy: reale Verarbeitung beschrieben', () => {
+  for (const lang of ['de', 'en']) {
+    const s = read(`privacy.${lang}.html`);
+    for (const k of ['IndexedDB', 'localStorage', 'sessionStorage', 'href="/settings#daten"']) assert.ok(s.includes(k), `${lang}: ${k}`);
+    assert.doesNotMatch(s, /https?:\/\//);
+  }
+});
+
+test('accessibility: Feedback, Schlichtung, Audit, ehrlicher Status', () => {
+  for (const [lang, word] of [['de', 'teilweise'], ['en', 'partially']]) {
+    const s = read(`accessibility.${lang}.html`);
+    for (const id of ['feedback', 'schlichtung', 'pruefung']) assert.ok(s.includes(`id="${id}"`), `${lang}: ${id}`);
+    assert.match(s, /href="mailto:/);
+    assert.ok(s.includes(word), `${lang}: ${word}`);
+    assert.doesNotMatch(s, /https?:\/\//);
+  }
+});

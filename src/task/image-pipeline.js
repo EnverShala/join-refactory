@@ -55,6 +55,41 @@ export function hasExif(bytes) {
   return false;
 }
 
+/**
+ * Liest Breite/Höhe aus dem Header, ohne zu dekodieren (WR-02, Dekompressionsbombe).
+ * @param {Uint8Array} b @param {'jpeg'|'png'|'webp'|'gif'} kind
+ * @returns {{w: number, h: number}|null}
+ */
+export function readImageSize(b, kind) {
+  const u16 = (/** @type {number} */ i) => (b[i] << 8) | b[i + 1];
+  const le16 = (/** @type {number} */ i) => b[i] | (b[i + 1] << 8);
+  const le24 = (/** @type {number} */ i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+  if (kind === 'png') return b.length >= 24 ? { w: u16(16) * 65536 + u16(18), h: u16(20) * 65536 + u16(22) } : null;
+  if (kind === 'gif') return b.length >= 10 ? { w: le16(6), h: le16(8) } : null;
+  if (kind === 'webp' && b.length >= 30) {
+    const fourcc = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (fourcc === 'VP8X') return { w: le24(24) + 1, h: le24(27) + 1 };
+    if (fourcc === 'VP8L') {
+      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+      return { w: (bits & 0x3fff) + 1, h: ((bits >>> 14) & 0x3fff) + 1 };
+    }
+    if (fourcc === 'VP8 ') return { w: le16(26) & 0x3fff, h: le16(28) & 0x3fff };
+    return null;
+  }
+  if (kind === 'jpeg') {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xff || m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: u16(i + 7), h: u16(i + 5) };
+      i += 2 + u16(i + 2);
+    }
+    return null;
+  }
+  return null;
+}
+
 /** @param {any} canvas @param {string} type @param {number} quality @returns {Promise<Blob|null>} */
 function toBlob(canvas, type, quality) {
   if (typeof canvas.convertToBlob === 'function') return canvas.convertToBlob({ type, quality }).catch(() => null);
@@ -71,6 +106,10 @@ export async function processImage(file, { existingCount = 0, pendingCount = 0, 
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const kind = sniffImageType(head);
   if (!kind) throw new ImageError('type');
+  // Header-Check vor createImageBitmap: JPEG-SOF kann hinter EXIF liegen, daher bis 256 KB lesen.
+  const hdr = new Uint8Array(await file.slice(0, kind === 'jpeg' ? 262144 : 32).arrayBuffer());
+  const dim = readImageSize(hdr, kind);
+  if (dim && dim.w * dim.h > MAX_PIXELS) throw new ImageError('too_many_pixels');
   let bmp;
   try {
     bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });

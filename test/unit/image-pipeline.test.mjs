@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sniffImageType, checkLimits, fitWithin, sanitizeFileName, hasExif, ImageError } from '../../src/task/image-pipeline.js';
+import { sniffImageType, checkLimits, fitWithin, sanitizeFileName, hasExif, ImageError, readImageSize } from '../../src/task/image-pipeline.js';
 import { ObjectUrlScope } from '../../src/task/object-url-scope.js';
 import { makeJpegWithExif } from '../fixtures/make-jpeg-exif.mjs';
 
@@ -62,4 +62,18 @@ test('ObjectUrlScope: erzeugt == widerrufen', () => {
   assert.equal(scope.size, 0);
   assert.equal(live.size, 0);
   assert.equal(scope.created, scope.revoked);
+});
+
+test('readImageSize liest Dimensionen aus dem Header (WR-02)', () => {
+  const png = new Uint8Array(24); png.set([0x89, 0x50, 0x4e, 0x47], 0);
+  png.set([0, 0, 0x75, 0x30, 0, 0, 0x75, 0x30], 16);
+  assert.deepEqual(readImageSize(png, 'png'), { w: 30000, h: 30000 });
+  const gif = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x10, 0x00, 0x20, 0x00]);
+  assert.deepEqual(readImageSize(gif, 'gif'), { w: 16, h: 32 });
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 0x01, 0x00, 0x02, 0x00, 3, 0, 0]);
+  assert.deepEqual(readImageSize(jpg, 'jpeg'), { w: 512, h: 256 });
+  const vp8x = new Uint8Array(30); vp8x.set([0x56, 0x50, 0x38, 0x58], 12);
+  vp8x.set([0x2f, 0x75, 0x00, 0x2f, 0x75, 0x00], 24);
+  assert.deepEqual(readImageSize(vp8x, 'webp'), { w: 30000, h: 30000 });
+  assert.equal(readImageSize(new Uint8Array(4), 'png'), null);
 });

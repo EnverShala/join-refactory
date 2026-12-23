@@ -59,7 +59,9 @@ export function initTaskDialog({ repo, board, root = document }) {
     history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }
 
+  let dialogUrl = '';
   function show(/** @type {HTMLElement | undefined} */ trigger) {
+    dialogUrl = location.search;
     if (!dialog.open) openDialog(dialog, trigger);
   }
 
@@ -127,6 +129,11 @@ export function initTaskDialog({ repo, board, root = document }) {
       setUrl('', true);
       return false;
     }
+    if (!task) {
+      toast(t('task.notFound'));
+      setUrl('', true);
+      return false;
+    }
     if (push) setUrl(`?task=${id}`);
     await renderView(task, trigger);
     return true;
@@ -141,6 +148,12 @@ export function initTaskDialog({ repo, board, root = document }) {
   }
 
   async function syncFromUrl() {
+    // Browser-Zurück bei ungespeicherten Änderungen: URL wiederherstellen und nachfragen (WR-05).
+    if (dialog.open && dirty() && location.search !== dialogUrl) {
+      history.pushState(null, '', `/board${dialogUrl}`);
+      askDiscard();
+      return;
+    }
     const p = new URLSearchParams(location.search);
     if (p.has('task')) await openTask(/** @type {string} */ (p.get('task')), undefined, false);
     else if (p.get('new') === '1') await openCreate(p.get('column'), undefined, false);
@@ -230,7 +243,7 @@ export function initTaskDialog({ repo, board, root = document }) {
       const bar = dialog.querySelector('progress');
       if (bar) /** @type {HTMLProgressElement} */ (bar).value = done;
       announce(t('task.subtask.done', { x: done, y: fresh.subtasks.length }));
-      board.rerender();
+      board.rerender().catch(reportStorageError);
     } catch (error) {
       toast(t('task.error.save'));
       reportStorageError(error);
@@ -283,19 +296,19 @@ export function initTaskDialog({ repo, board, root = document }) {
 
   root.addEventListener('board:open-task', (e) => {
     const { id, trigger } = /** @type {CustomEvent} */ (e).detail;
-    openTask(id, trigger);
+    openTask(id, trigger).catch(reportStorageError);
   });
   root.addEventListener('click', (e) => {
     const el = /** @type {Element} */ (e.target);
     const newBtn = el.closest('[data-action="new-task"]');
-    if (newBtn) { openCreate(null, /** @type {HTMLElement} */ (newBtn)); return; }
+    if (newBtn) { openCreate(null, /** @type {HTMLElement} */ (newBtn)).catch(reportStorageError); return; }
     const link = /** @type {HTMLAnchorElement | null} */ (el.closest('a[href="/board?new=1"]'));
     const me = /** @type {MouseEvent} */ (e);
-    if (link && !me.ctrlKey && !me.metaKey && !me.shiftKey && me.button === 0) { e.preventDefault(); openCreate(null, link); }
+    if (link && !me.ctrlKey && !me.metaKey && !me.shiftKey && me.button === 0) { e.preventDefault(); openCreate(null, link).catch(reportStorageError); }
     const plus = el.closest('[data-new-in]');
-    if (plus) openCreate(plus.getAttribute('data-new-in'), /** @type {HTMLElement} */ (plus));
+    if (plus) openCreate(plus.getAttribute('data-new-in'), /** @type {HTMLElement} */ (plus)).catch(reportStorageError);
   });
-  window.addEventListener('popstate', () => { syncFromUrl(); });
+  window.addEventListener('popstate', () => { syncFromUrl().catch(reportStorageError); });
 
   return { openCreate, openTask, syncFromUrl, title };
 }

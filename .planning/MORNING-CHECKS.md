@@ -63,3 +63,14 @@ Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`
 - [ ] Aus dem Nachtlauf (06-06): Board-Filter mit NVDA prüfen (Ansage der Trefferzahl nach 500 ms, Filter-Popovers mit Checkboxen/Radios, Fokus nach "Filter zurücksetzen"), Toolbar-Kontrast und Sticky-Verhalten in beiden Themes.
 - [ ] Aus dem Nachtlauf (06-07): Dashboard mit NVDA prüfen (Kachel-Namen, Begrüßung als h1), Kontrast des Warn-Icons bei Überfällig in beiden Themes, Layout bei 320 px.
 - [ ] Aus dem Nachtlauf (06-08): Command Palette mit NVDA prüfen (Combobox-Ansage, aria-activedescendant, Trefferzahl-Status), Kürzel-Dialog, Palette bei 320 px und im Hell-/Dunkelmodus, Strg/⌘+K unter macOS (Safari/Firefox).
+
+## Phase 06 Abnahme (2026-12-23)
+
+Aus dem Nachtlauf (06-09, human-verify). Start: `npm run serve`, http://127.0.0.1:4173/login, Als Gast fortfahren.
+- [ ] Phase 6 Rundgang: /dashboard (Begrüßung, Kacheln, Klick auf "Dringend" filtert), Spaltenmenü (umbenennen, verschieben, WIP-Limit, Spalte löschen mit Zielspalte), Labels verwalten (Farbe per Pfeiltasten, Löschen mit Bestätigung), Suche und Chips (URL in neuem Tab), Palette (Strg/Cmd+K), `?`, `n`, `/`, /settings (Dichte kompakt, Kürzel aus, Reload ohne Flash).
+- [ ] Phase 6 NVDA+Firefox und VoiceOver+Safari: Palette (Combobox-Ansagen, Trefferzahl im Dialog, Annahme A1), Trefferansage beim Filtern, WIP-Ansage beim Ziehen in eine volle Spalte.
+- [ ] Phase 6 Tastatur: `/` und `?` auf echter DE-Tastatur, Strg+K in Firefox/Safari (`ALL_BROWSERS=1 npx playwright test test/e2e/palette.spec.js`, Annahmen A2/A3).
+- [ ] Phase 6 Touch und Zielgrößen bei 320 px (Toolbar, Chips, Farbfelder) auf echtem Gerät.
+- [ ] Phase 6 Label-Pillen optisch auf Glas in Dunkel und Hell.
+- [ ] Phase 6 Entscheidungen bestätigen: "Diese Woche" = rollierende 7 Tage (A4), Dichte-Key `join.density` (A5), Schema-Farben ohne Braun mit Anzeigenamen (A6), Home/End in der Palette nur bei leerem Feld.
+- INP-Probe (weich): max. Event-Dauer beim Filtern mit 200 Tasks 88 ms in Edge (Grenze 200 ms, harte Prüfung Phase 7).

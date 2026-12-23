@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const DEV_ALLOW = ['@playwright/test', '@axe-core/playwright', 'eslint', '@eslint/js', 'globals', 'lighthouse'];
+const DEV_ALLOW = ['@playwright/test', '@axe-core/playwright', 'eslint', '@eslint/js', 'globals', 'lighthouse', 'esbuild'];
 const RUNTIME_KEYS = ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies', 'bundleDependencies'];
 const IMPORT_RE = /(?:\bimport\s+(?:[^'"()]*?\sfrom\s+)?|\bexport\s+[^'"()]*?\sfrom\s+|\bimport\s*\(\s*)(['"])([^'"]+)\1/g;
 const ATTR_RE = /\b(?:src|href)\s*=\s*["']?\s*((?:https?:)?\/\/[^"'\s>]*|https?:[^"'\s>]*)/gi;

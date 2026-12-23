@@ -14,7 +14,9 @@
     "test": "npm run test:fast && npm run test:e2e && npm run test:perf",
     "lighthouse": "node tools/lighthouse-audit.mjs",
     "check:placeholders": "node tools/check-placeholders.mjs",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "build": "node tools/build.mjs",
+    "lighthouse:dist": "npm run build && node tools/lighthouse-audit.mjs --root dist"
   },
   "type": "module",
   "private": true,
@@ -25,6 +27,7 @@
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.1",
     "lighthouse": "13.9.1"

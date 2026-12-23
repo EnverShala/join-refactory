@@ -286,6 +286,22 @@ export class Repository extends EventTarget {
     }, (changed) => changed.map((c) => ({ entity: 'columns', op: 'update', id: c.id })));
   }
 
+  /**
+   * Erledigt-Invariante „höchstens eine Spalte“ (WR-04): setzt isDone aller anderen Spalten im
+   * laufenden Tx zurück, damit auch create/update keine zweite Erledigt-Spalte erzeugen.
+   * @param {Record<string, StoreApi>} s
+   * @param {string} keepId
+   * @param {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} extra
+   */
+  async #clearOtherDone(s, keepId, extra) {
+    const ts = this.#now();
+    for (const c of /** @type {Column[]} */ (await s.columns.getAll())) {
+      if (c.id === keepId || !c.isDone) continue;
+      await s.columns.put({ ...c, isDone: false, version: c.version + 1, updatedAt: ts });
+      extra.push({ entity: 'columns', op: 'update', id: c.id });
+    }
+  }
+
   /** @param {{ beforeId?: string, afterId?: string, version?: number }} a */
   #checkMoveArgs({ beforeId, afterId, version }) {
     if (beforeId !== undefined && afterId !== undefined) throw new ValidationError([{ field: 'afterId', code: 'invalid' }]);
@@ -357,26 +373,32 @@ export class Repository extends EventTarget {
         rec.id ??= this.#uuid();
         const ts = this.#now();
         Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
+        /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+        const extra = [];
         return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, ORDERED.includes(entity));
+          if (entity === 'columns' && rec.isDone) await this.#clearOtherDone(s, rec.id, extra);
           await s[entity].put(rec);
           return rec;
-        }, ev('create'));
+        }, (r) => [...ev('create')(r), ...extra]);
       },
       /** @param {string} id @param {Record<string, any>} patch */
       update: async (id, patch) => {
         assertId(entity, id);
         const { version, changes } = normalizePatch(entity, patch, { uuid: this.#uuid });
+        /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
+        const extra = [];
         return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : [entity], async (s) => {
           const cur = await s[entity].get(id);
           if (!cur) throw new NotFoundError(entity, id);
           if (cur.version !== version) throw new ConflictError(entity, id, { currentVersion: cur.version });
           if (entity === 'tasks') await checkTaskRefs(changes, s);
+          if (entity === 'columns' && changes.isDone === true) await this.#clearOtherDone(s, id, extra);
           const next = { ...cur, ...changes, version: cur.version + 1, updatedAt: this.#now() };
           await s[entity].put(next);
           return next;
-        }, ev('update'));
+        }, (r) => [...ev('update')(r), ...extra]);
       },
       /** @param {string} id @param {{ version?: number, moveTasksTo?: string }} [opts] */
       delete: async (id, { version, moveTasksTo } = {}) => {
@@ -457,6 +479,8 @@ export class Repository extends EventTarget {
         return this.#write(stores, async (s) => {
           if (await s[entity].get(rec.id)) throw new ConflictError(entity, rec.id, { reason: 'exists' });
           await this.#prepare(entity, rec, s, false);
+          // Erledigt-Invariante (WR-04): Ist inzwischen eine andere Spalte erledigt, bleibt diese es.
+          if (entity === 'columns' && rec.isDone && (await s.columns.getAll()).some((/** @type {any} */ c) => c.isDone)) rec.isDone = false;
           await s[entity].put(rec);
           const ts = this.#now();
           for (const a of atts) {

@@ -125,3 +125,22 @@ test('setDoneColumn: unbekannte oder ungültige ID wird abgelehnt', async () => 
   await nodeAssert.rejects(() => repo.setDoneColumn('kaputt'), (e) => e?.name === 'NotFoundError' || e?.name === 'ValidationError');
   repo.close();
 });
+
+test('WR-04: create/update/restoreDeleted erzeugen nie zwei Erledigt-Spalten', async () => {
+  const repo = createMemoryRepository();
+  const a = await repo.columns.create({ title: 'A', isDone: true });
+  const b = await repo.columns.create({ title: 'B', isDone: true });
+  let done = (await repo.columns.list()).filter((c) => c.isDone).map((c) => c.id);
+  nodeAssert.deepEqual(done, [b.id]);
+  const a2 = (await repo.columns.list()).find((c) => c.id === a.id);
+  await repo.columns.update(a.id, { version: a2.version, isDone: true });
+  done = (await repo.columns.list()).filter((c) => c.isDone).map((c) => c.id);
+  nodeAssert.deepEqual(done, [a.id]);
+  const aNow = (await repo.columns.list()).find((c) => c.id === a.id);
+  const snap = await repo.columns.delete(a.id, { version: aNow.version });
+  await repo.setDoneColumn(b.id);
+  await repo.columns.restoreDeleted(snap);
+  done = (await repo.columns.list()).filter((c) => c.isDone).map((c) => c.id);
+  nodeAssert.deepEqual(done, [b.id]);
+  repo.close();
+});

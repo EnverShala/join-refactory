@@ -243,7 +243,7 @@ export function initTaskDialog({ repo, board, root = document }) {
     const lis = [...(root.querySelectorAll(`ul.cards[data-column-id="${task.columnId}"] li[data-task-id]`))];
     const index = Math.max(0, lis.findIndex((li) => li.getAttribute('data-task-id') === task.id));
     closeUi();
-    await board.deleteQueue.schedule({ id: task.id, version: task.version });
+    await board.deleteQueue.schedule({ id: task.id, version: task.version }).catch(reportStorageError);
     await board.rerender();
     board.focusCardOrFallback(task.columnId, index);
     toast(t('toast.taskDeleted'), {

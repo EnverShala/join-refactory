@@ -13,9 +13,12 @@ export function createDeleteQueue(repo) {
     pendingId: () => pending?.id ?? null,
     /** @param {{ id: string, version: number }} task */
     async schedule(task) {
-      await this.commit();
+      // Ein fehlgeschlagener Commit der vorherigen Löschung darf die neue nicht verhindern (WR-01).
+      let failure = null;
+      try { await this.commit(); } catch (e) { failure = e; }
       pending = { id: task.id, version: task.version };
       hidden.add(task.id);
+      if (failure) throw failure;
     },
     /** @param {string} [expectedId] nur rückgängig machen, wenn dieser Task noch pending ist @returns {string | null} */
     undo(expectedId) {

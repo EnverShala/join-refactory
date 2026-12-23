@@ -64,3 +64,14 @@ test("undo mit fremder ID stellt nicht den falschen Task wieder her (CR-01)", as
     assert.equal(q.undo(b.id), b.id);
   } finally { await repo.close(); }
 });
+
+test("fehlgeschlagener Commit verhindert neue Löschung nicht (WR-01)", async () => {
+  const { repo, a, b } = await setup();
+  try {
+    const q = createDeleteQueue(repo);
+    await q.schedule({ id: a.id, version: a.version + 99 });
+    await assert.rejects(q.schedule(b));
+    assert.equal(q.pendingId(), b.id);
+    assert.equal(q.isHidden(b.id), true);
+  } finally { await repo.close(); }
+});

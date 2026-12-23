@@ -29,3 +29,8 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [x] Nachtlauf 04-06: E2E task-dialog 'delete commit' behoben (Test-Race: .last() traf den Toast von 'Erste', bevor der Toast von 'Zweite' gerendert war; delete-queue korrekt). Offen, manuell pruefen: Lightbox mit Screenreader und mobil.
 - Aus dem Nachtlauf (04-07, Phase 4 Abnahme, human-verify): (1) http://localhost:4173/login, Als Gast fortfahren, /board: 4 Spalten, Karten mit Badges, 375 px wischbar. (2) Nur Tastatur: Quick-Add zweimal, Task anlegen, Detail, Subtask abhaken, Bild anhängen, Lightbox mit Pfeilen, Löschen, Rückgängig, Archivieren, Wiederherstellen; Fokus nie verdeckt. (3) NVDA + Firefox: Ansagen bei Quick-Add, Subtask, Löschen/Undo, Lightbox-Wechsel, Archivieren. (4) 200 % Zoom und 320 px: Dialoge (inkl. Archiv) scrollen nur vertikal. (5) Anhang-Download in Chromium und Firefox, Dateiname plausibel; in echtem Safari Bild speichern, neu laden, Anzeige prüfen.
 - Aus dem Nachtlauf (04-07): auth.spec.js WR-05 wackelt gelegentlich unter Last (einzeln grün).
+
+## Phase 04 Code-Review-Fix (2026-12-23)
+
+- [ ] Offen (wegen Kontextlimit nicht bearbeitet): WR-02 (Pixel-Check vor dem Dekodieren), WR-03 (parallele Datei-Auswahl umgeht MAX_IMAGES), WR-04 (UUID statt Dateiname in der Fehlermeldung), WR-05 (Browser-Zurück verwirft ungespeicherte Änderungen), WR-06 (unbehandelte Rejections), WR-07 (Quick-Add busy pro Spalte). Bitte erneut `/gsd:code-review 04 --fix` ausführen.
+- [ ] CR-01: Den älteren Undo-Toast beim neuen Löschen zusätzlich schließen? (Bisher ist er nur wirkungslos.)

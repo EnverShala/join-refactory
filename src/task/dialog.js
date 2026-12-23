@@ -321,6 +321,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     if (!btn || !labelsDialog || !form) return;
     try {
       await labelsDialog.open(btn);
+      await adoptLabelOnlyVersion();
       const labels = await repo.labels.list();
       const chosen = new Set([...form.querySelectorAll('[name="labelIds"]:checked')].map((i) => /** @type {HTMLInputElement} */ (i).value));
       const next = renderLabelFieldset(labels, new Set([...chosen].filter((id) => labels.some((/** @type {any} */ l) => l.id === id))));
@@ -328,6 +329,20 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       /** @type {HTMLElement | null} */ (next.querySelector('[data-action="manage-labels"]'))?.focus();
     } catch (error) { reportStorageError(error); }
   });
+  /**
+   * Label-Löschen erhöht die Version betroffener Tasks. Hat sich am bearbeiteten Task nur das
+   * entfernt, Version und labelIds übernehmen, damit Speichern keinen Schein-Konflikt meldet (WR-05).
+   * Echte Fremdänderungen an anderen Feldern bleiben ein Konflikt.
+   */
+  async function adoptLabelOnlyVersion() {
+    if (state.mode !== 'edit' || !state.task) return;
+    const fresh = await repo.tasks.get(state.task.id).catch(() => null);
+    if (!fresh || fresh.version === state.task.version) return;
+    const rest = (/** @type {any} */ x) => JSON.stringify({ ...x, version: 0, labelIds: 0, updatedAt: 0 });
+    if (rest(fresh) !== rest(state.task)) return;
+    state.task = { ...state.task, version: fresh.version, labelIds: fresh.labelIds, updatedAt: fresh.updatedAt };
+  }
+
   dialog.addEventListener('submit', (e) => {
     e.preventDefault();
     save(/** @type {HTMLFormElement} */ (e.target));

@@ -101,3 +101,25 @@ test('Farbfelder sind mindestens 24px groß und beschriftet', async ({ page }) =
     await expect(s.locator('input')).toHaveAttribute('aria-label', /.+/);
   }
 });
+
+test('WR-05: Label im offenen Bearbeiten-Dialog löschen, Speichern ohne Konflikt', async ({ page }) => {
+  await openManage(page);
+  await addLabel(page, 'Release', 'violet');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="new-task"]').first().click();
+  await page.locator('#title').fill('Versionstest');
+  await page.locator('.task-form .label-pill', { hasText: 'Release' }).click();
+  await page.locator('.task-form button[type="submit"]').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.locator('.card-task', { hasText: 'Versionstest' }).locator('.card-title a').click();
+  await page.locator('dialog[open] [data-action="edit-task"]').click();
+  await page.locator('#title').fill('Versionstest neu');
+  await page.locator('.task-form [data-action="manage-labels"]').click();
+  await dlg(page).locator('.label-row').filter({ hasText: 'Release' }).locator('[data-action="label-delete"]').click();
+  await page.locator('dialog.labels-confirm[open]').getByRole('button', { name: 'Label löschen' }).click();
+  await expect(dlg(page).locator('.label-row').filter({ hasText: 'Release' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('.task-form button[type="submit"]').click();
+  await expect(page.locator('.task-form')).toHaveCount(0);
+  await expect(page.locator('.card-task', { hasText: 'Versionstest neu' })).toBeVisible();
+});

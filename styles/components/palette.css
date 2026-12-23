@@ -1,0 +1,117 @@
+@layer components {
+  .palette {
+    margin: 64px auto auto;
+    padding: 0;
+    inline-size: min(560px, calc(100vw - 2 * var(--space-md)));
+    background: var(--surface-solid);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+
+    @media (max-width: 640px) {
+      margin: 64px auto auto;
+      inline-size: min(560px, calc(100vw - 2 * var(--space-md)));
+      max-inline-size: calc(100vw - 2 * var(--space-md));
+      border-radius: var(--radius-xl);
+    }
+  }
+
+  .palette-input {
+    inline-size: 100%;
+    min-block-size: 52px;
+    padding: var(--space-sm) var(--space-md);
+    border: 0;
+    border-block-end: 1px solid var(--border-control);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .palette-list {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-xs);
+    max-block-size: 320px;
+    overflow-y: auto;
+  }
+
+  .palette-group {
+    display: block;
+  }
+
+  .palette-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .palette-group-title {
+    display: block;
+    padding: var(--space-sm) var(--space-md) var(--space-xs);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .palette-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-block-size: 44px;
+    padding-inline: var(--space-md);
+    border-inline-start: 2px solid transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      background: var(--tint-neutral);
+      border-inline-start-color: var(--border-control);
+    }
+
+    kbd {
+      margin-inline-start: auto;
+    }
+  }
+
+  .palette-title {
+    overflow-wrap: anywhere;
+  }
+
+  .palette-extra {
+    margin-inline-start: auto;
+    opacity: 0.8;
+    font-size: 0.8125rem;
+  }
+
+  .palette-status:not(.visually-hidden) {
+    margin: 0;
+    padding: var(--space-md);
+  }
+
+  kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 0.8125rem;
+  }
+
+  .shortcut-help table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+
+  .shortcut-help th,
+  .shortcut-help td {
+    padding: var(--space-sm);
+    text-align: start;
+    border-block-end: 1px solid var(--border-control);
+  }
+
+  @media (forced-colors: active) {
+    .palette-option[aria-selected="true"] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

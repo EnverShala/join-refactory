@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll, guestBoard } from './helpers.js';
+import { clearAll } from './helpers.js';
 
 const pal = (page) => page.locator('dialog.palette');
 const combo = (page) => page.locator('dialog.palette input[role="combobox"]');

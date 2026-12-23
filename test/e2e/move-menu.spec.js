@@ -155,3 +155,15 @@ test('WR-06: Verschieben ohne gerenderte Karte gibt einen Hinweis', async ({ pag
   await expect(page.locator('#announcer')).toContainText('nicht sichtbar');
   await expect(menu(page)).toBeHidden();
 });
+
+test('WR-08: Tab aus dem Menü schließt es', async ({ page }) => {
+  const { id } = await firstCard(page);
+  await btnOf(page, id).focus();
+  await page.keyboard.press('Enter');
+  await expect(menu(page)).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(menu(page)).toBeHidden();
+  await expect(btnOf(page, id)).toHaveAttribute('aria-expanded', 'false');
+  // Fokus geht vom Auslöser aus weiter, nicht verloren.
+  expect(await page.evaluate(() => document.activeElement !== document.body && !document.activeElement?.closest('#move-menu'))).toBe(true);
+});

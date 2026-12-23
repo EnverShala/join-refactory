@@ -71,9 +71,21 @@ export function initMoveMenu({ board, controller }) {
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = list.length - 1;
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menu.hidePopover(); return; }
+    else if (e.key === 'Tab') {
+      // APG: Tab schließt das Menü; Fokus zurück zum Auslöser, die Standardaktion geht von dort weiter (WR-08).
+      menu.hidePopover();
+      if (trigger?.isConnected) trigger.focus();
+      return;
+    }
     else return;
     e.preventDefault();
     list[next]?.focus();
+  });
+
+  // APG: Tab aus dem Menü heraus schließt es, sonst verdeckt es den Fokus (WR-08, WCAG 2.4.11).
+  menu.addEventListener('focusout', (e) => {
+    const next = /** @type {Node | null} */ (e.relatedTarget);
+    if (next && !menu.contains(next) && menu.matches(':popover-open')) menu.hidePopover();
   });
 
   menu.addEventListener('toggle', (e) => {

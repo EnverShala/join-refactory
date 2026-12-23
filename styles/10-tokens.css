@@ -11,21 +11,24 @@
     --surface-col: light-dark(oklch(1 0 0 / 0.5), oklch(0.260 0.046 259 / 0.35));
     --surface-solid: light-dark(oklch(0.985 0.004 248), oklch(0.240 0.042 259));
     --field-bg: light-dark(oklch(1 0 0), oklch(0.205 0.035 260));
-    --side: oklch(0.220 0.042 256);
-    --side-active: oklch(0.769 0.124 228 / 0.10); /* Kontrast: 0.14 -> 0.10, side-text 4,33:1 */
+    /* Shell-Glas: gemeinsame Fläche für Sidebar, Top-Bar und Bottom-Nav */
+    --side: light-dark(oklch(0.985 0.004 248 / 0.80), oklch(0.240 0.042 259 / 0.82));
+    --side-active: light-dark(oklch(0.466 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.12));
+    --side-edge: light-dark(oklch(1 0 0 / 0.70), oklch(1 0 0 / 0.10));
+    --blob-a: light-dark(oklch(0.698 0.133 232 / 0.12), oklch(0.698 0.133 232 / 0.14));
+    --blob-b: light-dark(oklch(0.640 0.190 273 / 0.09), oklch(0.640 0.190 273 / 0.12));
     --backdrop: oklch(0.182 0.031 261 / 0.6);
     --hover: light-dark(oklch(0.220 0.042 256 / 0.06), oklch(1 0 0 / 0.07));
     --text: light-dark(oklch(0.220 0.042 256), oklch(0.954 0.017 251));
     --muted: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
     --placeholder: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
-    --side-text: oklch(0.788 0.039 253);
+    --side-text: light-dark(oklch(0.420 0.040 254), oklch(0.800 0.039 253));
     --accent: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
     --grad-a: oklch(0.698 0.133 232);
     --grad-b: oklch(0.640 0.190 273);
     --on-grad: oklch(0.150 0.030 261);
     --border-control: light-dark(oklch(0.560 0.030 254), oklch(0.640 0.035 254));
     --focus: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
-    --focus-side: oklch(0.769 0.124 228);
     --urgent: light-dark(oklch(0.484 0.182 30), oklch(0.810 0.120 26));
     --medium: light-dark(oklch(0.476 0.109 67), oklch(0.870 0.120 77));
     --low: light-dark(oklch(0.455 0.105 158), oklch(0.850 0.130 159)); /* Kontrast (gamma-korrekt): hell L 0.490 -> 0.455, Tönung auf dialog-glow >= 4,5:1 */
@@ -38,6 +41,7 @@
     --danger-fill: light-dark(oklch(0.500 0.182 30), oklch(0.540 0.190 28));
     --on-danger: oklch(1 0 0);
     --line: light-dark(oklch(0.220 0.042 256 / 0.10), oklch(1 0 0 / 0.08));
+    --shadow-float: 0 8px 32px light-dark(oklch(0.220 0.042 256 / 0.12), oklch(0 0 0 / 0.40));
     --shadow-grad: oklch(0.698 0.133 232 / 0.35);
     --dot-todo: light-dark(oklch(0.465 0.040 254), oklch(0.750 0.039 253));
     --dot-progress: light-dark(oklch(0.466 0.125 238), oklch(0.769 0.124 228));
@@ -103,6 +107,11 @@
     --target-touch: 44px;
     --focus-width: 2px;
     --focus-offset: 3px;
+    --shell-gap: 12px;
+    --shell-radius: var(--radius-xl);
+    --shell-head-h: 64px;
+    --shell-bottom-h: 64px;
+    --side-w: 240px;
 
     /* Bewegung */
     --dur: 150ms;
@@ -113,6 +122,14 @@
 
   @media (max-width: 640px) {
     :root { --target: 44px; }
+  }
+
+  @media (max-width: 860px) {
+    :root {
+      --shell-gap: 8px;
+      --shell-radius: var(--radius-lg);
+      --shell-head-h: 56px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

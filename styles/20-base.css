@@ -22,6 +22,8 @@
     font-size: 100%;
     color: var(--text);
     background:
+      radial-gradient(circle 36rem at 0% 100%, var(--blob-a), transparent 70%) fixed,
+      radial-gradient(circle 32rem at 35% 0%, var(--blob-b), transparent 70%) fixed,
       radial-gradient(circle at 100% 0, var(--bg-glow), var(--bg) 60%) fixed,
       var(--bg);
     scroll-padding-block-end: calc(var(--toast-stack-h) + var(--space-md));

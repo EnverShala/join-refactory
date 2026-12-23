@@ -117,3 +117,10 @@ test('margin: Verstoß erst unter min + margin', () => {
   assert.equal(run(0).violations.length, 0);
   assert.equal(run(0.05).violations.length, 1);
 });
+
+test('Manifest: Shell-Glas in beiden Themes geprüft', () => {
+  const side = PAIRS.find((p) => p.fg === 'side-text' && !p.themes && !p.overlay);
+  assert.ok(side, 'side-text ohne Theme-Einschränkung');
+  for (const s of ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid']) assert.ok(side.on.includes(s), s);
+  assert.ok(PAIRS.some((p) => p.fg === 'text' && p.overlay === 'side-active'));
+});

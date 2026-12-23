@@ -24,8 +24,14 @@ export const STACKS = {
   note: ['bg', 'surface', 'tint-neutral'],
   'note-glow': ['bg-glow', 'surface', 'tint-neutral'],
   field: ['field-bg'],
-  side: ['side'],
-  'side-active': ['side', 'side-active'],
+  'bg-blob-a': ['bg', 'blob-a'],
+  'bg-blob-b': ['bg', 'blob-b'],
+  'glass-blob-a': ['bg', 'blob-a', 'surface'],
+  'glass-blob-b': ['bg', 'blob-b', 'surface'],
+  side: ['bg', 'side'],
+  'side-glow': ['bg-glow', 'side'],
+  'side-blob-a': ['bg', 'blob-a', 'side'],
+  'side-blob-b': ['bg', 'blob-b', 'side'],
   'grad-a': ['grad-a'],
   'grad-b': ['grad-b'],
   'grad-mid': [{ mix: ['grad-a', 'grad-b', 0.5] }],
@@ -36,7 +42,10 @@ export const STACKS = {
 };
 
 export const SURFACES = ['bg', 'bg-glow', 'glass', 'glass-glow', 'glass-in-col', 'glass-in-col-glow',
-  'glass-on-glass', 'glass-on-glass-glow', 'dialog', 'dialog-glow', 'solid'];
+  'glass-on-glass', 'glass-on-glass-glow', 'dialog', 'dialog-glow', 'solid',
+  'bg-blob-a', 'bg-blob-b', 'glass-blob-a', 'glass-blob-b'];
+// Shell-Glas (Sidebar, Top-Bar, Bottom-Nav) inklusive deckendem Fallback.
+const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid'];
 const GLASS = SURFACES.filter((s) => s !== 'bg' && s !== 'bg-glow');
 const GRAD = ['grad-a', 'grad-b', 'grad-mid'];
 const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`);
@@ -85,13 +94,18 @@ export const PAIRS = [
   { fg: 'border-control', on: ['note', 'note-glow'], min: 3 },
   { fg: 'urgent', on: ['dialog', 'dialog-glow'], min: 4.5, margin: 0.05 },
   { fg: 'muted', on: ['note', 'note-glow'], min: 4.5 },
-  { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },
-  { fg: 'text', on: ['side-active'], min: 4.5, themes: ['dark'] },
+  { fg: 'side-text', on: SIDE, min: 4.5, margin: 0.05 },
+  { fg: 'side-text', on: SIDE, min: 4.5, overlay: 'hover' },
+  { fg: 'text', on: SIDE, min: 4.5, margin: 0.05, overlay: 'side-active' },
+  { fg: 'text', on: SIDE, min: 4.5, margin: 0.05 },
+  { fg: 'muted', on: SIDE, min: 4.5, margin: 0.05 },
+  { fg: 'accent', on: SIDE, min: 4.5, overlay: 'tint-accent' },
+  { fg: 'focus', on: SIDE, min: 3 },
+  { fg: 'accent', on: SIDE, min: 3, overlay: 'side-active' },
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: ['glass-in-col', 'glass-in-col-glow'], min: 3 })),
-  { fg: 'focus-side', on: ['side', 'side-active'], min: 3, themes: ['dark'] },
 ];
 
 // Nur Deko, WCAG 1.4.11 nicht gefordert.
-export const DECORATIVE = ['line', 'shadow-grad'];
+export const DECORATIVE = ['line', 'shadow-grad', 'side-edge'];

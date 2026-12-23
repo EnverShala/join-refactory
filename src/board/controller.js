@@ -169,14 +169,29 @@ export async function initBoard({ repo, root }) {
   }
 
   /** Coalesced: mehrere Spalten-Events in einem Tick ergeben genau ein Neurendern (Pitfall 1). */
+  /* Events, die während eines laufenden Ladens eintreffen, gehen nicht verloren (WR-01):
+     Spalten-/Label-Änderungen erzwingen einen weiteren Durchlauf, Task-Änderungen ein Neurendern. */
+  /* Events aus demselben Tick (ein Commit feuert alle Events synchron) liest das Laden ohnehin mit;
+     erst ab Beginn des Lesens (`reading`) wird ein weiterer Durchlauf vorgemerkt. */
+  let reloadAgain = false;
+  let rerenderAgain = false;
+  let reading = false;
   function load() {
-    if (loadP) return loadP;
+    if (loadP) { if (reading) reloadAgain = true; return loadP; }
     loadP = (async () => {
       await Promise.resolve();
-      loadP = null;
-      loadP = doLoad().finally(() => { loadP = null; });
-      await loadP;
-    })();
+      reading = true;
+      do {
+        reloadAgain = false;
+        rerenderAgain = false;
+        await doLoad();
+      } while (reloadAgain);
+      reading = false;
+      if (rerenderAgain) {
+        rerenderAgain = false;
+        try { await rerender(); } catch (error) { console.error(error); }
+      }
+    })().finally(() => { loadP = null; reading = false; });
     return loadP;
   }
 
@@ -241,11 +256,13 @@ export async function initBoard({ repo, root }) {
   });
   let pending = false;
   async function load2() {
+    // Synchron prüfen: Events aus dem Commit-Tick, der das Laden ausgelöst hat, liest es ohnehin mit.
+    if (loadP) { if (reading) rerenderAgain = true; return; }
     if (pending) return;
     pending = true;
     await Promise.resolve();
     pending = false;
-    if (loadP) return; // Ein anstehendes Voll-Laden rendert alles ohnehin (genau ein Neurendern).
+    if (loadP) return; // Laden aus demselben Tick rendert alles ohnehin (genau ein Neurendern).
     try { await rerender(); } catch (error) { console.error(error); }
   }
 

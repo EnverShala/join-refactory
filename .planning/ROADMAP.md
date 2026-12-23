@@ -228,7 +228,7 @@ Plans:
 
 **Wave 5**
 
-- [ ] 05-06-PLAN.md — Menü „Verschieben nach …“ an Karte und im Detail-Dialog (BRD-06)
+- [x] 05-06-PLAN.md — Menü „Verschieben nach …“ an Karte und im Detail-Dialog (BRD-06)
 
 **Wave 6**
 
@@ -278,6 +278,6 @@ Plans:
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
-| 5. Drag & Drop und Tastatur-Verschieben | 5/7 | In Progress|  |
+| 5. Drag & Drop und Tastatur-Verschieben | 6/7 | In Progress|  |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

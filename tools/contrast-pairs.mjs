@@ -21,6 +21,8 @@ export const STACKS = {
   solid: ['bg', 'surface-solid'],
   placeholder: ['bg', 'surface-col', 'tint-neutral'],
   'placeholder-glow': ['bg-glow', 'surface-col', 'tint-neutral'],
+  note: ['bg', 'surface', 'tint-neutral'],
+  'note-glow': ['bg-glow', 'surface', 'tint-neutral'],
   field: ['field-bg'],
   side: ['side'],
   'side-active': ['side', 'side-active'],
@@ -77,6 +79,12 @@ export const PAIRS = [
   { fg: 'text', on: ['solid'], min: 4.5, margin: 0.05 },
   { fg: 'border-control', on: ['placeholder', 'placeholder-glow'], min: 3 },
   { fg: 'muted', on: ['placeholder', 'placeholder-glow'], min: 4.5, margin: 0.05 },
+  // Phase 7: Platzhalter (mark), Hinweisbox/Export-Erinnerung, Import-Fehlerbox, Footer und Links im Fliesstext.
+  { fg: 'text', on: ['placeholder', 'placeholder-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'text', on: ['note', 'note-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'border-control', on: ['note', 'note-glow'], min: 3 },
+  { fg: 'urgent', on: ['dialog', 'dialog-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'muted', on: ['note', 'note-glow'], min: 4.5 },
   { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },
   { fg: 'text', on: ['side-active'], min: 4.5, themes: ['dark'] },
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.

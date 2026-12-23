@@ -300,3 +300,86 @@ for (const theme of ['dark', 'light']) {
     });
   }
 }
+
+// Phase 7: Hilfe mit allen Aufklapp-Gruppen, Settings-Dialoge (Daten), Export-Erinnerung.
+import { makeExport } from '../fixtures/make-export.mjs';
+
+const jsonFile = (name, content) => ({ name, mimeType: 'application/json', buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)) });
+
+for (const theme of ['dark', 'light']) {
+  for (const lang of ['de', 'en']) {
+    test.describe(`Phase 7 ${theme} / ${lang}`, () => {
+      test(`Hilfe mit offenen details (${lang})`, async ({ page }) => {
+        await prepare(page, { theme, lang, width: 320 });
+        await gotoClean(page, `/help.${lang}`);
+        await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+        await settle(page);
+        await scan(page);
+      });
+
+      test('Dashboard mit Export-Erinnerung', async ({ page }) => {
+        await prepare(page, { theme, lang, width: 1280, guest: true });
+        await gotoClean(page, '/dashboard');
+        await expect(page.locator('[data-export-reminder]')).toBeVisible();
+        await settle(page);
+        await scan(page);
+      });
+
+      test.describe('Settings Daten', () => {
+        test.beforeEach(async ({ page }) => {
+          await prepare(page, { theme, lang, width: 1280, guest: true });
+          await gotoClean(page, '/settings');
+          await page.locator('html[data-ready]').waitFor({ state: 'attached' });
+          await settle(page);
+        });
+
+        test('Gruppe Daten im Ruhezustand', async ({ page }) => { await scan(page); });
+
+        test('Import-Dialog leer, mit Fehlerbox und mit Zusammenfassung', async ({ page }) => {
+          await page.locator('#daten [data-action="import"]').click();
+          await expect(page.locator('#import-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+          await page.locator('#import-file').setInputFiles(jsonFile('kaputt.json', '{ nicht json'));
+          await expect(page.locator('#import-dialog .import-error')).toBeVisible();
+          await page.waitForTimeout(200);
+          await scan(page);
+          await page.locator('#import-file').setInputFiles(jsonFile('ok.json', makeExport({ tasks: 2 })));
+          await expect(page.locator('#import-dialog [data-import-summary]')).toBeVisible();
+          await page.waitForTimeout(200);
+          await scan(page);
+        });
+
+        test('Alle-löschen- und Konto-löschen-Dialog', async ({ page }) => {
+          await page.locator('#daten [data-action="clear-all"]').click();
+          await expect(page.locator('#clear-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#clear-dialog')).toBeHidden();
+          await page.locator('#daten [data-action="delete-account"]').click();
+          await expect(page.locator('#delete-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+        });
+      });
+    });
+  }
+}
+
+test.describe('Phase 7 Dialoge bei 320 px', () => {
+  test('Import-, Löschen- und Konto-Dialog', async ({ page }) => {
+    await prepare(page, { theme: 'light', lang: 'de', width: 320, guest: true });
+    await gotoClean(page, '/settings');
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' });
+    await settle(page);
+    for (const [btn, dlg] of [['import', '#import-dialog'], ['clear-all', '#clear-dialog'], ['delete-account', '#delete-dialog']]) {
+      await page.locator(`#daten [data-action="${btn}"]`).click();
+      await expect(page.locator(dlg)).toBeVisible();
+      await page.waitForTimeout(400);
+      await scan(page);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(dlg)).toBeHidden();
+    }
+  });
+});

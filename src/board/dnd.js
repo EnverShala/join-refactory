@@ -1,9 +1,11 @@
 // @ts-check
 // Zeiger-Drag-and-Drop (BRD-04, D-01/D-02): Pointer Events, Ghost, Platzhalter, Hit-Test per Mittelpunkt.
 import { t } from '../app/i18n.js';
-import { computeTarget } from './move-logic.js';
+import { autoScrollDelta, computeTarget } from './move-logic.js';
 
 const DRAG_SLOP = 5;
+const TOUCH_HOLD_MS = 300;
+const TOUCH_SLOP = 10;
 const IGNORE = 'button, input, textarea, select, .menu, .quick-add';
 
 /**
@@ -63,9 +65,43 @@ export function initDnd({ board, controller }) {
     s.dirty = true;
   }
 
+  /** Auto-Scroll an Board- und Spaltenrand (nur im rAF-Loop). */
+  function autoScroll() {
+    const zone = window.matchMedia('(max-width: 640px)').matches ? 48 : 32;
+    let moved = false;
+    const br = board.getBoundingClientRect();
+    const dx = autoScrollDelta({ pos: s.x, start: br.left, end: br.right, zone });
+    if (dx) {
+      const before = board.scrollLeft;
+      board.scrollLeft += dx;
+      moved = board.scrollLeft !== before;
+    }
+    if (window.innerWidth >= 1200) {
+      const sec = /** @type {HTMLElement | null} */ (doc.elementFromPoint(s.x, s.y)?.closest('section.column') ?? null);
+      if (sec) {
+        const r = sec.getBoundingClientRect();
+        const dy = autoScrollDelta({ pos: s.y, start: r.top, end: r.bottom, zone });
+        if (dy) {
+          const before = sec.scrollTop;
+          sec.scrollTop += dy;
+          moved = moved || sec.scrollTop !== before;
+        }
+      }
+    } else {
+      const dy = autoScrollDelta({ pos: s.y, start: 0, end: window.innerHeight, zone });
+      if (dy) {
+        const before = window.scrollY;
+        window.scrollBy(0, dy);
+        moved = moved || window.scrollY !== before;
+      }
+    }
+    if (moved) s.dirty = true;
+  }
+
   function tick() {
     if (!s || s.phase !== 'dragging') return;
     s.raf = 0;
+    autoScroll();
     if (s.dirty) measure();
     s.ghost.style.setProperty('--drag-x', `${s.x - s.offX}px`);
     s.ghost.style.setProperty('--drag-y', `${s.y - s.offY}px`);
@@ -77,8 +113,7 @@ export function initDnd({ board, controller }) {
     s.raf = requestAnimationFrame(tick);
   }
 
-  /** @param {PointerEvent} e */
-  function startDrag(e) {
+  function startDrag() {
     const li = s.li;
     s.phase = 'dragging';
     s.origin = mover.captureOrigin(li);
@@ -96,8 +131,8 @@ export function initDnd({ board, controller }) {
     ghost.setAttribute('aria-hidden', 'true');
     ghost.inert = true;
     ghost.style.setProperty('--drag-w', `${rect.width}px`);
-    ghost.style.setProperty('--drag-x', `${e.clientX - s.offX}px`);
-    ghost.style.setProperty('--drag-y', `${e.clientY - s.offY}px`);
+    ghost.style.setProperty('--drag-x', `${s.x - s.offX}px`);
+    ghost.style.setProperty('--drag-y', `${s.y - s.offY}px`);
     doc.body.append(ghost);
     s.ghost = ghost;
     const ph = doc.createElement('li');
@@ -111,6 +146,10 @@ export function initDnd({ board, controller }) {
     board.classList.add('is-dragging');
     doc.documentElement.classList.add('is-dragging');
     s.target = { columnId: s.origin.columnId, index: s.origin.index };
+    if (s.type === 'touch') {
+      try { navigator.vibrate?.(10); } catch { /* optional */ }
+      doc.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    }
     syncEmpties();
     s.dirty = true;
     s.raf = requestAnimationFrame(tick);
@@ -123,6 +162,7 @@ export function initDnd({ board, controller }) {
     clearTimeout(st.timer);
     if (st.raf) cancelAnimationFrame(st.raf);
     detach();
+    doc.removeEventListener('touchmove', blockTouchScroll);
     if (st.phase === 'dragging') {
       st.ghost.remove();
       st.placeholder.remove();
@@ -133,6 +173,11 @@ export function initDnd({ board, controller }) {
       try { board.releasePointerCapture(st.pointerId); } catch { /* bereits frei */ }
     }
     return st;
+  }
+
+  /** @param {TouchEvent} ev */
+  function blockTouchScroll(ev) {
+    if (s && s.phase === 'dragging' && ev.cancelable) ev.preventDefault();
   }
 
   function swallowClick() {
@@ -173,7 +218,9 @@ export function initDnd({ board, controller }) {
     if (!s || e.pointerId !== s.pointerId) return;
     s.x = e.clientX;
     s.y = e.clientY;
-    if (s.phase === 'pending' && s.type !== 'touch' && Math.hypot(s.x - s.startX, s.y - s.startY) >= DRAG_SLOP) startDrag(e);
+    if (s.phase !== 'pending') return;
+    const dist = Math.hypot(s.x - s.startX, s.y - s.startY);
+    if (s.type !== 'touch') { if (dist >= DRAG_SLOP) startDrag(); } else if (dist > TOUCH_SLOP) teardown();
   }
 
   /** @param {PointerEvent} e */
@@ -234,6 +281,13 @@ export function initDnd({ board, controller }) {
       startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, timer: 0, raf: 0,
     };
     attach();
+    if (e.pointerType === 'touch') {
+      s.timer = setTimeout(() => { if (s && s.phase === 'pending') startDrag(); }, TOUCH_HOLD_MS);
+    }
+  });
+
+  board.addEventListener('contextmenu', (e) => {
+    if (s && /** @type {HTMLElement} */ (e.target).closest?.('li[data-task-id]')) e.preventDefault();
   });
 
   board.addEventListener('dragstart', (e) => e.preventDefault());

@@ -74,3 +74,13 @@ Aus dem Nachtlauf (06-09, human-verify). Start: `npm run serve`, http://127.0.0.
 - [ ] Phase 6 Label-Pillen optisch auf Glas in Dunkel und Hell.
 - [ ] Phase 6 Entscheidungen bestätigen: "Diese Woche" = rollierende 7 Tage (A4), Dichte-Key `join.density` (A5), Schema-Farben ohne Braun mit Anzeigenamen (A6), Home/End in der Palette nur bei leerem Feld.
 - INP-Probe (weich): max. Event-Dauer beim Filtern mit 200 Tasks 88 ms in Edge (Grenze 200 ms, harte Prüfung Phase 7).
+
+## Phase 06 Code-Review-Fixes (2026-12-23)
+
+Siehe `.planning/phases/06-bersicht-erweiterungen/06-REVIEW-FIX.md`.
+- [ ] WR-06b entscheiden: Die Dashboard-Kachel „dringend“ zählt nur offene Tasks, der Link `/board?priority=urgent` zeigt auch dringende Tasks in der Erledigt-Spalte. Optionen sind ein Board-Filter „nur offene“ (`open=1`, neuer Chip) oder dringende Tasks inklusive der Erledigt-Spalte zählen.
+- [ ] CR-01 bestätigen: Strg/⌘+K öffnet die Palette nicht mehr über einem offenen Dialog, auch nicht über dem Task-Dialog in der Leseansicht. Ist das so gewollt, oder soll die Palette über der Leseansicht erlaubt sein? Den Dirty-Schutz in `openTask`/`openCreate` gibt es in beiden Fällen.
+- [ ] WR-01/WR-03 Logik gegenlesen: erneutes Laden bei Events während `doLoad` (`reading`/`reloadAgain`/`rerenderAgain`) und die WIP-Ansage per `announceQueued()`. Die WIP-Ansage zusammen mit der Verschiebe-Ansage mit NVDA prüfen.
+- [ ] WR-04 bestätigen: `isDone` bleibt über `columns.create/update` beschreibbar, aber das Setzen räumt andere Erledigt-Spalten automatisch ab (Abweichung vom Review-Vorschlag, weil Seed und Import das Feld nutzen).
+- [ ] Flaky beobachtet (je einmal, danach mehrfach grün): `filter.spec.js` „Tastatur-Verschieben bei aktivem Filter …“ und `labels.spec.js` „Im Task-Formular Labels verwalten … Fokus zurück“.
+- [ ] `npm test` nach den Review-Fixes: 449 bestanden, 3 rot, alle per Timeout. `contrast-browser` (light) und WR-05 in `labels.spec.js` liefen einzeln grün. `perf-filter.spec.js` (INP-Probe, weich per `expect.soft`) misst auf diesem Rechner aktuell 350 bis 530 ms, **auch auf dem Basis-Commit f95a9fd vor den Fixes**. Am 23.12. abends waren es 88 ms. Es ist also keine Regression durch die Fixes, sondern Rechnerlast. Auf einem ruhigen Rechner erneut messen.

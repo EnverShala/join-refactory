@@ -7,6 +7,7 @@ import { initBoard } from '../board/controller.js';
 import { initKeyboardMove } from '../board/keyboard-move.js';
 import { initMoveMenu } from '../board/move-menu.js';
 import { initDnd } from '../board/dnd.js';
+import { initColumns } from '../board/columns.js';
 import { initTaskDialog } from '../task/dialog.js';
 import { initArchive } from '../task/archive.js';
 
@@ -18,6 +19,7 @@ bootPage({
     window.joinBoard = await initBoard({ repo, root: document });
     initKeyboardMove({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard });
     initDnd({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard });
+    initColumns({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard, repo });
     window.joinBoard.moveMenu = initMoveMenu({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard });
     const taskDialog = initTaskDialog({ repo, board: window.joinBoard });
     const archive = initArchive({ repo, board: window.joinBoard });

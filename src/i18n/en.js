@@ -353,6 +353,8 @@ export default Object.freeze({
   'column.delete.select': 'Move tasks to',
   'column.delete.confirm': 'Delete column',
   'column.delete.keep': 'Keep column',
+  'column.delete.choose': 'Choose a column',
+  'column.toast.deletedEmpty': 'Column {name} deleted.',
   'column.error.name': 'Enter a name for the column.',
   'column.error.wip': 'Enter a number from 1 to 99 or leave the field empty.',
   'column.error.save': 'The change could not be saved. The previous state is restored. Try again.',

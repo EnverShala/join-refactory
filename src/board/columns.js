@@ -1,0 +1,269 @@
+// @ts-check
+// Spaltenverwaltung im Board: Menüaktionen, Dialoge, Spalte hinzufügen (CUS-01/02/03, D-02).
+// Namen nur per h()/textContent (T-06-11), Eingaben vor dem Repository validiert (T-06-12).
+import { h } from '../ui/dom.js';
+import { t, plural } from '../app/i18n.js';
+import { announce } from '../ui/announcer.js';
+import { openDialog } from '../ui/dialog.js';
+import { toast } from '../ui/toast.js';
+import { reportStorageError } from '../app/storage-notice.js';
+
+const NAME_MAX = 40;
+
+/**
+ * @param {{ board: HTMLElement, controller: any, repo: any, root?: Document }} ctx
+ */
+export function initColumns({ board, controller, repo, root = document }) {
+  /** @param {string} id */
+  const colOf = (id) => controller.getColumns().find((/** @type {any} */ c) => c.id === id);
+  /** @param {any} e */
+  function fail(e) {
+    if (!reportStorageError(e)) toast(t('column.error.save'));
+    controller.reload();
+  }
+
+  /** Dialog-Gerüst: Titel, Inhalt, Fußzeile mit Abbrechen und Bestätigen. */
+  /** @param {string} id */
+  function makeDialog(id) {
+    const dialog = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'dialog column-dialog', id, 'aria-labelledby': `${id}-title` }));
+    root.body.append(dialog);
+    return dialog;
+  }
+  const renameDlg = makeDialog('column-rename-dialog');
+  const wipDlg = makeDialog('column-wip-dialog');
+  const deleteDlg = makeDialog('column-delete-dialog');
+
+  /**
+   * @param {HTMLDialogElement} dialog @param {string} title @param {HTMLElement[]} body
+   * @param {{ label: string, danger?: boolean, id?: string }} apply @param {string} cancelLabel
+   */
+  function fill(dialog, title, body, apply, cancelLabel) {
+    const form = h('form', { novalidate: true, method: 'dialog' },
+      h('h2', { id: `${dialog.id}-title` }, title),
+      h('div', { class: 'dialog-body' }, body),
+      h('div', { class: 'dialog-footer' },
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-dialog-close': '', 'data-keep': '' }, cancelLabel),
+        h('button', { type: 'submit', class: 'btn', 'data-variant': apply.danger ? 'danger' : 'primary', 'data-apply': '' }, apply.label)));
+    dialog.replaceChildren(form);
+    form.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
+    return form;
+  }
+
+  /** @param {HTMLInputElement} input @param {HTMLElement} err @param {boolean} bad */
+  function mark(input, err, bad) {
+    if (bad) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', err.id); }
+    else input.removeAttribute('aria-invalid');
+  }
+
+  /** @param {string} id */
+  function openRename(id) {
+    const col = colOf(id);
+    if (!col) return;
+    const inputId = 'column-rename-input';
+    const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.name'));
+    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: inputId, maxlength: String(NAME_MAX), autocomplete: 'off', required: true }));
+    input.value = col.title;
+    const form = fill(renameDlg, t('column.rename.title'),
+      [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err)],
+      { label: t('column.rename.apply') }, t('quickAdd.close'));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = input.value.trim();
+      if (!title || title.length > NAME_MAX) { mark(input, err, true); input.focus(); return; }
+      renameDlg.close();
+      try {
+        await repo.columns.update(id, { version: col.version, title });
+        await controller.settled();
+        announce(t('column.announce.renamed', { name: title }));
+      } catch (error) { fail(error); }
+      controller.focusColumnMenu(id);
+    });
+    openDialog(renameDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
+    input.select();
+  }
+
+  /** @param {string} id */
+  function openWip(id) {
+    const col = colOf(id);
+    if (!col) return;
+    const inputId = 'column-wip-input';
+    const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.wip'));
+    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'number', id: inputId, min: '1', max: '99', step: '1', inputmode: 'numeric', 'aria-describedby': `${inputId}-help` }));
+    input.value = col.wipLimit ? String(col.wipLimit) : '';
+    const form = fill(wipDlg, t('column.wip.title'),
+      [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.wip')), input,
+        h('p', { class: 'field-hint', id: `${inputId}-help` }, t('column.wip.help')), err)],
+      { label: t('column.wip.apply') }, t('quickAdd.close'));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = input.value.trim();
+      const n = Number(raw);
+      if (raw !== '' && !(/^\d{1,3}$/.test(raw) && Number.isInteger(n) && n >= 1 && n <= 99)) {
+        mark(input, err, true);
+        input.setAttribute('aria-describedby', `${inputId}-help ${err.id}`);
+        input.focus();
+        return;
+      }
+      wipDlg.close();
+      try {
+        await repo.columns.update(id, { version: col.version, wipLimit: raw === '' ? null : n });
+        await controller.settled();
+      } catch (error) { fail(error); }
+      controller.focusColumnMenu(id);
+    });
+    openDialog(wipDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
+    input.select();
+  }
+
+  /** @param {string} id */
+  async function openDelete(id) {
+    const col = colOf(id);
+    if (!col) return;
+    const cols = controller.getColumns();
+    const others = cols.filter((/** @type {any} */ c) => c.id !== id);
+    if (!others.length) return;
+    const all = await repo.tasks.list({ columnId: id });
+    const active = all.filter((/** @type {any} */ x) => !x.archived).length;
+    const selId = 'column-delete-target';
+    /** @type {HTMLSelectElement | null} */
+    let select = null;
+    const body = [];
+    if (all.length) {
+      body.push(h('p', {}, plural('column.delete.body', active)));
+      select = /** @type {HTMLSelectElement} */ (h('select', { id: selId, required: true },
+        others.length > 1 ? h('option', { value: '' }, t('column.delete.choose')) : null,
+        others.map((/** @type {any} */ c) => h('option', { value: c.id }, c.title))));
+      select.value = others.length > 1 ? '' : others[0].id;
+      body.push(h('div', { class: 'field' }, h('label', { for: selId }, t('column.delete.select')), select));
+    }
+    const form = fill(deleteDlg, t('column.delete.title', { name: col.title }), body,
+      { label: t('column.delete.confirm'), danger: true }, t('column.delete.keep'));
+    const apply = /** @type {HTMLButtonElement} */ (form.querySelector('[data-apply]'));
+    if (select) {
+      const sel = select;
+      const sync = () => { apply.disabled = !sel.value; };
+      sel.addEventListener('change', sync);
+      sync();
+    }
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const target = select?.value || undefined;
+      if (all.length && !target) return;
+      deleteDlg.close();
+      const targetCol = target ? colOf(target) : null;
+      try {
+        await repo.columns.delete(id, { version: col.version, moveTasksTo: target });
+        await controller.settled();
+        toast(all.length
+          ? t('column.toast.deleted', { name: col.title, n: all.length, target: targetCol?.title ?? '' })
+          : t('column.toast.deletedEmpty', { name: col.title }));
+      } catch (error) { fail(error); }
+      controller.focusColumnMenu(target ?? controller.getColumns()[0]?.id);
+    });
+    openDialog(deleteDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
+    /** @type {HTMLElement | null} */ (form.querySelector('[data-keep]'))?.focus();
+  }
+
+  /** @param {string} id @param {'left' | 'right'} dir */
+  async function move(id, dir) {
+    const cols = controller.getColumns();
+    const i = cols.findIndex((/** @type {any} */ c) => c.id === id);
+    const j = dir === 'left' ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= cols.length) return;
+    try {
+      await repo.moveColumn(id, dir === 'left' ? { beforeId: cols[j].id, version: cols[i].version } : { afterId: cols[j].id, version: cols[i].version });
+      await controller.settled();
+      announce(t('column.announce.moved', { name: cols[i].title, n: j + 1, m: cols.length }));
+    } catch (error) { fail(error); }
+    controller.focusColumnMenu(id);
+  }
+
+  /** @param {string} id */
+  async function toggleDone(id) {
+    const col = colOf(id);
+    try {
+      await repo.setDoneColumn(col?.isDone ? null : id);
+      await controller.settled();
+    } catch (error) { fail(error); }
+    controller.focusColumnMenu(id);
+  }
+
+  function closeAdd() {
+    const slot = board.querySelector('.column-add-slot');
+    const btn = /** @type {HTMLElement | null} */ (board.querySelector('[data-action="add-column"]'));
+    slot?.replaceChildren();
+    btn?.setAttribute('aria-expanded', 'false');
+    btn?.focus();
+  }
+
+  function openAdd() {
+    const slot = board.querySelector('.column-add-slot');
+    const btn = board.querySelector('[data-action="add-column"]');
+    if (!slot || !btn) return;
+    if (slot.firstChild) { closeAdd(); return; }
+    const inputId = 'column-add-input';
+    const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.name'));
+    const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: inputId, maxlength: String(NAME_MAX), autocomplete: 'off' }));
+    const form = h('form', { class: 'column-add-form', novalidate: true },
+      h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err),
+      h('button', { type: 'submit', class: 'btn', 'data-variant': 'primary' }, t('column.create')));
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const title = input.value.trim();
+      if (!title || title.length > NAME_MAX) { mark(input, err, true); input.focus(); return; }
+      busy = true;
+      try {
+        const created = await repo.columns.create({ title });
+        await controller.settled();
+        /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${created.id}"] h2`))?.focus();
+        announce(t('column.announce.created', { name: title }));
+      } catch (error) { fail(error); }
+      busy = false;
+    });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); } });
+    slot.replaceChildren(form);
+    btn.setAttribute('aria-expanded', 'true');
+    input.focus();
+  }
+
+  board.addEventListener('click', (e) => {
+    const target = /** @type {Element} */ (e.target);
+    if (target.closest('[data-action="add-column"]')) { openAdd(); return; }
+    const item = /** @type {HTMLElement | null} */ (target.closest('[data-column-action]'));
+    if (!item) return;
+    const id = item.closest('section.column')?.getAttribute('data-column-id');
+    if (!id || item.getAttribute('aria-disabled') === 'true') return;
+    const action = item.getAttribute('data-column-action');
+    /** @type {HTMLElement | null} */ (item.closest('.menu[popover]'))?.hidePopover();
+    if (action === 'rename') openRename(id);
+    else if (action === 'wip') openWip(id);
+    else if (action === 'done') toggleDone(id);
+    else if (action === 'left' || action === 'right') move(id, action);
+    else if (action === 'delete') openDelete(id).catch(fail);
+  });
+
+  // Pfeiltasten im Spaltenmenü (APG Menu), aria-disabled bleibt fokussierbar.
+  board.addEventListener('keydown', (e) => {
+    const menu = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.menu[popover]'));
+    if (!menu || !menu.closest('section.column')) return;
+    const list = /** @type {HTMLElement[]} */ ([...menu.querySelectorAll('.menu-item')]);
+    const i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+    let next;
+    if (e.key === 'ArrowDown') next = (i + 1) % list.length;
+    else if (e.key === 'ArrowUp') next = (i - 1 + list.length) % list.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = list.length - 1;
+    else if (e.key === 'Tab') {
+      const trigger = /** @type {HTMLElement | null} */ (board.querySelector(`[popovertarget="${menu.id}"]`));
+      menu.hidePopover();
+      trigger?.focus();
+      return;
+    } else return;
+    e.preventDefault();
+    list[next]?.focus();
+  });
+
+  return { openRename, openWip, openDelete, openAdd };
+}

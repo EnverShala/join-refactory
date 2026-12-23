@@ -353,6 +353,8 @@ export default Object.freeze({
   'column.delete.select': 'Aufgaben verschieben nach',
   'column.delete.confirm': 'Spalte löschen',
   'column.delete.keep': 'Spalte behalten',
+  'column.delete.choose': 'Spalte wählen',
+  'column.toast.deletedEmpty': 'Spalte {name} gelöscht.',
   'column.error.name': 'Gib einen Namen für die Spalte ein.',
   'column.error.wip': 'Gib eine Zahl von 1 bis 99 ein oder lass das Feld leer.',
   'column.error.save': 'Die Änderung konnte nicht gespeichert werden. Der alte Stand ist wiederhergestellt. Versuche es noch einmal.',

@@ -75,8 +75,9 @@ export const t = (key, params = {}) => translate(dict, key, params);
 /**
  * @param {string} key
  * @param {number} n
+ * @param {Record<string, string | number>} [params] weitere Platzhalter neben {n}
  */
-export const plural = (key, n) => t(pluralKey(locale, key, n), { n: fmtNumber(n) });
+export const plural = (key, n, params = {}) => t(pluralKey(locale, key, n), { ...params, n: fmtNumber(n) });
 
 /** @param {Date | number} d @param {Intl.DateTimeFormatOptions} [o] */
 export const fmtDate = (d, o) => formatDate(locale, d, o);

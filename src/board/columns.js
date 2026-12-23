@@ -124,12 +124,15 @@ export function initColumns({ board, controller, repo, root = document }) {
     if (!others.length) return;
     const all = await repo.tasks.list({ columnId: id });
     const active = all.filter((/** @type {any} */ x) => !x.archived).length;
+    const archived = all.length - active;
     const selId = 'column-delete-target';
     /** @type {HTMLSelectElement | null} */
     let select = null;
     const body = [];
     if (all.length) {
-      body.push(h('p', {}, plural('column.delete.body', active)));
+      // Archivierte Aufgaben separat ausweisen, damit Text und Pflichtauswahl zusammenpassen (WR-09).
+      if (active) body.push(h('p', {}, plural('column.delete.body', active)));
+      if (archived) body.push(h('p', {}, plural(active ? 'column.delete.archived' : 'column.delete.archivedOnly', archived)));
       select = /** @type {HTMLSelectElement} */ (h('select', { id: selId, required: true },
         others.length > 1 ? h('option', { value: '' }, t('column.delete.choose')) : null,
         others.map((/** @type {any} */ c) => h('option', { value: c.id }, c.title))));
@@ -155,7 +158,7 @@ export function initColumns({ board, controller, repo, root = document }) {
         await repo.columns.delete(id, { version: col.version, moveTasksTo: target });
         await controller.settled();
         toast(all.length
-          ? t('column.toast.deleted', { name: col.title, n: all.length, target: targetCol?.title ?? '' })
+          ? plural('column.toast.deleted', all.length, { name: col.title, target: targetCol?.title ?? '' })
           : t('column.toast.deletedEmpty', { name: col.title }));
       } catch (error) { fail(error); }
       controller.focusColumnMenu(target ?? controller.getColumns()[0]?.id);

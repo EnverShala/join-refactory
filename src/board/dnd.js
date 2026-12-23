@@ -232,7 +232,7 @@ export function initDnd({ board, controller }) {
   /** @param {PointerEvent} e */
   function onUp(e) {
     if (!s || e.pointerId !== s.pointerId) return;
-    if (s.phase === 'dragging') drop(); else teardown();
+    if (s.phase === 'dragging') drop().catch((err) => console.error(err)); else teardown();
   }
 
   /** @param {PointerEvent} e */

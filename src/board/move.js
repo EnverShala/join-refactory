@@ -140,7 +140,8 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
       } catch (error) {
         console.error(error);
         await finishVt();
-        await rerender();
+        // Ein Fehler beim Zurückrendern darf Meldung und Fokus nicht verhindern (WR-05).
+        await rerender().catch((e) => console.error(e));
         toast(t('move.error'));
         announce(t('move.error'));
         /** @type {HTMLElement | null} */ (cardOf(taskId)?.querySelector('a'))?.focus();

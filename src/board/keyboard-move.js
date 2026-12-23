@@ -143,13 +143,13 @@ export function initKeyboardMove({ board, controller }) {
       step(e.key);
     } else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
-      drop('link');
+      drop('link').catch((err) => console.error(err));
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       cancel();
     } else if (e.key === 'Tab') {
-      drop('keep');
+      drop('keep').catch((err) => console.error(err));
     }
   });
 
@@ -157,6 +157,6 @@ export function initKeyboardMove({ board, controller }) {
     if (!grab || moving) return;
     const next = /** @type {Node | null} */ (e.relatedTarget);
     if (next && grab.li.contains(next)) return;
-    drop('keep');
+    drop('keep').catch((err) => console.error(err));
   });
 }

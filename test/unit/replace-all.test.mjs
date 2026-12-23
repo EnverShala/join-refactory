@@ -112,3 +112,34 @@ test('zweites Repository schließt sich bei Gesamt-Nachricht, ohne change', asyn
   assert.deepEqual(events, ['closed:closed']);
   await assert.rejects(b.tasks.list(), { code: 'STORAGE_UNAVAILABLE', reason: 'closed' });
 });
+
+test('WR-06: Konto-Import ohne eigenen Kontakt legt Self-Kontakt an und setzt selfContactId', async () => {
+  const repo = new Repository(new MemoryEngine());
+  const parsed = await parsedOf({ tasks: 1 });
+  parsed.meta = { ...(parsed.meta ?? {}), selfContactId: parsed.contacts[0]?.id };
+  await repo.replaceAll(parsed, { self: { name: 'Anna', email: 'ich@example.com' } });
+  const id = await repo.meta.get('selfContactId');
+  const me = await repo.contacts.get(id);
+  assert.equal(me.email, 'ich@example.com');
+  assert.equal((await repo.contacts.list()).length, parsed.contacts.length + 1);
+});
+
+test('WR-06: Konto-Import findet eigenen Kontakt per E-Mail (ohne Groß-/Kleinschreibung)', async () => {
+  const repo = new Repository(new MemoryEngine());
+  const parsed = await parsedOf({ tasks: 1 });
+  const target = parsed.contacts.find((c) => c.email);
+  assert.ok(target, 'Fixture braucht einen Kontakt mit E-Mail');
+  await repo.replaceAll(parsed, { self: { name: 'X', email: ` ${target.email.toUpperCase()} ` } });
+  assert.equal(await repo.meta.get('selfContactId'), target.id);
+  assert.equal((await repo.contacts.list()).length, parsed.contacts.length);
+});
+
+test('WR-06: Gast-Import entfernt selfContactId und erzwingt demoSeeded', async () => {
+  const repo = new Repository(new MemoryEngine());
+  const parsed = await parsedOf({ tasks: 1 });
+  parsed.meta = { ...(parsed.meta ?? {}), selfContactId: parsed.contacts[0]?.id };
+  delete parsed.meta.demoSeeded;
+  await repo.replaceAll(parsed, { self: null });
+  assert.equal(await repo.meta.get('selfContactId'), undefined);
+  assert.equal(await repo.meta.get('demoSeeded'), true);
+});

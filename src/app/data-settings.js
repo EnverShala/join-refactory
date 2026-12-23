@@ -176,7 +176,7 @@ export function initDataSettings({ repo, account, gateway, root = document }) {
     const { counts } = parsed;
     setBusy(importDialog, true);
     try {
-      await repo.replaceAll(parsed.data);
+      await repo.replaceAll(parsed.data, { self: account.isGuest ? null : { name: account.name, email: account.email } });
     } catch (err) {
       console.error(err);
       setBusy(importDialog, false);

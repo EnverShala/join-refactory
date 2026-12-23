@@ -211,14 +211,47 @@ export class Repository extends EventTarget {
   /**
    * Ersetzt alle Daten atomar. Nur mit der Ausgabe von parseExport(...).data aufrufen,
    * keine eigene Validierung hier.
+   * `opts.self` bindet den Import an das aktuelle Konto (WR-06): `{ name, email }` sucht den eigenen
+   * Kontakt per E-Mail (sonst neu im selben Tx) und setzt selfContactId; `null` (Gast) entfernt
+   * selfContactId und erzwingt demoSeeded, damit kein Demo-Seed die Importdaten vermischt.
+   * Ohne `opts.self` werden die Meta-Daten der Datei unverändert übernommen.
    * @param {{ columns: any[], labels: any[], contacts: any[], tasks: any[], attachments: any[], meta?: Record<string, any> }} parsed
+   * @param {{ self?: { name: string, email: string } | null }} [opts]
    */
-  async replaceAll(parsed) {
+  async replaceAll(parsed, opts = {}) {
+    const meta = { ...(parsed.meta ?? {}) };
+    /** @type {any} */
+    let selfContact = null;
+    if (opts.self === null) {
+      delete meta.selfContactId;
+      meta.demoSeeded = true;
+    } else if (opts.self) {
+      const norm = (/** @type {unknown} */ e) => (typeof e === 'string' ? e.trim().toLocaleLowerCase() : '');
+      const want = norm(opts.self.email);
+      const match = want ? parsed.contacts.find((c) => norm(c.email) === want) : undefined;
+      if (match) meta.selfContactId = match.id;
+      else {
+        selfContact = this.#prepareCreate('contacts', { name: opts.self.name, email: opts.self.email });
+        meta.selfContactId = selfContact.id;
+      }
+    }
     await this.#resetStores(async (s) => {
       for (const name of ['columns', 'labels', 'contacts', 'tasks', 'attachments']) {
         for (const rec of parsed[/** @type {'columns'} */ (name)]) await s[name].put(rec);
       }
-    }, parsed.meta ?? {});
+      if (selfContact) await s.contacts.put(selfContact);
+    }, meta);
+  }
+
+  /**
+   * Fertiger Datensatz wie in create(), aber ohne eigenen Tx (für Sammel-Tx).
+   * @param {string} entity @param {any} input
+   */
+  #prepareCreate(entity, input) {
+    const rec = normalizeCreate(/** @type {any} */ (entity), input, { uuid: this.#uuid });
+    rec.id ??= this.#uuid();
+    const ts = this.#now();
+    return Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
   }
 
   /** Leert alle Entitäten atomar; `persist` und `demoSeeded` bleiben erhalten. */
@@ -428,10 +461,7 @@ export class Repository extends EventTarget {
       },
       /** @param {Record<string, any>} input */
       create: async (input) => {
-        const rec = normalizeCreate(entity, input, { uuid: this.#uuid });
-        rec.id ??= this.#uuid();
-        const ts = this.#now();
-        Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
+        const rec = this.#prepareCreate(entity, input);
         /** @type {Array<{ entity: string, op: ChangeDetail['op'], id: string }>} */
         const extra = [];
         return this.#write(entity === 'tasks' ? TASK_WRITE_STORES : entity === 'attachments' ? ['attachments', 'tasks'] : [entity], async (s) => {

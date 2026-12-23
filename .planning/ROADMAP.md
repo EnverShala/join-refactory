@@ -260,7 +260,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 06-03-PLAN.md — Prefs (Dichte, Kürzel) und Einstellungsseite /settings
+- [x] 06-03-PLAN.md — Prefs (Dichte, Kürzel) und Einstellungsseite /settings
 
 **Wave 3**
 
@@ -311,5 +311,5 @@ Plans:
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
-| 6. Übersicht & Erweiterungen | 2/9 | In Progress|  |
+| 6. Übersicht & Erweiterungen | 3/9 | In Progress|  |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

@@ -1,14 +1,15 @@
 // @ts-check
 // Board-Controller: Laden, granulares Re-Render, Quick-Add, Dichte (BRD-01/02/03/07/08/09).
-import { h } from '../ui/dom.js';
+import { h, icon } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
 import { setDensity, readDensity } from '../app/prefs.js';
-import { announce } from '../ui/announcer.js';
+import { announce, announceDebounced } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
+import { wipState, wipCrossed } from './wip-logic.js';
 
 
 /** @param {{ repo: any, root: Document }} ctx */
@@ -19,6 +20,9 @@ export async function initBoard({ repo, root }) {
   const lookups = { labels: new Map(), contacts: new Map() };
   /** @type {string | null} */ let quickColumn = null;
   /** @type {Set<string>} */ const quickBusy = new Set();
+  /** @type {Map<string, boolean>} */ const wipOver = new Map();
+  let lastRemote = true;
+  /** @type {Promise<void> | null} */ let loadP = null;
 
   const colEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${id}"]`));
 
@@ -36,10 +40,18 @@ export async function initBoard({ repo, root }) {
 
   /** @param {string} [selector] Fokus-Selektor nach Re-Render */
   async function renderOne(/** @type {any} */ column, /** @type {number} */ index) {
-    const node = renderColumn(column, await columnTasks(column.id), lookups, { index });
+    const tasks = await columnTasks(column.id);
+    const node = renderColumn(column, tasks, lookups, { index, total: columns.length });
+    const wip = wipState(tasks.length, column.wipLimit);
+    const prevOver = wipOver.get(column.id);
+    wipOver.set(column.id, wip.over);
+    // WIP-Ansage nur bei Nutzeraktion und nur an der Flanke (CUS-03, Pitfall 9).
+    if (prevOver !== undefined && !lastRemote && wipCrossed(prevOver, wip.over)) {
+      announceDebounced(t('column.wip.announce', { name: column.title, n: wip.count, max: wip.limit ?? 0 }), {}, 700);
+    }
     const old = colEl(column.id);
     const hadQuick = quickColumn === column.id;
-    if (old) old.replaceWith(node); else board.append(node);
+    if (old) old.replaceWith(node); else board.querySelector('.column-add') ? board.querySelector('.column-add')?.before(node) : board.append(node);
     if (hadQuick) openQuick(column.id, { focus: false });
     return node;
   }
@@ -52,6 +64,8 @@ export async function initBoard({ repo, root }) {
     const quickFocus = active?.closest('.quick-add') ? active.closest('section.column')?.getAttribute('data-column-id') : null;
     const targets = columns.map((c, i) => ({ c, i })).filter(({ c }) => !ids || ids.includes(c.id));
     for (const { c, i } of targets) await renderOne(c, i);
+    for (const id of [...wipOver.keys()]) if (!columns.some((c) => c.id === id)) wipOver.delete(id);
+    ensureAdd();
     board.removeAttribute('aria-busy');
     if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] ${wasMenuBtn ? '.card-menu-btn' : 'a'}`))?.focus();
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
@@ -131,7 +145,26 @@ export async function initBoard({ repo, root }) {
     if (focus) input.focus();
   }
 
-  async function load() {
+  function ensureAdd() {
+    if (board.querySelector('.column-add')) { board.append(/** @type {Element} */ (board.querySelector('.column-add'))); return; }
+    board.append(h('div', { class: 'column-add' },
+      h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'add-column' }, icon('plus', { size: 20 }), t('column.add')),
+      h('div', { class: 'column-add-slot' })));
+  }
+
+  /** Coalesced: mehrere Spalten-Events in einem Tick ergeben genau ein Neurendern (Pitfall 1). */
+  function load() {
+    if (loadP) return loadP;
+    loadP = (async () => {
+      await Promise.resolve();
+      loadP = null;
+      loadP = doLoad().finally(() => { loadP = null; });
+      await loadP;
+    })();
+    return loadP;
+  }
+
+  async function doLoad() {
     try {
       await loadLookups();
       board.replaceChildren();
@@ -183,6 +216,7 @@ export async function initBoard({ repo, root }) {
   repo.addEventListener('change', (/** @type {any} */ e) => {
     if (mover.shouldDefer(e.detail)) return;
     const { entity } = e.detail;
+    lastRemote = !!e.detail.remote;
     if (entity === 'tasks') {
       load2();
     } else if (entity === 'columns' || entity === 'labels' || entity === 'contacts') {
@@ -199,5 +233,13 @@ export async function initBoard({ repo, root }) {
   }
 
   await load();
-  return { rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns };
+  /** @param {string} id */
+  function focusColumnMenu(id) {
+    /** @type {HTMLElement | null} */ (board.querySelector(`[data-column-menu="${CSS.escape(id)}"]`))?.focus();
+  }
+
+  return {
+    rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
+    getTotal: () => columns.length, focusColumnMenu, settled: async () => { await Promise.resolve(); if (loadP) await loadP; },
+  };
 }

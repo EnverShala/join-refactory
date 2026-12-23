@@ -17,6 +17,7 @@ export async function initBoard({ repo, root }) {
   /** @type {any[]} */ let columns = [];
   const lookups = { labels: new Map(), contacts: new Map() };
   /** @type {string | null} */ let quickColumn = null;
+  /** @type {Set<string>} */ const quickBusy = new Set();
 
   const colEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${id}"]`));
 
@@ -85,10 +86,11 @@ export async function initBoard({ repo, root }) {
     const form = h('form', { class: 'quick-add', novalidate: true },
       h('label', { for: inputId }, t('quickAdd.label')), input, err,
       h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-quick-close': '' }, t('quickAdd.close')));
-    let busy = false;
+    // Busy-Zustand pro Spalte auf Controller-Ebene, überlebt Re-Renders (WR-07).
+    if (quickBusy.has(columnId)) { /** @type {HTMLInputElement} */ (input).readOnly = true; form.setAttribute('aria-busy', 'true'); }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (busy) return;
+      if (quickBusy.has(columnId)) return;
       const title = /** @type {HTMLInputElement} */ (input).value.trim();
       if (!title) {
         input.setAttribute('aria-invalid', 'true');
@@ -99,7 +101,7 @@ export async function initBoard({ repo, root }) {
       }
       input.removeAttribute('aria-invalid');
       err.hidden = true;
-      busy = true;
+      quickBusy.add(columnId);
       form.setAttribute('aria-busy', 'true');
       /** @type {HTMLInputElement} */ (input).readOnly = true;
       try {
@@ -113,8 +115,8 @@ export async function initBoard({ repo, root }) {
       } catch (error) {
         reportStorageError(error);
       } finally {
-        busy = false;
-        form.removeAttribute('aria-busy');
+        quickBusy.delete(columnId);
+        colEl(columnId)?.querySelector('.quick-add')?.removeAttribute('aria-busy');
         const cur = /** @type {HTMLInputElement | null} */ (colEl(columnId)?.querySelector('.quick-add input'));
         if (cur) cur.readOnly = false;
       }

@@ -22,6 +22,7 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - [x] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche — Validated in Phase 6: Übersicht & Erweiterungen
 - [x] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel — Validated in Phase 6: Übersicht & Erweiterungen
 - [x] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben — Validated in Phase 6: Übersicht & Erweiterungen
+- [x] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite — Validated in Phase 7: Rechtliches, Datenhoheit & Härtung
 
 ### Active
 
@@ -30,7 +31,6 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - [ ] Neues, modernes Designsystem (Tokens, Komponenten, Light/Dark) und ein neues Logo. Der Nutzer wählt aus 2–3 vorgestellten Designrichtungen
 - [ ] Erweiterung: Dark Mode (folgt dem System, manuell umschaltbar)
 - [ ] Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar
-- [ ] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite
 - [ ] Vollständig responsive (Mobile, Tablet, Desktop)
 
 ### Out of Scope (für Milestone v1)
@@ -91,4 +91,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23 after Phase 6 (Übersicht & Erweiterungen)*
+*Last updated: 2026-12-23 after Phase 7 (Rechtliches, Datenhoheit & Härtung)*

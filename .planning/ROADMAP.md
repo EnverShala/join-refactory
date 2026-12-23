@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 12/12 | Complete   | 2026-12-23 |
+| 7. Rechtliches, Datenhoheit & Härtung | 12/12 | Complete    | 2026-12-23 |

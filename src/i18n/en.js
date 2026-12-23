@@ -483,6 +483,7 @@ export default Object.freeze({
   'data.import.success': 'Import complete: {t} tasks, {c} contacts.',
   'data.delete.title': 'Delete',
   'data.delete.word': 'DELETE',
+  'data.delete.waiting': 'Deleting is waiting until other open Join tabs are closed.',
   'data.delete.error': 'Deleting failed. Your data is unchanged. Reload the page and try again.',
   'data.clear.label': 'Delete all data',
   'data.clear.desc': 'Removes all tasks, contacts, labels and attachments. Your account stays.',

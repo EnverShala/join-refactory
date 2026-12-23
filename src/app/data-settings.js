@@ -224,11 +224,12 @@ export function initDataSettings({ repo, account, gateway, root = document }) {
     setBusy(deleteDialog, true);
     try {
       repo.close();
-      await gateway.deleteAccount();
+      await gateway.deleteAccount({ onWaiting: () => toast(t('data.delete.waiting')) });
     } catch (err) {
+      // Repo ist bereits geschlossen: neu laden, damit Export/Import/Löschen wieder funktionieren (WR-02)
       console.error(err);
-      setBusy(deleteDialog, false);
-      toast(t('data.delete.error'));
+      setFlash({ key: 'data.delete.error' });
+      location.reload();
       return;
     }
     try { sessionStorage.setItem(FLASH_KEY, 'auth.accountDeleted'); } catch { /* gesperrt */ }
@@ -274,7 +275,7 @@ export function initDataSettings({ repo, account, gateway, root = document }) {
     if (!raw) return;
     try {
       const { key, ...params } = JSON.parse(raw);
-      if (key !== 'data.import.success' && key !== 'data.cleared') return;
+      if (!['data.import.success', 'data.cleared', 'data.delete.error'].includes(key)) return;
       const message = t(key, params);
       group.focus();
       toast(message); // Toast-Region ist live: keine Doppelansage

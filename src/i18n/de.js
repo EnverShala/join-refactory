@@ -483,6 +483,7 @@ export default Object.freeze({
   'data.import.success': 'Import abgeschlossen: {t} Aufgaben, {c} Kontakte.',
   'data.delete.title': 'Löschen',
   'data.delete.word': 'LÖSCHEN',
+  'data.delete.waiting': 'Das Löschen wartet, bis andere geöffnete Join-Tabs geschlossen sind.',
   'data.delete.error': 'Das Löschen ist fehlgeschlagen. Deine Daten sind unverändert. Lade die Seite neu und versuche es noch einmal.',
   'data.clear.label': 'Alle Daten löschen',
   'data.clear.desc': 'Entfernt alle Aufgaben, Kontakte, Labels und Anhänge. Dein Konto bleibt.',

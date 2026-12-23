@@ -260,7 +260,14 @@ test('deleteDatabaseWait: blocked dann success löst auf', async () => {
   await deleteDatabaseWait('x', { idb, timeout: 500 });
 });
 
-test('deleteDatabaseWait: ohne success Reject nach Timeout', async () => {
-  const idb = { deleteDatabase: () => ({}) };
-  await assert.rejects(deleteDatabaseWait('x', { idb, timeout: 20 }), /timeout/);
+test('deleteDatabaseWait: Timeout lehnt nicht ab, meldet einmal onWaiting und wartet auf success (WR-02)', async () => {
+  let waiting = 0;
+  const idb = { deleteDatabase: () => { const r = {}; setTimeout(() => { r.onblocked(); setTimeout(() => r.onsuccess(), 40); }, 1); return r; } };
+  await deleteDatabaseWait('x', { idb, timeout: 10, onWaiting: () => { waiting++; } });
+  assert.equal(waiting, 1);
+});
+
+test('deleteDatabaseWait: onerror lehnt ab', async () => {
+  const idb = { deleteDatabase: () => { const r = { error: new Error('boom') }; setTimeout(() => r.onerror(), 1); return r; } };
+  await assert.rejects(deleteDatabaseWait('x', { idb, timeout: 500 }), /boom/);
 });

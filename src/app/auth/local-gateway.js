@@ -21,7 +21,7 @@ const toAccount = (r) => ({ id: r.id, name: r.name, email: r.email, isGuest: fal
 
 export class LocalAuthGateway {
   /**
-   * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string) => Promise<void> }} deps
+   * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string, opts?: { onWaiting?: () => void }) => Promise<void> }} deps
    */
   constructor({ registry, openRepo, storage, iterations = PBKDF2_ITERATIONS, titles, guestName = () => 'Guest', getLocale: locale = () => 'de', deleteDb }) {
     this.registry = registry;
@@ -159,17 +159,19 @@ export class LocalAuthGateway {
 
   /**
    * Konto samt Daten löschen. Konto-ID nur aus der Session (T-07-09).
-   * Reihenfolge DB -> Registry -> Session: scheitert die DB-Löschung, bleibt alles unverändert;
-   * scheitert die Registry, bleibt die Session und eine Wiederholung ist möglich.
-   * So bleiben nie verwaiste Personendaten ohne Zugang zurück.
+   * Reihenfolge DB -> Registry -> Session. Die DB-Löschung wird nicht per Timeout abgebrochen
+   * (ein IDBOpenDBRequest lässt sich nicht zurücknehmen), sondern wartet auf blockierende Tabs;
+   * onWaiting meldet das an die UI. Nur ein echter onerror bricht ab, dann ist die DB unverändert.
+   * Scheitert die Registry, bleibt die Session und eine Wiederholung ist möglich.
+   * @param {{ onWaiting?: () => void }} [opts]
    */
-  async deleteAccount() {
+  async deleteAccount({ onWaiting } = {}) {
     const marker = readSession(this.#stores());
     if (!marker) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
     if (!this.deleteDb) throw new AuthError(AUTH_CODES.STORAGE);
     const id = marker.accountId;
     try {
-      await this.deleteDb(dbName(id));
+      await this.deleteDb(dbName(id), { onWaiting });
     } catch (cause) {
       throw new AuthError(AUTH_CODES.STORAGE, { cause });
     }
@@ -190,18 +192,28 @@ export class LocalAuthGateway {
 }
 
 /**
- * deleteDatabase mit Warten: onblocked ist nur eine Warnung, harter Timeout gegen Hängen (T-07-10).
+ * deleteDatabase mit Warten (T-07-10). Ein laufender deleteDatabase-Request lässt sich nicht abbrechen:
+ * er löscht die DB, sobald blockierende Verbindungen zu sind. Deshalb kein Reject per Timeout (WR-02),
+ * sondern bei onblocked oder nach `timeout` ms einmal onWaiting (UI: "wartet auf andere Tabs") und
+ * weiter auf onsuccess/onerror warten.
  * @param {string} name
- * @param {{ timeout?: number, idb?: IDBFactory }} [opts]
+ * @param {{ timeout?: number, idb?: IDBFactory, onWaiting?: () => void }} [opts]
  * @returns {Promise<void>}
  */
-export function deleteDatabaseWait(name, { timeout = 5000, idb = globalThis.indexedDB } = {}) {
+export function deleteDatabaseWait(name, { timeout = 5000, idb = globalThis.indexedDB, onWaiting } = {}) {
   return new Promise((res, rej) => {
     const r = idb.deleteDatabase(name);
-    const timer = setTimeout(() => rej(new Error('delete timeout')), timeout);
+    let notified = false;
+    const wait = () => {
+      if (notified) return;
+      notified = true;
+      console.warn('deleteDatabase blockiert, warte');
+      onWaiting?.();
+    };
+    const timer = setTimeout(wait, timeout);
     r.onsuccess = () => { clearTimeout(timer); res(); };
     r.onerror = () => { clearTimeout(timer); rej(r.error); };
-    r.onblocked = () => console.warn('deleteDatabase blocked, warte');
+    r.onblocked = wait;
   });
 }
 
@@ -212,7 +224,7 @@ export async function createAuthGateway() {
     registry,
     openRepo: (id) => openRepository(id, { channel: false, requestPersistence: false }),
     getLocale,
-    deleteDb: (name) => deleteDatabaseWait(name),
+    deleteDb: (name, opts) => deleteDatabaseWait(name, opts),
     titles: () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k)),
   });
 }

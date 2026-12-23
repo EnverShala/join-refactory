@@ -13,7 +13,8 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
   /** @type {{ id: string | null, name: string, blob: Blob, url: string }[]} */
   let items = [];
   /** @type {string[]} */
-  const removedIds = [];
+  /** @type {{ id: string, name: string }[]} */
+  const removed = [];
   let pending = 0;
   const form = mode === 'form';
   const list = h('ul', { class: 'attachments-list' });
@@ -42,7 +43,7 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
   function remove(it) {
     items = items.filter((x) => x !== it);
     scope.revoke(it.url);
-    if (it.id) removedIds.push(it.id);
+    if (it.id) removed.push({ id: it.id, name: it.name });
     announce(t('attach.removed', { name: it.name }));
     render();
   }
@@ -62,6 +63,8 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
     return li;
   }
 
+  let queue = Promise.resolve();
+
   /** @param {File[]} files */
   async function addFiles(files) {
     status.replaceChildren();
@@ -70,6 +73,8 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
       row.setAttribute('aria-busy', 'true');
       try {
         const out = await processImage(file, { existingCount: items.length, pendingCount: 0 });
+        // Erneute Prüfung nach dem await, damit das Limit nie überschritten wird (WR-03).
+        if (items.length >= MAX_IMAGES) throw new ImageError('limit');
         items.push({ id: null, name: out.name, blob: out.blob, url: scope.create(out.blob) });
         row.removeAttribute('aria-busy');
         row.textContent = t('attach.added', { name: out.name }) + (out.wasGif ? ` ${t('attach.gif')}` : '');
@@ -93,21 +98,27 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
       const files = [...(input.files ?? [])];
       input.value = '';
       pending++;
-      try { await addFiles(files); } finally { pending--; }
+      // Batches serialisieren, damit parallele Auswahlen MAX_IMAGES nicht umgehen (WR-03).
+      const run = queue.then(() => addFiles(files));
+      queue = run.catch(() => {});
+      try { await run; } finally { pending--; }
     });
     host.append(h('div', {}, input, label), h('p', { class: 'hint', id: 'attach-help' }, t('attach.help')), status);
   }
 
   return {
     load,
-    isDirty: () => removedIds.length > 0 || items.some((i) => !i.id),
+    isDirty: () => removed.length > 0 || items.some((i) => !i.id),
     isBusy: () => pending > 0,
     max: MAX_IMAGES,
     /** @param {string} id @returns {Promise<string[]>} Namen fehlgeschlagener Dateien */
     async commit(id) {
       const failed = [];
-      for (const rid of removedIds) {
-        try { await repo.attachments.delete(rid); } catch { failed.push(rid); }
+      for (const r of [...removed]) {
+        try {
+          await repo.attachments.delete(r.id);
+          removed.splice(removed.indexOf(r), 1);
+        } catch { failed.push(r.name); }
       }
       for (const it of items.filter((x) => !x.id)) {
         try { await repo.attachments.create({ taskId: id, name: it.name, blob: it.blob }); } catch { failed.push(it.name); }

@@ -109,3 +109,11 @@ Aus dem Nachtlauf (07-12, human-verify, nicht abgenommen). Start: `npm run serve
 - [ ] Entscheidungen bestätigen: Exportformat `join-export` v1 ohne Konto-Identität (R10), Gast-Bestätigungswort LÖSCHEN/DELETE, „Alle Daten löschen“ setzt Spalten zurück (R5), Erinnerung auch ohne bisherigen Export (`reminder.never`), andere Tabs werden nach Import/Löschen per Neu-laden-Toast informiert (R4).
 - [ ] Offene Messabweichungen aus 07-11 (Perf /dashboard, /board unter 0.95).
 - [ ] 07-12: `npm test`: 536 E2E, Unit, Lint, Kontrast grün; `test:perf` (INP) rot bzw. nur per Retry grün (move 288 ms im Erstlauf, Rechnerrauschen, P30 32 ms). Auf ruhigem Rechner wiederholen.
+
+## Phase 07 Code-Review-Fixes (2026-12-23)
+
+Siehe `.planning/phases/07-rechtliches-datenhoheit-h-rtung/07-REVIEW-FIX.md`.
+- [ ] Zustandslogik manuell prüfen: WR-02 (Konto löschen mit zweitem offenem Tab: Toast „wartet auf andere Tabs“, nach Schließen des Tabs Weiterleitung zu /login), WR-03 (Tombstone: zweiten Tab während des Löschens neu laden, er landet auf /login, keine neue `join-<id>`-DB in DevTools), WR-06 (Export von Konto A in Konto B importieren, „Mir zugewiesen“ zeigt B), WR-10 („Alle Daten löschen“: 4 Spalten und eigener Kontakt).
+- [ ] `npm run build` bricht jetzt bei offenen Platzhaltern ab (gewollt, WR-09). Für lokale Messungen `npm run build:dev` bzw. `npm run lighthouse:dist` verwenden.
+- [ ] Hosting-Vorlage (docs/hosting-headers.md) nach dem Deploy prüfen: `curl -I` auf `/`, `/imprint` und `/public/fonts/...` muss CSP mit `frame-ancestors 'none'` und alle Sicherheits-Header zeigen. `/package.json` und `/.git/` müssen 404/403 liefern.
+- [ ] Offen (Info, nicht im Umfang): IN-01 bis IN-04 aus 07-REVIEW.md.

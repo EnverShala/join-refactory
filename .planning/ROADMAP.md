@@ -326,7 +326,7 @@ Plans:
 
 **Wave 6**
 
-- [ ] 07-08-PLAN.md — Export-Erinnerung auf dem Dashboard, axe-Gate aller Seiten/Dialoge, Kontrastpaare (LEG-04)
+- [x] 07-08-PLAN.md — Export-Erinnerung auf dem Dashboard, axe-Gate aller Seiten/Dialoge, Kontrastpaare (LEG-04)
 
 **Wave 7**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 8/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 9/12 | In Progress|  |

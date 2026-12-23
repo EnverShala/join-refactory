@@ -156,7 +156,6 @@ export function initDnd({ board, controller }) {
     s.target = { columnId: s.origin.columnId, index: s.origin.index };
     if (s.type === 'touch') {
       try { navigator.vibrate?.(10); } catch { /* optional */ }
-      doc.addEventListener('touchmove', blockTouchScroll, { passive: false });
     }
     syncEmpties();
     s.dirty = true;
@@ -170,7 +169,6 @@ export function initDnd({ board, controller }) {
     clearTimeout(st.timer);
     if (st.raf) cancelAnimationFrame(st.raf);
     detach();
-    doc.removeEventListener('touchmove', blockTouchScroll);
     if (st.phase === 'dragging') {
       st.ghost.remove();
       st.placeholder.remove();
@@ -299,4 +297,7 @@ export function initDnd({ board, controller }) {
   });
 
   board.addEventListener('dragstart', (e) => e.preventDefault());
+  // Dauerhaft und non-passive registriert, damit der Browser die Touch-Sequenz schon beim
+  // touchstart als blockierbar einstuft; preventDefault nur während eines Drags (WR-02).
+  board.addEventListener('touchmove', blockTouchScroll, { passive: false });
 }

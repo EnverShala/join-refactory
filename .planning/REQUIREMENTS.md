@@ -38,7 +38,7 @@
 
 - [x] **SUM-01**: Nutzer sieht eine zeitabhängige Begrüßung mit seinem Namen
 - [x] **SUM-02**: Nutzer sieht Kennzahlen: Tasks gesamt, pro Spalte, dringend, erledigt, nächste Deadline
-- [ ] **SUM-03**: Nutzer gelangt per Klick auf eine Kennzahl zum passend gefilterten Board
+- [x] **SUM-03**: Nutzer gelangt per Klick auf eine Kennzahl zum passend gefilterten Board
 
 ### Board (BRD)
 
@@ -185,7 +185,7 @@
 | BRD-06 | Phase 5 | Complete |
 | SUM-01 | Phase 6 | Complete |
 | SUM-02 | Phase 6 | Complete |
-| SUM-03 | Phase 6 | Pending |
+| SUM-03 | Phase 6 | Complete |
 | CUS-01 | Phase 6 | Complete |
 | CUS-02 | Phase 6 | Complete |
 | CUS-03 | Phase 6 | Complete |

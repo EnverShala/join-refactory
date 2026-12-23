@@ -118,14 +118,6 @@
       .guest-chip {
         min-inline-size: 0;
       }
-
-      .user-name {
-        display: inline-block;
-        max-inline-size: 7ch;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
     }
   }
 

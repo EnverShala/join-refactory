@@ -211,6 +211,28 @@
     }
   }
 
+  /* Schmal: Nutzername wie .visually-hidden ausblenden (kein Ellipsis). Der Avatar-Button behält
+     seinen Namen über den sr-only-Hinweis und den weiterhin vorlesbaren Namen, Zielgröße 44 px. */
+  @media (max-width: 480px) {
+    .app-header [popovertarget="user-menu"] {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      justify-content: center;
+    }
+
+    .app-header .user-name {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   .legal-foot {
     max-inline-size: 72rem;
     margin-inline: auto;

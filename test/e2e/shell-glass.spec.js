@@ -204,3 +204,45 @@ for (const scheme of ['light', 'dark']) {
     }
   });
 }
+
+// Quick 261223-p1c: Board-Toolbar als Glasfläche, Nutzername mobil ohne Ellipsis.
+test.describe('Nachschliff', () => {
+  test('Board-Toolbar ist abgerundetes Glas ohne deckend weißen Kasten', async ({ page }) => {
+    await open(page, '/board', { width: 1440, height: 900 });
+    const tb = page.locator('.board-toolbar');
+    const cs = await tb.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = s.backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return { r: s.borderTopLeftRadius, bf: s.backdropFilter, alpha: ctx.getImageData(0, 0, 1, 1).data[3] };
+    });
+    expect(px(cs.r)).toBeGreaterThan(0);
+    expect(cs.bf).toContain('blur');
+    expect(cs.alpha).toBeLessThan(255);
+  });
+
+  for (const width of [390, 320]) {
+    test(`Nutzername nicht abgeschnitten, Nutzer-Button benannt (${width}px)`, async ({ page }) => {
+      await open(page, '/board', { width, height: 700 });
+      const btn = page.locator('.app-header [popovertarget="user-menu"]');
+      const name = btn.locator('[data-user-name]');
+      const clipped = await name.evaluate((el) => {
+        const s = getComputedStyle(el);
+        const hidden = el.getBoundingClientRect().width <= 1 || s.display === 'none';
+        return !hidden && el.scrollWidth > el.clientWidth;
+      });
+      expect(clipped).toBe(false);
+      const label = await btn.evaluate((el) => (el.getAttribute('aria-label') || el.textContent || '').trim());
+      expect(label.length).toBeGreaterThan(0);
+      const b = await btn.boundingBox();
+      expect(b.width).toBeGreaterThanOrEqual(44);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      const hdr = await page.locator('.app-header').boundingBox();
+      expect(b.x + b.width).toBeLessThanOrEqual(hdr.x + hdr.width);
+    });
+  }
+});

@@ -41,8 +41,7 @@
   }
 
   .prio-group {
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
     align-items: stretch;
 
     legend {
@@ -60,6 +59,13 @@
     padding-inline: var(--space-sm);
     border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
+
+    input:is([type="radio"], [type="checkbox"]) {
+      inline-size: 24px;
+      block-size: 24px;
+      flex: none;
+      margin: 0;
+    }
 
     &:has(input:checked) {
       border-width: 2px;

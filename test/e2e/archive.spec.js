@@ -1,0 +1,60 @@
+import { test, expect } from '@playwright/test';
+import { clearAll } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await clearAll(page);
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/board');
+  await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+});
+
+const done = (page) => page.locator('section.column').filter({ has: page.locator('button[popovertarget]') });
+const arch = (page) => page.locator('dialog.archive-dialog');
+
+async function archiveAll(page) {
+  await done(page).locator('button[popovertarget]').click();
+  await page.locator('[data-action="archive-done"]').click();
+}
+
+test('Alle Erledigten archivieren mit Undo', async ({ page }) => {
+  const before = await done(page).locator('li[data-task-id]').count();
+  test.skip(before === 0, 'Demo-Board ohne erledigte Aufgaben');
+  await archiveAll(page);
+  await expect(done(page).locator('li[data-task-id]')).toHaveCount(0);
+  await expect(page.locator('.toast').first()).toContainText(/archiviert/);
+  await page.locator('.toast').first().getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(done(page).locator('li[data-task-id]')).toHaveCount(before);
+});
+
+test('Archiv per Button, Wiederherstellen, Zurück-Taste', async ({ page }) => {
+  const before = await done(page).locator('li[data-task-id]').count();
+  test.skip(before === 0, 'Demo-Board ohne erledigte Aufgaben');
+  await archiveAll(page);
+  await page.getByRole('button', { name: 'Archiv', exact: true }).click();
+  await expect(arch(page)).toBeVisible();
+  await expect(page).toHaveURL(/archive=1/);
+  const rows = arch(page).locator('.archive-row');
+  await expect(rows).toHaveCount(before);
+  await rows.first().locator('[data-action="restore"]').click();
+  await expect(rows).toHaveCount(before - 1);
+  await expect(done(page).locator('li[data-task-id]')).toHaveCount(1);
+  await page.goBack();
+  await expect(arch(page)).toBeHidden();
+});
+
+test('Archiv per URL, Endgültig löschen entfernt nach Toast-Ende', async ({ page }) => {
+  const before = await done(page).locator('li[data-task-id]').count();
+  test.skip(before === 0, 'Demo-Board ohne erledigte Aufgaben');
+  await archiveAll(page);
+  await page.goto('/board?archive=1');
+  await expect(arch(page)).toBeVisible();
+  const rows = arch(page).locator('.archive-row');
+  await rows.first().locator('[data-action="delete-forever"]').click();
+  await expect(rows).toHaveCount(before - 1);
+  await page.keyboard.press('Escape');
+  await page.goto('/board?archive=1');
+  await expect(arch(page).locator('.archive-row')).toHaveCount(before - 1);
+});

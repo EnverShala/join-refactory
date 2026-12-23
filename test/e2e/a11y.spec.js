@@ -139,3 +139,47 @@ test.describe('Phase 3 Zustände', () => {
     await scan(page);
   });
 });
+
+// Phase 4: Board, Task-Dialog, Lightbox-freie Zustände und Archiv (TSK-07).
+for (const theme of ['dark', 'light']) {
+  for (const lang of ['de', 'en']) {
+    for (const width of [320, 1280]) {
+      test.describe(`Board ${theme} / ${lang} / ${width}px`, () => {
+        test.beforeEach(async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto('/login');
+          await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
+          await page.reload();
+          await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
+          await page.waitForURL(/\/dashboard$/);
+          await page.goto('/board');
+          await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+          await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+        });
+
+        test('Board', async ({ page }) => { await scan(page); });
+
+        test('Task-Dialog (anlegen)', async ({ page }) => {
+          await page.locator('[data-action="new-task"]').first().click();
+          await expect(page.locator('dialog.task-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+        });
+
+        test('Task-Dialog (Detail)', async ({ page }) => {
+          await page.locator('.card-task a').first().click();
+          await expect(page.locator('dialog.task-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+        });
+
+        test('Archiv', async ({ page }) => {
+          await page.goto('/board?archive=1');
+          await expect(page.locator('dialog.archive-dialog')).toBeVisible();
+          await page.waitForTimeout(400);
+          await scan(page);
+        });
+      });
+    }
+  }
+}

@@ -86,3 +86,22 @@ test('Phase-3-Seiten: Meta-CSP aktiv', async ({ page }) => {
     expect(content, p).toContain("default-src 'self'");
   }
 });
+
+test('Board mit Archiv: keine Fremd-Requests, keine CSP-Verletzung', async ({ page }) => {
+  const net = await collectNetwork(page);
+  await gotoClean(page, '/login');
+  await page.locator('button:has-text("Als Gast")').first().click();
+  await page.waitForURL(/\/dashboard$/);
+  await page.goto('/board');
+  await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+  await page.locator('.card-task a').first().click();
+  await expect(page.locator('dialog.task-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/board?archive=1');
+  await expect(page.locator('dialog.archive-dialog')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await net.finish();
+  expect(net.foreign).toEqual([]);
+  expect(net.violations).toEqual([]);
+  expect(net.errors).toEqual([]);
+});

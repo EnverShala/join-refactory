@@ -141,8 +141,11 @@ export function initLabelsDialog({ repo, root = document }) {
     root.body.append(dlg);
     keep.addEventListener('click', () => dlg.close());
     ok.addEventListener('click', async () => {
+      // Erst löschen und neu rendern, dann schließen: Der close-Handler findet den entfernten
+      // Auslöser dann nicht mehr und fokussiert das Namensfeld (WR-08, WCAG 2.4.3).
+      ok.disabled = true;
+      try { await repo.labels.delete(label.id); await reload(); } catch (e) { dlg.close(); await fail(e); return; }
       dlg.close();
-      try { await repo.labels.delete(label.id); await reload(); } catch (e) { await fail(e); }
     });
     dlg.addEventListener('close', () => { dlg.remove(); if (trigger.isConnected) trigger.focus(); else /** @type {HTMLElement | null} */ (createForm.querySelector('#label-new-name'))?.focus(); }, { once: true });
     dlg.showModal();

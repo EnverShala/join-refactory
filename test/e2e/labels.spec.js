@@ -72,6 +72,7 @@ test('Karte zeigt Label-Pille, Löschen mit Bestätigung entfernt sie', async ({
   await expect(confirm).toContainText('1 Aufgabe');
   await expect(confirm.getByRole('button', { name: 'Label behalten' })).toBeFocused();
   await confirm.getByRole('button', { name: 'Label löschen' }).click();
+  await expect(dlg(page).locator('#label-new-name')).toBeFocused(); // WR-08
   await page.keyboard.press('Escape');
   await expect(page.locator('.card-task .label-pill', { hasText: 'Release' })).toHaveCount(0);
 });

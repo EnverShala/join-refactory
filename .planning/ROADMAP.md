@@ -212,7 +212,7 @@ Plans:
 **Wave 1**
 
 - [x] 05-01-PLAN.md — Reine Verschiebelogik (node:test), announceDebounced, move.*-Texte DE/EN, 4 Icons, #drag-help
-- [ ] 05-02-PLAN.md — CSS-Vertrag: Ghost, Platzhalter, Greifzustand, ⋯-Knopf, reduced motion, forced-colors, Kontrastpaare
+- [x] 05-02-PLAN.md — CSS-Vertrag: Ghost, Platzhalter, Greifzustand, ⋯-Knopf, reduced motion, forced-colors, Kontrastpaare
 
 **Wave 2**
 
@@ -278,6 +278,6 @@ Plans:
 | 2. Domain & Datenschicht | 6/6 | Complete    | 2026-12-22 |
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
-| 5. Drag & Drop und Tastatur-Verschieben | 1/7 | In Progress|  |
+| 5. Drag & Drop und Tastatur-Verschieben | 2/7 | In Progress|  |
 | 6. Übersicht & Erweiterungen | 0/TBD | Not started | - |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

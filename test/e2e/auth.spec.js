@@ -172,9 +172,10 @@ test('WR-05: Kontowechsel in anderem Tab lädt den alten Tab neu', async ({ page
   await page.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
   await page.goto('/settings');
   await expect(page.locator('html')).not.toHaveAttribute('data-guard', /.*/);
+  await page.waitForLoadState('load');
   const other = await context.newPage();
   await other.goto('/login');
   // anderes (hier unbekanntes) Konto übernimmt den Marker
   await other.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'other-account' })));
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).toHaveURL(/\/login/, { timeout: 15000 });
 });

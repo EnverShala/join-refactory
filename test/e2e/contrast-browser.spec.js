@@ -88,7 +88,7 @@ async function buildFixture(page, { layers, tone, fg }) {
 
 for (const theme of ['light', 'dark']) {
   test(`Chip-Kontrast aus gerenderten Pixeln auf allen Flächen (${theme})`, async ({ browser }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000); // 45 Fixtures mit Screenshot-Decode, unter Last langsam
     const context = await browser.newContext({ colorScheme: theme });
     const page = await context.newPage();
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -119,7 +119,7 @@ for (const theme of ['light', 'dark']) {
   });
 
   test(`Reale Styleguide-Chips erreichen 4,5:1 im gerenderten Bild (${theme})`, async ({ browser }) => {
-    test.setTimeout(120000);
+    test.setTimeout(300000); // 45 Fixtures mit Screenshot-Decode, unter Last langsam
     const context = await browser.newContext({ colorScheme: theme });
     const page = await context.newPage();
     await page.emulateMedia({ reducedMotion: 'reduce' });

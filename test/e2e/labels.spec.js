@@ -82,12 +82,14 @@ test('Im Task-Formular Labels verwalten, Auswahl bleibt, Fokus zurück', async (
   await page.locator('#title').fill('Formular');
   const first = page.locator('.task-form [name="labelIds"]').first();
   await first.check();
+  const chosenId = await first.getAttribute('value'); // stabil, die Liste wird nach dem Anlegen neu sortiert
+  const chosen = page.locator(`.task-form [name="labelIds"][value="${chosenId}"]`);
   const btn = page.locator('.task-form [data-action="manage-labels"]');
   await btn.click();
   await addLabel(page, 'Neu', 'teal');
   await page.keyboard.press('Escape');
   await expect(page.locator('.task-form .label-pill', { hasText: 'Neu' })).toBeVisible();
-  await expect(page.locator('.task-form [name="labelIds"]').first()).toBeChecked();
+  await expect(chosen).toBeChecked();
   await expect(page.locator('.task-form [data-action="manage-labels"]')).toBeFocused();
 });
 

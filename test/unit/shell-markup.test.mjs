@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url);
 const read = (f) => readFileSync(new URL(f, root), 'utf8').replace(/\r\n/g, '\n');
-const SHELL = ['dashboard', 'board', 'contacts', 'help', 'settings'];
+const SHELL = ['dashboard', 'board', 'contacts', 'settings'];
 const ALL = [...SHELL, 'login', 'signup'];
-const route = { dashboard: '/dashboard', board: '/board', contacts: '/contacts', help: '/help' };
+const route = { dashboard: '/dashboard', board: '/board', contacts: '/contacts' };
 const norm = (s) => s.replace(/\saria-current="page"/g, '');
 
 function shellBlocks(s) {

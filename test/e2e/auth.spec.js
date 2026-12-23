@@ -170,7 +170,7 @@ test('CR-02: gesperrte IndexedDB auf geschützter Seite zeigt Fehler statt weiß
 
 test('WR-05: Kontowechsel in anderem Tab lädt den alten Tab neu', async ({ page, context }) => {
   await page.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
-  await page.goto('/help');
+  await page.goto('/settings');
   await expect(page.locator('html')).not.toHaveAttribute('data-guard', /.*/);
   const other = await context.newPage();
   await other.goto('/login');

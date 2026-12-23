@@ -16,12 +16,12 @@ test.describe('320 px', () => {
   });
 
   test('Phase-3-Seiten ohne horizontalen Scroll', async ({ page }) => {
-    for (const p of ['/login', '/signup', '/privacy', '/imprint']) {
+    for (const p of ['/login', '/signup', '/imprint.de', '/imprint.en', '/privacy.de', '/privacy.en', '/accessibility.de', '/accessibility.en', '/help.de', '/help.en']) {
       await gotoClean(page, p);
       expect(await scrollW(page), p).toBeLessThanOrEqual(320);
     }
     await page.evaluate(() => sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
-    for (const p of ['/dashboard', '/board', '/contacts', '/help', '/settings']) {
+    for (const p of ['/dashboard', '/board', '/contacts', '/settings']) {
       await gotoClean(page, p);
       expect(await scrollW(page), p).toBeLessThanOrEqual(320);
     }

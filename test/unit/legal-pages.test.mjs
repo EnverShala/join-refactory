@@ -65,3 +65,14 @@ test('accessibility: Feedback, Schlichtung, Audit, ehrlicher Status', () => {
     assert.doesNotMatch(s, /https?:\/\//);
   }
 });
+
+test('help: neun Themen mit identischen Ids in DE und EN', () => {
+  const ids = ['aufgaben', 'verschieben', 'spalten-labels', 'filtern', 'kuerzel', 'kontakte', 'datensicherung', 'barrierefreiheit', 'datenschutz'];
+  for (const lang of ['de', 'en']) {
+    const s = read(`help.${lang}.html`);
+    const found = [...s.matchAll(/<details name="help"[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(found, ids, lang);
+    assert.ok((s.match(/<kbd>/g) || []).length >= 6);
+    assert.doesNotMatch(s, /<mark class="placeholder">/);
+  }
+});

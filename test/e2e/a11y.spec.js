@@ -53,8 +53,8 @@ for (const theme of ['dark', 'light']) {
 }
 
 // Phase 3: alle App-Seiten in beiden Themes, Sprachen und Viewports.
-const PUBLIC_PAGES = ['/login', '/signup', '/privacy', '/imprint'];
-const APP_PAGES = ['/dashboard', '/board', '/contacts', '/help', '/settings'];
+const PUBLIC_PAGES = ['/login', '/signup', '/imprint.de', '/imprint.en', '/privacy.de', '/privacy.en', '/accessibility.de', '/accessibility.en', '/help.de', '/help.en'];
+const APP_PAGES = ['/dashboard', '/board', '/contacts', '/settings'];
 
 async function prepare(page, { theme, lang, width, guest }) {
   await page.setViewportSize({ width, height: 800 });

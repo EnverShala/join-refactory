@@ -10,7 +10,7 @@ import { isUuid } from '../data/schema.js';
 
 const MAX_TASKS = 8;
 /** Feste Whitelist interner Ziele (T-06-26). */
-const PATHS = { dashboard: '/dashboard', board: '/board', contacts: '/contacts', settings: '/settings', help: '/help' };
+const PATHS = { dashboard: '/dashboard', board: '/board', contacts: '/contacts', settings: '/settings' };
 
 /**
  * @typedef {{ id: string, group: 'actions' | 'navigation' | 'appearance' | 'tasks', title: string, extra?: string, kbd?: string, run: () => void }} Entry
@@ -69,7 +69,7 @@ export function initPalette({ account, root = document }) {
     });
     for (const [key, path] of /** @type {[string, string][]} */ ([
       ['goDashboard', PATHS.dashboard], ['goBoard', PATHS.board], ['goContacts', PATHS.contacts],
-      ['openSettings', PATHS.settings], ['openHelp', PATHS.help],
+      ['openSettings', PATHS.settings], ['openHelp', `/help.${getLocale()}`],
     ])) {
       list0.push({ id: key, group: 'navigation', title: t(`palette.cmd.${key}`), run: () => location.assign(path) });
     }

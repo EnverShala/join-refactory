@@ -96,3 +96,16 @@ Siehe `.planning/phases/06-bersicht-erweiterungen/06-REVIEW-FIX.md`.
 - 07-07 (Nachtlauf): Daten-Bereich in /settings visuell prüfen (Hell/Dunkel, 320 px, Dialoge) und mit NVDA bedienen (Export-Toast, Fokus auf #daten nach Import/Löschen, Konto-löschen-Bestätigung). Export/Import auch in Firefox und WebKit von Hand prüfen (E2E lief nur in Edge).
 - 07-10 (Nachtlauf): Lighthouse-Erstmessung (1 Lauf): /login 0.91, /board 0.77 Performance, Accessibility 1. Vollmessung mit `npm run lighthouse` auf ruhigem Rechner; Entscheidung Release-Build in 07-11. Header-Vorlage docs/hosting-headers.md vor Produktivbetrieb prüfen (HSTS erst nach HTTPS-Test).
 - 07-11 (Nachtlauf): Lighthouse Dev vs. `npm run lighthouse:dist` auf ruhigem Rechner wiederholen (Median aus 5). /dashboard und /board erreichten Perf 0.84 bis 0.92 (LCP 2,4 bis 3,5 s) trotz Build; statische Seiten schwanken rein durch Rechnerrauschen. Ggf. LCP-Element von board/dashboard im DevTools prüfen.
+
+## Phase 07 Abnahme (2026-12-23)
+
+Aus dem Nachtlauf (07-12, human-verify, nicht abgenommen). Start: `npm run serve`, http://127.0.0.1:4173/imprint.
+- [ ] Platzhalter ausfüllen (`npm run check:placeholders`; vor Veröffentlichung muss `node tools/check-placeholders.mjs --release` Exit 0 liefern) und Impressum, Datenschutz, Barrierefreiheitserklärung juristisch prüfen lassen (§ 5 DDG, § 25 TDDDG, Rechtsgrundlagen, Schlichtungsstelle nach § 16 BGG; Annahmen A4, A7, A8). In accessibility.*.html bleibt `[ERGEBNIS DES MANUELLEN TESTS]` offen.
+- [ ] NVDA + Firefox und VoiceOver + Safari: Rechtsseiten, Hilfe, /settings Daten (Export-Ansage, Import-Fehlerbox, Lösch-Dialoge, Fokus nach Dialogen), Dashboard-Erinnerung; Ergebnis in accessibility.*.html eintragen, Status ggf. anheben.
+- [ ] 200 % Zoom, Reflow 320 px, vollständiger Tastaturdurchlauf über alle Seiten.
+- [ ] Export/Import mit Bild-Anhang in echtem Safari (Mac/iOS) als Round-Trip.
+- [ ] Lighthouse auf ruhigem Rechner: `npm run lighthouse` und `npm run lighthouse:dist` (Median aus 5), Ziel Performance >= 0.95; 07-11 erreichte auf /dashboard 0.92 und /board 0.86.
+- [ ] Cross-Browser (optional, manuell): `ALL_BROWSERS=1 npx playwright test test/e2e/legal.spec.js test/e2e/data.spec.js test/e2e/settings.spec.js test/e2e/a11y.spec.js --project=firefox --project=webkit --workers=3`. Der Volllauf dauert über eine Stunde und ist kein Gate.
+- [ ] Entscheidungen bestätigen: Exportformat `join-export` v1 ohne Konto-Identität (R10), Gast-Bestätigungswort LÖSCHEN/DELETE, „Alle Daten löschen“ setzt Spalten zurück (R5), Erinnerung auch ohne bisherigen Export (`reminder.never`), andere Tabs werden nach Import/Löschen per Neu-laden-Toast informiert (R4).
+- [ ] Offene Messabweichungen aus 07-11 (Perf /dashboard, /board unter 0.95).
+- [ ] 07-12: `npm test`: 536 E2E, Unit, Lint, Kontrast grün; `test:perf` (INP) rot bzw. nur per Retry grün (move 288 ms im Erstlauf, Rechnerrauschen, P30 32 ms). Auf ruhigem Rechner wiederholen.

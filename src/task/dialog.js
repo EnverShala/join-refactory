@@ -7,6 +7,8 @@ import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { createAttachmentEditor } from './attachments.js';
+import { ObjectUrlScope } from './object-url-scope.js';
 import { renderTaskForm, readTaskForm, validateTaskForm } from './form.js';
 
 const isName = (/** @type {any} */ e, /** @type {string} */ n) => e?.name === n || e?.code === n.replace('Error', '').toUpperCase();
@@ -18,12 +20,28 @@ export function initTaskDialog({ repo, board, root = document }) {
   /** @type {{ mode: string, task: any, columnId: string, snapshot: string }} */
   let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
   let busy = false;
+  /** @type {ReturnType<typeof createAttachmentEditor> | null} */
+  let editor = null;
+
+  function teardown() { editor?.destroy(); editor = null; }
+  async function mountAttachments(/** @type {'view' | 'form'} */ mode, /** @type {string | null} */ taskId) {
+    const host = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-attachments]'));
+    if (!host) return;
+    const ed = createAttachmentEditor({ repo, taskId, mode, scope: new ObjectUrlScope(), host });
+    editor = ed;
+    try { await ed.load(); } catch (error) { reportStorageError(error); }
+  }
+  async function commitAttachments(/** @type {string} */ id) {
+    const failed = editor ? await editor.commit(id) : [];
+    if (failed.length) toast(t('attach.error.save', { name: failed.join(', ') }));
+  }
 
   const columns = async () => repo.columns.list();
   const selfId = async () => (await repo.meta.get('selfContactId').catch(() => null)) ?? null;
   const title = () => /** @type {HTMLElement} */ (dialog.querySelector('#task-dialog-title'));
 
   function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {
+    teardown();
     state.mode = mode;
     dialog.dataset.mode = mode;
     const head = h('div', { class: 'dialog-header' },
@@ -33,7 +51,7 @@ export function initTaskDialog({ repo, board, root = document }) {
   }
 
   const dirty = () => (state.mode === 'edit' || state.mode === 'create')
-    && JSON.stringify(readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form')))) !== state.snapshot;
+    && (JSON.stringify(readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form')))) !== state.snapshot || !!editor?.isDirty());
 
   function setUrl(/** @type {string} */ query, replace = false) {
     const url = `/board${query}`;
@@ -86,6 +104,7 @@ export function initTaskDialog({ repo, board, root = document }) {
     state.columnId = task.columnId;
     frame('view', task.title, body);
     show(trigger);
+    await mountAttachments('view', task.id);
     /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
   }
 
@@ -97,6 +116,7 @@ export function initTaskDialog({ repo, board, root = document }) {
     frame(task ? 'edit' : 'create', t(task ? 'task.dialog.edit' : 'task.dialog.new'), form);
     state.snapshot = JSON.stringify(readTaskForm(form));
     show(trigger);
+    await mountAttachments('form', task?.id ?? null);
     /** @type {HTMLElement} */ (form.querySelector('#title')).focus();
   }
 
@@ -132,6 +152,7 @@ export function initTaskDialog({ repo, board, root = document }) {
   dialog.addEventListener('close', () => {
     const p = new URLSearchParams(location.search);
     if (p.has('task') || p.has('new')) setUrl('', true);
+    teardown();
     dialog.replaceChildren();
   });
 
@@ -157,6 +178,7 @@ export function initTaskDialog({ repo, board, root = document }) {
     try {
       if (state.mode === 'create') {
         const created = await repo.tasks.create({ ...data, columnId: state.columnId });
+        await commitAttachments(created.id);
         closeUi();
         await board.rerender();
         /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${created.id}"] a`))?.focus();
@@ -164,6 +186,7 @@ export function initTaskDialog({ repo, board, root = document }) {
         announce(t('task.saved'));
       } else {
         const updated = await repo.tasks.update(state.task.id, { ...data, version: state.task.version });
+        await commitAttachments(state.task.id);
         await board.rerender();
         await renderView(updated ?? await repo.tasks.get(state.task.id), undefined, '[data-action="edit-task"]');
         announce(t('task.saved'));

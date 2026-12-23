@@ -152,4 +152,101 @@
       gap: var(--space-sm);
     }
   }
+
+  .attachments-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .thumb-item {
+    position: relative;
+  }
+
+  .thumb {
+    inline-size: 96px;
+    block-size: 96px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: transparent;
+    cursor: pointer;
+
+    img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  }
+
+  .thumb-remove {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-end: 2px;
+  }
+
+  .attach-status {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .is-error { color: var(--danger-text, inherit); font-weight: var(--fw-bold); }
+  }
+
+  .attach-input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    overflow: hidden;
+
+    &:focus-visible + .btn { outline: 3px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+  }
+
+  .lightbox {
+    inline-size: min(960px, calc(100vw - 2 * var(--space-md)));
+    padding: var(--space-md);
+
+    .lightbox-body {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .lightbox-stage {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: var(--space-sm);
+
+      @media (max-width: 640px) {
+        grid-template-columns: 1fr 1fr;
+
+        img { grid-column: 1 / -1; grid-row: 1; }
+      }
+    }
+
+    img {
+      justify-self: center;
+      max-inline-size: 100%;
+      max-block-size: calc(100dvh - 160px);
+      object-fit: contain;
+    }
+
+    .lightbox-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .btn { min-inline-size: 44px; min-block-size: 44px; }
+  }
 }

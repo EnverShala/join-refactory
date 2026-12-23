@@ -249,4 +249,21 @@
 
     .btn { min-inline-size: 44px; min-block-size: 44px; }
   }
+
+  .archive-dialog {
+    inline-size: min(640px, calc(100vw - 2 * var(--space-md)));
+
+    @media (max-width: 640px) {
+      inline-size: 100%;
+      block-size: 100dvh;
+      max-block-size: 100dvh;
+      margin: 0;
+      border-radius: 0;
+    }
+
+    .archive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
+    .archive-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    .archive-text { flex: 1 1 12rem; display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+    .archive-text time { color: var(--muted); font-size: 0.875rem; }
+  }
 }

@@ -59,7 +59,7 @@
 - [x] **TSK-03**: Nutzer kann einen Task in einer Detailansicht öffnen, Subtasks abhaken und Anhänge in einer Lightbox ansehen und herunterladen
 - [x] **TSK-04**: Nutzer kann alle Felder eines Tasks bearbeiten
 - [x] **TSK-05**: Nutzer kann einen Task löschen und per Undo-Toast wiederherstellen (statt Bestätigungsdialog)
-- [ ] **TSK-06**: Nutzer kann erledigte Tasks archivieren und das Archiv ansehen und wiederherstellen
+- [x] **TSK-06**: Nutzer kann erledigte Tasks archivieren und das Archiv ansehen und wiederherstellen
 - [x] **TSK-07**: Dialoge sind voll zugänglich: Fokus wird gefangen und zurückgegeben, Esc schließt, der Hintergrund ist inert
 
 ### Kontakte (CON)
@@ -178,7 +178,7 @@
 | TSK-03 | Phase 4 | Complete |
 | TSK-04 | Phase 4 | Complete |
 | TSK-05 | Phase 4 | Complete |
-| TSK-06 | Phase 4 | Pending |
+| TSK-06 | Phase 4 | Complete |
 | TSK-07 | Phase 4 | Complete |
 | BRD-04 | Phase 5 | Pending |
 | BRD-05 | Phase 5 | Pending |

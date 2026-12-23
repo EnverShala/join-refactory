@@ -1,8 +1,8 @@
 ---
 phase: 4
 slug: board-tasks-detail
-status: draft
-nyquist_compliant: false
+status: complete
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-12-23
 ---

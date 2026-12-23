@@ -75,6 +75,12 @@ export async function bootPage({ guard, onReady }) {
     renderShell(account, gateway);
     document.documentElement.removeAttribute('data-guard');
     initNavFocus();
+    try {
+      const [{ initPalette }, { initShortcuts }] = await Promise.all([import('./palette.js'), import('./shortcuts.js')]);
+      initShortcuts({ palette: initPalette({ account }) });
+    } catch (err) {
+      console.error(err);
+    }
     await onReady?.({ account, gateway });
     return;
   }

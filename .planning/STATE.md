@@ -88,6 +88,7 @@ None yet.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261222-ty6 | Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays | 2026-12-22 | dafea93 | [261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko](./quick/261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko/) |
+| 261223-gbw | Board-Feinschliff: Spaltenköpfe, Avatar-Stapel, Board-Steuerung | 2026-12-23 | 3e65b64 | [261223-gbw-board-feinschliff](./quick/261223-gbw-board-feinschliff/) |
 
 ## Session Continuity
 

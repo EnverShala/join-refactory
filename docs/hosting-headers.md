@@ -42,6 +42,19 @@ Keine Lockerung für Export und Import nötig: Der Download läuft über einen `
 
 ## nginx
 
+Wichtig: nginx erbt `add_header` aus der Ebene darüber nur, wenn ein `location`-Block selbst **kein** `add_header` setzt. Deshalb stehen die Sicherheits-Header in einem Snippet, das auf Server-Ebene **und** in jedem `location` mit eigenem `add_header` eingebunden wird. Ein Test (`test/unit/csp.test.mjs`) prüft das.
+
+```nginx
+# /etc/nginx/snippets/join-security.conf
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy no-referrer always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+add_header Cross-Origin-Opener-Policy same-origin always;
+add_header Cross-Origin-Resource-Policy same-origin always;
+```
+
 ```nginx
 map $http_accept_language $join_lang { default de; ~^en en; }
 
@@ -51,33 +64,30 @@ server {
   server_tokens off;
   autoindex off;
 
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
-  add_header X-Content-Type-Options nosniff always;
-  add_header Referrer-Policy no-referrer always;
-  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-  add_header Cross-Origin-Opener-Policy same-origin always;
-  add_header Cross-Origin-Resource-Policy same-origin always;
+  include snippets/join-security.conf;
 
   location ~ ^/(imprint|privacy|accessibility|help)$ {
+    include snippets/join-security.conf;
     add_header Vary Accept-Language always;
     add_header Content-Language $join_lang always;
     try_files /$1.$join_lang.html =404;
   }
   location ~ ^/(imprint|privacy|accessibility|help)\.(de|en)$ { try_files /$1.$2.html =404; }
   location ~ ^/(public/(fonts|icons)|dist/assets)/ {
+    include snippets/join-security.conf;
     add_header Cache-Control "public, max-age=31536000, immutable" always;
   }
   location /src/ { }
   location /styles/ { }
   location / {
+    include snippets/join-security.conf;
     add_header Cache-Control "no-cache" always;
     try_files $uri $uri.html =404;
   }
 }
 ```
 
-Hinweis: Bei eigenen `add_header` in einem `location` gelten die Header der Ebene darüber nicht mehr. Dann die Sicherheits-Header per `include` wiederholen.
+Hinweis: Wer weitere `location`-Blöcke mit eigenem `add_header` ergänzt, muss dort ebenfalls `include snippets/join-security.conf;` setzen, sonst fehlen CSP und Sicherheits-Header.
 
 ## Caddy
 

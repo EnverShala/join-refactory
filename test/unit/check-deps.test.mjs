@@ -16,6 +16,11 @@ test('devDependency ausserhalb der Allowlist ist Fehler', async () => {
   assert.equal(e.length, 1);
 });
 
+test('lighthouse ist erlaubt, esbuild nicht', async () => {
+  assert.equal((await checkDeps({ pkg: { devDependencies: { lighthouse: '13.9.1' } }, files: {} })).length, 0);
+  assert.equal((await checkDeps({ pkg: { devDependencies: { esbuild: '0.28.2' } }, files: {} })).length, 1);
+});
+
 test('bare und Remote-Imports sind Fehler', async () => {
   const bad1 = await checkDeps({ pkg: okPkg, files: { 'src/a.js': "import x from 'lit';" } });
   const bad2 = await checkDeps({ pkg: okPkg, files: { 'src/a.js': "await import('https://cdn.example/x.js');" } });

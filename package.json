@@ -12,6 +12,8 @@
     "test:perf": "playwright test --project=perf --workers=1",
     "test:fast": "npm run lint && npm run contrast && npm run deps && npm run test:unit",
     "test": "npm run test:fast && npm run test:e2e && npm run test:perf",
+    "lighthouse": "node tools/lighthouse-audit.mjs",
+    "check:placeholders": "node tools/check-placeholders.mjs",
     "icons": "node scripts/build-icons.mjs"
   },
   "type": "module",
@@ -24,6 +26,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
-    "globals": "17.15.1"
+    "globals": "17.15.1",
+    "lighthouse": "13.9.1"
   }
 }

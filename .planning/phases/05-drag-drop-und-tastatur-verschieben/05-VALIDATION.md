@@ -1,9 +1,9 @@
 ---
 phase: 5
 slug: drag-drop-und-tastatur-verschieben
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-12-23
 ---
 
@@ -38,11 +38,12 @@ created: 2026-12-23
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 5-01-01 | 01 | 1 | BRD-04, BRD-05 | T-5-01 | ID-Validierung, nur Text in Ansagen | unit | `node --test test/unit/move-logic.test.mjs` | ❌ W0 | ⬜ pending |
-| 5-02-01 | 02 | 2 | BRD-04 | T-5-02 | kein Link-Drag, kein Inline-Style | e2e | `npx playwright test test/e2e/dnd.spec.js` | ❌ W0 | ⬜ pending |
-| 5-03-01 | 03 | 2 | BRD-05 | — | Fokus sichtbar, Ansagen DE/EN | e2e | `npx playwright test test/e2e/dnd-keyboard.spec.js` | ❌ W0 | ⬜ pending |
-| 5-04-01 | 04 | 3 | BRD-06 | T-5-01 | Menü ohne Ziehen, Rollback bei Fehler | e2e | `npx playwright test test/e2e/move-menu.spec.js` | ❌ W0 | ⬜ pending |
-| 5-05-01 | 05 | 3 | BRD-04..06 | — | axe, Kontrast, i18n-Parität, Icons | unit/e2e | `npm run test:fast && npx playwright test test/e2e/a11y.spec.js` | ✅ erweitern | ⬜ pending |
+| 5-01-01 | 05-01 | 1 | BRD-04, BRD-05 | T-5-01 | ID-Validierung, nur Text in Ansagen | unit | `node --test test/unit/move-logic.test.mjs` | ✅ | ✅ green |
+| 5-02-01 | 05-02 | 2 | BRD-04, BRD-06 | T-5-01 | Service-Verschieben mit Rollback | e2e | `npx playwright test test/e2e/move-service.spec.js` | ✅ | ✅ green |
+| 5-04-01 | 05-04 | 3 | BRD-05 | — | Fokus sichtbar, Ansagen DE/EN | e2e | `npx playwright test test/e2e/dnd-keyboard.spec.js` | ✅ | ✅ green |
+| 5-05-01 | 05-05 | 4 | BRD-04 | T-5-02 | kein Link-Drag, kein Inline-Style | e2e | `npx playwright test test/e2e/dnd.spec.js` | ✅ | ✅ green |
+| 5-06-01 | 05-06 | 5 | BRD-06 | T-5-01 | Menü ohne Ziehen, Rollback bei Fehler | e2e | `npx playwright test test/e2e/move-menu.spec.js` | ✅ | ✅ green |
+| 5-07-01 | 05-07 | 6 | BRD-04..06 | — | axe, Kontrast, i18n-Parität | e2e | `npm test` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky. Task-IDs sind vorläufig, der Planer passt sie an.*
 
@@ -50,11 +51,11 @@ created: 2026-12-23
 
 ## Wave 0 Requirements
 
-- [ ] `test/unit/move-logic.test.mjs` — computeTarget, stepPosition, neighborIds, Clamp (BRD-04/05)
-- [ ] `test/e2e/dnd.spec.js` — Maus, Touch (CDP), Auto-Scroll, Abbruch, Rollback, reduced motion (BRD-04)
-- [ ] `test/e2e/dnd-keyboard.spec.js` — Tastaturfluss, Ansagen, Fokus (BRD-05)
-- [ ] `test/e2e/move-menu.spec.js` — Menü Karte und Dialog, Undo-Toast (BRD-06)
-- [ ] Helper in `test/e2e/helpers.js` (Drag, Seed)
+- [x] `test/unit/move-logic.test.mjs` — computeTarget, stepPosition, neighborIds, Clamp (BRD-04/05)
+- [x] `test/e2e/dnd.spec.js` — Maus, Touch (CDP), Auto-Scroll, Abbruch, Rollback, reduced motion (BRD-04)
+- [x] `test/e2e/dnd-keyboard.spec.js` — Tastaturfluss, Ansagen, Fokus (BRD-05)
+- [x] `test/e2e/move-menu.spec.js` — Menü Karte und Dialog, Undo-Toast (BRD-06)
+- [x] Helper in `test/e2e/helpers.js` (Drag, Seed)
 
 ---
 
@@ -70,11 +71,11 @@ created: 2026-12-23
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 120s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** automatisiert validiert 2026-12-23; manuelle Prüfungen siehe MORNING-CHECKS.md

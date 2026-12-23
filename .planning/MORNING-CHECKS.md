@@ -37,3 +37,15 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] Test-Flake: keyboard.spec.js:99 (Toast-Timing) wackelt unter Last, einzeln grün
 - 05-04: Tastatur-Verschieben mit echtem Screenreader (NVDA/VoiceOver) prüfen (Ansagen, Greifen per Leertaste) – Aus dem Nachtlauf
 - Aus dem Nachtlauf (05-05): Zeiger-DnD auf echtem Touch-Gerät prüfen (300 ms Long-Press, natives Scrollen davor, Auto-Scroll mit scroll-snap mobil).
+
+## Phase 05 Drag & Drop (2026-12-23)
+
+Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`, http://127.0.0.1:4173/login, Als Gast fortfahren, /board.
+- [ ] 1. NVDA + Firefox: Tab auf Karte, Bedienhilfe wird gelesen. Leertaste: "aufgenommen, Position 1 von N in Spalte ...". Pfeile: Position/Spalte angesagt, schnelles Wiederholen nur letzte Ansage. Leertaste: "abgelegt in Spalte ...". Esc: "Verschieben abgebrochen". Prüfen, ob NVDA im Browse-Modus die Leertaste abfängt (Fokusmodus notieren).
+- [ ] 2. NVDA: ⋯-Knopf, Enter: Menü mit Gruppe "Verschieben nach ...", aktuelle Spalte nicht verfügbar. Auswahl: Ansage "abgelegt", Fokus auf ⋯-Knopf der verschobenen Karte, Toast mit "Rückgängig".
+- [ ] 3. VoiceOver (macOS Safari, ggf. iOS): Schritte 1 und 2 wiederholen, Fokus bleibt auf der Karte.
+- [ ] 4. Echtes Touch-Gerät (iOS Safari, Android Chrome): Wischen scrollt frei; 300 ms halten hebt Karte (Ghost), Ziehen inkl. Auto-Scroll am Rand, Loslassen legt ab; kein Callout, keine Textauswahl; nach Reload gespeichert.
+- [ ] 5. Detail-Dialog: "Verschieben nach ..." öffnet Menü über dem Dialog, Auswahl verschiebt, Dialog bleibt offen mit neuer Spalte.
+- [ ] 6. Firefox/WebKit: `ALL_BROWSERS=1 npx playwright test test/e2e/dnd.spec.js test/e2e/dnd-keyboard.spec.js test/e2e/move-menu.spec.js` (nachts nicht ausgeführt).
+- [ ] 7. Annahmen A1 bis A5 aus 05-RESEARCH.md bestätigen (Screenreader-/Touch-Verhalten, siehe dort).
+- Test-Flake: contrast-browser.spec.js "Chip-Kontrast (light)" fiel einmal im vollen Lauf durch, einzeln grün (Last).

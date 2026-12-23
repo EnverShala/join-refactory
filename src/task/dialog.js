@@ -100,6 +100,7 @@ export function initTaskDialog({ repo, board, root = document }) {
       h('section', { 'data-attachments': '' }),
       h('div', { class: 'dialog-footer task-footer' },
         h('button', { type: 'button', class: 'btn', 'data-variant': 'primary', 'data-action': 'edit-task' }, icon('pencil'), t('task.edit')),
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'move-task', 'aria-haspopup': 'menu' }, icon('move-right'), t('move.open')),
         column?.isDone ? h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'archive-task' }, icon('archive'), t('archive.action')) : null,
         h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete'))));
     state.task = task;
@@ -283,6 +284,12 @@ export function initTaskDialog({ repo, board, root = document }) {
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
     else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined);
     else if (action === 'delete-task') await deleteTask();
+    else if (action === 'move-task') {
+      board.moveMenu.open(state.task.id, /** @type {HTMLElement} */ (btn), { container: dialog, onDone: async () => {
+        const fresh = await repo.tasks.get(state.task.id).catch(() => null);
+        if (fresh && dialog.open) await renderView(fresh, undefined, '[data-action="move-task"]');
+      } });
+    }
   });
   dialog.addEventListener('change', (e) => {
     const box = /** @type {HTMLInputElement} */ (e.target);

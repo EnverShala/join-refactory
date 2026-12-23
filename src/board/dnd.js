@@ -249,6 +249,8 @@ export function initDnd({ board, controller }) {
   }
 
   const onAbort = () => cancel();
+  // Manuelles Scrollen (Rad, Trackpad) verschiebt die gemessenen Viewport-Koordinaten (WR-04).
+  const onScroll = () => { if (s) s.dirty = true; };
   const onHidden = () => { if (doc.visibilityState === 'hidden') cancel(); };
 
   function attach() {
@@ -257,6 +259,7 @@ export function initDnd({ board, controller }) {
     doc.addEventListener('pointercancel', onCancel);
     doc.addEventListener('keydown', onKey, true);
     doc.addEventListener('visibilitychange', onHidden);
+    doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
     board.addEventListener('lostpointercapture', onLost);
     window.addEventListener('blur', onAbort);
   }
@@ -267,6 +270,7 @@ export function initDnd({ board, controller }) {
     doc.removeEventListener('pointercancel', onCancel);
     doc.removeEventListener('keydown', onKey, true);
     doc.removeEventListener('visibilitychange', onHidden);
+    doc.removeEventListener('scroll', onScroll, { capture: true });
     board.removeEventListener('lostpointercapture', onLost);
     window.removeEventListener('blur', onAbort);
   }

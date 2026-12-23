@@ -98,10 +98,12 @@ export function renderColumn(column, tasks, lookups, { index, total = 4, now = n
       item('right', 'arrow-right', t('column.moveRight'), index === total - 1),
       item('delete', 'trash-2', total === 1 ? t('column.deleteLast') : t('column.delete'), total === 1, true),
       column.isDone
-        ? h('button', { type: 'button', class: 'menu-item', role: 'menuitem', 'data-action': 'archive-done', 'aria-disabled': tasks.length ? null : 'true' },
+        ? h('button', { type: 'button', class: 'menu-item', role: 'menuitem', 'data-action': 'archive-done', 'aria-disabled': tasks.length ? null : 'true',
+          'aria-describedby': tasks.length ? null : `${menuId}-hint` },
           icon('archive', { size: 20 }), h('span', {}, t('archive.all')))
         : null,
-      column.isDone && !tasks.length ? h('p', { class: 'menu-hint' }, t('archive.noneDone')) : null)];
+      // Kein freies <p> im role="menu" (WR-10): sichtbar, aber per aria-describedby am Eintrag angesagt.
+      column.isDone && !tasks.length ? h('p', { class: 'menu-hint', id: `${menuId}-hint`, 'aria-hidden': 'true' }, t('archive.noneDone')) : null)];
 
   const wipBadge = wip.limited
     ? h('span', { class: 'wip-badge', 'data-over': wip.over ? '' : null },

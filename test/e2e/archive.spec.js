@@ -58,3 +58,16 @@ test('Archiv per URL, Endgültig löschen entfernt nach Toast-Ende', async ({ pa
   await page.goto('/board?archive=1');
   await expect(arch(page).locator('.archive-row')).toHaveCount(before - 1);
 });
+
+test('WR-10: Hinweis bei leerer Erledigt-Spalte hängt per aria-describedby am Menüeintrag', async ({ page }) => {
+  if (await done(page).locator('li[data-task-id]').count()) {
+    await archiveAll(page);
+    await expect(done(page).locator('li[data-task-id]')).toHaveCount(0);
+  }
+  await done(page).locator('[data-column-menu]').click();
+  const item = page.locator('[data-action="archive-done"]');
+  await expect(item).toHaveAttribute('aria-disabled', 'true');
+  await expect(item).toHaveAccessibleDescription('Keine erledigten Aufgaben.');
+  const menu = done(page).locator('[role="menu"]');
+  await expect(menu.locator('p:not([aria-hidden="true"])')).toHaveCount(0);
+});

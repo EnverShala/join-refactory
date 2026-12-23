@@ -23,6 +23,19 @@ function subtaskRow(sub, i) {
 }
 
 /**
+ * Labels als Pillen mit Checkbox plus Button zum Verwalten (D-03).
+ * @param {any[]} labels
+ * @param {Set<string>} chosen
+ */
+export function renderLabelFieldset(labels, chosen) {
+  return h('fieldset', { class: 'task-fieldset', 'data-labels-set': '' }, h('legend', {}, t('task.field.labels')),
+    h('div', { class: 'choice-chips' }, labels.map((l) => h('label', { class: 'chip choice-chip', 'data-tone': 'neutral' },
+      h('input', { type: 'checkbox', name: 'labelIds', value: l.id, checked: chosen.has(l.id) }),
+      h('span', { class: 'label-pill', 'data-color': l.color }, l.name)))),
+    h('button', { type: 'button', class: 'btn label-manage', 'data-variant': 'secondary', 'data-action': 'manage-labels' }, icon('tag'), t('label.manage')));
+}
+
+/**
  * @param {any | null} task
  * @param {{ labels: any[], contacts: any[], selfId?: string | null, columnId?: string }} ctx
  */
@@ -58,10 +71,7 @@ export function renderTaskForm(task, { labels, contacts, selfId = null }) {
     count.textContent = t('task.assignees.count', { n: people.querySelectorAll('input:checked').length });
   });
 
-  const chosen = new Set(task?.labelIds ?? []);
-  const labelSet = h('fieldset', { class: 'task-fieldset' }, h('legend', {}, t('task.field.labels')),
-    h('div', { class: 'choice-chips' }, labels.map((l) => h('label', { class: 'chip choice-chip', 'data-tone': 'neutral' },
-      h('input', { type: 'checkbox', name: 'labelIds', value: l.id, checked: chosen.has(l.id) }), h('span', {}, l.name)))));
+  const labelSet = renderLabelFieldset(labels, new Set(task?.labelIds ?? []));
 
   const list = h('ul', { class: 'subtask-list', 'data-subtasks': '' }, (task?.subtasks ?? []).map(subtaskRow));
   const newInput = h('input', { type: 'text', id: 'subtask-new', maxlength: '120', autocomplete: 'off' });

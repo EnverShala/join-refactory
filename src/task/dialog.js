@@ -9,12 +9,12 @@ import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { createAttachmentEditor } from './attachments.js';
 import { ObjectUrlScope } from './object-url-scope.js';
-import { renderTaskForm, readTaskForm, validateTaskForm } from './form.js';
+import { renderTaskForm, readTaskForm, validateTaskForm, renderLabelFieldset } from './form.js';
 
 const isName = (/** @type {any} */ e, /** @type {string} */ n) => e?.name === n || e?.code === n.replace('Error', '').toUpperCase();
 
-/** @param {{ repo: any, board: any, root?: Document }} ctx */
-export function initTaskDialog({ repo, board, root = document }) {
+/** @param {{ repo: any, board: any, root?: Document, labelsDialog?: { open: (t?: HTMLElement) => Promise<void> } }} ctx */
+export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('task-dialog'));
   dialog.classList.add('dialog');
   /** @type {{ mode: string, task: any, columnId: string, snapshot: string }} */
@@ -295,6 +295,19 @@ export function initTaskDialog({ repo, board, root = document }) {
     const box = /** @type {HTMLInputElement} */ (e.target);
     const id = box.getAttribute?.('data-subtask-toggle');
     if (id) toggleSubtask(id, box.checked);
+  });
+  dialog.addEventListener('click', async (e) => {
+    const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action="manage-labels"]'));
+    const form = /** @type {HTMLFormElement | null} */ (dialog.querySelector('form.task-form'));
+    if (!btn || !labelsDialog || !form) return;
+    try {
+      await labelsDialog.open(btn);
+      const labels = await repo.labels.list();
+      const chosen = new Set([...form.querySelectorAll('[name="labelIds"]:checked')].map((i) => /** @type {HTMLInputElement} */ (i).value));
+      const next = renderLabelFieldset(labels, new Set([...chosen].filter((id) => labels.some((/** @type {any} */ l) => l.id === id))));
+      form.querySelector('[data-labels-set]')?.replaceWith(next);
+      /** @type {HTMLElement | null} */ (next.querySelector('[data-action="manage-labels"]'))?.focus();
+    } catch (error) { reportStorageError(error); }
   });
   dialog.addEventListener('submit', (e) => {
     e.preventDefault();

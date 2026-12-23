@@ -26,7 +26,7 @@ export function renderCard(task, lookups, { now = new Date(), isDone = false } =
 
   const labels = lab.visible.length
     ? h('div', { class: 'card-labels' },
-      lab.visible.map((/** @type {string} */ id) => h('span', { class: 'chip', 'data-tone': 'neutral' }, lookups.labels.get(id).name)),
+      lab.visible.map((/** @type {string} */ id) => h('span', { class: 'label-pill', 'data-color': lookups.labels.get(id).color }, lookups.labels.get(id).name)),
       lab.rest ? h('span', { class: 'chip', 'data-tone': 'neutral', 'aria-label': t('board.moreLabels', { n: lab.rest }) }, `+${lab.rest}`) : null)
     : null;
 

@@ -53,9 +53,11 @@ export function openLightbox({ items, index, canDelete = false, onDelete, trigge
   };
   prev.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
+  // Listener am dauerhaften #lightbox-Element beim Schließen abmelden (CR-02).
+  const ac = new AbortController();
   dialog.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-  });
+  }, { signal: ac.signal });
   del?.addEventListener('click', () => {
     onDelete?.(i);
     list.splice(i, 1);
@@ -64,6 +66,7 @@ export function openLightbox({ items, index, canDelete = false, onDelete, trigge
     show(true);
   });
   dialog.addEventListener('close', () => {
+    ac.abort();
     scope.revokeAll();
     img.removeAttribute('src');
     dialog.replaceChildren();

@@ -117,6 +117,7 @@ function makeStores(tx, storeNames, defs) {
       get: (/** @type {any} */ key) => req(store.get(key)),
       put: async (/** @type {any} */ record) => { await req(store.put(record)); },
       delete: async (/** @type {any} */ key) => { await req(store.delete(key)); },
+      clear: async () => { await req(store.clear()); },
       getAll: () => req(store.getAll()),
       getAllByIndex: (/** @type {string} */ indexName, /** @type {any} */ eq) => {
         const index = store.index(indexName);

@@ -10,6 +10,7 @@ import { LIMITS, createId, isUuid, normalizeCreate, normalizePatch, validateReco
  * @property {(key: string) => Promise<any>} get
  * @property {(record: any) => Promise<void>} put
  * @property {(key: string) => Promise<void>} delete
+ * @property {() => Promise<void>} clear
  * @property {() => Promise<any[]>} getAll
  * @property {(indexName: string, eq?: any) => Promise<any[]>} getAllByIndex
  */
@@ -94,6 +95,8 @@ export class Repository extends EventTarget {
       channel.onmessage = (/** @type {MessageEvent} */ ev) => {
         const m = ev?.data;
         if (this.#closed || !m || typeof m !== 'object' || m.by === this.instanceId) return;
+        // Gesamtersatz (Import/Löschen) in anderem Tab: Instanz schließen, Seite lädt neu. Keine ID-Suche.
+        if (m.entity === '*') { this.markClosed('closed'); return; }
         if (typeof m.entity !== 'string' || typeof m.op !== 'string' || typeof m.id !== 'string') return;
         this.dispatchEvent(new CustomEvent('change', { detail: { entity: m.entity, op: m.op, id: m.id, remote: true } }));
       };
@@ -185,6 +188,62 @@ export class Repository extends EventTarget {
       await s.meta.put({ key: 'seeded', value: { at } });
       return created;
     }, (created) => created.map((c) => ({ entity: 'columns', op: /** @type {const} */ ('create'), id: c.id })));
+  }
+
+  /** Konsistenter Gesamtstand (ein readonly-Tx); meta ohne `persist`. */
+  exportSnapshot() {
+    return this.#read(['tasks', 'columns', 'labels', 'contacts', 'attachments', 'meta'], async (s) => {
+      const rows = await s.meta.getAll();
+      /** @type {Record<string, any>} */
+      const meta = {};
+      for (const r of rows) if (r.key !== 'persist') meta[r.key] = r.value;
+      return {
+        columns: await s.columns.getAllByIndex('byOrder'),
+        labels: await s.labels.getAll(),
+        contacts: await s.contacts.getAll(),
+        tasks: await s.tasks.getAll(),
+        attachments: await s.attachments.getAll(),
+        meta,
+      };
+    });
+  }
+
+  /**
+   * Ersetzt alle Daten atomar. Nur mit der Ausgabe von parseExport(...).data aufrufen,
+   * keine eigene Validierung hier.
+   * @param {{ columns: any[], labels: any[], contacts: any[], tasks: any[], attachments: any[], meta?: Record<string, any> }} parsed
+   */
+  async replaceAll(parsed) {
+    await this.#resetStores(async (s) => {
+      for (const name of ['columns', 'labels', 'contacts', 'tasks', 'attachments']) {
+        for (const rec of parsed[/** @type {'columns'} */ (name)]) await s[name].put(rec);
+      }
+    }, parsed.meta ?? {});
+  }
+
+  /** Leert alle Entitäten atomar; `persist` und `demoSeeded` bleiben erhalten. */
+  async clearAll() {
+    await this.#resetStores(async () => {}, null);
+  }
+
+  /**
+   * @param {(s: Record<string, StoreApi>) => Promise<void>} fill
+   * @param {Record<string, any> | null} newMeta null = clearAll (persist und demoSeeded behalten)
+   */
+  async #resetStores(fill, newMeta) {
+    await this.#write(['tasks', 'columns', 'labels', 'contacts', 'attachments', 'meta'], async (s) => {
+      const persist = await s.meta.get('persist');
+      const demo = newMeta === null ? await s.meta.get('demoSeeded') : undefined;
+      for (const name of ['tasks', 'columns', 'labels', 'contacts', 'attachments', 'meta']) await s[name].clear();
+      await fill(s);
+      if (persist) await s.meta.put(persist);
+      if (demo) await s.meta.put(demo);
+      for (const [key, value] of Object.entries(newMeta ?? {})) {
+        if (key !== 'persist') await s.meta.put({ key, value });
+      }
+    }, () => []);
+    this.dispatchEvent(new CustomEvent('reset'));
+    try { this.#channel?.postMessage({ entity: '*', op: 'restore', id: '*', by: this.instanceId }); } catch { /* Channel zu */ }
   }
 
   /**

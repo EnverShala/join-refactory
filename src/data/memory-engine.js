@@ -71,6 +71,10 @@ function makeStores(work, storeNames, mode, defs) {
         if (!writable) throw new Error('readonly transaction');
         map.delete(key);
       },
+      async clear() {
+        if (!writable) throw new Error('readonly transaction');
+        map.clear();
+      },
       async getAll() {
         return [...map.values()].sort(byPk).map((r) => structuredClone(r));
       },

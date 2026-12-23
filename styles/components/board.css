@@ -241,8 +241,7 @@
 
   .menu-hint { padding: var(--space-xs) var(--space-md); color: var(--muted); font-size: var(--fs-label); }
 
-  .wip-badge,
-  .done-badge {
+  .wip-badge {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean, guestBoard } from './helpers.js';
+import { gotoClean, guestBoard, clearAll } from './helpers.js';
 
 const TARGETS = 'button, a[href]:not(p a):not(dd a), input:not([type="radio"]), select, summary, [role="button"], .segmented-option';
 
@@ -114,5 +114,60 @@ test.describe('Board-Spaltenköpfe 1440x900', () => {
       return Math.abs(b.y + b.height / 2 - (h.y + h.height / 2));
     }));
     for (const d of rows) expect(d).toBeLessThanOrEqual(2);
+  });
+  test('Spaltentitel werden nicht abgeschnitten', async ({ page }) => {
+    await guestBoard(page);
+    const titles = await page.locator('.board .column h2').evaluateAll((els) => els.map((el) => {
+      const cs = getComputedStyle(el);
+      return { text: el.textContent, sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight, to: cs.textOverflow, ws: cs.whiteSpace };
+    }));
+    expect(titles.map((t) => t.text)).toContain('Warten auf Feedback');
+    for (const t of titles) {
+      expect(t.sw, t.text).toBeLessThanOrEqual(t.cw);
+      expect(t.sh, t.text).toBeLessThanOrEqual(t.ch + 1);
+      expect(t.to).not.toBe('ellipsis');
+      expect(t.ws).not.toBe('nowrap');
+    }
+    const geo = await page.locator('.board .column').evaluateAll((cols) => cols.map((c) => {
+      const t = c.querySelector('.column-title').getBoundingClientRect();
+      const b = c.querySelector('.column-head [data-quick-open]').getBoundingClientRect();
+      return { dy: b.y - t.y, dx: b.x - (t.x + t.width) };
+    }));
+    for (const g of geo) {
+      expect(g.dy).toBeLessThanOrEqual(2);
+      expect(g.dx).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test('Erledigt-Spalte: Haken statt Chip, keine Meta-Lücke', async ({ page }) => {
+    await guestBoard(page);
+    const mark = page.locator('section.column[data-done] .column-title .done-mark');
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toHaveAttribute('title', 'Erledigt-Spalte');
+    await expect(mark.locator('.visually-hidden')).toHaveText('Erledigt-Spalte');
+    await expect(page.locator('.done-badge')).toHaveCount(0);
+    const res = await page.locator('.board .column').evaluateAll((cols) => cols.map((c) => {
+      const m = c.querySelector('.column-meta');
+      const head = c.querySelector('.column-head').getBoundingClientRect();
+      const cards = c.querySelector('.cards').getBoundingClientRect();
+      return { meta: m ? m.checkVisibility() : false, gap: cards.y - (head.y + head.height) };
+    }));
+    for (const r of res) {
+      expect(r.meta).toBe(false);
+      expect(r.gap).toBeLessThanOrEqual(24);
+    }
+  });
+
+  test('Karten bündig mit WIP-Limit', async ({ page }) => {
+    await page.goto('/login');
+    await clearAll(page);
+    await guestBoard(page);
+    await page.locator('section.column').nth(0).locator('[data-column-menu]').click();
+    await page.locator('section.column').nth(0).locator('[data-column-action="wip"]').click();
+    await page.locator('dialog.column-dialog[open] input').fill('5');
+    await page.getByRole('button', { name: 'Limit übernehmen' }).click();
+    await expect(page.locator('.wip-badge').first()).toBeVisible();
+    const ys = await page.locator('.board .cards').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(1);
   });
 });

@@ -110,19 +110,20 @@ export function renderColumn(column, tasks, lookups, { index, total = 4, now = n
       wip.over ? icon('triangle-alert', { size: 16 }) : null,
       t(wip.over ? 'column.wip.over' : 'column.wip.text', { n: wip.count, max: wip.limit ?? 0 }))
     : null;
-  const doneBadge = column.isDone
-    ? h('span', { class: 'done-badge' }, icon('check', { size: 16 }), t('column.doneBadge'))
+  const doneMark = column.isDone
+    ? h('span', { class: 'done-mark', title: t('column.doneBadge') },
+      icon('check', { size: 16 }), h('span', { class: 'visually-hidden' }, t('column.doneBadge')))
     : null;
 
   return h('section', { class: 'column', 'data-column-id': column.id, 'data-done': column.isDone ? '' : null, 'aria-labelledby': hid },
     h('div', { class: 'column-head' },
       h('span', { class: 'dot', 'data-status': column.isDone ? 'done' : (DOTS[index] ?? 'todo'), 'aria-hidden': 'true' }),
-      h('h2', { id: hid, tabindex: '-1', title: column.title }, column.title), count,
+      h('span', { class: 'column-title' }, h('h2', { id: hid, tabindex: '-1' }, column.title), doneMark), count,
       h('span', { class: 'column-actions' },
         h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-quick-open': column.id, 'aria-expanded': 'false',
           'aria-label': t('board.columnAdd', { column: column.title }) }, icon('plus', { size: 20 })),
         menu),
-      h('span', { class: 'column-meta' }, doneBadge, wipBadge)),
+      h('span', { class: 'column-meta' }, wipBadge)),
     h('ul', { class: 'cards', 'data-column-id': column.id }, items),
     h('div', { class: 'quick-slot' }));
 }

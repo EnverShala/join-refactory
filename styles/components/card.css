@@ -81,13 +81,29 @@
     font-weight: var(--fw-bold);
     line-height: var(--lh-label);
 
+    grid-template-rows: minmax(var(--target), auto);
+
+    & .column-actions { align-self: start; }
+
+    & .column-title {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-inline-size: 0;
+    }
+
     & h2 {
       min-inline-size: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
 
-      &:focus-visible { outline-offset: -2px; }
+    & .done-mark {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      color: var(--muted);
     }
 
     & .column-meta {
@@ -95,9 +111,15 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-xs);
-      /* reserviert die Badge-Höhe (Zeile + Padding + Rahmen), damit alle Spalten gleich hoch beginnen */
-      min-block-size: calc(var(--fs-label) * var(--lh-label) + 2 * var(--space-xs) + 4px);
+
+      &:empty { display: none; }
     }
+  }
+
+  /* Ist irgendwo ein WIP-Badge sichtbar, reservieren alle Spalten die Badge-Zeile (bündiger Kartenstart) */
+  .board:has(.wip-badge) .column-head .column-meta:empty {
+    display: flex;
+    min-block-size: calc(var(--fs-label) * var(--lh-label) + 2 * var(--space-xs) + 4px);
   }
 
   .dot {

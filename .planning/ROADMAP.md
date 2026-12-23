@@ -330,7 +330,7 @@ Plans:
 
 **Wave 7**
 
-- [ ] 07-10-PLAN.md — lighthouse-Audit-Skript, Byte-Budget-Test, Header-Doku mit Drift-Test (QLT-01, D-09)
+- [x] 07-10-PLAN.md — lighthouse-Audit-Skript, Byte-Budget-Test, Header-Doku mit Drift-Test (QLT-01, D-09)
 
 **Wave 8**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 9/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 10/12 | In Progress|  |

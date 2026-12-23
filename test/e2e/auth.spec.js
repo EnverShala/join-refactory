@@ -179,3 +179,11 @@ test('WR-05: Kontowechsel in anderem Tab lädt den alten Tab neu', async ({ page
   await other.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'other-account' })));
   await expect(page).toHaveURL(/\/login/, { timeout: 15000 });
 });
+
+test('Eingabegrenzen: E-Mail 254, Passwort 128 (Login und Signup)', async ({ page }) => {
+  for (const url of ['/login', '/signup']) {
+    await page.goto(url);
+    await expect(page.locator('#email')).toHaveAttribute('maxlength', '254');
+    await expect(page.locator('#password')).toHaveAttribute('maxlength', '128');
+  }
+});

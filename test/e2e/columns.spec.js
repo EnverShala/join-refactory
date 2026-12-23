@@ -182,3 +182,18 @@ test('WIP-Limit nimmt nur Ziffern an', async ({ page }) => {
   await expect(page.locator('#column-wip-input-filter-hint')).toBeVisible();
   await expect(input).toHaveAttribute('aria-describedby', /column-wip-input-filter-hint/);
 });
+
+test('Doppelter Spaltenname zeigt Fehler, Umbenennen auf eigenen Namen bleibt erlaubt', async ({ page }) => {
+  await page.locator('[data-action="add-column"]').click();
+  await page.locator('#column-add-input').fill('in arbeit');
+  await page.getByRole('button', { name: 'Spalte anlegen' }).click();
+  await expect(page.locator('#column-add-input')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#column-add-input-err')).toContainText('gibt es schon');
+  const before = await page.locator('section.column').count();
+  await act(page, 0, 'rename');
+  const own = await dlg(page).locator('input').inputValue();
+  await dlg(page).locator('input').fill(own.toUpperCase());
+  await dlg(page).getByRole('button', { name: 'Name übernehmen' }).click();
+  await expect(dlg(page)).toHaveCount(0);
+  await expect(page.locator('section.column')).toHaveCount(before);
+});

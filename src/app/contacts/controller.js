@@ -169,8 +169,12 @@ export async function initContacts({ repo, gateway, root }) {
       'c-email': ['required', 'email'],
     });
     if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });
+    const mail = values['c-email'].toLowerCase();
+    const other = mail && !errors.some((x) => x.field === 'c-email')
+      ? contacts.find((c) => c.id !== editingId && String(c.email).trim().toLowerCase() === mail) : null;
+    if (other) errors.push({ field: 'c-email', code: 'emailTaken' });
     if (errors.length) {
-      showErrors(form, errors);
+      showErrors(form, errors, other ? { messages: { 'c-email': t('contacts.error.emailTaken', { name: other.name }) } } : undefined);
       return;
     }
     const data = { name: values['c-name'], email: values['c-email'], phone: values['c-phone'] };

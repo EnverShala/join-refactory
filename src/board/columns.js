@@ -7,6 +7,7 @@ import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { attachInputFilter } from '../ui/input-filter.js';
+import { isDuplicateColumn } from './label-logic.js';
 import { reportStorageError } from '../app/storage-notice.js';
 
 const NAME_MAX = 40;
@@ -56,6 +57,13 @@ export function initColumns({ board, controller, repo, root = document }) {
     else input.removeAttribute('aria-invalid');
   }
 
+  /** Leer, zu lang oder doppelt? Setzt den passenden Fehlertext. */
+  function checkName(/** @type {string} */ title, /** @type {HTMLElement} */ err, /** @type {string} */ exceptId) {
+    const dup = !!title && isDuplicateColumn(title, controller.getColumns(), exceptId);
+    err.textContent = t(dup ? 'column.error.duplicate' : 'column.error.name');
+    return !title || title.length > NAME_MAX || dup;
+  }
+
   /** @param {string} id */
   function openRename(id) {
     const col = colOf(id);
@@ -64,13 +72,14 @@ export function initColumns({ board, controller, repo, root = document }) {
     const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.name'));
     const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: inputId, maxlength: String(NAME_MAX), autocomplete: 'off', required: true }));
     input.value = col.title;
+    const invalid = (/** @type {string} */ v, /** @type {string} */ ex) => checkName(v, err, ex);
     const form = fill(renameDlg, t('column.rename.title'),
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err)],
       { label: t('column.rename.apply') }, t('quickAdd.close'));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = input.value.trim();
-      if (!title || title.length > NAME_MAX) { mark(input, err, true); input.focus(); return; }
+      if (invalid(title, id)) { mark(input, err, true); input.focus(); return; }
       renameDlg.close();
       try {
         await repo.columns.update(id, { version: col.version, title });
@@ -209,6 +218,7 @@ export function initColumns({ board, controller, repo, root = document }) {
     const inputId = 'column-add-input';
     const err = h('p', { class: 'field-error', id: `${inputId}-err` }, t('column.error.name'));
     const input = /** @type {HTMLInputElement} */ (h('input', { type: 'text', id: inputId, maxlength: String(NAME_MAX), autocomplete: 'off' }));
+    const invalid = (/** @type {string} */ v) => checkName(v, err);
     const form = h('form', { class: 'column-add-form', novalidate: true },
       h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err),
       h('button', { type: 'submit', class: 'btn', 'data-variant': 'primary' }, t('column.create')));
@@ -217,7 +227,7 @@ export function initColumns({ board, controller, repo, root = document }) {
       e.preventDefault();
       if (busy) return;
       const title = input.value.trim();
-      if (!title || title.length > NAME_MAX) { mark(input, err, true); input.focus(); return; }
+      if (invalid(title)) { mark(input, err, true); input.focus(); return; }
       busy = true;
       try {
         const created = await repo.columns.create({ title });

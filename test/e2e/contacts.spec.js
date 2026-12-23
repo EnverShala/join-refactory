@@ -144,6 +144,7 @@ test('Eigenes Konto: (Du), kein Löschen, E-Mail schreibgeschützt, Namensänder
   await expect(page.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Bearbeiten' }).click();
   await expect(page.locator('#c-email')).toHaveAttribute('readonly', '');
+  await expect(page.locator('#c-name')).toHaveJSProperty('maxLength', 60);
   await page.locator('#c-name').fill('Selma Neu');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.locator('#contact-dialog')).toBeHidden();
@@ -181,4 +182,28 @@ test('Telefon: Buchstaben werden beim Tippen und Einfügen abgewiesen, Hinweis s
   await page.getByLabel('E-Mail').fill('telefon@example.com');
   await page.keyboard.press('Enter');
   await expect(page.locator('#contact-dialog')).toBeHidden();
+});
+
+test('Doppelte E-Mail wird abgewiesen, Bearbeiten ohne Änderung speichert', async ({ page }) => {
+  await guest(page);
+  const mail = (await page.locator('.contact-mail').first().innerText()).trim();
+  await page.locator('#contact-new').click();
+  await page.getByLabel('Name', { exact: true }).fill('Doppelgänger');
+  await page.locator('#c-email').fill(mail.toUpperCase());
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#c-email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#c-email-error')).toContainText('schon bei');
+  await expect(page.locator('#contact-dialog')).toBeVisible();
+  await page.locator('#contact-dialog').getByRole('button', { name: 'Änderungen verwerfen' }).click();
+  await row(page, 'Ben Muster').click();
+  await page.getByRole('button', { name: 'Bearbeiten' }).click();
+  await page.locator('#c-name').fill('Ben Muster Neu');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contact-dialog')).toBeHidden();
+});
+
+test('Kontakt-Name: maxlength 80 bei neuem Kontakt', async ({ page }) => {
+  await guest(page);
+  await page.locator('#contact-new').click();
+  await expect(page.locator('#c-name')).toHaveJSProperty('maxLength', 80);
 });

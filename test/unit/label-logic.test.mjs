@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isDuplicateLabel } from '../../src/board/label-logic.js';
+import { isDuplicateLabel, isDuplicateColumn } from '../../src/board/label-logic.js';
 
 test('Duplikat ist case-insensitiv', () => {
   assert.equal(isDuplicateLabel('bug', [{ id: 'a', name: 'Bug' }]), true);
@@ -16,4 +16,12 @@ test('leerer Name ist kein Duplikat', () => {
 });
 test('anderer Name ist kein Duplikat', () => {
   assert.equal(isDuplicateLabel('Neu', [{ id: 'a', name: 'Bug' }]), false);
+});
+
+test('isDuplicateColumn: normalisiert, eigene ID ausgenommen, leer zählt nicht', () => {
+  const cols = [{ id: 'a', title: 'In Arbeit' }, { id: 'b', title: 'Erledigt' }];
+  assert.equal(isDuplicateColumn('in arbeit', cols), true);
+  assert.equal(isDuplicateColumn('IN ARBEIT', cols, 'a'), false);
+  assert.equal(isDuplicateColumn('Review', cols), false);
+  assert.equal(isDuplicateColumn('  ', cols), false);
 });

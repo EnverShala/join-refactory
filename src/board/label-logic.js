@@ -13,3 +13,15 @@ export function isDuplicateLabel(name, labels, exceptId) {
   if (!n) return false;
   return labels.some((l) => l.id !== exceptId && normalizeText(l.name) === n);
 }
+
+/**
+ * Doppelter Spaltenname? Gleiche Normalisierung wie bei Labels (eindeutige Ziele im Verschieben-Menü).
+ * @param {string} name
+ * @param {{ id: string, title: string }[]} columns
+ * @param {string} [exceptId]
+ */
+export function isDuplicateColumn(name, columns, exceptId) {
+  const n = normalizeText(name);
+  if (!n) return false;
+  return columns.some((c) => c.id !== exceptId && normalizeText(c.title) === n);
+}

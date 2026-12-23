@@ -3,6 +3,8 @@
 // Optionales Paar-Feld margin: Sicherheitsabstand über min (Gate: ratio >= min + margin).
 // Paar-Feld overlay: Token-Name oder Liste, von unten nach oben komponiert.
 // Ein Objekt { mix: [a, b, t] } ist eine virtuelle OKLab-Mischung (Verlauf-Mittelpunkt).
+import { LABEL_COLORS } from '../src/data/schema.js';
+
 export const STACKS = {
   bg: ['bg'],
   'bg-glow': ['bg-glow'],
@@ -28,6 +30,7 @@ export const STACKS = {
   danger: ['danger-fill'],
   'avatar-1': ['avatar-1'], 'avatar-2': ['avatar-2'], 'avatar-3': ['avatar-3'],
   'avatar-4': ['avatar-4'], 'avatar-5': ['avatar-5'], 'avatar-6': ['avatar-6'],
+  ...Object.fromEntries(LABEL_COLORS.map((c) => [`label-${c}`, [`label-${c}-bg`]])),
 };
 
 export const SURFACES = ['bg', 'bg-glow', 'glass', 'glass-glow', 'glass-in-col', 'glass-in-col-glow',
@@ -76,6 +79,9 @@ export const PAIRS = [
   { fg: 'muted', on: ['placeholder', 'placeholder-glow'], min: 4.5, margin: 0.05 },
   { fg: 'side-text', on: ['side', 'side-active'], min: 4.5, themes: ['dark'] },
   { fg: 'text', on: ['side-active'], min: 4.5, themes: ['dark'] },
+  // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
+  ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),
+  ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: ['glass-in-col', 'glass-in-col-glow'], min: 3 })),
   { fg: 'focus-side', on: ['side', 'side-active'], min: 3, themes: ['dark'] },
 ];
 

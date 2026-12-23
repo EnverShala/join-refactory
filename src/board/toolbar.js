@@ -88,11 +88,15 @@ export function initToolbar({ repo, controller, root = document }) {
     const { visible } = lastCount;
     const active = isFilterActive(filter);
     result.textContent = !active ? '' : visible ? plural('filter.found', visible) : t('board.filteredEmpty');
-    if (active) announceDebounced(visible ? plural('filter.found', visible) : t('filter.none'), {}, 500);
+    // Nur ansagen, wenn der Filter selbst geändert wurde; sonst würden Aktionsansagen
+    // (verschoben, umbenannt …) bei jedem Neurendern überschrieben (WR-02, WCAG 4.1.3).
+    if (active && filterChanged) announceDebounced(visible ? plural('filter.found', visible) : t('filter.none'), {}, 500);
   }
 
+  let filterChanged = false;
   function apply() {
-    controller.setFilter(filter);
+    filterChanged = true;
+    try { controller.setFilter(filter); } finally { filterChanged = false; }
     syncChips();
   }
 

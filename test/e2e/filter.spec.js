@@ -145,6 +145,9 @@ test('Tastatur-Verschieben bei aktivem Filter hält ausgeblendete Karten unverä
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Space');
   await expect(page.locator('#announcer')).not.toBeEmpty();
+  // WR-02: Die Trefferansage darf die Verschiebe-Ansage nicht nachträglich überschreiben.
+  await page.waitForTimeout(800);
+  await expect(page.locator('#announcer')).not.toContainText('gefunden');
   await page.locator('[data-action="reset-filter"]').click();
   await expect(card(page, 'Move Xxx')).toBeVisible();
   await page.waitForTimeout(300);

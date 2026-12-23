@@ -81,3 +81,31 @@ test('resetAccountData Gast: keine Kontakte, demoSeeded bleibt', async () => {
   assert.equal((await repo.contacts.list()).length, 0);
   assert.equal(await repo.meta.get('demoSeeded'), true);
 });
+
+test('WR-10: Fehler beim Anlegen des Self-Kontakts lässt den alten Stand unverändert (ein Tx)', async () => {
+  const { MemoryEngine } = await import('../../src/data/memory-engine.js');
+  const { Repository } = await import('../../src/data/repository.js');
+  const engine = new MemoryEngine();
+  let failContacts = false;
+  const wrapped = {
+    close: () => engine.close(),
+    tx: (names, mode, fn) => engine.tx(names, mode, (stores) => fn(new Proxy(stores, {
+      get(t, name) {
+        const st = t[name];
+        if (name !== 'contacts' || !st) return st;
+        return { ...st, put: async (r) => { if (failContacts) throw new Error('quota'); return st.put(r); } };
+      },
+    }))),
+  };
+  const repo = new Repository(wrapped);
+  await seedDefaultColumns(repo, titles);
+  const col = (await repo.columns.list())[0];
+  await repo.tasks.create({ title: 'T', columnId: col.id });
+  failContacts = true;
+  const account = { id: 'x', name: 'Anna', email: 'a@example.com', isGuest: false };
+  await assert.rejects(resetAccountData(repo, { account, titles }), /quota/);
+  assert.equal((await repo.tasks.list()).length, 1);
+  const cols = await repo.columns.list();
+  assert.equal(cols.length, 4);
+  assert.ok(cols.some((c) => c.id === col.id), 'alte Spalten bleiben erhalten');
+});

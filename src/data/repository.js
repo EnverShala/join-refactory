@@ -254,9 +254,29 @@ export class Repository extends EventTarget {
     return Object.assign(rec, { version: 1, createdAt: ts, updatedAt: ts });
   }
 
-  /** Leert alle Entitäten atomar; `persist` und `demoSeeded` bleiben erhalten. */
-  async clearAll() {
-    await this.#resetStores(async () => {}, null);
+  /**
+   * Leert alle Entitäten atomar; `persist` und `demoSeeded` bleiben erhalten.
+   * Optional legt derselbe Tx Standardspalten (`columns`, Specs wie seedColumns) und den
+   * Self-Kontakt (`selfContact`) neu an (WR-10): kein Konto ohne Spalten/selfContactId bei Abbruch.
+   * @param {{ columns?: Array<{ title: string, isDone: boolean }>, selfContact?: { name: string, email: string } }} [seed]
+   */
+  async clearAll({ columns, selfContact } = {}) {
+    const preparedCols = (columns ?? []).map((sp) => normalizeCreate('columns', sp, { uuid: this.#uuid }));
+    const contact = selfContact ? this.#prepareCreate('contacts', { name: selfContact.name, email: selfContact.email }) : null;
+    await this.#resetStores(async (s) => {
+      if (preparedCols.length) {
+        const at = this.#now();
+        const keys = keysBetween(null, null, preparedCols.length);
+        for (const [i, rec] of preparedCols.entries()) {
+          await s.columns.put({ ...rec, id: this.#uuid(), order: keys[i], version: 1, createdAt: at, updatedAt: at });
+        }
+        await s.meta.put({ key: 'seeded', value: { at } });
+      }
+      if (contact) {
+        await s.contacts.put(contact);
+        await s.meta.put({ key: 'selfContactId', value: contact.id });
+      }
+    }, null);
   }
 
   /**

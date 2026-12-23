@@ -8,7 +8,7 @@ import { STORE_DEFS } from './schema.js';
 import { attachPersistence } from './storage.js';
 
 export { storageStatus } from './storage.js';
-export { seedDefaultColumns } from './defaults.js';
+export { seedDefaultColumns, defaultColumnSpecs } from './defaults.js';
 
 /** Repository über der Memory-Engine; BroadcastChannel nur auf ausdrücklichen Wunsch. @param {{ channel?: any, now?: () => string, uuid?: () => string }} [options] */
 export function createMemoryRepository({ channel = null, now, uuid } = {}) {

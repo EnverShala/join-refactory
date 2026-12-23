@@ -10,8 +10,21 @@ import { ValidationError } from './errors.js';
  * @param {string[]} titles
  */
 export function seedDefaultColumns(repo, titles) {
-  if (!Array.isArray(titles) || titles.length !== 4 || titles.some((x) => typeof x !== 'string' || !x.trim())) {
-    return Promise.reject(new ValidationError([{ field: 'titles', code: 'invalid' }]));
+  try {
+    return repo.seedColumns(defaultColumnSpecs(titles));
+  } catch (e) {
+    return Promise.reject(e);
   }
-  return repo.seedColumns(titles.map((title, i) => ({ title, isDone: i === 3 })));
+}
+
+/**
+ * Prüft die vier Titel und liefert die Spalten-Specs (letzte = Erledigt-Spalte).
+ * @param {string[]} titles
+ * @returns {Array<{ title: string, isDone: boolean }>}
+ */
+export function defaultColumnSpecs(titles) {
+  if (!Array.isArray(titles) || titles.length !== 4 || titles.some((x) => typeof x !== 'string' || !x.trim())) {
+    throw new ValidationError([{ field: 'titles', code: 'invalid' }]);
+  }
+  return titles.map((title, i) => ({ title, isDone: i === 3 }));
 }

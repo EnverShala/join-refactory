@@ -255,7 +255,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 06-01-PLAN.md — Reine Logik: filter, wip-logic, fuzzy, dashboard-stats, Shortcut-Gate (Unit-Tests)
+- [x] 06-01-PLAN.md — Reine Logik: filter, wip-logic, fuzzy, dashboard-stats, Shortcut-Gate (Unit-Tests)
 - [ ] 06-02-PLAN.md — setDoneColumn, Label-Farbpalette mit Kontrast-Gate, Icons, i18n-Schlüssel DE/EN
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -311,5 +311,5 @@ Plans:
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
-| 6. Übersicht & Erweiterungen | 0/9 | Planned | - |
+| 6. Übersicht & Erweiterungen | 1/9 | In Progress|  |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

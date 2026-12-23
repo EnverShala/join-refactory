@@ -36,8 +36,8 @@
 
 ### Übersicht / Summary (SUM)
 
-- [ ] **SUM-01**: Nutzer sieht eine zeitabhängige Begrüßung mit seinem Namen
-- [ ] **SUM-02**: Nutzer sieht Kennzahlen: Tasks gesamt, pro Spalte, dringend, erledigt, nächste Deadline
+- [x] **SUM-01**: Nutzer sieht eine zeitabhängige Begrüßung mit seinem Namen
+- [x] **SUM-02**: Nutzer sieht Kennzahlen: Tasks gesamt, pro Spalte, dringend, erledigt, nächste Deadline
 - [ ] **SUM-03**: Nutzer gelangt per Klick auf eine Kennzahl zum passend gefilterten Board
 
 ### Board (BRD)
@@ -73,20 +73,20 @@
 
 - [ ] **CUS-01**: Nutzer kann Spalten umbenennen, hinzufügen, sortieren und löschen (Tasks einer gelöschten Spalte werden verschoben, nicht verloren)
 - [ ] **CUS-02**: Eine Spalte kann als „Erledigt“-Spalte markiert werden; Kennzahlen hängen am Flag, nicht am Namen
-- [ ] **CUS-03**: Nutzer kann pro Spalte ein weiches WIP-Limit setzen. Bei Überschreitung gibt es eine Warnung, keine Blockade
+- [x] **CUS-03**: Nutzer kann pro Spalte ein weiches WIP-Limit setzen. Bei Überschreitung gibt es eine Warnung, keine Blockade
 - [ ] **CUS-04**: Nutzer kann eigene Labels anlegen, umbenennen und löschen und dabei eine Farbe aus einer kuratierten, kontrastgeprüften Palette wählen
 
 ### Filter & Suche (FLT)
 
-- [ ] **FLT-01**: Nutzer kann Tasks per Volltext (Titel, Beschreibung) durchsuchen
-- [ ] **FLT-02**: Nutzer kann das Board nach Priorität, Person, Label und Fälligkeit filtern (Filter-Chips, kombinierbar)
-- [ ] **FLT-03**: Die Anzahl der Treffer wird Screenreadern angesagt, und aktive Filter stehen in der URL
+- [x] **FLT-01**: Nutzer kann Tasks per Volltext (Titel, Beschreibung) durchsuchen
+- [x] **FLT-02**: Nutzer kann das Board nach Priorität, Person, Label und Fälligkeit filtern (Filter-Chips, kombinierbar)
+- [x] **FLT-03**: Die Anzahl der Treffer wird Screenreadern angesagt, und aktive Filter stehen in der URL
 
 ### Command Palette & Tastatur (CMD)
 
 - [ ] **CMD-01**: Nutzer öffnet mit Strg/Cmd+K eine Command Palette mit Aktionen (Task anlegen, Navigation, Theme, Sprache, Task suchen und öffnen)
-- [ ] **CMD-02**: Die Command Palette ist eine zugängliche Combobox (Pfeiltasten, Enter, Esc, Ansagen)
-- [ ] **CMD-03**: Nutzer findet in einer Hilfe-Übersicht alle Tastaturkürzel. Einzeltasten-Kürzel lassen sich abschalten (2.1.4)
+- [x] **CMD-02**: Die Command Palette ist eine zugängliche Combobox (Pfeiltasten, Enter, Esc, Ansagen)
+- [x] **CMD-03**: Nutzer findet in einer Hilfe-Übersicht alle Tastaturkürzel. Einzeltasten-Kürzel lassen sich abschalten (2.1.4)
 
 ### Daten & Datenschutz (DAT)
 
@@ -183,19 +183,19 @@
 | BRD-04 | Phase 5 | Complete |
 | BRD-05 | Phase 5 | Complete |
 | BRD-06 | Phase 5 | Complete |
-| SUM-01 | Phase 6 | Pending |
-| SUM-02 | Phase 6 | Pending |
+| SUM-01 | Phase 6 | Complete |
+| SUM-02 | Phase 6 | Complete |
 | SUM-03 | Phase 6 | Pending |
 | CUS-01 | Phase 6 | Pending |
 | CUS-02 | Phase 6 | Pending |
-| CUS-03 | Phase 6 | Pending |
+| CUS-03 | Phase 6 | Complete |
 | CUS-04 | Phase 6 | Pending |
-| FLT-01 | Phase 6 | Pending |
-| FLT-02 | Phase 6 | Pending |
-| FLT-03 | Phase 6 | Pending |
+| FLT-01 | Phase 6 | Complete |
+| FLT-02 | Phase 6 | Complete |
+| FLT-03 | Phase 6 | Complete |
 | CMD-01 | Phase 6 | Pending |
-| CMD-02 | Phase 6 | Pending |
-| CMD-03 | Phase 6 | Pending |
+| CMD-02 | Phase 6 | Complete |
+| CMD-03 | Phase 6 | Complete |
 | LEG-01 | Phase 7 | Pending |
 | LEG-02 | Phase 7 | Pending |
 | LEG-03 | Phase 7 | Pending |

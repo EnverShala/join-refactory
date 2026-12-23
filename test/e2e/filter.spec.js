@@ -61,7 +61,9 @@ test('Priorität ODER, Kategorien UND, Chip zeigt Anzahl', async ({ page }) => {
   await expect(card(page, 'Beta Zwei')).toBeVisible();
   await expect(card(page, 'Gamma Drei')).toBeHidden();
   await expect(chip(page, 'priority')).toContainText('Priorität (2)');
-  await expect(chip(page, 'priority')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(page, 'priority')).toHaveAttribute('data-active', '');
+  await expect(chip(page, 'priority')).not.toHaveAttribute('aria-pressed'); // WR-07
+  await expect(chip(page, 'priority')).not.toHaveAttribute('aria-haspopup');
   await pick(page, 'label', 'Design');
   await expect(card(page, 'Alpha Eins')).toBeVisible();
   await expect(card(page, 'Beta Zwei')).toBeHidden();
@@ -95,8 +97,8 @@ test('Ungültige Query-Werte werden verworfen', async ({ page }) => {
   await page.goto('/board?priority=urgent,kaputt&due=xyz&label=nicht-uuid&q=%3Cscript%3E');
   await page.locator('.board:not([aria-busy="true"])').waitFor();
   await expect(chip(page, 'priority')).toContainText('Priorität (1)');
-  await expect(chip(page, 'due')).toHaveAttribute('aria-pressed', 'false');
-  await expect(chip(page, 'label')).toHaveAttribute('aria-pressed', 'false');
+  await expect(chip(page, 'due')).not.toHaveAttribute('data-active');
+  await expect(chip(page, 'label')).not.toHaveAttribute('data-active');
   await expect(search(page)).toHaveValue('<script>');
 });
 

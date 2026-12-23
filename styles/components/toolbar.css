@@ -65,7 +65,7 @@
         min-block-size: 44px;
       }
 
-      &[aria-pressed="true"] {
+      &[data-active] {
         border-color: var(--border-control);
         background: var(--tint-neutral);
         color: var(--text);

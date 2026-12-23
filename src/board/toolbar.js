@@ -59,7 +59,6 @@ export function initToolbar({ repo, controller, root = document }) {
     for (const c of CATS) {
       const n = c === 'due' ? (filter.due ? 1 : 0) : /** @type {string[]} */ (filter[c]).length;
       const chip = chips[c];
-      chip.setAttribute('aria-pressed', n ? 'true' : 'false');
       chip.replaceChildren(...(n ? [icon('check', { size: 16 })] : []),
         h('span', {}, n ? t('filter.activeCount', { name: catLabel(c), n }) : catLabel(c)));
       chip.toggleAttribute('data-active', n > 0);

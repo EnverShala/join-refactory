@@ -49,3 +49,11 @@ Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`
 - [ ] 6. Firefox/WebKit: `ALL_BROWSERS=1 npx playwright test test/e2e/dnd.spec.js test/e2e/dnd-keyboard.spec.js test/e2e/move-menu.spec.js` (nachts nicht ausgeführt).
 - [ ] 7. Annahmen A1 bis A5 aus 05-RESEARCH.md bestätigen (Screenreader-/Touch-Verhalten, siehe dort).
 - Test-Flake: contrast-browser.spec.js "Chip-Kontrast (light)" fiel einmal im vollen Lauf durch, einzeln grün (Last).
+
+## Phase 05 Code-Review-Fix (2026-12-23)
+
+- [ ] WR-02: Long-Press-Drag auf echtem Android (Chrome) und iOS (Safari) prüfen. Der `touchmove`-Blocker hängt jetzt dauerhaft non-passive am Board. Während des Drags darf die Seite nicht scrollen und kein `pointercancel` auftreten. Vor dem Long-Press muss normales Wischen weiter flüssig scrollen. Der CDP-Test belegt das nicht.
+- [ ] WR-07 (Teil): Bei einem Drop in eine andere Spalte kommen weiter zwei Ansagen: `#announcer` sagt "abgelegt in Spalte X, Position n von m", und der Toast in der Live-Region sagt "Aufgabe in X verschoben." mit "Rückgängig". Mit NVDA/VoiceOver prüfen, ob die zweite Ansage die erste abschneidet. Falls ja, entscheiden: Toast-Text stumm schalten (die Live-Region braucht dann eine Option ohne Ansage) oder die Positionsansage kürzen. Fehlermeldungen kommen jetzt nur noch über den Toast.
+- [ ] WR-08: Das Verschieben-Menü schließt bei Tab und setzt den Fokus auf den Auslöser zurück. Von dort läuft die Tab-Reihenfolge normal weiter. Mit dem Screenreader bestätigen, dass das nach APG so in Ordnung ist.
+- [ ] WR-06: Ist die Karte nicht im Board-DOM, sagt "Verschieben nach ..." aus dem Detail-Dialog jetzt nur einen Hinweis an und verschiebt nicht. Klären, ob archivierte Aufgaben verschiebbar sein sollen. Falls ja, die Spalte aus dem Repository bestimmen.
+- [ ] IN-01 bis IN-04 (Info) wurden bewusst nicht behoben. IN-03 (Fokusverlust des Fensters bestätigt den Tastatur-Grab statt ihn abzubrechen) und IN-04 (Karte springt vor der View Transition zurück) sollten entschieden werden.

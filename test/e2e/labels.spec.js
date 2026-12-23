@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const dlg = (page) => page.locator('dialog.labels-dialog[open]');
-const openManage = (page) => page.locator('.board-controls [data-action="manage-labels"]').click();
+const openManage = (page) => page.locator('.board-toolbar [data-action="manage-labels"]').click();
 
 async function addLabel(page, name, color) {
   await dlg(page).locator('#label-new-name').fill(name);

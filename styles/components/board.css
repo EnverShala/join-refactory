@@ -6,6 +6,10 @@
     gap: var(--space-sm);
   }
 
+  :root {
+    scroll-padding-block-start: 160px;
+  }
+
   .board {
     display: grid;
     grid-auto-flow: column;
@@ -289,4 +293,15 @@
   .column-dialog form { display: grid; gap: var(--space-sm); }
 
   .menu-item[aria-disabled="true"] { opacity: 0.6; }
+
+  .board .no-matches {
+    padding: var(--space-md);
+    color: var(--muted);
+    list-style: none;
+  }
+
+  .board .column[data-highlight] {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

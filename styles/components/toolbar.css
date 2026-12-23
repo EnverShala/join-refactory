@@ -1,0 +1,108 @@
+@layer components {
+  .board-toolbar {
+    position: sticky;
+    inset-block-start: 64px;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+    background: var(--surface);
+    backdrop-filter: blur(12px) saturate(1.2);
+
+    @media (max-width: 1023px) {
+      inset-block-start: 0;
+    }
+
+    & .search-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 200px;
+      min-inline-size: 200px;
+
+      @media (max-width: 640px) {
+        flex-basis: 100%;
+      }
+
+      & .icon {
+        position: absolute;
+        inset-inline-start: var(--space-sm);
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      & input {
+        inline-size: 100%;
+        min-block-size: 40px;
+        padding-inline: calc(var(--space-sm) * 2 + 20px) var(--space-sm);
+        border: 2px solid var(--border-control);
+        border-radius: var(--radius-md);
+        background: var(--surface-solid);
+        color: var(--text);
+        font: inherit;
+
+        @media (pointer: coarse) {
+          min-block-size: 44px;
+        }
+      }
+    }
+
+    & .filter-chip {
+      min-block-size: 40px;
+      padding-inline: var(--space-md);
+      border: 2px solid transparent;
+      font: inherit;
+      font-weight: var(--fw-bold);
+      cursor: pointer;
+
+      @media (pointer: coarse) {
+        min-block-size: 44px;
+      }
+
+      &[aria-pressed="true"] {
+        border-color: var(--border-control);
+        background: var(--tint-neutral);
+        color: var(--text);
+      }
+
+      @media (forced-colors: active) {
+        border-color: ButtonText;
+      }
+    }
+
+    & .filter-result {
+      flex-basis: 100%;
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--fs-label);
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+
+  .filter-popover {
+    & fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    & .filter-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-block-size: var(--target);
+      padding-inline: var(--space-sm);
+      border-radius: var(--radius-md);
+
+      &:hover,
+      &:has(:focus-visible) {
+        background: var(--hover);
+      }
+    }
+  }
+}

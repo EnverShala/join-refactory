@@ -10,6 +10,7 @@ import { initDnd } from '../board/dnd.js';
 import { initColumns } from '../board/columns.js';
 import { initTaskDialog } from '../task/dialog.js';
 import { initLabelsDialog } from '../board/labels-dialog.js';
+import { initToolbar } from '../board/toolbar.js';
 import { initArchive } from '../task/archive.js';
 
 bootPage({
@@ -23,8 +24,9 @@ bootPage({
     initColumns({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard, repo });
     window.joinBoard.moveMenu = initMoveMenu({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard });
     const labelsDialog = initLabelsDialog({ repo });
-    const headBtn = document.querySelector('.board-controls [data-action="manage-labels"]');
+    const headBtn = document.querySelector('.board-toolbar [data-action="manage-labels"]');
     headBtn?.addEventListener('click', () => { labelsDialog.open(/** @type {HTMLElement} */ (headBtn)).catch((e) => console.error(e)); });
+    await initToolbar({ repo, controller: window.joinBoard }).ready;
     const taskDialog = initTaskDialog({ repo, board: window.joinBoard, labelsDialog });
     const archive = initArchive({ repo, board: window.joinBoard });
     await taskDialog.syncFromUrl();

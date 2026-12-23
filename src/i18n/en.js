@@ -406,6 +406,7 @@ export default Object.freeze({
   'filter.found.other': '{n} tasks found.',
   'filter.none': 'No tasks found.',
   'filter.activeCount': '{name} ({n})',
+  'filter.all': 'All',
   'palette.title': 'Commands and tasks',
   'palette.placeholder': 'Type a command or task',
   'palette.group.actions': 'Actions',

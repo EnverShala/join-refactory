@@ -406,6 +406,7 @@ export default Object.freeze({
   'filter.found.other': '{n} Aufgaben gefunden.',
   'filter.none': 'Keine Aufgaben gefunden.',
   'filter.activeCount': '{name} ({n})',
+  'filter.all': 'Alle',
   'palette.title': 'Befehle und Aufgaben',
   'palette.placeholder': 'Befehl oder Aufgabe eingeben',
   'palette.group.actions': 'Aktionen',

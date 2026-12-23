@@ -3,7 +3,7 @@
 import { h, icon } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
 import { setDensity, readDensity } from '../app/prefs.js';
-import { announce } from '../ui/announcer.js';
+import { announce, announceQueued } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
@@ -22,15 +22,16 @@ export async function initBoard({ repo, root }) {
   /** @type {string | null} */ let quickColumn = null;
   /** @type {Set<string>} */ const quickBusy = new Set();
   /** @type {Map<string, boolean>} */ const wipOver = new Map();
-  let lastRemote = true;
+  /** Lokale Aenderung seit dem letzten Rendern (pro Batch statt globalem Letzter-Event-Flag, WR-03). */
+  let localPending = false;
   /** @type {Promise<void> | null} */ let loadP = null;
   /** @type {Map<string, any>} */ const taskMap = new Map();
   let filter = emptyFilter();
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let highlightTimer;
 
-  /** Haengt die WIP-Ansage verzoegert an, ohne die Ansage der Aktion selbst zu verdraengen. */
+  /** Reiht die WIP-Ansage hinter der Ansage der Aktion ein, ohne sie zu verdraengen (WR-03). */
   function queueWipAnnounce(/** @type {string} */ msg) {
-    setTimeout(() => root.getElementById('announcer')?.append(h('span', {}, ` ${msg}`)), 700);
+    announceQueued(msg);
   }
 
   const colEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${id}"]`));
@@ -57,7 +58,7 @@ export async function initBoard({ repo, root }) {
     const prevOver = wipOver.get(column.id);
     wipOver.set(column.id, wip.over);
     // WIP-Ansage nur bei Nutzeraktion und nur an der Flanke (CUS-03, Pitfall 9).
-    if (prevOver !== undefined && !lastRemote && wipCrossed(prevOver, wip.over)) {
+    if (prevOver !== undefined && localPending && wipCrossed(prevOver, wip.over)) {
       queueWipAnnounce(t('column.wip.announce', { name: column.title, n: wip.count, max: wip.limit ?? 0 }));
     }
     const old = colEl(column.id);
@@ -75,6 +76,7 @@ export async function initBoard({ repo, root }) {
     const quickFocus = active?.closest('.quick-add') ? active.closest('section.column')?.getAttribute('data-column-id') : null;
     const targets = columns.map((c, i) => ({ c, i })).filter(({ c }) => !ids || ids.includes(c.id));
     for (const { c, i } of targets) await renderOne(c, i);
+    localPending = false;
     for (const id of [...wipOver.keys()]) if (!columns.some((c) => c.id === id)) wipOver.delete(id);
     ensureAdd();
     applyFilter();
@@ -245,9 +247,9 @@ export async function initBoard({ repo, root }) {
   window.addEventListener('pagehide', () => { deleteQueue.commit().catch(() => {}); });
 
   repo.addEventListener('change', (/** @type {any} */ e) => {
+    if (!e.detail.remote) localPending = true;
     if (mover.shouldDefer(e.detail)) return;
     const { entity } = e.detail;
-    lastRemote = !!e.detail.remote;
     if (entity === 'tasks') {
       load2();
     } else if (entity === 'columns' || entity === 'labels' || entity === 'contacts') {

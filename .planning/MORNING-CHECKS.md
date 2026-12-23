@@ -59,3 +59,4 @@ Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`
 - [ ] IN-01 bis IN-04 (Info) wurden bewusst nicht behoben. IN-03 (Fokusverlust des Fensters bestätigt den Tastatur-Grab statt ihn abzubrechen) und IN-04 (Karte springt vor der View Transition zurück) sollten entschieden werden.
 - [ ] Aus dem Nachtlauf (06-03): /settings mit NVDA prüfen (Schalter-Ansage, Gruppen), Kontrast des Schalters im Hell-/Dunkelmodus.
 - [ ] Aus dem Nachtlauf (06-04): Spaltenmenü, Lösch-Dialog (Zielspalte), WIP-Badge und die verzögerte WIP-Ansage (700 ms, wird an die Live-Region angehängt) mit NVDA prüfen. Außerdem Spalte-hinzufügen-Formular und Fokus auf der neuen Überschrift.
+- [ ] Aus dem Nachtlauf (06-05): Labels-Dialog mit NVDA prüfen (Ansage "Label gespeichert", Farb-Radiogruppen, Verschachtelung Labels-Dialog über Task-Dialog, Fokus-Rückgabe) und Kontrast der Farbfelder in beiden Themes.

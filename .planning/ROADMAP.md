@@ -268,7 +268,7 @@ Plans:
 
 **Wave 4**
 
-- [ ] 06-05-PLAN.md — Labels verwalten (Dialog, Pillen auf Karten und im Formular)
+- [x] 06-05-PLAN.md — Labels verwalten (Dialog, Pillen auf Karten und im Formular)
 
 **Wave 5**
 
@@ -311,5 +311,5 @@ Plans:
 | 3. Shell, Auth & Kontakte | 9/9 | Complete    | 2026-12-22 |
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
-| 6. Übersicht & Erweiterungen | 4/9 | In Progress|  |
+| 6. Übersicht & Erweiterungen | 5/9 | In Progress|  |
 | 7. Rechtliches, Datenhoheit & Härtung | 0/TBD | Not started | - |

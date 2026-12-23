@@ -322,7 +322,7 @@ Plans:
 
 **Wave 5**
 
-- [ ] 07-07-PLAN.md — /settings „Daten“: Export, Import-Dialog, Alle Daten löschen, Konto löschen, data.spec.js (DAT-02..04)
+- [x] 07-07-PLAN.md — /settings „Daten“: Export, Import-Dialog, Alle Daten löschen, Konto löschen, data.spec.js (DAT-02..04)
 
 **Wave 6**
 
@@ -354,4 +354,4 @@ Plans:
 | 4. Board, Tasks & Detail | 7/7 | Complete    | 2026-12-23 |
 | 5. Drag & Drop und Tastatur-Verschieben | 7/7 | Complete    | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | 9/9 | Complete    | 2026-12-23 |
-| 7. Rechtliches, Datenhoheit & Härtung | 7/12 | In Progress|  |
+| 7. Rechtliches, Datenhoheit & Härtung | 8/12 | In Progress|  |

@@ -71,7 +71,7 @@
 
 ### Spalten & Labels (CUS)
 
-- [ ] **CUS-01**: Nutzer kann Spalten umbenennen, hinzufügen, sortieren und löschen (Tasks einer gelöschten Spalte werden verschoben, nicht verloren)
+- [x] **CUS-01**: Nutzer kann Spalten umbenennen, hinzufügen, sortieren und löschen (Tasks einer gelöschten Spalte werden verschoben, nicht verloren)
 - [x] **CUS-02**: Eine Spalte kann als „Erledigt“-Spalte markiert werden; Kennzahlen hängen am Flag, nicht am Namen
 - [x] **CUS-03**: Nutzer kann pro Spalte ein weiches WIP-Limit setzen. Bei Überschreitung gibt es eine Warnung, keine Blockade
 - [x] **CUS-04**: Nutzer kann eigene Labels anlegen, umbenennen und löschen und dabei eine Farbe aus einer kuratierten, kontrastgeprüften Palette wählen
@@ -186,7 +186,7 @@
 | SUM-01 | Phase 6 | Complete |
 | SUM-02 | Phase 6 | Complete |
 | SUM-03 | Phase 6 | Pending |
-| CUS-01 | Phase 6 | Pending |
+| CUS-01 | Phase 6 | Complete |
 | CUS-02 | Phase 6 | Complete |
 | CUS-03 | Phase 6 | Complete |
 | CUS-04 | Phase 6 | Complete |

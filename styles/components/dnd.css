@@ -1,0 +1,108 @@
+@layer components {
+  .drag-ghost {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--drag-w);
+    transform: translate(var(--drag-x), var(--drag-y)) scale(1.02);
+    pointer-events: none;
+    z-index: 1000;
+    background: var(--surface-solid);
+    border: 2px solid var(--border-control);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lift);
+    will-change: transform;
+    margin: 0;
+    list-style: none;
+  }
+
+  .drop-placeholder {
+    block-size: var(--drop-h, 96px);
+    border: 2px dashed var(--border-control);
+    background: var(--tint-neutral);
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    list-style: none;
+
+    & .drop-hint {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+  }
+
+  .is-dragging {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: grabbing;
+  }
+
+  .board.is-dragging {
+    scroll-snap-type: none;
+    touch-action: none;
+  }
+
+  section.column[data-drop-target] {
+    outline: 2px solid var(--border-control);
+    outline-offset: -2px;
+  }
+
+  li[data-grabbed] {
+    & .card-task {
+      border: 2px solid var(--border-control);
+    }
+
+    & .card-grip {
+      display: inline-block;
+      inline-size: 16px;
+      block-size: 16px;
+    }
+  }
+
+  .card-grip {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drag-ghost {
+      transform: translate(var(--drag-x), var(--drag-y));
+      transition: none;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-group(*) {
+      animation-duration: var(--dur);
+      animation-timing-function: var(--ease);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .drag-ghost {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+
+    .drop-placeholder {
+      border: 2px dashed CanvasText;
+      background: Canvas;
+    }
+
+    li[data-grabbed] .card-task {
+      border: 2px solid CanvasText;
+    }
+
+    section.column[data-drop-target] {
+      outline: 2px solid CanvasText;
+    }
+  }
+}

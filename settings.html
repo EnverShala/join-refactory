@@ -29,7 +29,7 @@
     <li><a class="nav-item" href="/board"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#kanban"></use></svg><span data-i18n="nav.board">Board</span></a></li>
     <li><a class="nav-item" href="/board?new=1"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="nav.addTask">Aufgabe hinzufügen</span></a></li>
     <li><a class="nav-item" href="/contacts"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#users"></use></svg><span data-i18n="nav.contacts">Kontakte</span></a></li>
-    <li><a class="nav-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a></li>
+    <li><a class="nav-item" href="/help" data-legal="help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a></li>
   </ul>
 </nav>
 <header class="app-header">
@@ -37,7 +37,7 @@
   <div class="guest-chip" data-guest-slot></div>
   <button type="button" class="btn" data-variant="ghost" popovertarget="user-menu" data-i18n-attr="aria-label:menu.user" aria-label="Benutzermenü"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#user"></use></svg><span class="user-name" data-user-name></span></button>
   <div id="user-menu" class="menu" popover>
-    <a class="menu-item" href="/help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a>
+    <a class="menu-item" href="/help" data-legal="help"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#circle-help"></use></svg><span data-i18n="nav.help">Hilfe</span></a>
     <a class="menu-item" href="/settings"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#settings"></use></svg><span data-i18n="nav.settings">Einstellungen</span></a>
     <fieldset class="segmented" data-pref="theme">
         <legend data-i18n="theme.legend">Farbschema</legend>
@@ -89,6 +89,12 @@
       <button type="button" class="btn" data-variant="secondary" data-action="show-shortcuts" data-i18n="settings.showAll">Alle Kürzel anzeigen</button>
     </section>
   </div>
+  <footer class="legal-foot">
+  <nav data-i18n-attr="aria-label:legal.nav" aria-label="Rechtliches"><ul class="cluster">
+      <li><a href="/imprint" data-legal="imprint" data-i18n="legal.imprint">Impressum</a></li>
+      <li><a href="/privacy" data-legal="privacy" data-i18n="legal.privacy">Datenschutz</a></li>
+      <li><a href="/accessibility" data-legal="accessibility" data-i18n="legal.accessibility">Barrierefreiheit</a></li>
+      <li><a href="/help" data-legal="help" data-i18n="legal.help">Hilfe</a></li></ul></nav></footer>
 </main>
 <nav class="bottom-nav" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
   <ul>

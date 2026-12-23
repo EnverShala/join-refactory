@@ -8,6 +8,7 @@ import { announce } from '../ui/announcer.js';
 import { installStorageNotice } from './storage-notice.js';
 import { createAuthGateway } from './auth/local-gateway.js';
 import { FLASH_KEY } from './auth/session.js';
+import { initLegalLinks } from './legal-links.js';
 import { renderShell, initNavFocus } from './shell.js';
 
 /**
@@ -37,6 +38,7 @@ export async function bootPage({ guard, onReady }) {
   await initI18n();
   installStorageNotice(window);
   initPrefs(document);
+  initLegalLinks(document);
   initDialogs(document);
   initMenus(document);
   document.addEventListener('themechange', (e) => {

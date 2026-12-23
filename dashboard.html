@@ -16,7 +16,7 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script type="module" src="/src/pages/protected.js"></script>
+<script type="module" src="/src/pages/dashboard.js"></script>
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip.toContent">Zum Inhalt springen</a>
@@ -53,8 +53,9 @@
   </div>
 </header>
 <main id="main" class="page stack">
-  <h1 tabindex="-1" data-i18n="nav.dashboard">Übersicht</h1>
-  <div class="empty-state"><svg class="icon" data-size="24" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p data-i18n="placeholder.dashboard">Die Übersicht folgt in einer späteren Version. Öffne das Board, um loszulegen.</p><a class="btn" data-variant="secondary" href="/board" data-i18n="action.toBoard">Zum Board</a></div>
+  <h1 id="greeting" tabindex="-1"></h1>
+  <p class="dashboard-subtitle"></p>
+  <div class="stats" aria-busy="true"></div>
 </main>
 <nav class="bottom-nav" data-i18n-attr="aria-label:nav.label" aria-label="Hauptnavigation">
   <ul>

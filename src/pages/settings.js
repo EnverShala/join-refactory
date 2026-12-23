@@ -1,6 +1,8 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
 import { t } from '../app/i18n.js';
+import { openRepository } from '../data/index.js';
+import { initDataSettings } from '../app/data-settings.js';
 import { announce } from '../ui/announcer.js';
 import { readDensity, setDensity, readShortcutsEnabled, setShortcutsEnabled } from '../app/prefs.js';
 
@@ -10,7 +12,7 @@ function paintState(box) {
   if (state) state.textContent = t(box.checked ? 'settings.state.on' : 'settings.state.off');
 }
 
-function init() {
+async function init({ account, gateway }) {
   setDensity(readDensity());
   const box = /** @type {HTMLInputElement} */ (document.getElementById('settings-shortcuts'));
   box.checked = readShortcutsEnabled();
@@ -25,6 +27,8 @@ function init() {
     paintState(box);
     announce(t('settings.saved', { name: t(box.checked ? 'settings.shortcuts.on' : 'settings.shortcuts.off').replace(/\.$/, '') }));
   });
+  const repo = await openRepository(account.id);
+  initDataSettings({ repo, account, gateway, root: document });
 }
 
 bootPage({ guard: 'protected', onReady: init }).catch((err) => console.error(err));

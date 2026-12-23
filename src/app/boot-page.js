@@ -5,6 +5,7 @@ import { initPrefs } from './prefs.js';
 import { initDialogs } from '../ui/dialog.js';
 import { initMenus } from '../ui/menu.js';
 import { announce } from '../ui/announcer.js';
+import { toast } from '../ui/toast.js';
 import { installStorageNotice } from './storage-notice.js';
 import { createAuthGateway } from './auth/local-gateway.js';
 import { FLASH_KEY } from './auth/session.js';
@@ -57,6 +58,7 @@ export async function bootPage({ guard, onReady }) {
     // gesperrt
   }
   if (flash === 'auth.loggedOut') announce(t('auth.loggedOut'));
+  else if (flash === 'auth.accountDeleted') toast(t('auth.accountDeleted')); // Toast-Region ist live
 
   if (guard === 'public') {
     await onReady?.({ account: null, gateway: null });

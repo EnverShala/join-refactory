@@ -1,6 +1,5 @@
 // @ts-check
 // Übersetzt Speicherfehler in verständliche Toasts (D-11). Kein Top-Level-Zugriff auf DOM-Globals.
-// Phase 7 ergänzt den Quota-Text um den Hinweis "Daten exportieren", sobald die Funktion existiert.
 import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
 
@@ -32,7 +31,7 @@ function toastOnce(message, options) {
  */
 export function reportStorageError(err) {
   if (err?.code === 'QUOTA') {
-    toastOnce(t('storage.quota.message'));
+    toastOnce(`${t('storage.quota.message')} ${t('storage.quota.export')}`);
     return true;
   }
   if (err?.code === 'STORAGE_UNAVAILABLE') {

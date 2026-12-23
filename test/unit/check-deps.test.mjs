@@ -45,3 +45,25 @@ test('externe HTML-Ressourcen sind Fehler', async () => {
 test('echtes Repo ist sauber', async () => {
   assert.deepEqual(await checkDeps(), []);
 });
+
+test('WR-08: CSS mit externen url()/@import ist Fehler, lokale Pfade sind ok', async () => {
+  const bad = [
+    '@import url("https://fonts.googleapis.com/css2?family=Inter");',
+    '@import "//cdn.example.com/x.css";',
+    '@font-face { src: url(https://example.com/f.woff2) format("woff2"); }',
+    '.x { background: url( \'//example.com/a.png\' ); }',
+  ];
+  for (const css of bad) {
+    const e = await checkDeps({ pkg: okPkg, files: { 'styles/x.css': css } });
+    assert.equal(e.length, 1, css);
+  }
+  const good = await checkDeps({ pkg: okPkg, files: { 'styles/x.css': '@import url("./a.css"); .f { src: url(/public/fonts/a.woff2); } .d { background: url(data:image/svg+xml,abc); }' } });
+  assert.deepEqual(good, []);
+});
+
+test('WR-08: dynamischer Import mit Template-Literal auf fremde URL ist Fehler', async () => {
+  const e = await checkDeps({ pkg: okPkg, files: { 'src/a.js': 'await import(`https://cdn.example.com/x.js`);' } });
+  assert.equal(e.length, 1);
+  const ok = await checkDeps({ pkg: okPkg, files: { 'src/a.js': 'await import(`../i18n/${lang}.js`);' } });
+  assert.deepEqual(ok, []);
+});

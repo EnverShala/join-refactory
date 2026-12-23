@@ -4,7 +4,10 @@ import { pathToFileURL } from 'node:url';
 
 const DEV_ALLOW = ['@playwright/test', '@axe-core/playwright', 'eslint', '@eslint/js', 'globals', 'lighthouse', 'esbuild'];
 const RUNTIME_KEYS = ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies', 'bundleDependencies'];
-const IMPORT_RE = /(?:\bimport\s+(?:[^'"()]*?\sfrom\s+)?|\bexport\s+[^'"()]*?\sfrom\s+|\bimport\s*\(\s*)(['"])([^'"]+)\1/g;
+const IMPORT_RE = /(?:\bimport\s+(?:[^'"()]*?\sfrom\s+)?|\bexport\s+[^'"()]*?\sfrom\s+|\bimport\s*\(\s*)(['"`])([^'"`]+)\1/g;
+// CSS: url(//…), url(http…) und @import "//…"/"http…" laden Fremdressourcen (DSGVO, LG München 2022)
+const CSS_URL_RE = /url\(\s*['"]?\s*((?:https?:)?\/\/[^'")\s]*)/gi;
+const CSS_IMPORT_RE = /@import\s+['"]\s*((?:https?:)?\/\/[^'"]*)/gi;
 const ATTR_RE = /\b(?:src|href)\s*=\s*["']?\s*((?:https?:)?\/\/[^"'\s>]*|https?:[^"'\s>]*)/gi;
 
 async function walk(dir, ext) {
@@ -26,8 +29,9 @@ async function walk(dir, ext) {
 async function loadFiles(root) {
   const files = {};
   const srcFiles = await walk(path.join(root, 'src'), '.js');
+  const cssFiles = await walk(path.join(root, 'styles'), '.css');
   const top = (await readdir(root)).filter((n) => n.endsWith('.html')).map((n) => path.join(root, n));
-  for (const f of [...srcFiles, ...top]) {
+  for (const f of [...srcFiles, ...cssFiles, ...top]) {
     files[path.relative(root, f).split(path.sep).join('/')] = await readFile(f, 'utf8');
   }
   return files;
@@ -51,6 +55,10 @@ function checkFile(name, text) {
   if (name.endsWith('.js') && name.startsWith('src/')) {
     for (const m of text.matchAll(IMPORT_RE)) {
       if (!/^(\.\.?\/|\/(?!\/))/.test(m[2])) errors.push(`${name}: unerlaubter Import "${m[2]}"`);
+    }
+  } else if (name.endsWith('.css')) {
+    for (const re of [CSS_URL_RE, CSS_IMPORT_RE]) {
+      for (const m of text.matchAll(re)) errors.push(`${name}: externe Ressource "${m[1]}"`);
     }
   } else if (name.endsWith('.html') && !name.includes('/')) {
     for (const m of text.matchAll(ATTR_RE)) errors.push(`${name}: externe Ressource "${m[1]}"`);

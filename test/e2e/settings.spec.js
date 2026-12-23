@@ -41,3 +41,24 @@ test('Sprache EN auf Settings', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('h1')).toHaveText('Settings');
 });
+
+test('Einzeltasten aus: n tut nichts, Strg+K öffnet die Palette weiterhin', async ({ page }) => {
+  await page.locator('#settings-shortcuts').uncheck();
+  await page.goto('/board');
+  await page.locator('.board:not([aria-busy="true"])').waitFor();
+  await page.locator('[data-action="open-palette"]').waitFor();
+  await page.keyboard.press('n');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('dialog.palette')).toBeVisible();
+});
+
+test('Alle Kürzel anzeigen öffnet die Hilfe und gibt den Fokus zurück', async ({ page }) => {
+  const btn = page.locator('[data-action="show-shortcuts"]');
+  await btn.click();
+  const help = page.locator('dialog.shortcut-help');
+  await expect(help).toBeVisible();
+  await help.getByRole('button', { name: 'Kürzel-Hilfe schließen' }).click();
+  await expect(help).toBeHidden();
+  await expect(btn).toBeFocused();
+});

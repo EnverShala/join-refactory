@@ -48,11 +48,12 @@ export async function initBoard({ repo, root }) {
   async function rerender(ids) {
     const active = /** @type {HTMLElement | null} */ (root.activeElement);
     const taskId = active?.closest('[data-task-id]')?.getAttribute('data-task-id');
+    const wasMenuBtn = !!active?.classList.contains('card-menu-btn');
     const quickFocus = active?.closest('.quick-add') ? active.closest('section.column')?.getAttribute('data-column-id') : null;
     const targets = columns.map((c, i) => ({ c, i })).filter(({ c }) => !ids || ids.includes(c.id));
     for (const { c, i } of targets) await renderOne(c, i);
     board.removeAttribute('aria-busy');
-    if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] a`))?.focus();
+    if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] ${wasMenuBtn ? '.card-menu-btn' : 'a'}`))?.focus();
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
   }
 

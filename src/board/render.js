@@ -55,6 +55,8 @@ export function renderCard(task, lookups, { now = new Date(), isDone = false } =
     h('span', { class: 'card-grip', 'aria-hidden': 'true' }, icon('grip-vertical', { size: 16 })),
     labels,
     h('h3', { class: 'card-title' }, h('a', { href: `/board?task=${task.id}`, draggable: 'false', 'aria-describedby': `${footId} drag-help` }, task.title)),
+    h('button', { type: 'button', class: 'btn card-menu-btn', 'data-variant': 'ghost', 'data-icon-only': true, 'data-card-menu': task.id,
+      'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('move.cardMenu', { title: task.title }) }, icon('ellipsis', { size: 20 })),
     task.description ? h('p', { class: 'card-desc' }, task.description) : null,
     progress,
     h('div', { class: 'card-foot', id: footId },

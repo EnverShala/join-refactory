@@ -67,3 +67,13 @@ test('ohne Fristen und ohne Done-Spalte', () => {
   assert.equal(s.doneColumnId, null);
   assert.equal(s.done, 0);
 });
+
+test('WR-06: nächste dringende Frist nur aus dringenden offenen Tasks', () => {
+  const s = computeStats([
+    T('low', 'c1', { dueDate: '2026-12-24', priority: 'low' }),
+    T('u1', 'c1', { dueDate: '2026-12-30', priority: 'urgent' }),
+    T('u2', 'c2', { dueDate: '2026-12-25', priority: 'urgent' }),
+  ], cols, now);
+  assert.equal(s.nextDeadline.task.id, 'low');
+  assert.equal(s.nextUrgentDeadline.task.id, 'u1');
+});

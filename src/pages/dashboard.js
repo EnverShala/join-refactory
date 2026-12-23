@@ -29,7 +29,7 @@ function buildTiles(tasks, columns) {
   const open = s.total - s.done;
   /** @type {HTMLElement[]} */
   const tiles = [];
-  const nd = s.nextDeadline;
+  const nd = s.nextUrgentDeadline;
   tiles.push(tile({
     href: '/board?priority=urgent',
     wide: true,

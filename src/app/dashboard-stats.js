@@ -28,11 +28,19 @@ export function computeStats(tasks, columns, now = new Date()) {
     count: active.filter((t) => t.columnId === c.id).length,
     wipLimit: c.wipLimit ?? null,
   }));
-  let nextDeadline = null;
-  for (const t of open) {
-    if (!t.dueDate || daysUntil(t.dueDate, now) < 0) continue;
-    if (!nextDeadline || t.dueDate < nextDeadline.date) nextDeadline = { task: t, date: t.dueDate };
-  }
+  /** Nächste noch nicht überfällige Frist unter den gegebenen Tasks. @param {typeof open} list */
+  const nextDue = (list) => {
+    /** @type {{ task: any, date: string } | null} */
+    let next = null;
+    for (const t of list) {
+      if (!t.dueDate || daysUntil(t.dueDate, now) < 0) continue;
+      if (!next || t.dueDate < next.date) next = { task: t, date: t.dueDate };
+    }
+    return next;
+  };
+  const nextDeadline = nextDue(open);
+  // Für die Kachel „dringend“: Frist nur aus dringenden Tasks (WR-06).
+  const nextUrgentDeadline = nextDue(open.filter((t) => t.priority === 'urgent'));
   return {
     total: active.length,
     perColumn,
@@ -40,6 +48,7 @@ export function computeStats(tasks, columns, now = new Date()) {
     done: active.length - open.length,
     overdue: open.filter((t) => dueStatus(t.dueDate, now) === 'overdue').length,
     nextDeadline,
+    nextUrgentDeadline,
     doneColumnId: columns.find((c) => c.isDone)?.id ?? null,
   };
 }

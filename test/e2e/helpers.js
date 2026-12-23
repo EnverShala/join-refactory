@@ -93,3 +93,23 @@ export async function clearAll(page) {
     })));
   });
 }
+
+/** Login als Gast, dann Board öffnen und warten, bis es geladen ist. */
+export async function guestBoard(page) {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
+  await page.waitForURL(/\/dashboard$/);
+  await page.goto('/board');
+  await page.locator('.board:not([aria-busy="true"])').waitFor();
+}
+
+/** columnId -> Task-IDs in DOM-Reihenfolge. */
+export async function cardOrder(page) {
+  return page.evaluate(() => Object.fromEntries([...document.querySelectorAll('ul.cards[data-column-id]')]
+    .map((ul) => [ul.dataset.columnId, [...ul.querySelectorAll(':scope > li[data-task-id]')].map((li) => li.dataset.taskId)])));
+}
+
+/** Spalten-IDs in Spaltenreihenfolge. */
+export async function columnIds(page) {
+  return page.evaluate(() => [...document.querySelectorAll('section.column')].map((s) => s.dataset.columnId));
+}

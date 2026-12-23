@@ -7,6 +7,7 @@ import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { renderColumn } from './render.js';
+import { createMover } from './move.js';
 
 const DENSITY_KEY = 'join.density';
 
@@ -54,6 +55,8 @@ export async function initBoard({ repo, root }) {
     if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] a`))?.focus();
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
   }
+
+  const mover = createMover({ repo, board, root, rerender, getColumns: () => columns });
 
   /** @param {string} columnId @param {number} index */
   function focusCardOrFallback(columnId, index) {
@@ -186,6 +189,7 @@ export async function initBoard({ repo, root }) {
   window.addEventListener('pagehide', () => { deleteQueue.commit().catch(() => {}); });
 
   repo.addEventListener('change', (/** @type {any} */ e) => {
+    if (mover.shouldDefer(e.detail)) return;
     const { entity } = e.detail;
     if (entity === 'tasks') {
       load2();
@@ -203,5 +207,5 @@ export async function initBoard({ repo, root }) {
   }
 
   await load();
-  return { rerender, deleteQueue, focusCardOrFallback, reload: load };
+  return { rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns };
 }

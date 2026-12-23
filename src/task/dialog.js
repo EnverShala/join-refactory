@@ -54,7 +54,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     && (JSON.stringify(readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form')))) !== state.snapshot || !!editor?.isDirty());
 
   function setUrl(/** @type {string} */ query, replace = false) {
-    const url = `/board${query}`;
+    // Filterparameter (q, label, ...) bleiben beim Öffnen und Schließen erhalten.
+    const keep = new URLSearchParams(location.search);
+    for (const k of ['task', 'new', 'column']) keep.delete(k);
+    for (const [k, v] of new URLSearchParams(query)) keep.set(k, v);
+    const rest = keep.toString();
+    const url = `/board${rest ? `?${rest}` : ''}`;
     if (location.pathname + location.search === url) return;
     history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }

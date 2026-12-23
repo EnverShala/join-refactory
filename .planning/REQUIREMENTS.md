@@ -84,7 +84,7 @@
 
 ### Command Palette & Tastatur (CMD)
 
-- [ ] **CMD-01**: Nutzer öffnet mit Strg/Cmd+K eine Command Palette mit Aktionen (Task anlegen, Navigation, Theme, Sprache, Task suchen und öffnen)
+- [x] **CMD-01**: Nutzer öffnet mit Strg/Cmd+K eine Command Palette mit Aktionen (Task anlegen, Navigation, Theme, Sprache, Task suchen und öffnen)
 - [x] **CMD-02**: Die Command Palette ist eine zugängliche Combobox (Pfeiltasten, Enter, Esc, Ansagen)
 - [x] **CMD-03**: Nutzer findet in einer Hilfe-Übersicht alle Tastaturkürzel. Einzeltasten-Kürzel lassen sich abschalten (2.1.4)
 
@@ -193,7 +193,7 @@
 | FLT-01 | Phase 6 | Complete |
 | FLT-02 | Phase 6 | Complete |
 | FLT-03 | Phase 6 | Complete |
-| CMD-01 | Phase 6 | Pending |
+| CMD-01 | Phase 6 | Complete |
 | CMD-02 | Phase 6 | Complete |
 | CMD-03 | Phase 6 | Complete |
 | LEG-01 | Phase 7 | Pending |

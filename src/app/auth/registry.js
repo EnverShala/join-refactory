@@ -15,7 +15,7 @@ function v1(db) {
 }
 
 /**
- * @typedef {{ id: string, name: string, email: string, emailNorm: string, salt: Uint8Array, hash: Uint8Array, iterations: number, kdf: string, createdAt: string }} AccountRecord
+ * @typedef {{ id: string, name: string, email: string, emailNorm: string, salt: Uint8Array, hash: Uint8Array, iterations: number, kdf: string, createdAt: string, deleting?: boolean }} AccountRecord
  */
 
 export class Registry {
@@ -58,6 +58,21 @@ export class Registry {
       const next = { ...r, name };
       await s.accounts.put(next);
       return next;
+    });
+  }
+
+  /**
+   * Tombstone fürs Konto-Löschen (WR-03): ein markiertes Konto gilt überall als nicht vorhanden.
+   * @param {string} id @param {boolean} on
+   */
+  setDeleting(id, on) {
+    return this.#engine.tx(['accounts'], 'readwrite', async (s) => {
+      const r = await s.accounts.get(id);
+      if (!r) return;
+      const next = { ...r };
+      if (on) next.deleting = true;
+      else delete next.deleting;
+      await s.accounts.put(next);
     });
   }
 

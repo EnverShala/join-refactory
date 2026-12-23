@@ -247,6 +247,40 @@ test('deleteAccount: Registry-Fehler wird weitergereicht, Session bleibt', async
   assert.ok(storage.session.getItem(SESSION_KEY));
 });
 
+test('WR-03: Tombstone vor der DB-Löschung, paralleler Reload findet kein Konto mehr', async () => {
+  const { gw, registry, storage } = deleteSetup();
+  const acc = await gw.signUp(user);
+  const marker = storage.session.getItem(SESSION_KEY);
+  let seenDuringDelete;
+  gw.deleteDb = async () => {
+    seenDuringDelete = (await registry.get(acc.id))?.deleting;
+    storage.session.setItem(SESSION_KEY, marker);
+    assert.equal(await gw.currentAccount(), null);
+    storage.session.setItem(SESSION_KEY, marker);
+  };
+  await gw.deleteAccount();
+  assert.equal(seenDuringDelete, true);
+  assert.equal(await registry.get(acc.id), undefined);
+});
+
+test('WR-03: DB-Fehler nimmt den Tombstone zurück', async () => {
+  const { gw, registry } = deleteSetup({ dbFails: true });
+  const acc = await gw.signUp(user);
+  await assert.rejects(gw.deleteAccount(), { code: 'STORAGE' });
+  assert.equal((await registry.get(acc.id)).deleting, undefined);
+});
+
+test('WR-03: liegengebliebener Tombstone wird bei Login aufgeräumt, Signup mit gleicher E-Mail möglich', async () => {
+  const { gw, registry, log } = deleteSetup();
+  const acc = await gw.signUp(user);
+  await registry.setDeleting(acc.id, true);
+  await assert.rejects(gw.logIn(user), { code: 'INVALID_CREDENTIALS' });
+  assert.equal(await registry.get(acc.id), undefined);
+  assert.ok(log.includes('db:join-' + acc.id));
+  const again = await gw.signUp(user);
+  assert.ok(again.id);
+});
+
 test('deleteAccount Gast: DB gelöscht, Registry unberührt, Session weg', async () => {
   const { gw, storage, log } = deleteSetup();
   await gw.logInGuest();

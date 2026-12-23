@@ -67,6 +67,9 @@ export class LocalAuthGateway {
         kdf: KDF,
         createdAt: new Date().toISOString(),
       };
+      // Rest eines abgebrochenen Konto-Löschens mit derselben E-Mail zuerst aufräumen (WR-03)
+      const stale = await this.registry.findByEmail(record.emailNorm);
+      if (stale?.deleting) await this.#purge(stale.id);
       await this.registry.create(record);
       try {
         const repo = await this.openRepo(record.id);
@@ -92,7 +95,12 @@ export class LocalAuthGateway {
   logIn({ email, password, remember = false }) {
     return this.#guard(async () => {
       const ok = isValidPassword(password);
-      const rec = ok ? await this.registry.findByEmail(normEmail(email)) : undefined;
+      let rec = ok ? await this.registry.findByEmail(normEmail(email)) : undefined;
+      if (rec?.deleting) {
+        // abgebrochenes Konto-Löschen abschließen, Konto gilt als nicht vorhanden (WR-03)
+        await this.#purge(rec.id).catch(() => {});
+        rec = undefined;
+      }
       if (!rec) {
         // einheitliche Dauer: Dummy-Ableitung
         if (typeof password === 'string' && pwLen(password) <= PW_MAX) await hashPassword(password, DUMMY_SALT, this.iterations);
@@ -102,6 +110,12 @@ export class LocalAuthGateway {
       if (!writeSession({ accountId: rec.id }, { remember, ...this.#stores() })) throw new AuthError(AUTH_CODES.STORAGE);
       return toAccount(rec);
     });
+  }
+
+  /** Löschung eines markierten Kontos abschließen: erst DB, dann Registry. @param {string} id */
+  async #purge(id) {
+    if (this.deleteDb) await this.deleteDb(dbName(id));
+    await this.registry.remove(id);
   }
 
   async #seedGuest() {
@@ -150,7 +164,7 @@ export class LocalAuthGateway {
     if (!marker) return null;
     if (marker.accountId === GUEST_ID) return { id: GUEST_ID, name: this.guestName(), email: '', isGuest: true };
     const rec = await this.#guard(() => this.registry.get(marker.accountId));
-    if (!rec) {
+    if (!rec || rec.deleting) {
       clearSession(this.#stores());
       return null;
     }
@@ -163,6 +177,8 @@ export class LocalAuthGateway {
    * (ein IDBOpenDBRequest lässt sich nicht zurücknehmen), sondern wartet auf blockierende Tabs;
    * onWaiting meldet das an die UI. Nur ein echter onerror bricht ab, dann ist die DB unverändert.
    * Scheitert die Registry, bleibt die Session und eine Wiederholung ist möglich.
+   * Vorab markiert ein Tombstone das Konto als "wird gelöscht" (WR-03): ein paralleler Tab, der neu lädt,
+   * findet dann kein Konto mehr und legt keine verwaiste join-<id>-DB an.
    * @param {{ onWaiting?: () => void }} [opts]
    */
   async deleteAccount({ onWaiting } = {}) {
@@ -170,9 +186,11 @@ export class LocalAuthGateway {
     if (!marker) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
     if (!this.deleteDb) throw new AuthError(AUTH_CODES.STORAGE);
     const id = marker.accountId;
+    if (id !== GUEST_ID) await this.#guard(() => this.registry.setDeleting(id, true));
     try {
       await this.deleteDb(dbName(id), { onWaiting });
     } catch (cause) {
+      if (id !== GUEST_ID) await this.registry.setDeleting(id, false).catch(() => {});
       throw new AuthError(AUTH_CODES.STORAGE, { cause });
     }
     if (id !== GUEST_ID) await this.#guard(() => this.registry.remove(id));

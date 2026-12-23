@@ -92,6 +92,7 @@ None yet.
 | 261223-lxn | Board-Nachbesserung: Spaltentitel umbrechen, Haken statt Erledigt-Chip | 2026-12-23 | 0eb4cd5 | [261223-lxn-board-nachbesserung](./quick/261223-lxn-board-nachbesserung/) |
 | 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
 | 261223-n7y | Glas-Design: schwebende Sidebar, Top-Bar, Bottom-Nav, Hintergrund-Farbflächen | 2026-12-23 | dc212f2 | [261223-n7y-glas-design-shell](./quick/261223-n7y-glas-design-shell/) |
+| 261223-p1c | Glas-Nachschliff: Board-Toolbar als Glasfläche, Nutzername mobil ausgeblendet | 2026-12-23 | 17a1ac7 | [261223-p1c-glas-nachschliff](./quick/261223-p1c-glas-nachschliff/) |
 
 ## Session Continuity
 

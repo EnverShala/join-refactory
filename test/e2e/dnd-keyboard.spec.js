@@ -198,3 +198,15 @@ test('CR-01: Leertaste direkt nach dem Ablegen greift nicht die abgehängte Kart
   expect(dupes).toEqual([]);
   expect((await cardOrder(page))[cols[1]]).toContain(id);
 });
+
+test('WR-03: Auto-Repeat der Leertaste legt nicht sofort wieder ab', async ({ page }) => {
+  const { link } = await grabFirst(page);
+  await page.evaluate(() => {
+    for (let i = 0; i < 3; i++) {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true, cancelable: true }));
+    }
+  });
+  await expect(link.locator('xpath=ancestor::li[1]')).toHaveAttribute('data-grabbed', '');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('li[data-grabbed]')).toHaveCount(0);
+});

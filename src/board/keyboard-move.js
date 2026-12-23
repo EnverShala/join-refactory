@@ -126,6 +126,11 @@ export function initKeyboardMove({ board, controller }) {
     if (!target.matches?.(LINK) || e.ctrlKey || e.metaKey || e.altKey) return;
     const li = /** @type {HTMLElement | null} */ (target.closest('li[data-task-id]'));
     if (!li) return;
+    // Auto-Repeat einer gehaltenen Leer-/Eingabetaste darf nicht abwechselnd greifen und ablegen (WR-03).
+    if (e.repeat && (e.key === ' ' || e.key === 'Enter')) {
+      e.preventDefault();
+      return;
+    }
     if (!grab) {
       if (e.key === ' ') {
         e.preventDefault();

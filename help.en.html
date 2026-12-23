@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-lang-fixed>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="dark light">
+<meta name="app" content="join">
+<title>Help · Join</title>
+<script src="/src/boot/theme-init.js"></script>
+<link rel="alternate" hreflang="de" href="/help.de">
+<link rel="alternate" hreflang="en" href="/help.en">
+<link rel="alternate" hreflang="x-default" href="/help">
+<link rel="preload" href="/public/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/00-reset.css">
+<link rel="stylesheet" href="/styles/10-tokens.css">
+<link rel="stylesheet" href="/styles/20-base.css">
+<link rel="stylesheet" href="/styles/legal.css">
+<link rel="icon" href="/public/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/public/icons/apple-touch-icon.png">
+</head>
+<body>
+<a class="legal-skip" href="#main">Skip to content</a>
+<header class="legal-head">
+  <a class="legal-brand" href="/"><svg class="legal-icon" data-size="36" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#logo"></use></svg><span>join</span></a>
+  <nav aria-label="Page tools">
+    <a href="/dashboard">Back to the app</a>
+    <a href="/help.de" hreflang="de" lang="de">Deutsch</a>
+  </nav>
+</header>
+<main id="main" class="legal-page">
+  <article class="legal-doc">
+    <h1>Help</h1>
+    <p>How to use Join with mouse, touch and keyboard.</p>
+<details name="help" class="legal-help" id="aufgaben">
+<summary>Create and edit tasks</summary>
+<p>Open the <a href="/board">board</a> and choose “Add task” or press <kbd>n</kbd>. Set a title, priority, due date, contacts, labels and subtasks. Click a card to open it for editing.</p>
+</details>
+<details name="help" class="legal-help" id="verschieben">
+<summary>Move tasks (mouse, touch, keyboard)</summary>
+<p>With the mouse, drag a card into another column. On touch devices, press and hold the card for about 300 ms, then drag.</p><p>With the keyboard: focus the card, press <kbd>Space</kbd> to pick it up, move it with the arrow keys, drop it with <kbd>Space</kbd> or cancel with <kbd>Esc</kbd>. Without dragging, use the “Move to …” menu on each card.</p>
+</details>
+<details name="help" class="legal-help" id="spalten-labels">
+<summary>Manage columns and labels</summary>
+<p>On the <a href="/board">board</a> you add, rename, reorder and delete columns. Create and assign labels in the task dialog.</p>
+</details>
+<details name="help" class="legal-help" id="filtern">
+<summary>Filter and search</summary>
+<p>Press <kbd>/</kbd> to jump to the search. Filter by contact, priority and label. The selection stays until you reset it.</p>
+</details>
+<details name="help" class="legal-help" id="kuerzel">
+<summary>Commands and keyboard shortcuts</summary>
+<table>
+<caption>Keyboard shortcuts</caption>
+<thead><tr><th scope="col">Action</th><th scope="col">Key</th></tr></thead>
+<tbody>
+<tr><th scope="row">Open commands</th><td><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>⌘</kbd> <kbd>K</kbd></td></tr>
+<tr><th scope="row">Create new task</th><td><kbd>n</kbd></td></tr>
+<tr><th scope="row">Focus search</th><td><kbd>/</kbd></td></tr>
+<tr><th scope="row">Show shortcuts</th><td><kbd>?</kbd></td></tr>
+<tr><th scope="row">Pick up or drop card</th><td><kbd>Space</kbd></td></tr>
+<tr><th scope="row">Move picked-up card</th><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td></tr>
+<tr><th scope="row">Cancel moving</th><td><kbd>Esc</kbd></td></tr>
+</tbody>
+</table>
+<p>You can turn off single-key shortcuts in the <a href="/settings">settings</a>. Ctrl/⌘+K always stays active.</p>
+</details>
+<details name="help" class="legal-help" id="kontakte">
+<summary>Contacts</summary>
+<p>On the <a href="/contacts">contacts</a> page you add people and assign them to tasks. The list is sorted alphabetically.</p>
+</details>
+<details name="help" class="legal-help" id="datensicherung">
+<summary>Back up and restore data</summary>
+<p>Under <a href="/settings#daten">Settings, Data</a> you export everything as a JSON file. It is unencrypted and has no password, so keep it safe. On import, Join replaces the current data after you confirm. You can also delete all data or your account there.</p>
+</details>
+<details name="help" class="legal-help" id="barrierefreiheit">
+<summary>Accessibility and assistive options</summary>
+<p>Join works fully with the keyboard and supports screen readers, light and dark mode and reduced motion. Read more in the <a href="/accessibility.en">accessibility statement</a>.</p>
+</details>
+<details name="help" class="legal-help" id="datenschutz">
+<summary>Privacy in short</summary>
+<p>Your data stays in your browser. There are no cookies and no third parties. All details are in the <a href="/privacy.en">privacy policy</a>.</p>
+</details>
+  </article>
+</main>
+<footer class="legal-foot">
+  <nav aria-label="Legal">
+  <ul>
+    <li><a href="/imprint.en">Legal notice</a></li>
+    <li><a href="/privacy.en">Privacy policy</a></li>
+    <li><a href="/accessibility.en">Accessibility</a></li>
+    <li><a href="/help.en" aria-current="page">Help</a></li>
+  </ul>
+  </nav>
+</footer>
+</body>
+</html>

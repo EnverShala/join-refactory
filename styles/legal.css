@@ -123,6 +123,56 @@
       text-underline-offset: 0.15em;
     }
 
+    .legal-help {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-block-start: var(--space-sm);
+
+      > summary {
+        display: flex;
+        align-items: center;
+        min-block-size: 48px;
+        padding-inline: var(--space-md);
+        font-weight: var(--fw-bold);
+        cursor: pointer;
+      }
+
+      > :not(summary) {
+        margin-inline: var(--space-md);
+      }
+
+      > :last-child {
+        margin-block-end: var(--space-md);
+      }
+    }
+
+    table {
+      border-collapse: collapse;
+      inline-size: 100%;
+    }
+
+    caption {
+      text-align: start;
+      font-weight: var(--fw-bold);
+      padding-block-end: var(--space-xs);
+    }
+
+    th,
+    td {
+      text-align: start;
+      padding: var(--space-xs) var(--space-sm);
+      border-block-end: 1px solid var(--border);
+    }
+
+    kbd {
+      font-family: inherit;
+      font-size: var(--fs-label);
+      font-weight: var(--fw-bold);
+      padding: 2px var(--space-xs);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-sm);
+    }
+
     .legal-date {
       font-size: var(--fs-label);
       font-weight: var(--fw-bold);

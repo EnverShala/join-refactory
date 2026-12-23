@@ -13,8 +13,10 @@ Milestone v1 liefert das komplette Frontend (Vanilla HTML/CSS/JS, IndexedDB hint
 
 - [x] **Phase 1: Fundament & Designsystem Tiefsee** - Tokens, Logo, Themes, i18n-Kern, CSP und Basiskomponenten als verbindliche Grundlage (completed 2026-12-22)
 - [x] **Phase 2: Domain & Datenschicht** - Async Repository mit IndexedDB-Adapter, UUIDs, Fractional Index, Versionen, persistenter Speicher (completed 2026-12-22)
-- [x] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung (completed 2026-12-22)
-- [x] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv (completed 2026-12-23)
+- [x] **Phase 3: Shell, Auth & Kontakte** - Navigation mit zugänglichem Router, lokal simulierte Anmeldung und vollständige Kontaktverwaltung
+ (completed 2026-12-22)
+- [x] **Phase 4: Board, Tasks & Detail** - Board mit Karten, Task-Formular, Detailansicht, Anhänge, Undo und Archiv
+ (completed 2026-12-23)
 - [ ] **Phase 5: Drag & Drop und Tastatur-Verschieben** - Karten per Maus, Touch, Tastatur und Menü verschieben, mit Ansagen
 - [ ] **Phase 6: Übersicht & Erweiterungen** - Dashboard, eigene Spalten und Labels, Filter und Suche, Command Palette
 - [ ] **Phase 7: Rechtliches, Datenhoheit & Härtung** - Rechtstexte, Hilfe, Export/Import/Löschung, Audit sowie Lighthouse- und INP-Ziele
@@ -204,7 +206,34 @@ Plans:
   3. Nutzer verschiebt eine Karte über „Verschieben nach …“ ohne jede Ziehgeste
   4. Nach jedem Verschieben bleibt der Fokus auf der Karte, und ein Fehler beim Speichern rollt die Position sichtbar zurück
 
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+**Wave 1**
+
+- [ ] 05-01-PLAN.md — Reine Verschiebelogik (node:test), announceDebounced, move.*-Texte DE/EN, 4 Icons, #drag-help
+- [ ] 05-02-PLAN.md — CSS-Vertrag: Ghost, Platzhalter, Greifzustand, ⋯-Knopf, reduced motion, forced-colors, Kontrastpaare
+
+**Wave 2**
+
+- [ ] 05-03-PLAN.md — applyMove-Service (optimistisch, View Transition, Rollback, Undo-Toast), Controller-Sperre, Karten-Markup
+
+**Wave 3**
+
+- [ ] 05-04-PLAN.md — Tastatur-Verschieben (Leertaste, Pfeile, Enter, Esc) mit Ansagen (BRD-05)
+
+**Wave 4**
+
+- [ ] 05-05-PLAN.md — Pointer-DnD Maus und Touch-Long-Press, Auto-Scroll (BRD-04)
+
+**Wave 5**
+
+- [ ] 05-06-PLAN.md — Menü „Verschieben nach …“ an Karte und im Detail-Dialog (BRD-06)
+
+**Wave 6**
+
+- [ ] 05-07-PLAN.md — axe-Scans, volle Suite, Validierung, Checkpoint NVDA/VoiceOver/Touch-Gerät
+
 **UI hint**: yes
 
 ### Phase 6: Übersicht & Erweiterungen

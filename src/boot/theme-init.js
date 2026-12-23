@@ -7,7 +7,8 @@
     if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
     const density = localStorage.getItem('join.density');
     if (density === 'compact' || density === 'comfortable') root.dataset.density = density;
-    const lang = localStorage.getItem('join.lang');
+    // statische Rechts-/Hilfeseiten haben feste Sprache (WCAG 3.1.1)
+    const lang = 'langFixed' in root.dataset ? null : localStorage.getItem('join.lang');
     if (lang === 'de' || lang === 'en') {
       root.lang = lang;
       if (lang === 'en') {

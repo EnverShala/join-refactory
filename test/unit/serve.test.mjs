@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createAppServer } from '../../scripts/serve.mjs';
+import { createAppServer, pickLang } from '../../scripts/serve.mjs';
 import { CSP, CSP_META } from '../../tools/csp.mjs';
 
 let server;
@@ -111,4 +111,49 @@ for (const name of ['login', 'signup', 'dashboard', 'board', 'contacts', 'help',
 test('unbekannte Pfade liefern 404', async () => {
   assert.equal((await raw('/gibtsnicht')).statusCode, 404);
   assert.equal((await raw('/gibtsnicht.html')).statusCode, 404);
+});
+
+test('pickLang', () => {
+  assert.equal(pickLang(undefined), 'de');
+  assert.equal(pickLang('en-US,en;q=0.9'), 'en');
+  assert.equal(pickLang('fr, en;q=0.5, de;q=0.8'), 'de');
+  assert.equal(pickLang('en;q=0'), 'de');
+  assert.equal(pickLang('*'), 'de');
+  assert.equal(pickLang(';;;,,q=x;;'), 'de');
+  assert.equal(pickLang('en;q=abc'), 'de');
+  assert.equal(pickLang('x'.repeat(300) + ',en'), 'de');
+});
+
+const get = (path, lang) => fetch(`http://127.0.0.1:${port}${path}`, { redirect: 'manual', headers: lang ? { 'accept-language': lang } : {} });
+
+test('/imprint verhandelt die Sprache per Accept-Language', async () => {
+  const en = await get('/imprint', 'en-US,en;q=0.9');
+  assert.equal(en.status, 200);
+  assert.match(await en.text(), /<html lang="en"/);
+  assert.equal(en.headers.get('vary'), 'Accept-Language');
+  assert.equal(en.headers.get('content-language'), 'en');
+  assert.equal(en.headers.get('content-security-policy'), CSP);
+  assert.equal(en.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(en.headers.get('referrer-policy'), 'no-referrer');
+  const de = await get('/imprint');
+  assert.match(await de.text(), /<html lang="de"/);
+  assert.equal(de.headers.get('content-language'), 'de');
+});
+
+test('/imprint.de und /imprint.en direkt, .html-Varianten leiten um', async () => {
+  const en = await get('/imprint.en', 'de');
+  assert.equal(en.status, 200);
+  assert.match(await en.text(), /<html lang="en"/);
+  assert.equal(en.headers.get('content-language'), 'en');
+  const r1 = await get('/imprint.de.html');
+  assert.equal(r1.status, 301);
+  assert.equal(r1.headers.get('location'), '/imprint.de');
+  const r2 = await get('/imprint.html');
+  assert.equal(r2.status, 301);
+  assert.equal(r2.headers.get('location'), '/imprint');
+});
+
+test('unbekannte Sprachsuffixe liefern 404', async () => {
+  assert.equal((await get('/imprint.fr')).status, 404);
+  assert.equal((await get('/imprint.en.css')).status, 404);
 });

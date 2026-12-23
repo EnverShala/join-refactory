@@ -183,3 +183,43 @@ for (const theme of ['dark', 'light']) {
     }
   }
 }
+
+// Phase 5: Verschieben-Menü offen und Karte aufgenommen.
+for (const theme of ['dark', 'light']) {
+  for (const lang of ['de', 'en']) {
+    for (const width of [320, 1280]) {
+      test.describe(`Board verschieben ${theme} / ${lang} / ${width}px`, () => {
+        test.beforeEach(async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto('/login');
+          await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
+          await page.reload();
+          await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
+          await page.waitForURL(/\/dashboard$/);
+          await page.goto('/board');
+          await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+          await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+        });
+
+        test('Board mit offenem Verschieben-Menü', async ({ page }) => {
+          await page.locator('button.card-menu-btn').first().click();
+          await expect(page.locator('#move-menu:popover-open')).toHaveCount(1);
+          await page.waitForTimeout(400);
+          await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+          if (width === 320) {
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+          }
+          await scan(page);
+        });
+
+        test('Board mit aufgenommener Karte', async ({ page }) => {
+          await page.locator('.card-task .card-title a').first().focus();
+          await page.keyboard.press('Space');
+          await expect(page.locator('li[data-grabbed]')).toHaveCount(1);
+          await scan(page);
+          await page.keyboard.press('Escape');
+        });
+      });
+    }
+  }
+}

@@ -18,16 +18,16 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - [x] Tasks anlegen und bearbeiten: Titel, Beschreibung, Fälligkeit, Kategorie/Label, Priorität (Urgent/Medium/Low), Zuweisung an Kontakte, Subtasks, Bildanhänge — Validated in Phase 4: Board, Tasks & Detail
 - [x] Task-Detailansicht: Subtasks abhaken, Anhänge in einer Lightbox ansehen und herunterladen, bearbeiten, löschen — Validated in Phase 4: Board, Tasks & Detail
 - [x] Board mit Spalten (Standard: To do, In progress, Await feedback, Done), Drag & Drop mit Maus, Touch **und Tastatur** — Validated in Phase 5: Drag & Drop und Tastatur-Verschieben
+- [x] Summary/Dashboard mit Kennzahlen (offene, dringende, erledigte Tasks, nächste Deadline, Begrüßung) — Validated in Phase 6: Übersicht & Erweiterungen
+- [x] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche — Validated in Phase 6: Übersicht & Erweiterungen
+- [x] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel — Validated in Phase 6: Übersicht & Erweiterungen
+- [x] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben — Validated in Phase 6: Übersicht & Erweiterungen
 
 ### Active
 
 <!-- Milestone v1 = Frontend komplett (mit LocalStorage-Datenschicht). -->
 
 - [ ] Neues, modernes Designsystem (Tokens, Komponenten, Light/Dark) und ein neues Logo. Der Nutzer wählt aus 2–3 vorgestellten Designrichtungen
-- [ ] Summary/Dashboard mit Kennzahlen (offene, dringende, erledigte Tasks, nächste Deadline, Begrüßung)
-- [ ] Erweiterung: eigene Spalten (umbenennen, hinzufügen, sortieren) und eigene Labels/Kategorien mit Farben
-- [ ] Erweiterung: Filter (Priorität, Person, Label, Fälligkeit) und Volltextsuche
-- [ ] Erweiterung: Command Palette (Ctrl/Cmd+K) und Tastaturkürzel
 - [ ] Erweiterung: Dark Mode (folgt dem System, manuell umschaltbar)
 - [ ] Zweisprachigkeit DE/EN (Standard Deutsch), umschaltbar
 - [ ] Rechtliches: Impressum, Datenschutzerklärung, Barrierefreiheitserklärung (BITV), Hilfe-Seite
@@ -91,4 +91,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23 after Phase 5 (Drag & Drop)*
+*Last updated: 2026-12-23 after Phase 6 (Übersicht & Erweiterungen)*

@@ -1,0 +1,79 @@
+// QLT-01-Regressionswaechter: gzip-Bytes von JS und CSS je Seite (statischer Ressourcengraph).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const KB = 1024;
+const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
+// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23).
+const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
+const APP_BUDGET_BY_PAGE = {
+  'board.html': { js: 105 * KB, css: 22 * KB },
+  'contacts.html': { js: 54 * KB, css: 22 * KB },
+  'dashboard.html': { js: 50 * KB, css: 22 * KB },
+  'index.html': { js: 12 * KB, css: 22 * KB },
+  'login.html': { js: 50 * KB, css: 22 * KB },
+  'settings.html': { js: 51 * KB, css: 23 * KB },
+  'signup.html': { js: 49 * KB, css: 22 * KB },
+};
+const APP_BUDGET = { js: 0, css: 0 };
+
+const SRC_RE = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi;
+const LINK_RE = /<link\b[^>]*>/gi;
+const STATIC_IMPORT_RE = /(?:^|[\s;}])(?:import|export)\s+(?:[^'"()]*?\sfrom\s+)?(['"])([^'"]+)\1/g;
+const CSS_IMPORT_RE = /@import\s+(?:url\(\s*)?["']?([^"')\s]+)["']?\s*\)?/g;
+
+const resolveRef = (ref, from) => {
+  const clean = ref.split(/[?#]/)[0];
+  return clean.startsWith('/') ? path.join(ROOT, clean) : path.resolve(path.dirname(from), clean);
+};
+
+function collect(file, seen) {
+  if (seen.has(file) || !existsSync(file)) return;
+  seen.add(file);
+  const text = readFileSync(file, 'utf8');
+  if (file.endsWith('.js')) {
+    for (const m of text.matchAll(STATIC_IMPORT_RE)) if (/^(\.|\/)/.test(m[2])) collect(resolveRef(m[2], file), seen);
+  } else if (file.endsWith('.css')) {
+    for (const m of text.matchAll(CSS_IMPORT_RE)) collect(resolveRef(m[1], file), seen);
+  }
+}
+
+function measure(htmlName) {
+  const htmlFile = path.join(ROOT, htmlName);
+  const html = readFileSync(htmlFile, 'utf8');
+  const seen = new Set();
+  for (const m of html.matchAll(SRC_RE)) collect(resolveRef(m[1], htmlFile), seen);
+  for (const tag of html.matchAll(LINK_RE)) {
+    if (!/rel\s*=\s*["']stylesheet["']/i.test(tag[0])) continue;
+    const href = /href\s*=\s*["']([^"']+)["']/i.exec(tag[0]);
+    if (href) collect(resolveRef(href[1], htmlFile), seen);
+  }
+  const sum = { js: 0, css: 0 };
+  for (const f of seen) {
+    const kind = f.endsWith('.js') ? 'js' : f.endsWith('.css') ? 'css' : null;
+    if (kind) sum[kind] += gzipSync(readFileSync(f)).length;
+  }
+  return sum;
+}
+
+const pages = readdirSync(ROOT).filter((f) => f.endsWith('.html') && f !== 'styleguide.html');
+
+for (const page of pages) {
+  test(`Budget ${page}`, () => {
+    const got = measure(page);
+    if (process.env.BUDGET_DUMP) console.log(page, JSON.stringify(got));
+    if (STATIC_RE.test(page)) {
+      assert.ok(got.js <= STATIC_BUDGET.js, `${page}: JS ${got.js} B gzip > Budget ${STATIC_BUDGET.js} B`);
+      assert.ok(got.css <= STATIC_BUDGET.css, `${page}: CSS ${got.css} B gzip > Budget ${STATIC_BUDGET.css} B`);
+    } else {
+      const b = APP_BUDGET_BY_PAGE[page] ?? APP_BUDGET;
+      assert.ok(got.js <= b.js, `${page}: JS ${got.js} B gzip > Budget ${b.js} B`);
+      assert.ok(got.css <= b.css, `${page}: CSS ${got.css} B gzip > Budget ${b.css} B`);
+    }
+  });
+}

@@ -25,3 +25,10 @@ for (const f of htmlFiles) {
     assert.ok(content.includes("default-src 'self'"));
   });
 }
+
+test('docs/hosting-headers.md enthaelt exakt die CSP aus tools/csp.mjs (Drift-Schutz)', () => {
+  const doc = readFileSync(new URL('docs/hosting-headers.md', ROOT), 'utf8');
+  const line = doc.split(/\r?\n/).find((l) => l.startsWith('Content-Security-Policy: '));
+  assert.ok(line, 'CSP-Zeile fehlt in hosting-headers.md');
+  assert.equal(line.slice('Content-Security-Policy: '.length), CSP);
+});

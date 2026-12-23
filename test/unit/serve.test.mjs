@@ -157,3 +157,16 @@ test('unbekannte Sprachsuffixe liefern 404', async () => {
   assert.equal((await get('/imprint.fr')).status, 404);
   assert.equal((await get('/imprint.en.css')).status, 404);
 });
+
+for (const p of ['/imprint.de', '/privacy', '/accessibility.en', '/help']) {
+  test(`Standard-Header und kein Server-Versionsheader: ${p}`, async () => {
+    const res = await raw(p);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['content-security-policy'], CSP);
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['referrer-policy'], 'no-referrer');
+    assert.equal(res.headers['cache-control'], 'no-store');
+    assert.equal(res.headers.server, undefined);
+    assert.equal(res.headers['x-powered-by'], undefined);
+  });
+}

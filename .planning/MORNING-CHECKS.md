@@ -36,3 +36,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [ ] CR-01: Den älteren Undo-Toast beim neuen Löschen zusätzlich schließen? (Bisher ist er nur wirkungslos.)
 - [ ] Test-Flake: keyboard.spec.js:99 (Toast-Timing) wackelt unter Last, einzeln grün
 - 05-04: Tastatur-Verschieben mit echtem Screenreader (NVDA/VoiceOver) prüfen (Ansagen, Greifen per Leertaste) – Aus dem Nachtlauf
+- Aus dem Nachtlauf (05-05): Zeiger-DnD auf echtem Touch-Gerät prüfen (300 ms Long-Press, natives Scrollen davor, Auto-Scroll mit scroll-snap mobil).

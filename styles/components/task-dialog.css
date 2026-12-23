@@ -3,6 +3,11 @@
     inline-size: min(640px, calc(100vw - 2 * var(--space-md)));
     container-type: inline-size;
 
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
     @media (max-width: 640px) {
       inline-size: 100%;
       block-size: 100dvh;
@@ -12,8 +17,12 @@
     }
   }
 
-  .task-form {
-    display: grid;
+  /* Spaltenlayout: die Aktionsleiste sitzt immer am unteren Dialogrand, auch bei kurzem Inhalt. */
+  .task-form,
+  .task-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
     gap: var(--space-md);
   }
 
@@ -132,17 +141,37 @@
 
   .task-footer {
     position: sticky;
-    inset-block-end: 0;
+    /* Sticky bezieht sich auf die Content-Box des Dialogs: Padding ausgleichen, damit die Leiste bündig am Rand sitzt. */
+    inset-block-end: calc(-1 * var(--space-lg));
     display: flex;
     flex-wrap: wrap;
+    margin-block-start: auto;
     justify-content: flex-end;
     gap: var(--space-sm);
-    padding-block: var(--space-md);
-    background: var(--surface, Canvas);
+    padding-block: var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
+    padding-inline: var(--space-lg);
+    margin-inline: calc(-1 * var(--space-lg));
+    margin-block-end: calc(-1 * var(--space-lg));
+    background: var(--surface-solid);
+    border-block-start: 1px solid var(--line);
 
     @media (max-height: 480px) {
       position: static;
     }
+
+    @media (forced-colors: active) {
+      background: Canvas;
+      border-block-start-color: CanvasText;
+    }
+  }
+
+  .task-dialog {
+    scroll-padding-block-end: calc(var(--target) + 2 * var(--space-md));
+  }
+
+  .attach-empty {
+    margin: 0;
+    color: var(--muted);
   }
 
   .inline-notice {

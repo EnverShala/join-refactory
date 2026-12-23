@@ -4,10 +4,41 @@ import { h, icon } from '../ui/dom.js';
 import { t, plural } from '../app/i18n.js';
 import { validate, showErrors } from '../ui/form-errors.js';
 import { hueFor, initials } from '../app/contacts/avatar.js';
+import { announce, announceDebounced } from '../ui/announcer.js';
+import { dueStatus } from '../board/due.js';
 
 export const PRIORITIES = ['urgent', 'medium', 'low'];
 const PRIO_ICON = { urgent: 'chevrons-up', medium: 'equal', low: 'chevrons-down' };
 const MAX_SUBTASKS = 20;
+
+/** Hängt eine ID an aria-describedby an oder entfernt sie. */
+function link(/** @type {HTMLElement} */ el, /** @type {string} */ id, /** @type {boolean} */ on) {
+  const rest = (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x && x !== id);
+  if (on) rest.push(id);
+  if (rest.length) el.setAttribute('aria-describedby', rest.join(' '));
+  else el.removeAttribute('aria-describedby');
+}
+
+/** Sichtbarer Zeichenzähler; angesagt wird nur das Erreichen der Grenze. */
+function counter(/** @type {HTMLElement} */ field, /** @type {HTMLInputElement | HTMLTextAreaElement} */ input, /** @type {number} */ max) {
+  const id = `${input.id}-count`;
+  const p = h('p', { class: 'field-hint char-count', id });
+  const paint = () => {
+    const n = input.value.length;
+    p.textContent = t('form.charCount', { n, max });
+    p.toggleAttribute('data-near', n >= max * 0.9);
+    return n;
+  };
+  let full = false;
+  input.addEventListener('input', () => {
+    const n = paint();
+    if (n >= max && !full) announceDebounced(t('form.charLimit', { max }));
+    full = n >= max;
+  });
+  paint();
+  field.append(p);
+  link(input, id, true);
+}
 
 /**
  * @param {any} sub
@@ -46,13 +77,27 @@ export function renderTaskForm(task, { labels, contacts, selfId = null }) {
   const title = h('div', { class: 'field' },
     h('label', { for: 'title' }, t('task.field.title')),
     h('input', { id: 'title', name: 'title', type: 'text', maxlength: '120', required: true, autocomplete: 'off', value: task?.title ?? '' }));
+  counter(title, /** @type {HTMLInputElement} */ (title.querySelector('input')), 120);
   const desc = h('div', { class: 'field' },
     h('label', { for: 'description' }, t('task.field.description')),
     h('textarea', { id: 'description', name: 'description', maxlength: '2000', rows: '4' }));
   /** @type {HTMLTextAreaElement} */ (desc.querySelector('textarea')).value = task?.description ?? '';
+  counter(desc, /** @type {HTMLTextAreaElement} */ (desc.querySelector('textarea')), 2000);
   const due = h('div', { class: 'field' },
     h('label', { for: 'dueDate' }, t('task.field.due')),
     h('input', { id: 'dueDate', name: 'dueDate', type: 'date', value: task?.dueDate ?? '' }));
+  // Vergangenheit bleibt erlaubt (04-UI-SPEC Punkt 7): nur ein nicht blockierender Hinweis.
+  const dueInput = /** @type {HTMLInputElement} */ (due.querySelector('input'));
+  const pastHint = h('p', { class: 'field-hint', id: 'dueDate-past', hidden: true }, t('task.due.pastHint'));
+  due.append(pastHint);
+  const checkPast = () => {
+    const past = dueStatus(dueInput.value || null) === 'overdue';
+    pastHint.hidden = !past;
+    link(dueInput, 'dueDate-past', past);
+  };
+  dueInput.addEventListener('input', checkPast);
+  dueInput.addEventListener('change', checkPast);
+  checkPast();
 
   const current = task?.priority ?? 'medium';
   const prio = h('fieldset', { class: 'task-fieldset prio-group' }, h('legend', {}, t('task.field.priority')),
@@ -76,12 +121,25 @@ export function renderTaskForm(task, { labels, contacts, selfId = null }) {
   const list = h('ul', { class: 'subtask-list', 'data-subtasks': '' }, (task?.subtasks ?? []).map(subtaskRow));
   const newInput = h('input', { type: 'text', id: 'subtask-new', maxlength: '120', autocomplete: 'off' });
   const addBtn = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'subtask-add' }, icon('plus'), t('task.subtask.add'));
+  const limitHint = h('p', { class: 'field-hint', id: 'subtask-limit', hidden: true }, t('task.subtask.limit', { max: MAX_SUBTASKS }));
+  const syncLimit = () => {
+    const full = list.children.length >= MAX_SUBTASKS;
+    addBtn.setAttribute('aria-disabled', String(full));
+    if (!full) { limitHint.hidden = true; link(newInput, 'subtask-limit', false); }
+  };
   const addSub = () => {
     const value = /** @type {HTMLInputElement} */ (newInput).value.trim();
-    if (!value || list.children.length >= MAX_SUBTASKS) return;
+    if (!value) return;
+    if (list.children.length >= MAX_SUBTASKS) {
+      limitHint.hidden = false;
+      link(newInput, 'subtask-limit', true);
+      announce(limitHint.textContent ?? '');
+      return;
+    }
     list.append(subtaskRow({ id: crypto.randomUUID(), title: value, done: false }, list.children.length));
     /** @type {HTMLInputElement} */ (newInput).value = '';
     newInput.focus();
+    syncLimit();
   };
   addBtn.addEventListener('click', addSub);
   newInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSub(); } });
@@ -91,10 +149,12 @@ export function renderTaskForm(task, { labels, contacts, selfId = null }) {
     const row = del.closest('li');
     const next = row?.nextElementSibling ?? row?.previousElementSibling;
     row?.remove();
+    syncLimit();
     /** @type {HTMLElement} */ ((next?.querySelector('input[type="text"]')) ?? newInput).focus();
   });
   const subs = h('fieldset', { class: 'task-fieldset' }, h('legend', {}, t('task.field.subtasks')), list,
-    h('div', { class: 'subtask-add' }, h('label', { class: 'visually-hidden', for: 'subtask-new' }, t('task.subtask.new')), newInput, addBtn));
+    h('div', { class: 'subtask-add' }, h('label', { class: 'visually-hidden', for: 'subtask-new' }, t('task.subtask.new')), newInput, addBtn), limitHint);
+  syncLimit();
 
   const footer = h('div', { class: 'dialog-footer task-footer' },
     h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-action': 'discard' }, t(edit ? 'task.discard.edit' : 'task.discard.new')),

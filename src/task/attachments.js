@@ -18,10 +18,13 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
   let pending = 0;
   const form = mode === 'form';
   const list = h('ul', { class: 'attachments-list' });
+  const empty = h('p', { class: 'attach-empty' }, t('attach.empty'));
   const status = h('ul', { class: 'attach-status', role: 'status' });
-  host.replaceChildren(h('h3', {}, t('task.field.attachments')), list);
+  host.replaceChildren(h('h3', {}, t('task.field.attachments')), empty, list);
 
   function render() {
+    empty.hidden = items.length > 0;
+    list.hidden = items.length === 0;
     list.replaceChildren(...items.map((it, n) => {
       const btn = h('button', { type: 'button', class: 'thumb', 'aria-label': t('attach.thumb', { n: n + 1, m: items.length, name: it.name }) },
         h('img', { src: it.url, alt: '' }));

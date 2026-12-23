@@ -44,6 +44,16 @@
     color: var(--muted);
   }
 
+  .char-count {
+    justify-self: end;
+    font-variant-numeric: tabular-nums;
+
+    &[data-near] {
+      color: var(--text);
+      font-weight: var(--fw-bold);
+    }
+  }
+
   .field-error {
     display: none;
   }

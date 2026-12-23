@@ -159,3 +159,59 @@ test('focus', async ({ page }) => {
   await expect(dlg(page)).toBeHidden();
   await expect(page).toHaveURL(/\/board$/);
 });
+
+test('Zeichenzähler für Titel', async ({ page }) => {
+  await page.getByRole('button', { name: 'Aufgabe anlegen' }).first().click();
+  await dlg(page).locator('#title').fill('Abc');
+  await expect(dlg(page).locator('#title-count')).toContainText('3 von 120');
+  await expect(dlg(page).locator('#title')).toHaveAttribute('aria-describedby', /title-count/);
+  await expect(dlg(page).locator('#description-count')).toContainText('0 von 2000');
+});
+
+test('Fälligkeit in der Vergangenheit: Hinweis, Speichern möglich', async ({ page }) => {
+  await page.getByRole('button', { name: 'Aufgabe anlegen' }).first().click();
+  await dlg(page).locator('#title').fill('Alt');
+  const d = new Date(Date.now() - 86400000);
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await expect(dlg(page).locator('#dueDate-past')).toBeHidden();
+  await dlg(page).locator('#dueDate').fill(iso);
+  await expect(dlg(page).locator('#dueDate-past')).toBeVisible();
+  await expect(dlg(page).locator('#dueDate')).not.toHaveAttribute('aria-invalid', 'true');
+  await dlg(page).getByRole('button', { name: 'Aufgabe speichern' }).click();
+  await expect(dlg(page)).toBeHidden();
+});
+
+test('Unteraufgaben-Limit wird sichtbar und angesagt', async ({ page }) => {
+  await page.getByRole('button', { name: 'Aufgabe anlegen' }).first().click();
+  const input = dlg(page).locator('#subtask-new');
+  for (let i = 1; i <= 20; i += 1) {
+    await input.fill(`Schritt ${i}`);
+    await input.press('Enter');
+  }
+  await expect(dlg(page).locator('.subtask-list li')).toHaveCount(20);
+  await expect(dlg(page).locator('#subtask-limit')).toBeHidden();
+  await input.fill('Schritt 21');
+  await input.press('Enter');
+  await expect(dlg(page).locator('#subtask-limit')).toBeVisible();
+  await expect(dlg(page).locator('.subtask-list li')).toHaveCount(20);
+  await expect(page.locator('#announcer')).toContainText('Höchstens 20 Unteraufgaben');
+});
+
+for (const vp of [{ width: 1280, height: 600 }, { width: 390, height: 844 }]) {
+  test(`Detailansicht: Leertext Anhänge und opake Aktionsleiste (${vp.width}px)`, async ({ page }) => {
+    await createTask(page, 'Ohne Anhang');
+    await page.setViewportSize(vp);
+    await page.locator('.card-task', { hasText: 'Ohne Anhang' }).first().click();
+    await expect(dlg(page)).toBeVisible();
+    await expect(dlg(page).getByText('Keine Anhänge.')).toBeVisible();
+    const footer = dlg(page).locator('.task-footer');
+    await dlg(page).evaluate((el) => { el.scrollTop = 0; });
+    const bg = await footer.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toMatch(/\/ 0\.|rgba\(.*,\s*0?\.\d+\)|rgba\(.*,\s*0\)/);
+    const f = await footer.boundingBox();
+    const d = await dlg(page).boundingBox();
+    expect(Math.abs(f.x - d.x)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(f.x + f.width - (d.x + d.width))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(f.y + f.height - (d.y + d.height))).toBeLessThanOrEqual(1.5);
+  });
+}

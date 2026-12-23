@@ -18,7 +18,8 @@ function tile({ href, wide, value, label, iconName, danger, note }) {
     note ? h('span', { class: 'stat-note' }, note) : null,
   ];
   if (!href) return h('div', { class: 'stat-tile' }, ...kids);
-  return h('a', { class: 'stat-tile', href, 'data-wide': wide || null, 'aria-label': `${value}, ${label}, ${t('dashboard.tileHint')}` }, ...kids);
+  // Sichtbarer Text bleibt Teil des Namens (2.5.3), der Hinweis kommt als verborgener Zusatz.
+  return h('a', { class: 'stat-tile', href, 'data-wide': wide || null }, ...kids, h('span', { class: 'visually-hidden' }, `, ${t('dashboard.tileHint')}`));
 }
 
 /** @param {any[]} tasks @param {any[]} columns */

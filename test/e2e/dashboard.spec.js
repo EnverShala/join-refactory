@@ -120,7 +120,7 @@ test('Kacheln haben zugaengliche Namen und genug Hoehe', async ({ page }) => {
   await setup(page, full);
   await page.goto('/dashboard');
   const tiles = page.locator('a.stat-tile');
-  await expect(tiles.first()).toHaveAttribute('aria-label', /öffnet gefiltertes Board/);
+  await expect(tiles.first()).toContainText(/öffnet gefiltertes Board/);
   for (const el of await tiles.all()) {
     expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }

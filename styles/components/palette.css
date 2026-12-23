@@ -107,6 +107,28 @@
     border-block-end: 1px solid var(--border-control);
   }
 
+  .app-header [data-action="open-palette"] {
+    margin-inline-start: auto;
+  }
+
+  @media (max-width: 480px) {
+    .app-header {
+      gap: var(--space-sm);
+
+      .guest-chip {
+        min-inline-size: 0;
+      }
+
+      .user-name {
+        display: inline-block;
+        max-inline-size: 7ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     .palette-option[aria-selected="true"] {
       background: Highlight;

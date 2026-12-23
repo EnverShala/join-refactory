@@ -16,6 +16,22 @@ async function act(page, i, action) {
 }
 const dlg = (page) => page.locator('dialog.column-dialog[open]');
 
+/** Legt per Quick-Add so viele Aufgaben an, dass Spalte i mindestens min enthält (WR-11: kein Seed-abhängiges Überspringen). */
+async function ensureTasks(page, i, min) {
+  const cards = col(page, i).locator('li[data-task-id]');
+  let n = await cards.count();
+  while (n < min) {
+    const input = col(page, i).locator('.quick-add input');
+    if (!(await input.isVisible())) await col(page, i).locator('[data-quick-open]').first().click();
+    await input.fill(`Testaufgabe ${n + 1}`);
+    await input.press('Enter');
+    await expect(cards).toHaveCount(n + 1);
+    n += 1;
+  }
+  if (await col(page, i).locator('.quick-add input').isVisible()) await col(page, i).locator('.quick-add input').press('Escape');
+  return n;
+}
+
 test('Umbenennen per Menü, Reload behält den Namen', async ({ page }) => {
   await act(page, 0, 'rename');
   await dlg(page).locator('input').fill('Backlog');
@@ -56,9 +72,8 @@ test('Nach rechts verschieben, Fokus bleibt am Menüknopf, Rand deaktiviert', as
 });
 
 test('Löschen mit Aufgaben: Ziel Pflicht, alle Aufgaben wandern, ein Neurendern', async ({ page }) => {
+  const n = await ensureTasks(page, 0, 2);
   const total = await page.locator('li[data-task-id]').count();
-  const n = await col(page, 0).locator('li[data-task-id]').count();
-  test.skip(n === 0, 'Erste Spalte ohne Aufgaben');
   const target = await col(page, 1).getAttribute('data-column-id');
   const targetCount = await col(page, 1).locator('li[data-task-id]').count();
   await page.evaluate(() => {
@@ -109,8 +124,8 @@ test('Erledigt-Markierung wechselt die Spalte', async ({ page }) => {
 });
 
 test('WIP-Limit: Badge, Ansage, nie blockierend, entfernbar, Validierung', async ({ page }) => {
-  const n = await col(page, 0).locator('li[data-task-id]').count();
-  test.skip(n < 2, 'Erste Spalte hat weniger als zwei Aufgaben');
+  const n = await ensureTasks(page, 0, 2);
+  await ensureTasks(page, 1, 1);
   await act(page, 0, 'wip');
   await dlg(page).locator('input').fill('100');
   await dlg(page).getByRole('button', { name: 'Limit übernehmen' }).click();
@@ -120,7 +135,6 @@ test('WIP-Limit: Badge, Ansage, nie blockierend, entfernbar, Validierung', async
   await expect(col(page, 0).locator('.wip-badge[data-over]')).toContainText('Limit überschritten');
   // Weitere Karte hinein verschieben ist nicht blockiert.
   const card = col(page, 1).locator('li[data-task-id]').first();
-  test.skip(await card.count() === 0, 'Zweite Spalte leer');
   await card.locator('.card-menu-btn').click();
   const colTitle = await col(page, 0).locator('h2').innerText();
   await page.getByRole('menuitem', { name: colTitle }).first().click();

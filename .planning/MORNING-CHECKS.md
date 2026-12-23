@@ -35,3 +35,4 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 - [x] Erledigt (Iteration 2): WR-02 bis WR-07 behoben (Commits 244b5c6, e5883fe, e836412, 6484b65). Manuell prüfen: Browser-Zurück bei geändertem Dialog fragt nach (WR-05), zwei schnelle Datei-Auswahlen bei 9 Bildern ergeben höchstens 10 (WR-03).
 - [ ] CR-01: Den älteren Undo-Toast beim neuen Löschen zusätzlich schließen? (Bisher ist er nur wirkungslos.)
 - [ ] Test-Flake: keyboard.spec.js:99 (Toast-Timing) wackelt unter Last, einzeln grün
+- 05-04: Tastatur-Verschieben mit echtem Screenreader (NVDA/VoiceOver) prüfen (Ansagen, Greifen per Leertaste) – Aus dem Nachtlauf

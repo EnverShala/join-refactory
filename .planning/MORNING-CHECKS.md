@@ -57,3 +57,4 @@ Aus dem Nachtlauf (05-07, Phase 5 Abnahme, human-verify). Start: `npm run serve`
 - [ ] WR-08: Das Verschieben-Menü schließt bei Tab und setzt den Fokus auf den Auslöser zurück. Von dort läuft die Tab-Reihenfolge normal weiter. Mit dem Screenreader bestätigen, dass das nach APG so in Ordnung ist.
 - [ ] WR-06: Ist die Karte nicht im Board-DOM, sagt "Verschieben nach ..." aus dem Detail-Dialog jetzt nur einen Hinweis an und verschiebt nicht. Klären, ob archivierte Aufgaben verschiebbar sein sollen. Falls ja, die Spalte aus dem Repository bestimmen.
 - [ ] IN-01 bis IN-04 (Info) wurden bewusst nicht behoben. IN-03 (Fokusverlust des Fensters bestätigt den Tastatur-Grab statt ihn abzubrechen) und IN-04 (Karte springt vor der View Transition zurück) sollten entschieden werden.
+- [ ] Aus dem Nachtlauf (06-03): /settings mit NVDA prüfen (Schalter-Ansage, Gruppen), Kontrast des Schalters im Hell-/Dunkelmodus.

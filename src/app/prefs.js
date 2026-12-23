@@ -34,28 +34,85 @@ export function setTheme(value) {
   document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: value } }));
 }
 
-/** @param {ParentNode} [root] */
-export function initPrefs(root = document) {
-  const themeSet = root.querySelector('[data-pref="theme"]');
-  const langSet = root.querySelector('[data-pref="lang"]');
-  if (themeSet) {
-    const current = currentThemeChoice();
-    for (const r of themeSet.querySelectorAll('input[type="radio"]')) {
+const DENSITIES = ['comfortable', 'compact'];
+
+/** @returns {'comfortable' | 'compact'} */
+export function readDensity() {
+  try {
+    const v = localStorage.getItem('join.density');
+    if (v === 'compact') return 'compact';
+  } catch {
+    // gesperrt
+  }
+  return 'comfortable';
+}
+
+/**
+ * @param {string} value
+ * @param {{ persist?: boolean }} [opts]
+ */
+export function setDensity(value, { persist = false } = {}) {
+  const v = DENSITIES.includes(value) ? value : 'comfortable';
+  document.documentElement.dataset.density = v;
+  const board = document.querySelector('.board');
+  if (board instanceof HTMLElement) board.dataset.density = v;
+  for (const r of document.querySelectorAll('input[name="density"], input[name="settings-density"]')) {
+    const radio = /** @type {HTMLInputElement} */ (r);
+    radio.checked = radio.value === v;
+  }
+  if (persist) {
+    try {
+      localStorage.setItem('join.density', v);
+    } catch {
+      // Storage gesperrt
+    }
+  }
+  document.dispatchEvent(new CustomEvent('densitychange', { detail: { density: v } }));
+}
+
+/** Standard ist an; nur eine aktive Wahl 'off' schaltet ab. */
+export function readShortcutsEnabled() {
+  try {
+    return localStorage.getItem('join.shortcuts') !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+/** @param {boolean} on */
+export function setShortcutsEnabled(on) {
+  try {
+    localStorage.setItem('join.shortcuts', on ? 'on' : 'off');
+  } catch {
+    // Storage gesperrt
+  }
+  document.dispatchEvent(new CustomEvent('shortcutschange', { detail: { enabled: on } }));
+}
+
+/** @param {ParentNode} root @param {string} pref @param {string} current */
+function syncGroups(root, pref, current) {
+  for (const set of root.querySelectorAll(`[data-pref="${pref}"]`)) {
+    for (const r of set.querySelectorAll('input[type="radio"]')) {
       const radio = /** @type {HTMLInputElement} */ (r);
       radio.checked = radio.value === current;
     }
-    themeSet.addEventListener('change', (event) => {
+  }
+}
+
+/** @param {ParentNode} [root] */
+export function initPrefs(root = document) {
+  syncGroups(root, 'theme', currentThemeChoice());
+  syncGroups(root, 'lang', document.documentElement.lang);
+  for (const set of root.querySelectorAll('[data-pref="theme"]')) {
+    set.addEventListener('change', (event) => {
       setTheme(/** @type {HTMLInputElement} */ (event.target).value);
     });
   }
-  if (langSet) {
-    const lang = document.documentElement.lang;
-    for (const r of langSet.querySelectorAll('input[type="radio"]')) {
-      const radio = /** @type {HTMLInputElement} */ (r);
-      radio.checked = radio.value === lang;
-    }
-    langSet.addEventListener('change', (event) => {
+  for (const set of root.querySelectorAll('[data-pref="lang"]')) {
+    set.addEventListener('change', (event) => {
       setLocale(/** @type {HTMLInputElement} */ (event.target).value, { persist: true });
     });
   }
+  document.addEventListener('themechange', () => syncGroups(root, 'theme', currentThemeChoice()));
+  document.addEventListener('localechange', () => syncGroups(root, 'lang', document.documentElement.lang));
 }

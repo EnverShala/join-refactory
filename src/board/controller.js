@@ -2,6 +2,7 @@
 // Board-Controller: Laden, granulares Re-Render, Quick-Add, Dichte (BRD-01/02/03/07/08/09).
 import { h } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
+import { setDensity, readDensity } from '../app/prefs.js';
 import { announce } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
@@ -9,7 +10,6 @@ import { reportStorageError } from '../app/storage-notice.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
 
-const DENSITY_KEY = 'join.density';
 
 /** @param {{ repo: any, root: Document }} ctx */
 export async function initBoard({ repo, root }) {
@@ -131,17 +131,6 @@ export async function initBoard({ repo, root }) {
     if (focus) input.focus();
   }
 
-  function setDensity(/** @type {string} */ value, announceIt = false) {
-    const v = value === 'compact' ? 'compact' : 'comfortable';
-    board.dataset.density = v;
-    const radio = /** @type {HTMLInputElement | null} */ (root.querySelector(`input[name="density"][value="${v}"]`));
-    if (radio) radio.checked = true;
-    if (announceIt) {
-      try { localStorage.setItem(DENSITY_KEY, v); } catch { /* ignorieren */ }
-      announce(t('density.announce', { value: t(`density.${v}`) }));
-    }
-  }
-
   async function load() {
     try {
       await loadLookups();
@@ -181,10 +170,12 @@ export async function initBoard({ repo, root }) {
   }, true);
 
   root.querySelectorAll('input[name="density"]').forEach((r) =>
-    r.addEventListener('change', (e) => setDensity(/** @type {HTMLInputElement} */ (e.target).value, true)));
-  let saved = 'comfortable';
-  try { saved = localStorage.getItem(DENSITY_KEY) ?? saved; } catch { /* ignorieren */ }
-  setDensity(saved);
+    r.addEventListener('change', (e) => {
+      const v = /** @type {HTMLInputElement} */ (e.target).value;
+      setDensity(v, { persist: true });
+      announce(t('density.announce', { value: t(`density.${readDensity()}`) }));
+    }));
+  setDensity(readDensity());
 
   root.addEventListener('visibilitychange', () => { if (root.visibilityState === 'hidden') deleteQueue.commit().catch(() => {}); });
   window.addEventListener('pagehide', () => { deleteQueue.commit().catch(() => {}); });

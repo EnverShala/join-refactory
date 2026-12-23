@@ -216,6 +216,7 @@
     progress::-moz-progress-bar { background: Highlight; }
   }
 
+  :root[data-density="compact"] .board,
   .board[data-density="compact"] {
     & .card-task { padding: var(--space-sm) var(--space-md); gap: var(--space-xs); }
     & .card-desc, & .card-progress progress { display: none; }

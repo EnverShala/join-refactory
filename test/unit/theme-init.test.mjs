@@ -65,3 +65,10 @@ test('werfender Storage: kein Fehler, keine Aenderung', () => {
   assert.equal(r.root.dataset.theme, undefined);
   assert.equal(r.root.lang, 'de');
 });
+
+test('Dichte: Whitelist compact/comfortable, Fremdwert ignoriert', () => {
+  assert.equal(run(new Map([['join.density', 'compact']])).root.dataset.density, 'compact');
+  assert.equal(run(new Map([['join.density', 'comfortable']])).root.dataset.density, 'comfortable');
+  assert.equal(run(new Map([['join.density', 'x']])).root.dataset.density, undefined);
+  assert.equal(run(new Map([['join.density', 'compact']])).calls.set, 0);
+});

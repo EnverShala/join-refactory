@@ -1,0 +1,88 @@
+import { describe, test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runMigrations, MIGRATIONS_DIR } from '../db/migrate.mjs';
+import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
+
+const skip = await dbSkipReason();
+
+describe('Migrationsrunner gegen Postgres', { skip }, () => {
+  let db;
+  let dir;
+
+  beforeEach(async () => {
+    db = await createTestDb({ migrate: false });
+    dir = mkdtempSync(join(tmpdir(), 'migr-db-'));
+  });
+
+  afterEach(async () => {
+    await db.drop();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const put = (name, text) => writeFileSync(join(dir, name), text);
+
+  test('Idempotenz: zweiter Lauf ändert nichts', async () => {
+    put('0001_a.sql', 'create table t (a int);');
+    const first = await runMigrations(db.sql, dir);
+    assert.deepEqual(first.applied, ['0001_a.sql']);
+    const second = await runMigrations(db.sql, dir);
+    assert.deepEqual(second.applied, []);
+    assert.deepEqual(second.skipped, ['0001_a.sql']);
+    const [{ count }] = await db.sql`select count(*)::int as count from schema_migrations`;
+    assert.equal(count, 1);
+  });
+
+  test('Drift: geänderte angewandte Migration wird abgelehnt', async () => {
+    put('0001_a.sql', 'create table t (a int);');
+    await runMigrations(db.sql, dir);
+    put('0001_a.sql', 'create table t (a int, b int);');
+    await assert.rejects(runMigrations(db.sql, dir), /Checksumme geändert/);
+    const cols = await db.sql`select column_name from information_schema.columns where table_name = 't'`;
+    assert.deepEqual(cols.map((c) => c.column_name), ['a']);
+  });
+
+  test('Fehlende Datei wird erkannt', async () => {
+    put('0001_a.sql', 'create table t (a int);');
+    put('0002_b.sql', 'create table u (a int);');
+    await runMigrations(db.sql, dir);
+    rmSync(join(dir, '0002_b.sql'));
+    await assert.rejects(runMigrations(db.sql, dir), /fehlt im Verzeichnis/);
+  });
+
+  test('Rollback: fehlerhafte Migration hinterlässt nichts', async () => {
+    put('0001_a.sql', 'create table t (a int);');
+    put('0002_b.sql', 'create table ok_teil (a int); select 1/0;');
+    await assert.rejects(runMigrations(db.sql, dir), /0002_b\.sql fehlgeschlagen/);
+    const [{ reg }] = await db.sql`select to_regclass('ok_teil') as reg`;
+    assert.equal(reg, null);
+    const rows = await db.sql`select version from schema_migrations order by version`;
+    assert.deepEqual(rows.map((r) => r.version), [1]);
+  });
+
+  test('Mehrere Statements in einer Datei (A1)', async () => {
+    put('0001_a.sql', 'create table m1 (a int); create table m2 (a int); insert into m1 values (1);');
+    await runMigrations(db.sql, dir);
+    const [{ n }] = await db.sql`select count(*)::int as n from m1`;
+    assert.equal(n, 1);
+    const [{ reg }] = await db.sql`select to_regclass('m2') as reg`;
+    assert.notEqual(reg, null);
+  });
+
+  test('Paralleler Doppellauf wendet jede Datei genau einmal an', async () => {
+    put('0001_a.sql', 'create table p1 (a int);');
+    put('0002_b.sql', 'create table p2 (a int);');
+    const [r1, r2] = await Promise.all([runMigrations(db.sql, dir), runMigrations(db.sql, dir)]);
+    assert.equal(r1.applied.length + r2.applied.length, 2);
+    const [{ count }] = await db.sql`select count(*)::int as count from schema_migrations`;
+    assert.equal(count, 2);
+  });
+
+  test('Echte Migrationen setzen schema_origin', async () => {
+    await runMigrations(db.sql, MIGRATIONS_DIR);
+    const [row] = await db.sql`select value from meta where key = 'schema_origin'`;
+    assert.equal(row.value, 'join-v2');
+  });
+});

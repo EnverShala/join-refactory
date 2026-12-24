@@ -1,0 +1,17 @@
+{
+  "name": "join-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.5",
+    "postgres": "4.3.0"
+  }
+}

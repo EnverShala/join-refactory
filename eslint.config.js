@@ -16,7 +16,7 @@ export default [
   {
     ignores: [
       'node_modules/**', 'dist/**', 'test-results/**', 'playwright-report/**', 'blob-report/**',
-      'test/fixtures/**', 'public/**', '.planning/**',
+      'test/fixtures/**', 'public/**', '.planning/**', 'server/node_modules/**',
     ],
   },
   js.configs.recommended,
@@ -56,7 +56,7 @@ export default [
     languageOptions: { sourceType: 'script' },
   },
   {
-    files: ['scripts/**', 'tools/**', 'test/**', '*.config.js'],
+    files: ['scripts/**', 'tools/**', 'test/**', 'server/**', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

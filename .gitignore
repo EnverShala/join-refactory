@@ -4,3 +4,7 @@ playwright-report/
 blob-report/
 .cache/
 dist/
+
+.env
+.env.*
+!.env.example

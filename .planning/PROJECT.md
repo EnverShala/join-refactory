@@ -14,6 +14,8 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 
 **v1.0 Frontend v1 – Tiefsee** shipped 2026-12-23 (Phasen 1–7, 62 Pläne, 153 Tasks). Audit-Status `tech_debt`, keine Blocker. Vor einer Veröffentlichung fehlen noch die Betreiberdaten in den Rechtstexten, die manuellen Screenreader-, Touch- und Safari-Prüfungen sowie eine ruhige Lighthouse-Messung (siehe `.planning/MORNING-CHECKS.md`).
 
+**v2.0 Fortschritt:** Phase 8 (Server-Fundament) abgeschlossen am 2026-12-24: `server/`-Paket mit genau drei gepinnten Abhängigkeiten (hono, @hono/node-server, postgres), eigener SQL-Migrationsrunner mit Checksumme und Advisory-Lock, Konfiguration per Umgebung (`.env.example`), Docker Compose mit Dev- und Test-Postgres, isolierte Test-Datenbanken, same-origin-Server auf Port 4174 mit `/api/health` und unveränderter CSP (SRV-01, SRV-02, SRV-03, SRV-05, SRV-06).
+
 ## Current Milestone: v2.0 Backend – gemeinsames Board
 
 **Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
@@ -140,4 +142,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-24 — Milestone v2.0 started*
+*Last updated: 2026-12-24 — Phase 8 Server-Fundament abgeschlossen*

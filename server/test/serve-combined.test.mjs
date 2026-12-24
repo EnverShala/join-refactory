@@ -4,11 +4,11 @@ import { request } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { createCombinedServer, reportError } from '../main.mjs';
+import { createCombinedServer, reportError, probeErrorMessage } from '../main.mjs';
 import { createApp } from '../app.mjs';
 import { loadConfig } from '../config.mjs';
 import { CSP } from '../../tools/csp.mjs';
-import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
+import { createTestDb, dbSkipReason, TEST_DATABASE_URL } from './helpers/test-db.mjs';
 
 const mainPath = fileURLToPath(new URL('../main.mjs', import.meta.url));
 const config = loadConfig({ DATABASE_URL: 'postgres://u:p@127.0.0.1:1/x', REGISTRATION: 'open' });
@@ -103,6 +103,23 @@ test('reportError: unerwarteter Fehler nennt Name und Code, nie die Meldung', (t
   assert.ok(!lines[0].includes('geheim'));
 });
 
+test('WR-02: probeErrorMessage unterscheidet Auth, fehlende DB und Unerreichbarkeit', () => {
+  const url = 'postgres://join:geheimesPW@127.0.0.1:55432/join';
+  const msg = (code) => probeErrorMessage(Object.assign(new Error('geheim-msg'), { code }), url);
+  assert.match(msg('28P01'), /Anmeldung abgelehnt/);
+  assert.match(msg('3D000'), /existiert nicht/);
+  for (const code of ['ECONNREFUSED', 'ETIMEDOUT', 'CONNECT_TIMEOUT', 'PROBE_TIMEOUT', 'ENOTFOUND']) {
+    assert.match(msg(code), /nicht erreichbar/, code);
+  }
+  assert.match(msg('08P01'), /Verbindungsprobe fehlgeschlagen \(08P01\)/);
+  assert.doesNotMatch(msg('28P01'), /nicht erreichbar/);
+  for (const code of ['28P01', '3D000', 'ECONNREFUSED', 'XX000', undefined]) {
+    const m = msg(code);
+    assert.match(m, /127\.0\.0\.1:55432\/join/);
+    assert.ok(!m.includes('geheim'), m);
+  }
+});
+
 describe('Start gegen Test-Postgres', { skip: await dbSkipReason() }, () => {
   test('WR-01: belegter Port meldet Port und beendet sich sofort (Pool geschlossen)', async () => {
     const db = await createTestDb();
@@ -122,5 +139,24 @@ describe('Start gegen Test-Postgres', { skip: await dbSkipReason() }, () => {
       await new Promise((ok) => blocker.close(ok));
       await db.drop();
     }
+  });
+
+  test('WR-02: falsches Passwort wird als Anmeldefehler gemeldet, nicht als unerreichbar', () => {
+    const u = new URL(TEST_DATABASE_URL);
+    u.password = 'falschesPW-geheim';
+    const r = runMain({ DATABASE_URL: u.toString(), REGISTRATION: 'open' });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /Anmeldung abgelehnt/);
+    assert.ok(!r.stderr.includes('falschesPW-geheim'));
+    assert.ok(!r.stderr.includes('    at '));
+  });
+
+  test('WR-02: fehlende Datenbank wird als solche gemeldet', () => {
+    const u = new URL(TEST_DATABASE_URL);
+    u.pathname = '/join_gibtsnicht_test';
+    const r = runMain({ DATABASE_URL: u.toString(), REGISTRATION: 'open' });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /existiert nicht/);
+    assert.ok(!r.stderr.includes('    at '));
   });
 });

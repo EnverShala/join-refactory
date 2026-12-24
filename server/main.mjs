@@ -25,15 +25,40 @@ export function createCombinedServer({ app, root = REPO_ROOT }) {
   return createServer((req, res) => (API_RE.test(req.url ?? '') ? api(req, res) : files(req, res)));
 }
 
+// Netzwerk- und Zeitfehler: Server läuft nicht oder ist nicht erreichbar
+const UNREACHABLE = new Set(['ECONNREFUSED', 'ETIMEDOUT', 'CONNECT_TIMEOUT', 'PROBE_TIMEOUT', 'EHOSTUNREACH', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET']);
+
+/**
+ * Übersetzt einen Fehler der Erreichbarkeitsprobe in eine geheimnisfreie Meldung.
+ * Nutzt nur err.code, nie err.message (kann Benutzernamen o. Ä. enthalten).
+ * @param {unknown} err
+ * @param {string} databaseUrl
+ */
+export function probeErrorMessage(err, databaseUrl) {
+  const where = `Datenbank unter ${redactUrl(databaseUrl)}`;
+  const code = /** @type {{ code?: unknown }} */ (err)?.code;
+  if (code === '28P01' || code === '28000') {
+    return `${where}: Anmeldung abgelehnt. Benutzer und Passwort in DATABASE_URL prüfen.`;
+  }
+  if (code === '3D000') return `${where} existiert nicht. Datenbanknamen in DATABASE_URL prüfen.`;
+  if (typeof code === 'string' && UNREACHABLE.has(code)) {
+    return `${where} nicht erreichbar. Läuft "npm run db:up"? DATABASE_URL in .env prüfen.`;
+  }
+  const suffix = typeof code === 'string' ? ` (${code})` : '';
+  return `${where}: Verbindungsprobe fehlgeschlagen${suffix}. DATABASE_URL und Server-Einstellungen (z. B. SSL) prüfen.`;
+}
+
 async function probeDb(sql, config) {
   let timer;
   try {
     await Promise.race([
       sql`select 1`,
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 10000); }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'PROBE_TIMEOUT' })), 10000);
+      }),
     ]);
-  } catch {
-    throw new StartError(`Datenbank unter ${redactUrl(config.databaseUrl)} nicht erreichbar. Läuft "npm run db:up"? DATABASE_URL in .env prüfen.`);
+  } catch (err) {
+    throw new StartError(probeErrorMessage(err, config.databaseUrl));
   } finally {
     clearTimeout(timer);
   }

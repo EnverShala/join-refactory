@@ -121,7 +121,7 @@ Siehe `.planning/phases/07-rechtliches-datenhoheit-h-rtung/07-REVIEW-FIX.md`.
 ## Phase 08 Abnahme (Server-Fundament)
 
 Aus dem Nachtlauf (08-06), am 2026-12-24 mit laufendem Docker automatisch ausgeführt (`.env` per node:crypto angelegt, nicht versioniert).
-- [ ] SRV-01 Browser: http://127.0.0.1:4174/ und /board öffnen (`npm run db:up`, `npm run server`), DevTools-Konsole ohne CSP-Verstoß. Automatisch belegt: /api/health liefert 200 und `{"status":"ok"}`, Header content-security-policy mit `default-src 'self'` auf /, `npm run migrate` meldet 0 angewendet. Offen bleibt nur die Konsolenprüfung im Browser.
+- [x] (automatisiert per Playwright/Edge belegt, 2026-12-24: keine CSP-Verstöße, keine Konsolenfehler auf /, /dashboard, /board, /contacts) SRV-01 Browser: http://127.0.0.1:4174/ und /board öffnen (`npm run db:up`, `npm run server`), DevTools-Konsole ohne CSP-Verstoß. Automatisch belegt: /api/health liefert 200 und `{"status":"ok"}`, Header content-security-policy mit `default-src 'self'` auf /, `npm run migrate` meldet 0 angewendet. Offen bleibt nur die Konsolenprüfung im Browser.
 - [x] `npm run db:test:up` und `REQUIRE_DB=1 npm run test:server`: 55 Tests, 55 bestanden, 0 übersprungen; danach 0 `join_*_test`-Datenbanken (SRV-02, SRV-05)
 - [x] A1: postgres.js `unsafe()` mit mehreren Statements funktioniert (Test "Mehrere Statements in einer Datei (A1)" grün)
 - [x] A2: PG-18-Volume auf `/var/lib/postgresql` korrekt, Daten überleben `npm run db:down` + `npm run db:up` (`schema_origin` = `join-v2`)

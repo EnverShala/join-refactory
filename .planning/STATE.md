@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: verifying
-stopped_at: Milestone v1.0 abgeschlossen und archiviert
-last_updated: "2026-12-24T17:12:21.672Z"
+status: ready_to_plan
+stopped_at: Phase 08 complete (6/6) — ready to discuss Phase 9
+last_updated: 2026-12-24T17:31:22.599Z
 last_activity: 2026-12-24
 progress:
   total_phases: 7
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Phase 08 — server-fundament
+**Current focus:** Phase 9 — pgengine und server repository
 
 ## Current Position
 
-Phase: 08 (server-fundament) — EXECUTING
-Plan: 6 of 6
-Status: Phase complete — ready for verification
+Phase: 9
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-12-24
 
 Progress: [██░░░░░░░░] 17%
@@ -36,7 +36,7 @@ Progress: [██░░░░░░░░] 17%
 
 **Velocity:**
 
-- Total plans completed: 62 (153 Tasks)
+- Total plans completed: 68 (153 Tasks)
 - Zeitraum: 2026-12-22 → 2026-12-23
 
 **By Phase:**
@@ -50,6 +50,7 @@ Progress: [██░░░░░░░░] 17%
 | 5 | 7 | - | - |
 | 6 | 9 | - | - |
 | 7 | 12 | - | - |
+| 08 | 6 | - | - |
 
 ## Accumulated Context
 

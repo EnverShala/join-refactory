@@ -120,11 +120,11 @@ Siehe `.planning/phases/07-rechtliches-datenhoheit-h-rtung/07-REVIEW-FIX.md`.
 
 ## Phase 08 Abnahme (Server-Fundament)
 
-Aus dem Nachtlauf (08-06). Der Docker-Daemon war nicht erreichbar (Docker Desktop nicht gestartet), daher wurde nichts davon automatisch belegt und keine `.env` angelegt.
-- [ ] Docker Desktop starten; `.env` aus `.env.example` anlegen, `POSTGRES_PASSWORD` und Passwort in `DATABASE_URL` auf denselben eigenen Wert setzen; `npm run db:up`, `npm run server`, http://127.0.0.1:4174/ und /board öffnen, DevTools-Konsole ohne CSP-Verstoß; /api/health zeigt `{"status":"ok"}` (SRV-01)
-- [ ] `npm run db:test:up` und `REQUIRE_DB=1 npm run test:server` ohne Skips grün, keine `join_*_test`-Datenbank übrig (SRV-02, SRV-05)
-- [ ] A1: postgres.js `unsafe()` mit mehreren Statements (Ergebnis aus migrate.db.test.mjs, bisher ungetestet)
-- [ ] A2: PG-18-Volume auf `/var/lib/postgresql`, Daten überleben `npm run db:down` + `npm run db:up` (`select value from meta where key='schema_origin'` liefert `join-v2`)
-- [ ] A3 (Entscheidung): Standard `REGISTRATION=code` im Code (sicherer Default, ohne REGISTRATION_CODE startet der Server nicht), `.env.example` setzt `open` für Entwicklung. Bestätigen oder anderen Default wählen
-- [ ] A4: Ports 4174, 55432, 55433 frei; bei Konflikt PORT bzw. Compose-Port anpassen
+Aus dem Nachtlauf (08-06), am 2026-12-24 mit laufendem Docker automatisch ausgeführt (`.env` per node:crypto angelegt, nicht versioniert).
+- [ ] SRV-01 Browser: http://127.0.0.1:4174/ und /board öffnen (`npm run db:up`, `npm run server`), DevTools-Konsole ohne CSP-Verstoß. Automatisch belegt: /api/health liefert 200 und `{"status":"ok"}`, Header content-security-policy mit `default-src 'self'` auf /, `npm run migrate` meldet 0 angewendet. Offen bleibt nur die Konsolenprüfung im Browser.
+- [x] `npm run db:test:up` und `REQUIRE_DB=1 npm run test:server`: 55 Tests, 55 bestanden, 0 übersprungen; danach 0 `join_*_test`-Datenbanken (SRV-02, SRV-05)
+- [x] A1: postgres.js `unsafe()` mit mehreren Statements funktioniert (Test "Mehrere Statements in einer Datei (A1)" grün)
+- [x] A2: PG-18-Volume auf `/var/lib/postgresql` korrekt, Daten überleben `npm run db:down` + `npm run db:up` (`schema_origin` = `join-v2`)
+- [x] A3 (Entscheidung): bestätigt vom Nutzer (2026-12-24): `REGISTRATION=code` bleibt Default im Code, `.env.example` setzt `open` für Entwicklung
+- [x] A4: Ports 4174, 55432, 55433 waren frei, Server und beide Postgres liefen ohne Konflikt
 - [ ] A6 (Info): `0001_init.sql` enthält nur `meta`, das Entitäten-Schema kommt in Phase 9

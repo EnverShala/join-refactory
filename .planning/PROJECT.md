@@ -14,6 +14,18 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 
 **v1.0 Frontend v1 – Tiefsee** shipped 2026-12-23 (Phasen 1–7, 62 Pläne, 153 Tasks). Audit-Status `tech_debt`, keine Blocker. Vor einer Veröffentlichung fehlen noch die Betreiberdaten in den Rechtstexten, die manuellen Screenreader-, Touch- und Safari-Prüfungen sowie eine ruhige Lighthouse-Messung (siehe `.planning/MORNING-CHECKS.md`).
 
+## Current Milestone: v2.0 Backend – gemeinsames Board
+
+**Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
+
+**Target features:**
+- REST-API mit Hono und PostgreSQL; `HttpRepository` ersetzt die IndexedDB-Engine über dasselbe Repository-Interface, Contract-Suite läuft auch gegen den Server, SQL-Migrationen als nummerierte Dateien
+- Echte Anmeldung: offene Registrierung, Login/Logout mit HttpOnly-Session-Cookie, Passwort-Hashing mit Argon2/scrypt, Passwort im Konto ändern
+- Gemeinsames Board für alle Nutzer, optimistisches Locking über Versionen (auch beim Verschieben), Abgleich per Hintergrund-Abfrage
+- Gast-Zugang bleibt lokale Demo in IndexedDB; lokale Daten per Export/Import auf den Server übernehmbar
+
+**Key context:** PostgreSQL lokal per Docker Compose (eigene Test-DB). Kein Passwort-Reset per Mail, kein Hosting/Deployment (API-04) und kein Aktivitätsprotokoll (API-05) in v2.0. Frontend bleibt ohne Laufzeit-Abhängigkeiten; DSGVO und WCAG 2.2 AA gelten weiter.
+
 ## Requirements
 
 ### Validated
@@ -44,13 +56,16 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 - [ ] Manueller Screenreader-Test (NVDA + Firefox, VoiceOver + Safari) und Ergebnis in die Barrierefreiheitserklärung eintragen (LEG-02/LEG-04)
 - [ ] Lighthouse-Performance ≥ 95 auf ruhigem Rechner nachweisen (QLT-01, gemessen 0,86–0,92)
 
-<!-- Ziele für die nächsten Milestones, Details bei /gsd-new-milestone -->
+<!-- v2.0 Backend – gemeinsames Board (Details in REQUIREMENTS.md) -->
 
-- [ ] v2 Backend: REST-API mit Node.js (minimal, z. B. Hono) und PostgreSQL ersetzt den lokalen IndexedDB-Adapter (API-01)
-- [ ] v2 Backend: echte Authentifizierung mit Session-Cookie (HttpOnly) und Passwort-Hashing per Argon2/scrypt (API-02)
-- [ ] v2 Backend: mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen (API-03)
-- [ ] v2 Backend: Hosting auf einem EU/DE-Server mit Deployment-Doku (API-04)
-- [ ] v2 Backend: Aktivitätsprotokoll pro Task (API-05)
+- [ ] REST-API mit Hono und PostgreSQL ersetzt den lokalen IndexedDB-Adapter für angemeldete Nutzer (API-01)
+- [ ] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02)
+- [ ] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03)
+
+<!-- Spätere Milestones -->
+
+- [ ] Hosting auf einem EU/DE-Server mit Deployment-Doku, Passwort-Reset per Mail (API-04)
+- [ ] Aktivitätsprotokoll pro Task (API-05)
 - [ ] v3: MCP-Server, über den KIs Tasks lesen, anlegen, verschieben und kommentieren (über die REST-API) (MCP-01)
 - [ ] v3: native Mobile App (voraussichtlich Capacitor) bzw. PWA mit Offline-Fähigkeit (APP-01, APP-02)
 
@@ -93,7 +108,8 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 | Natives CSS statt Tailwind | Keine Abhängigkeit, kein Build, moderne CSS-Features reichen | ✓ Good — `@layer`, OKLCH und `light-dark()` haben das ganze Designsystem getragen |
 | Frontend zuerst, lokale Datenschicht hinter einem API-Interface | Frontend voll nutzbar; Backend später ohne UI-Umbau einsteckbar | ✓ Good — umgesetzt mit IndexedDB statt LocalStorage, Contract-Suite sichert den späteren HttpRepository-Tausch |
 | DE + EN umschaltbar | Zielgruppe DE, Original auf EN | ✓ Good — Schlüsselgleichheit per Test gesichert |
-| Backend später: Node.js minimal + PostgreSQL | Ein JS-Stack, MCP-SDK in JS/TS erstklassig | — Pending (v2) |
+| Backend: Node.js mit Hono + PostgreSQL (Docker Compose lokal) | Ein JS-Stack, MCP-SDK in JS/TS erstklassig; Hono statt node:http (Nutzerwahl 2026-12-24) | — Pending (v2.0) |
+| v2.0: offene Registrierung, ein gemeinsames Board, Gast bleibt lokale Demo, Abgleich per Polling | Nutzerwahl 2026-12-24; einfach und robust, wie im alten Join | — Pending (v2.0) |
 | Designrichtung C „Tiefsee“ (Sketch 001): Navy/Cyan-Evolution, Dark-first, Glas, Verlaufs-Logo „J + Kachel“ | Vom Nutzer gewählt; vertraut zur alten Marke, aber modern | ✓ Good — Glas brauchte ein zweistufiges Kontrast-Gate und forced-colors-Fallbacks |
 | Schrift: Manrope Variable, selbst gehostet (WOFF2, OFL) | DSGVO, Variable Font, gute Lesbarkeit | ✓ Good — CLS = 0 beim Font-Swap |
 | Standardsprache DE ohne navigator.language-Ableitung; Theme ohne Wahl = System, Design dark-first | Auto-Mode-Entscheidung des Orchestrators | ✓ Good |
@@ -124,4 +140,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-23 after v1.0 milestone*
+*Last updated: 2026-12-24 — Milestone v2.0 started*

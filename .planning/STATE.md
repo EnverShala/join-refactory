@@ -1,17 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: Frontend v1 – Tiefsee
-status: Awaiting next milestone
-stopped_at: Milestone v1.0 abgeschlossen und archiviert (2026-12-23)
-last_updated: "2026-12-23T19:39:10.027Z"
-last_activity: 2026-12-23 — Milestone v1.0 completed and archived
+milestone: v2.0
+milestone_name: Backend – gemeinsames Board
+status: planning
+last_updated: "2026-12-24T00:28:27.333Z"
+last_activity: 2026-12-24
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 62
-  completed_plans: 62
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -25,10 +24,10 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 ## Current Position
 
-Phase: Milestone v1.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-23 — Milestone v1.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-24 — Milestone v2.0 started
 
 ## Performance Metrics
 

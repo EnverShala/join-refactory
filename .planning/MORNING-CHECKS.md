@@ -117,3 +117,14 @@ Siehe `.planning/phases/07-rechtliches-datenhoheit-h-rtung/07-REVIEW-FIX.md`.
 - [ ] `npm run build` bricht jetzt bei offenen Platzhaltern ab (gewollt, WR-09). Für lokale Messungen `npm run build:dev` bzw. `npm run lighthouse:dist` verwenden.
 - [ ] Hosting-Vorlage (docs/hosting-headers.md) nach dem Deploy prüfen: `curl -I` auf `/`, `/imprint` und `/public/fonts/...` muss CSP mit `frame-ancestors 'none'` und alle Sicherheits-Header zeigen. `/package.json` und `/.git/` müssen 404/403 liefern.
 - [ ] Offen (Info, nicht im Umfang): IN-01 bis IN-04 aus 07-REVIEW.md.
+
+## Phase 08 Abnahme (Server-Fundament)
+
+Aus dem Nachtlauf (08-06). Der Docker-Daemon war nicht erreichbar (Docker Desktop nicht gestartet), daher wurde nichts davon automatisch belegt und keine `.env` angelegt.
+- [ ] Docker Desktop starten; `.env` aus `.env.example` anlegen, `POSTGRES_PASSWORD` und Passwort in `DATABASE_URL` auf denselben eigenen Wert setzen; `npm run db:up`, `npm run server`, http://127.0.0.1:4174/ und /board öffnen, DevTools-Konsole ohne CSP-Verstoß; /api/health zeigt `{"status":"ok"}` (SRV-01)
+- [ ] `npm run db:test:up` und `REQUIRE_DB=1 npm run test:server` ohne Skips grün, keine `join_*_test`-Datenbank übrig (SRV-02, SRV-05)
+- [ ] A1: postgres.js `unsafe()` mit mehreren Statements (Ergebnis aus migrate.db.test.mjs, bisher ungetestet)
+- [ ] A2: PG-18-Volume auf `/var/lib/postgresql`, Daten überleben `npm run db:down` + `npm run db:up` (`select value from meta where key='schema_origin'` liefert `join-v2`)
+- [ ] A3 (Entscheidung): Standard `REGISTRATION=code` im Code (sicherer Default, ohne REGISTRATION_CODE startet der Server nicht), `.env.example` setzt `open` für Entwicklung. Bestätigen oder anderen Default wählen
+- [ ] A4: Ports 4174, 55432, 55433 frei; bei Konflikt PORT bzw. Compose-Port anpassen
+- [ ] A6 (Info): `0001_init.sql` enthält nur `meta`, das Entitäten-Schema kommt in Phase 9

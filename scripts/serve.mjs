@@ -58,16 +58,16 @@ export function pickLang(header) {
   return best ?? 'de';
 }
 
-const HEADERS = {
+export const HEADERS = {
   'content-security-policy': CSP,
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'cache-control': 'no-store',
 };
 
-export function createAppServer({ root = process.cwd() } = {}) {
+export function createStaticHandler({ root = process.cwd() } = {}) {
   const ROOT = resolve(root);
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { ...HEADERS, allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' }).end('405');
       return;
@@ -116,7 +116,11 @@ export function createAppServer({ root = process.cwd() } = {}) {
     } catch {
       res.writeHead(404, { ...HEADERS, 'content-type': 'text/plain; charset=utf-8' }).end('404');
     }
-  });
+  };
+}
+
+export function createAppServer(opts = {}) {
+  return createServer(createStaticHandler(opts));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

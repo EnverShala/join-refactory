@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 Frontend v1 – Tiefsee** — Phasen 1–7 (shipped 2026-12-23)
-- 📋 **v2 Backend** — echte REST-API mit Auth, PostgreSQL, Hosting EU/DE (geplant, noch nicht definiert)
+- 🚧 **v2.0 Backend – gemeinsames Board** — Phasen 8–14 (in Planung)
 - 📋 **v3 App & KI** — MCP-Server, native App bzw. PWA (geplant, noch nicht definiert)
 
 ## Phasen
@@ -23,9 +23,116 @@ Vollständige Phasendetails: `.planning/milestones/v1.0-ROADMAP.md`. Requirement
 
 </details>
 
-### 📋 Nächster Milestone (noch nicht geplant)
+### 🚧 v2.0 Backend – gemeinsames Board (Phasen 8–14)
 
-Wird mit `/gsd-new-milestone` definiert. Phasennummerierung läuft weiter ab Phase 8.
+Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein Team arbeitet gemeinsam auf einem Board. Der Gast bleibt eine lokale Demo. Grundlage: `.planning/research/SUMMARY.md`.
+
+- [ ] **Phase 8: Server-Fundament** - Server-Gerüst, Docker-Postgres, Migrationen, Konfiguration, Test-DB, same-origin
+- [ ] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank
+- [ ] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
+- [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
+- [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
+- [ ] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte
+- [ ] **Phase 14: Härtung und Abnahme** - Querschnittsnachweise: i18n, Kontrast, axe, Browser, Log-Audit, Hosting-Doku
+
+## Phase Details
+
+### Phase 8: Server-Fundament
+**Goal**: Entwickler kann Datenbank und Server lokal reproduzierbar starten, und das Fundament (Schema-Migrationen, Konfiguration, Test-Isolation, same-origin-Auslieferung) steht, bevor Fachlogik darauf gebaut wird
+**Depends on**: Nothing (erste Phase von v2.0; baut auf v1.0 auf)
+**Requirements**: SRV-01, SRV-02, SRV-03, SRV-05, SRV-06
+**Research-Flag**: keine (Standardmuster: Migrationsrunner, Docker Compose, Test-DB-Isolation)
+**Success Criteria** (what must be TRUE):
+  1. Entwickler startet mit `docker compose up` PostgreSQL und mit einem npm-Skript den Server; unter derselben Origin liefert der Server Frontend und `/api/health`, die CSP `default-src 'self'` bleibt unverändert und die Konsole meldet keine Verstöße
+  2. Der Migrationsrunner wendet nummerierte SQL-Dateien idempotent, transaktional und mit Checksumme an; ein zweiter Lauf ändert nichts, eine nachträglich geänderte, bereits angewendete Migration wird abgelehnt
+  3. `server/package.json` enthält ausschließlich `hono`, `@hono/node-server` und `postgres` als Laufzeit-Abhängigkeiten, und `check-deps` für das Frontend bleibt grün
+  4. Server-Tests laufen gegen eine isolierte `_test`-Datenbank ohne Restzustand und sind getrennt aufrufbar; `npm test` läuft ohne Docker durch und überspringt DB-Tests mit klarer Meldung
+  5. Datenbank-URL, Registrierungsmodus, Team-Code, Sitzungsdauern und Upload-Limits kommen aus Umgebungsvariablen mit dokumentierten Standardwerten (`.env.example`); fehlende Pflichtwerte brechen den Start mit verständlicher Meldung ab, im Repo liegen keine Geheimnisse
+**Plans**: TBD
+
+### Phase 9: PgEngine und Server-Repository
+**Goal**: Der Server führt dieselbe Repository-Fachlogik wie das Frontend aus, mit Postgres als Speicher, und beweist das durch die bestehende Contract-Suite, bevor HTTP und Auth ins Spiel kommen
+**Depends on**: Phase 8
+**Requirements**: SRV-04
+**Research-Flag**: Spike nötig (`postgres.js` `sql.begin`, `set_config(..., true)`, `pg_advisory_xact_lock`, Trigger mit `INSERT ... ON CONFLICT`, Reihenfolge `#clearOtherDone` gegen den partiellen Unique-Index)
+**Success Criteria** (what must be TRUE):
+  1. Die vorhandene Contract-Suite läuft grün gegen `Repository` über `PgEngine` direkt in Postgres, inklusive Kaskaden, Delete-Snapshot und erwarteter Ereignisse
+  2. Zwei parallele Updates mit derselben Version ergeben genau einen Sieger und einen Versionskonflikt; parallele Verschiebungen (`Promise.all`) in dieselbe Spalte erzeugen eine eindeutige, deterministische Reihenfolge
+  3. Jede Datenänderung (auch Kaskaden) landet atomar im `change_log` mit ansteigender Sequenz und Urheber-Instanz
+  4. Alles unter `src/data/` bleibt DOM-frei und ist in Node importierbar; ein Test sichert das ab, sodass das Frontend ohne Umzug dieselben Module weiter nutzt
+**Plans**: TBD
+
+### Phase 10: Authentifizierung und Querschnitt-Schutz
+**Goal**: Nutzer können sich je nach Registrierungsmodus registrieren, anmelden und abmelden, und jede API-Route entsteht hinter Default-deny, CSRF-Schutz und Rate-Limit
+**Depends on**: Phase 9
+**Requirements**: AUTH-07, AUTH-08, AUTH-09, AUTH-10, AUTH-11, AUTH-12, AUTH-13, AUTH-15
+**Research-Flag**: Recherche nötig (`crypto.argon2` in Ziel-LTS inkl. Stabilität und scrypt-Fallback, `@hono/node-server` 2.x und Hono-Cookie/`getConnInfo` per Context7, aktuelle OWASP-Parameter, Safari-`Secure`-Cookie auf `localhost`)
+**Success Criteria** (what must be TRUE):
+  1. Nutzer registriert sich mit Name, E-Mail und Passwort; bei `REGISTRATION=open` ohne weitere Angabe, bei `code` nur mit gültigem Team-Code, bei `closed` gar nicht; die Maske zeigt je Modus Code-Feld bzw. Hinweis und nennt, dass alle Mitglieder dasselbe Board sehen
+  2. Nutzer meldet sich an und bleibt über Seitenwechsel angemeldet (HttpOnly-Cookie, in Produktion `Secure` und `__Host-`); jeder Login erzeugt eine neue Sitzung, Abmelden macht die Sitzung serverseitig ungültig (alte Cookie-Werte liefern 401)
+  3. Falsche E-Mail und falsches Passwort liefern dieselbe Antwort in gleicher Zeit; wiederholte Versuche pro IP und E-Mail werden gedrosselt, ohne IPs dauerhaft zu speichern
+  4. Nutzer ändert sein Passwort mit Eingabe des alten; danach sind alle anderen Sitzungen beendet; bei Registrierung und Passwortwechsel erscheint ein Stärke-Hinweis ohne Fremddienst (Mindestlänge, lokale Liste häufiger Passwörter)
+  5. Passwörter liegen nur als Argon2id-Hash (Fallback scrypt) und Sitzungstokens nur als Hash in der Datenbank; ein Test belegt, dass jede API-Route außer Anmeldung ohne Cookie 401 liefert und schreibende Aufrufe mit fremdem Origin trotz gültigem Cookie 403 liefern
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 11: REST-API, HttpRepository und Moduswechsel
+**Goal**: Angemeldete Nutzer arbeiten im Browser auf dem gemeinsamen Server-Board, das sich wie das lokale Board anfühlt, während der Gast ausschließlich lokal arbeitet
+**Depends on**: Phase 10
+**Requirements**: SYNC-01, SYNC-03, SYNC-07, SYNC-08, SYNC-09, AUTH-14
+**Research-Flag**: Recherche nötig (Inventur der Contract-Fälle mit handgebauten Snapshots, `caps`-Flags, Snapshot-Felder in der UI, `getRequestListener` in `@hono/node-server` 2.x)
+**Success Criteria** (what must be TRUE):
+  1. Zwei angemeldete Nutzer sehen dasselbe Board mit denselben Tasks, Spalten, Labels und Kontakten und können sie anlegen, bearbeiten und löschen; die Contract-Suite läuft zusätzlich über HTTP grün
+  2. Eine Karte per Drag oder Tastatur zu verschieben funktioniert auf dem Server; die Position berechnet der Server atomar, und bei Versionskonflikt wird das optimistische Update zurückgerollt und per Live-Region angesagt
+  3. Löschen mit Undo stellt Task samt Anhängen und Zuweisungen auf dem Server wieder her; ist das Element inzwischen von anderen gelöscht, erscheint eine klare Meldung statt eines stillen Fehlers
+  4. Nutzer lädt ein Bild an einen Task, der Server nimmt nur echte Bilder bis zum Größenlimit an, zeigt sie nur angemeldeten Nutzern und entfernt sie beim Löschen vollständig
+  5. Der Gast ruft nie `/api` auf, ein angemeldeter Nutzer berührt nie die lokale IndexedDB; ein Wechsel zwischen Gast und Konto verändert keine Daten, und es gibt keinen Rückfall auf IndexedDB im Server-Modus
+  6. Läuft die Sitzung ab, landet der Nutzer mit Hinweis auf dem Login und danach wieder auf der vorigen Seite (nur same-origin-Ziele); der Inhalt eines offenen Dialogs geht dabei nicht verloren
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 12: Sync, Konflikte und Fehler-UX
+**Goal**: Mehrere Nutzer sehen Änderungen der anderen zeitnah und verlässlich, Konflikte und Netzfehler sind sichtbar und für Screenreader zugänglich, ohne laufende Arbeit zu stören
+**Depends on**: Phase 11
+**Requirements**: SYNC-02, SYNC-04, SYNC-05, SYNC-06
+**Research-Flag**: Recherche nötig (Konflikt- und Sync-Ansagen für Screenreader, Zusammenspiel Polling und optimistische Updates; manueller Test mit NVDA und VoiceOver)
+**Success Criteria** (what must be TRUE):
+  1. Ändert Nutzer A eine Karte, erscheint die Änderung bei Nutzer B ohne Neuladen; im unsichtbaren Tab pausiert die Abfrage und holt bei Rückkehr sofort nach
+  2. Während B zieht, einen Dialog offen hat oder tippt, springt nichts und verliert den Fokus; die Änderungen werden danach übernommen
+  3. Bearbeiten zweier Nutzer am selben Element überschreibt nie still: der zweite sieht eine verständliche Konfliktmeldung, seine Eingabe bleibt erhalten, und er kann neu laden oder seine Änderung erneut anwenden
+  4. Fremde Änderungen zeigen einen dezenten Hinweis und eine kurze Hervorhebung der betroffenen Karten (bei `prefers-reduced-motion` ohne Animation) und werden gebündelt höchstens einmal höflich angesagt
+  5. Offline, Timeout und 5xx erscheinen als sichtbarer, angesagter Hinweis mit manuellem Neuladen; die automatische Aktualisierung lässt sich abschalten und wieder einschalten
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 13: Konto, Team-Identität und Datenhoheit
+**Goal**: Nutzer haben im Team eine eigene Identität und behalten Hoheit über ihre Daten: Übernahme lokaler Daten, Export, Kontolöschung, ohne dass ein Einzelner das Team-Board zerstören kann
+**Depends on**: Phase 12
+**Requirements**: ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06
+**Research-Flag**: Recherche nötig (Merge-Import mit Remap und Spalten-/Label-Zusammenführung; juristische Prüfung von Löschkonzept, Logs, Backups und Datenschutztexten)
+**Success Criteria** (what must be TRUE):
+  1. Nach der Registrierung existiert automatisch ein eigener, verknüpfter Kontakt, der Tasks zugewiesen werden kann und einen Initialen-Avatar zeigt; ein vorhandener Kontakt mit gleicher E-Mail wird nicht automatisch übernommen
+  2. Nutzer importiert eine lokale `join-export`-v1-Datei ins Server-Board: Vorschau, ausdrückliche Bestätigung, nur Hinzufügen mit neuen IDs, alles oder nichts, Ergebnis als Statusmeldung; Gast-Daten werden nie automatisch hochgeladen
+  3. Nutzer lädt das Server-Board als `join-export` v1 herunter und kann es im selben Format wieder importieren
+  4. Nutzer löscht sein Konto nach Passwortbestätigung; Sitzungen, Konto und eigener Kontakt verschwinden, Zuweisungen werden gelöst, gemeinsame Tasks bleiben ohne Urheber, und der Dialog erklärt das vorher
+  5. Im Server-Modus sind „Alle Daten löschen“ und „Ersetzen“-Import nicht mehr in der Lage, das gemeinsame Board für alle zu löschen
+  6. Datenschutzerklärung und Hilfe (DE/EN) beschreiben Server-Speicherung, Sitzungs-Cookie, Logs ohne IP, Löschung und Registrierungsmodus, mit Platzhaltern für Betreiberdaten
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 14: Härtung und Abnahme
+**Goal**: Das vollständige System erfüllt die Qualitätsvorgaben des Projekts nachweisbar: neue Oberflächen sind zweisprachig, kontrastgeprüft, axe-frei und über mehrere Browser und beide Themes belastbar
+**Depends on**: Phase 13
+**Requirements**: ACC-07
+**Research-Flag**: keine (Verifizieren und Dokumentieren; Safari-Cookie-Verhalten auf `localhost` im WebKit-Lauf prüfen)
+**Success Criteria** (what must be TRUE):
+  1. Registrierungs-Code, Konto, Konflikt- und Fehlermeldungen und Import-Vorschau sind in DE und EN vollständig übersetzt (identische Schlüsselmengen, Test grün)
+  2. `axe` meldet auf allen neuen Seiten und Zuständen (Fehler, Konflikt, Dialoge) in beiden Themes und Sprachen keine Verstöße; Kontraste der neuen Elemente erfüllen AA
+  3. Ein Zwei-Nutzer-E2E (zwei Browser-Kontexte) läuft in Chromium, Firefox und WebKit grün, inklusive Cookie-Verhalten auf `localhost`
+  4. Ein Log-Audit zeigt, dass weder IPs, E-Mail-Adressen noch Request-Bodies protokolliert werden; Aufräumjobs entfernen abgelaufene Sitzungen, Undo-Einträge und alte Änderungsprotokolle
+  5. `docs/hosting-headers.md` beschreibt Proxy, Cache-Regeln und Backup-Hinweis (`pg_dump`) für den späteren Betrieb
+**Plans**: TBD
+**UI hint**: yes
 
 ## Fortschritt
 
@@ -38,3 +145,10 @@ Wird mit `/gsd-new-milestone` definiert. Phasennummerierung läuft weiter ab Pha
 | 5. Drag & Drop und Tastatur-Verschieben | v1.0 | 7/7 | Complete | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
+| 8. Server-Fundament | v2.0 | 0/TBD | Not started | - |
+| 9. PgEngine und Server-Repository | v2.0 | 0/TBD | Not started | - |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
+| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
+| 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
+| 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

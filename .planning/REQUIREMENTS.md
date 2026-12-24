@@ -87,13 +87,43 @@ Nutzerentscheidungen 2026-12-24:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (wird vom Roadmapper gefüllt) | | |
+| SRV-01 | Phase 8 | Pending |
+| SRV-02 | Phase 8 | Pending |
+| SRV-03 | Phase 8 | Pending |
+| SRV-05 | Phase 8 | Pending |
+| SRV-06 | Phase 8 | Pending |
+| SRV-04 | Phase 9 | Pending |
+| AUTH-07 | Phase 10 | Pending |
+| AUTH-08 | Phase 10 | Pending |
+| AUTH-09 | Phase 10 | Pending |
+| AUTH-10 | Phase 10 | Pending |
+| AUTH-11 | Phase 10 | Pending |
+| AUTH-12 | Phase 10 | Pending |
+| AUTH-13 | Phase 10 | Pending |
+| AUTH-15 | Phase 10 | Pending |
+| AUTH-14 | Phase 11 | Pending |
+| SYNC-01 | Phase 11 | Pending |
+| SYNC-03 | Phase 11 | Pending |
+| SYNC-07 | Phase 11 | Pending |
+| SYNC-08 | Phase 11 | Pending |
+| SYNC-09 | Phase 11 | Pending |
+| SYNC-02 | Phase 12 | Pending |
+| SYNC-04 | Phase 12 | Pending |
+| SYNC-05 | Phase 12 | Pending |
+| SYNC-06 | Phase 12 | Pending |
+| ACC-01 | Phase 13 | Pending |
+| ACC-02 | Phase 13 | Pending |
+| ACC-03 | Phase 13 | Pending |
+| ACC-04 | Phase 13 | Pending |
+| ACC-05 | Phase 13 | Pending |
+| ACC-06 | Phase 13 | Pending |
+| ACC-07 | Phase 14 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 31 total
-- Mapped to phases: 0
-- Unmapped: 31
+- Mapped to phases: 31
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-24*
-*Last updated: 2026-12-24 after initial definition*
+*Last updated: 2026-12-24 after roadmap creation (Traceability gefüllt)*

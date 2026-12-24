@@ -3,10 +3,10 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: planning
-last_updated: "2026-12-24T00:28:27.333Z"
+last_updated: "2026-12-24T01:00:00.000Z"
 last_activity: 2026-12-24
 progress:
-  total_phases: 0
+  total_phases: 7
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Nächsten Milestone planen (v2 Backend) – vorher Nachlauf aus v1.0 (Rechtstexte, manuelle Prüfungen, Lighthouse)
+**Current focus:** Milestone v2.0 Backend – gemeinsames Board: Phase 8 (Server-Fundament) planen. Parallel Nachlauf aus v1.0 (Rechtstexte, manuelle Prüfungen, Lighthouse)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 8 of 14 (Server-Fundament) — v2.0 umfasst Phasen 8–14
 Plan: —
-Status: Defining requirements
-Last activity: 2026-12-24 — Milestone v2.0 started
+Status: Not started (Roadmap erstellt, bereit für /gsd:plan-phase 8)
+Last activity: 2026-12-24 — Roadmap für v2.0 erstellt
+
+Progress: [░░░░░░░░░░] 0% (v2.0)
 
 ## Performance Metrics
 
@@ -57,6 +59,9 @@ Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Ke
 - Repository-Interface (inklusive `delete()`-Snapshot und `restoreDeleted()`) muss vom HttpRepository 1:1 nachgebildet werden
 - `moveTask` arbeitet ohne Version (Last-Write-Wins); mit mehreren Nutzern optimistisches Locking nachziehen
 - Saubere URLs ohne `.html`/Hash; Prod-Server braucht `try_files $uri $uri.html` und die Header aus `docs/hosting-headers.md`
+- v2.0 Phasenfolge: Fundament (8) → PgEngine + Contract-Suite (9) → Auth (10) → REST/HttpRepository/Anhänge/Undo (11) → Sync/Konflikte (12) → Konto/Import/Export (13) → Härtung (14)
+- v2.0: Server nutzt `src/data/*` direkt (kein Umzug nach `shared/`), eigenes `server/package.json` ohne Workspace, Hard Delete + `undo_log`, `change_log`-Polling, `moveTask` immer mit `version`
+- v2.0: Registrierung per `REGISTRATION=open|code|closed`, Standard `code`; Gast bleibt lokale Demo, ein Modus pro Seitenstart
 
 ### Pending Todos
 
@@ -117,4 +122,4 @@ Resume file: None
 ## Operator Next Steps
 
 - Nachlauf v1.0: `.planning/MORNING-CHECKS.md` abarbeiten (Rechtstexte, NVDA/VoiceOver, Touch, Safari, Lighthouse)
-- Start the next milestone with /gsd-new-milestone
+- Phase 8 starten: `/gsd:plan-phase 8`

@@ -67,3 +67,51 @@ test('WR-08: dynamischer Import mit Template-Literal auf fremde URL ist Fehler',
   const ok = await checkDeps({ pkg: okPkg, files: { 'src/a.js': 'await import(`../i18n/${lang}.js`);' } });
   assert.deepEqual(ok, []);
 });
+
+const okServer = { dependencies: { hono: '5.0.5', '@hono/node-server': '2.2.0', postgres: '4.3.0' } };
+const srv = (serverPkg, files = {}) => checkDeps({ pkg: okPkg, files, serverPkg });
+
+test('Server: gueltiges server/package.json ist sauber', async () => {
+  assert.deepEqual(await srv(okServer), []);
+});
+
+test('Server: ^-Pin ist Fehler', async () => {
+  const e = await srv({ dependencies: { ...okServer.dependencies, hono: '^5.0.5' } });
+  assert.equal(e.length, 1);
+  assert.match(e[0], /server\/package\.json.*nicht exakt gepinnt/);
+});
+
+test('Server: viertes Paket ist Fehler', async () => {
+  const e = await srv({ dependencies: { ...okServer.dependencies, express: '5.0.0' } });
+  assert.equal(e.length, 1);
+  assert.match(e[0], /nicht in der Server-Allowlist/);
+});
+
+test('Server: fehlendes Paket ist Fehler', async () => {
+  const e = await srv({ dependencies: { hono: '5.0.5', '@hono/node-server': '2.2.0' } });
+  assert.equal(e.length, 1);
+  assert.match(e[0], /postgres fehlt/);
+});
+
+test('Server: devDependencies und optionalDependencies muessen leer sein', async () => {
+  const a = await srv({ ...okServer, devDependencies: { x: '1.0.0' } });
+  const b = await srv({ ...okServer, optionalDependencies: { x: '1.0.0' } });
+  assert.equal(a.length, 1);
+  assert.equal(b.length, 1);
+  assert.match(a[0], /muss leer sein/);
+});
+
+test('Server: fremder Import in server/**/*.mjs ist Fehler', async () => {
+  const e = await srv(okServer, { 'server/app.mjs': "import x from 'lodash';" });
+  assert.equal(e.length, 1);
+  assert.match(e[0], /unerlaubter Import "lodash"/);
+});
+
+test('Server: erlaubte Imports (Pakete, Unterpfade, node:, relativ) sind sauber', async () => {
+  const src = "import {Hono} from 'hono'; import {serve} from '@hono/node-server'; import postgres from 'postgres'; import {x} from 'hono/secure-headers'; import fs from 'node:fs'; import {CSP} from '../tools/csp.mjs';";
+  assert.deepEqual(await srv(okServer, { 'server/app.mjs': src }), []);
+});
+
+test('Server: ohne server/-Paket (null) keine Server-Fehler', async () => {
+  assert.deepEqual(await srv(null), []);
+});

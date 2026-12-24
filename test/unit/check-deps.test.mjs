@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { checkDeps } from '../../tools/check-deps.mjs';
 
 const okPkg = { devDependencies: { eslint: '10.17.0' } };
@@ -114,4 +117,50 @@ test('Server: erlaubte Imports (Pakete, Unterpfade, node:, relativ) sind sauber'
 
 test('Server: ohne server/-Paket (null) keine Server-Fehler', async () => {
   assert.deepEqual(await srv(null), []);
+});
+
+test('WR-05: fremder Import in server/**/*.js und *.cjs ist Fehler', async () => {
+  const a = await srv(okServer, { 'server/routes/x.js': "import x from 'lodash';" });
+  const b = await srv(okServer, { 'server/legacy.cjs': "const x = require('lodash');" });
+  const ok = await srv(okServer, { 'server/routes/y.js': "import { Hono } from 'hono'; const fs = require('node:fs');" });
+  assert.equal(a.length, 1);
+  assert.match(a[0], /server\/routes\/x\.js: unerlaubter Import "lodash"/);
+  assert.equal(b.length, 1);
+  assert.match(b[0], /server\/legacy\.cjs: unerlaubter Import "lodash"/);
+  assert.deepEqual(ok, []);
+});
+
+test('WR-05: vom Server importierte Module ausserhalb von server/ unterliegen der Server-Allowlist', async () => {
+  const files = {
+    'server/app.mjs': "import { h } from '../scripts/helper.mjs';",
+    'scripts/helper.mjs': "import { c } from '../tools/deep.mjs'; export const h = 1;",
+    'tools/deep.mjs': "import l from 'lodash'; import fs from 'node:fs';",
+    'tools/unbenutzt.mjs': "import l from 'left-pad';",
+  };
+  const e = await srv(okServer, files);
+  assert.equal(e.length, 1, e.join('\n'));
+  assert.match(e[0], /tools\/deep\.mjs: unerlaubter Import "lodash"/);
+});
+
+test('WR-05: Imports aus server/test/ ziehen keine Fremdmodule in die Server-Pruefung', async () => {
+  const files = {
+    'server/test/x.test.mjs': "import { y } from '../../tools/testhilfe.mjs';",
+    'tools/testhilfe.mjs': "import l from 'left-pad';",
+  };
+  assert.deepEqual(await srv(okServer, files), []);
+});
+
+test('WR-05: loadFiles laedt server/**/*.js und transitive Module von der Platte', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deps-'));
+  try {
+    mkdirSync(join(root, 'server', 'routes'), { recursive: true });
+    mkdirSync(join(root, 'scripts'));
+    writeFileSync(join(root, 'server', 'routes', 'a.js'), "import { s } from '../../scripts/s.mjs';");
+    writeFileSync(join(root, 'scripts', 's.mjs'), "import l from 'lodash'; export const s = 1;");
+    const e = await checkDeps({ root, pkg: okPkg, serverPkg: okServer });
+    assert.equal(e.length, 1, e.join('\n'));
+    assert.match(e[0], /scripts\/s\.mjs: unerlaubter Import "lodash"/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

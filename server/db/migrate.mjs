@@ -49,3 +49,61 @@ export async function listMigrations(dir) {
   }
   return out;
 }
+
+const LOCK_KEY = 1246710094; // ASCII 'JOIN'
+const CREATE_TABLE = 'create table if not exists schema_migrations (version integer primary key, name text not null, checksum text not null, applied_at timestamptz not null default now())';
+
+function driftError(name, version, dbSum, fileSum) {
+  return new MigrationError(
+    `Checksumme geändert: ${name} (Version ${version}), DB ${dbSum.slice(0, 12)} ≠ Datei ${fileSum.slice(0, 12)}. Angewandte Migrationen nie ändern, neue Datei anlegen.`,
+  );
+}
+
+async function lockAndEnsure(tx) {
+  await tx`select pg_advisory_xact_lock(${LOCK_KEY})`;
+  await tx.unsafe(CREATE_TABLE);
+}
+
+/**
+ * Wendet ausstehende Migrationen an, jede in eigener Transaktion unter Advisory-Lock.
+ * Hinweis: tx.unsafe nur mit Repo-eigenem Migrationstext, nie mit Nutzereingaben.
+ */
+export async function runMigrations(sql, dir = MIGRATIONS_DIR) {
+  const files = await listMigrations(dir);
+  const byVersion = new Map(files.map((f) => [f.version, f]));
+
+  await sql.begin(async (tx) => {
+    await lockAndEnsure(tx);
+    const rows = await tx`select version, name, checksum from schema_migrations order by version`;
+    for (const row of rows) {
+      const file = byVersion.get(row.version);
+      if (!file) {
+        throw new MigrationError(`Angewandte Migration ${row.name} (Version ${row.version}) fehlt im Verzeichnis`);
+      }
+      if (file.checksum !== row.checksum) throw driftError(file.name, row.version, row.checksum, file.checksum);
+    }
+  });
+
+  const applied = [];
+  const skipped = [];
+  for (const file of files) {
+    try {
+      await sql.begin(async (tx) => {
+        await lockAndEnsure(tx);
+        const [existing] = await tx`select checksum from schema_migrations where version = ${file.version}`;
+        if (existing) {
+          if (existing.checksum !== file.checksum) throw driftError(file.name, file.version, existing.checksum, file.checksum);
+          skipped.push(file.name);
+          return;
+        }
+        await tx.unsafe(file.text);
+        await tx`insert into schema_migrations (version, name, checksum) values (${file.version}, ${file.name}, ${file.checksum})`;
+        applied.push(file.name);
+      });
+    } catch (err) {
+      if (err instanceof MigrationError) throw err;
+      throw new MigrationError(`Migration ${file.name} fehlgeschlagen: ${err.message}`, { cause: err });
+    }
+  }
+  return { applied, skipped };
+}

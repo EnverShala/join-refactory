@@ -11,6 +11,7 @@
     "db:test:up": "docker compose --profile test up -d --wait db-test",
     "db:down": "docker compose --profile test down",
     "test:server": "node tools/run-server-tests.mjs",
+    "test:server:full": "node tools/run-server-tests.mjs --full",
     "lint": "eslint .",
     "contrast": "node tools/contrast.mjs",
     "deps": "node tools/check-deps.mjs",

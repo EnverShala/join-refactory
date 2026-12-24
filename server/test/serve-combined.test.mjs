@@ -1,12 +1,14 @@
-import { test, before, after } from 'node:test';
+import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createCombinedServer } from '../main.mjs';
+import { createServer } from 'node:http';
+import { createCombinedServer, reportError } from '../main.mjs';
 import { createApp } from '../app.mjs';
 import { loadConfig } from '../config.mjs';
 import { CSP } from '../../tools/csp.mjs';
+import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
 
 const mainPath = fileURLToPath(new URL('../main.mjs', import.meta.url));
 const config = loadConfig({ DATABASE_URL: 'postgres://u:p@127.0.0.1:1/x', REGISTRATION: 'open' });
@@ -85,4 +87,40 @@ test('Start mit unerreichbarer DB: Exit 1, ohne Passwort', () => {
   assert.match(r.stderr, /127\.0\.0\.1:9/);
   assert.ok(!r.stderr.includes('geheimesPW'));
   assert.ok(!r.stderr.includes('    at '));
+});
+
+test('reportError: unerwarteter Fehler nennt Name und Code, nie die Meldung', (t) => {
+  const lines = [];
+  t.mock.method(console, 'error', (...a) => lines.push(a.join(' ')));
+  const before = process.exitCode;
+  try {
+    reportError(Object.assign(new Error('geheim-789'), { code: 'EPERM' }));
+  } finally {
+    process.exitCode = before;
+  }
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /unerwarteter Fehler\)\. Error \(EPERM\)/);
+  assert.ok(!lines[0].includes('geheim'));
+});
+
+describe('Start gegen Test-Postgres', { skip: await dbSkipReason() }, () => {
+  test('WR-01: belegter Port meldet Port und beendet sich sofort (Pool geschlossen)', async () => {
+    const db = await createTestDb();
+    const blocker = createServer();
+    try {
+      await new Promise((ok) => blocker.listen(0, '127.0.0.1', ok));
+      const busy = blocker.address().port;
+      const t0 = Date.now();
+      const r = runMain({ DATABASE_URL: db.url, REGISTRATION: 'open', PORT: String(busy), HOST: '127.0.0.1' });
+      const ms = Date.now() - t0;
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, new RegExp(`Port ${busy} auf 127\\.0\\.0\\.1 ist belegt`));
+      assert.ok(!r.stderr.includes('    at '));
+      // idle_timeout des Pools liegt bei 30 s; ein offener Pool würde den Prozess so lange halten
+      assert.ok(ms < 15000, `Prozess lief ${ms} ms`);
+    } finally {
+      await new Promise((ok) => blocker.close(ok));
+      await db.drop();
+    }
+  });
 });

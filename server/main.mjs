@@ -25,10 +25,7 @@ export function createCombinedServer({ app, root = REPO_ROOT }) {
   return createServer((req, res) => (API_RE.test(req.url ?? '') ? api(req, res) : files(req, res)));
 }
 
-export async function start(env = process.env) {
-  const config = loadConfig(env);
-  for (const w of config.warnings) console.error(`Warnung: ${w}`);
-  const sql = createSql(config);
+async function probeDb(sql, config) {
   let timer;
   try {
     await Promise.race([
@@ -36,19 +33,44 @@ export async function start(env = process.env) {
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 10000); }),
     ]);
   } catch {
-    await sql.end({ timeout: 1 }).catch(() => {});
     throw new StartError(`Datenbank unter ${redactUrl(config.databaseUrl)} nicht erreichbar. Läuft "npm run db:up"? DATABASE_URL in .env prüfen.`);
   } finally {
     clearTimeout(timer);
   }
-  const { applied } = await runMigrations(sql);
-  console.log(`migrate: ${applied.length} neu angewendet`);
-  const app = createApp({ sql, config });
-  const server = createCombinedServer({ app });
-  await new Promise((ok, fail) => {
-    server.once('error', fail);
-    server.listen(config.port, config.host, ok);
-  });
+}
+
+async function listen(server, config) {
+  try {
+    await new Promise((ok, fail) => {
+      server.once('error', fail);
+      server.listen(config.port, config.host, ok);
+    });
+  } catch (err) {
+    const where = `Port ${config.port} auf ${config.host}`;
+    if (err?.code === 'EADDRINUSE') throw new StartError(`${where} ist belegt. Anderen Prozess beenden oder PORT in .env ändern.`);
+    if (err?.code === 'EACCES') throw new StartError(`${where}: keine Berechtigung. Einen Port ab 1024 wählen (PORT in .env).`);
+    if (err?.code === 'EADDRNOTAVAIL') throw new StartError(`${where}: Adresse nicht verfügbar. HOST in .env prüfen.`);
+    throw err;
+  }
+}
+
+export async function start(env = process.env) {
+  const config = loadConfig(env);
+  for (const w of config.warnings) console.error(`Warnung: ${w}`);
+  const sql = createSql(config);
+  let server;
+  try {
+    await probeDb(sql, config);
+    const { applied } = await runMigrations(sql);
+    console.log(`migrate: ${applied.length} neu angewendet`);
+    const app = createApp({ sql, config });
+    server = createCombinedServer({ app });
+    await listen(server, config);
+  } catch (err) {
+    // Pool immer schließen, sonst hält die offene Verbindung den Prozess bis idle_timeout am Leben
+    await sql.end({ timeout: 1 }).catch(() => {});
+    throw err;
+  }
   console.log(`server: http://${config.host}:${config.port}/`);
   const shutdown = () => {
     server.close();
@@ -67,7 +89,9 @@ export function reportError(err) {
   } else if (err instanceof StartError || err instanceof MigrationError) {
     console.error(err.message);
   } else {
-    console.error(`Start fehlgeschlagen (unerwarteter Fehler). ${err?.name ?? ''}`.trim());
+    // Nur Name und Code (keine Geheimnisse), nie message oder Stack
+    const code = typeof err?.code === 'string' ? ` (${err.code})` : '';
+    console.error(`Start fehlgeschlagen (unerwarteter Fehler). ${err?.name ?? ''}${code}`.trim());
   }
   process.exitCode = 1;
 }

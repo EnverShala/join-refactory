@@ -1,187 +1,191 @@
-# Technology Stack
+# Technology Stack – Milestone v2.0 Backend
 
-**Project:** Join (Refactoring 2026)
-**Researched:** 2026-12-22
-**Gesamtvertrauen:** MEDIUM-HIGH. Die Paketversionen wurden am 2026-12-22 per `npm view` geprüft (HIGH). Die Baseline-Einstufungen der CSS-Features stammen aus Trainingswissen und wurden nicht erneut gegen caniuse/MDN geprüft (MEDIUM). Vor der Nutzung jedes Features die Baseline-Angabe auf MDN gegenprüfen.
+**Projekt:** Join (Refactoring 2026), v2.0 Backend – gemeinsames Board
+**Recherchiert:** 2026-12-24
+**Umfang:** nur NEUE Fähigkeiten (Server, DB, Auth, Sync). Das Frontend-Stack aus v1.0 bleibt unverändert und wird nicht neu bewertet.
+**Gesamt-Confidence:** HIGH für Versionen und Bibliotheken (per `npm view` am 2026-12-24 geprüft), MEDIUM für Argon2-Parameter und Safari-/Localhost-Cookie-Verhalten.
 
-## Leitprinzip
+## Leitlinie
 
-Zur Laufzeit gibt es **null Dependencies**. Alles, was ausgeliefert wird, ist handgeschriebenes HTML, CSS und ES-Module. Dependencies existieren nur in `devDependencies` (Tests, Lint, optionale Minifizierung). Der Browser-Zielstand ist "Baseline Widely Available plus ausgewählte Newly-Features mit Fallback". Die Zielbrowser sind aktuelles Chrome, Edge, Firefox und Safari (evergreen).
+Das Frontend bleibt laufzeit-abhängigkeitsfrei. Der Server bekommt **genau drei Laufzeit-Abhängigkeiten**: `hono`, `@hono/node-server`, `postgres`. Alles andere (Hashing, Sessions, CSRF, Validierung, Rate Limiting, Migrationen) ist mit Node-Bordmitteln und Hono-Middleware (im `hono`-Paket enthalten) lösbar und wird bewusst selbst geschrieben (je 10 bis 60 Zeilen).
 
-## Recommended Stack
+## Empfohlener Stack
 
-### Frontend-Laufzeit (ausgeliefert)
+### Server-Laufzeit
 
-| Technologie | Version | Zweck | Warum | Confidence |
+| Technologie | Version (exakt pinnen) | Zweck | Warum | Confidence |
 |---|---|---|---|---|
-| HTML5, semantisch | Living Standard | Markup, native Widgets (`<dialog>`, `popover`, `<details>`) | Native Elemente liefern Fokus, Tastatur und ARIA-Semantik kostenlos. Das ist der größte Hebel für WCAG 2.2 AA. | HIGH |
-| Natives CSS (siehe Feature-Tabelle) | n/a | Design-System, Layout, Theming | Kein Preprocessor und kein Tailwind nötig (Projektentscheidung). | HIGH |
-| Vanilla ES-Module (`<script type="module">`) | ES2024+ | App-Logik | Ein nativer Import-Graph ist im Browser erledigt. HTTP/2 und HTTP/3 machen viele kleine Module unkritisch. | HIGH |
-| JSDoc plus `// @ts-check` | n/a | Typsicherheit ohne Build | Typen kommen aus JSDoc, `tsc --noEmit --allowJs --checkJs` läuft nur als Check. Das passt zu den bisherigen JSDoc-Konventionen und erleichtert später das Teilen von Typen mit dem Backend und MCP. | HIGH |
-| IndexedDB (nativ, eigener Mini-Wrapper, ca. 60 Zeilen) | n/a | Tasks, Kontakte und Anhänge | Siehe Abschnitt "Datenschicht". | HIGH |
-| SVG-Sprite (`<symbol>` plus `<use href="icons.svg#x">`) | n/a | Icons | Eine Datei, gecacht, mit `currentColor` themebar, ohne Icon-Font. | HIGH |
-| Self-hosted Variable Fonts (WOFF2) | n/a | Typografie | Siehe Abschnitt "Fonts". | HIGH |
+| Node.js | **26.x (LTS seit 2026-10-28)**, Mindestversion `>=24.7` | Laufzeit | Node 26 ist laut endoflife.date seit 2026-10-28 LTS (EOL 2029-04), also identisch zur lokalen 26.1. Node 24 (LTS, EOL 2028-04) bleibt zulässig. Untergrenze 24.7 wegen `crypto.argon2` (siehe unten). `engines` in `package.json` von `>=24` auf `>=24.7` anheben. Hono verlangt nur `>=22.12`. | HIGH |
+| `hono` | **5.0.5** (latest, 2026-12-22) | Router, Middleware, Request/Response | Web-Standard-APIs, null Abhängigkeiten, ca. 0,7 MB entpackt inkl. aller Middleware, nur genutzte Module werden geladen. Enthält `hono/cookie`, `hono/secure-headers`, `hono/body-limit`, `hono/validator`, `hono/logger`, `hono/etag`, `hono/timing` (im Paket verifiziert). Tag `next` ist 5.0.0-rc.1, nicht verwenden. | HIGH |
+| `@hono/node-server` | **2.1.13** (peer `hono ^4 \|\| ^5.0.0-0`, Node `>=18`) | Adapter `serve()` für `node:http` | Offizieller Adapter. **Achtung:** Hauptversion 2 ist aktuell (alte 1.19.x nur für Bestand). Nicht von älteren Tutorials mit 1.x-API leiten lassen, beim Setup die Doku/Context7 der 2.x prüfen. Optional zusätzlich `serveStatic` nicht nutzen (statische Dateien liefert weiter `serve.mjs` bzw. der Reverse Proxy). | HIGH |
+| `postgres` (postgres.js) | **4.3.0** (ESM, keine Abhängigkeiten, ca. 0,33 MB) | Postgres-Treiber | Tagged-Template-Queries sind per Konstruktion parametrisiert (SQL-Injection-sicher), eingebauter Pool, `sql.begin()` für Transaktionen, `sql.unsafe` nur für Migrationsdateien. Spricht für die Linie "wenig Code, keine Deps". Kein ORM. | HIGH |
+| PostgreSQL | **18** (Docker-Image `postgres:18-alpine`; 17 ebenfalls fein) | Datenbank | Nur ein Image-Tag; vor dem Anlegen des Compose-Files den aktuellen Major bei hub.docker.com bestätigen (nicht geprüft). `gen_random_uuid()` ist seit PG 13 eingebaut, keine Extension nötig. | MEDIUM |
+| Docker Compose | lokal vorhanden (Docker 29.6.1) | Dev- und Test-DB | Zwei Datenbanken auf einem Container (`join_dev`, `join_test`) oder zwei Services; Test-DB mit `tmpfs`-Datenverzeichnis für Geschwindigkeit. | HIGH |
 
-### Native CSS-Features (Baseline-Status)
+### Passwort-Hashing: `node:crypto` Argon2id (nicht `argon2`-npm)
 
-Stand ist die Baseline-Einstufung gemäß Trainingswissen, MEDIUM. Zeitlich bedeutet "Widely" 30 Monate nach "Newly".
+**Empfehlung: `crypto.argon2()` aus Node (hinzugefügt in v24.7.0, im Node-24-API-Doc verifiziert).** Argon2id, die moderne OWASP-Empfehlung, ohne native Abhängigkeit.
 
-| Feature | Status (Einschätzung) | Einsatz in Join | Fallback nötig? |
-|---|---|---|---|
-| CSS Nesting | Widely Available | Komponenten-CSS ohne Preprocessor | Nein |
-| Container Queries (`@container`, `cqi`) | Widely Available | Karten, Spalten und Dialoge responsiv nach Container statt Viewport | Nein |
-| `:has()` | Widely Available | Elternzustand, z. B. `.card:has(:focus-visible)`, `form:has(:invalid)`, Spalte leer | Nein |
-| `@layer` | Widely Available | Reihenfolge `reset, tokens, base, components, utilities` ohne Spezifitätskrieg | Nein |
-| `color-mix()`, `oklch()` | Widely Available | Palette in OKLCH, Hover- und Tint-Varianten per `color-mix(in oklch, ...)`. Das erleichtert Kontrastberechnung für AA. | Nein |
-| `light-dark()` | Newly bis Widely (Mai 2024, ab ca. Ende 2026 Widely) | Dark Mode mit `color-scheme: light dark`. Manueller Umschalter über `:root[data-theme]` setzt `color-scheme`. | Nein, aber `color-scheme` ist Pflicht |
-| `<dialog>` (modal, `showModal()`) | Widely Available | Task-Dialoge, Lightbox, Bestätigungen. Fokusfalle, Esc und `inert` für den Hintergrund kommen nativ. | Nein |
-| Popover API (`popover`, `popovertarget`) | Newly bis Widely | Menüs, Filter-Popovers, Tooltips, Toasts (Top Layer, Light Dismiss) | Nein |
-| `@starting-style`, `transition-behavior: allow-discrete` | Newly | Ein- und Ausblenden von Dialog und Popover | Ja, progressive enhancement (ohne Animation funktioniert es trotzdem) |
-| View Transitions, same-document (`document.startViewTransition`) | Newly (Baseline Okt 2025, alle Engines) | Karte zwischen Spalten verschieben, Ansichtswechsel | Per Feature-Detect, sonst direkter DOM-Update. Immer `prefers-reduced-motion` respektieren. |
-| View Transitions, cross-document (`@view-transition`) | Nicht Baseline (Chromium und Safari ja, Firefox unsicher) | Seitenwechsel im MPA | Rein optional als Enhancement. Nie als Funktionsvoraussetzung. |
-| Anchor Positioning (`anchor-name`, `position-anchor`, `position-area`) | Newly (ca. Ende 2025 bis 2026, Firefox zuletzt, MEDIUM-LOW) | Dropdowns und Popovers am Trigger | Vor Einsatz auf MDN prüfen. Fallback: feste Position unter dem Trigger per `position: absolute` im Container. Nur für nicht-kritische Overlays einsetzen. |
-| `prefers-reduced-motion`, `prefers-contrast`, `forced-colors` | Widely | Pflicht für WCAG und BITV | Nein |
-| `:focus-visible`, `scroll-padding`, `scroll-margin` | Widely | WCAG 2.4.11 (Fokus nicht verdeckt): `scroll-padding-block` gegen Sticky-Header | Nein |
-| `text-wrap: balance`, `field-sizing`, `interpolate-size` | Newly, teils Chromium-first | Nur Enhancement | Ja |
+- Warum nicht das npm-Paket `argon2` (0.45.3) oder `@node-rs/argon2` (2.2.2): beide ziehen native Binaries (Prebuilds, `node-gyp`-Risiko bei neuer Node-Version, Supply-Chain-Fläche). Das widerspricht "keine Abhängigkeiten" ohne Gegenwert.
+- Warum nicht `scrypt`: funktioniert und ist ebenfalls in Node, aber Argon2id ist die Standardempfehlung und im Projekt ausdrücklich genannt ("Argon2/scrypt"). Da Node 24.7+ es kann, entfällt der Grund für den Rückfall. **scrypt bleibt der dokumentierte Fallback**, falls `crypto.argon2` sich als instabil erweist (Stabilitätsstufe konnte ich im Doc nicht ablesen, daher MEDIUM).
+- Immer die **asynchrone** Variante `crypto.argon2()` verwenden (läuft im libuv-Threadpool, blockiert den Event Loop nicht). `argon2Sync` nur in Tests/Skripten. Gemessen lokal: ca. 29 ms pro Hash bei `m=19456 KiB, t=2, p=1`.
+- Parameter-Start (OWASP-Mindestprofil): `memory: 19456` (KiB), `passes: 2`, `parallelism: 1`, `tagLength: 32`, `nonce`: 16 Zufallsbytes. Gerne höher (z. B. 46 MiB, t=1), solange Login < ca. 200 ms bleibt. Parameter in den Hash-String schreiben, damit sie später erhöht werden können (Rehash beim Login).
+- Speicherformat: PHC-String `$argon2id$v=19$m=19456,t=2,p=1$<salt-b64>$<hash-b64>` (ca. 15 Zeilen Format/Parse-Code). Vergleich mit `crypto.timingSafeEqual`.
+- Schutz vor Hash-DoS: Passwort-Länge begrenzen (min. 8, max. 128 Zeichen, Unicode-NFKC), und Hash-Berechnungen über eine einfache Concurrency-Grenze (z. B. max. 4 parallel) laufen lassen, sonst saturiert Login-Flooding Threadpool und RAM.
+- Bei unbekanntem Nutzer trotzdem einen Dummy-Hash berechnen (gleiche Antwortzeit, kein User-Enumeration-Leck über Timing). Fehlermeldung beim Login immer generisch.
 
-**Empfehlung:** Beim Browserziel "Baseline Widely plus Newly mit Feature-Detect" bleiben. Stylelint kann das erzwingen (`stylelint-plugin-use-baseline`, siehe Linting).
+### Sessions in Postgres (selbst gebaut, keine Library)
 
-### Routing
-
-| Entscheidung | Empfehlung | Warum |
+| Aspekt | Entscheidung | Warum |
 |---|---|---|
-| **Hash-SPA oder MPA** | **MPA (mehrere HTML-Seiten) plus gemeinsame ES-Module** | Sie entspricht dem Altprojekt (login, summary, board, contacts, help, legal) und ist am robustesten. Jede Seite lädt nur ihr JS und CSS. Der Browser verwaltet Fokus, Titel und Zurück-Taste, was für Screenreader am zuverlässigsten ist (Seitentitel wird bei Navigation angesagt). Rechtstexte müssen als eigene URLs direkt verlinkbar sein, und das Static Hosting braucht keine Rewrite-Regeln. Mit Cross-document View Transitions als optionalem Zusatz wirkt es SPA-ähnlich. |
-| Shell-Duplikation | Sidebar und Header als `<template>` oder per kleinem `renderShell()`-Modul in jede Seite einsetzen. Alternativ im Build-freien Weg das Gerüst pro Seite fest ins HTML schreiben (ca. 6 Seiten, vertretbar). | Ein SPA-Router ist unnötig, solange kein Zustand zwischen Seiten flüchtig sein muss. |
-| Deep-Links auf Dialoge | Query-Parameter (`board.html?task=42`) statt Hash | Teilbar, später mit Backend-URLs kompatibel. |
+| Token | 32 Bytes `crypto.randomBytes`, base64url | 256 Bit Entropie, kein JWT. Serverseitige Sessions sind widerrufbar (Logout, Passwortwechsel). |
+| Speicherung | Tabelle `sessions(id_hash bytea pk, user_id, created_at, last_seen_at, expires_at)`; **nur der SHA-256-Hash des Tokens** wird gespeichert | Ein DB-Leak liefert keine nutzbaren Session-Tokens. SHA-256 genügt, da das Token hochentropisch ist (kein langsamer Hash nötig). |
+| Cookie | `HttpOnly; Secure; SameSite=Lax; Path=/`, Name in Prod `__Host-join_sid`, kein `Domain`, `Max-Age` gesetzt | `hono/cookie` (`setCookie`/`getCookie`) deckt das ab, `prefix: 'host'` wird unterstützt. Ein Cookie, das für die Anmeldung zwingend ist, braucht kein Banner (§ 25 Abs. 2 TDDDG). |
+| Laufzeit | Gleitend 14 bis 30 Tage, absolutes Maximum; `last_seen_at` nur höchstens alle ca. 5 Minuten schreiben | Verhindert einen DB-Write pro Polling-Request. |
+| Passwort ändern | Alle anderen Sessions des Nutzers löschen, aktuelle neu ausstellen (Session-Rotation) | Standardmaßnahme gegen übernommene Sessions. Gleiches bei Login (neue ID). |
+| Aufräumen | `DELETE FROM sessions WHERE expires_at < now()` beim Start und per `setInterval` (stündlich) | Kein Cron, kein `pg_cron`. |
+| Localhost-Falle | `__Host-`/`Secure` setzt HTTPS voraus. Chromium und Firefox behandeln `http://localhost` als sicheren Kontext, **Safari nicht verlässlich**. Daher Konfig `COOKIE_SECURE`/Prefix nur in Prod, in Dev ohne Prefix und ohne `Secure`. | MEDIUM, vor dem WebKit-E2E prüfen. |
 
-Hash-SPA ist nur dann sinnvoll, wenn Board-Zustand (Drag, Filter) beim Navigieren erhalten bleiben soll. Das ist hier nicht nötig, weil die Daten in IndexedDB liegen.
+### CSRF: Origin-/Fetch-Metadata-Prüfung, keine Tokens
 
-### Datenschicht
+**Wichtiger Befund:** Hono-eigenes `hono/csrf` (im Paket geprüft) schützt **nur** Requests mit den Content-Types `application/x-www-form-urlencoded`, `multipart/form-data` und `text/plain` (und fehlendem Content-Type). **JSON-POSTs werden NICHT geprüft.** Es allein zu verwenden wäre für eine JSON-API wirkungslos.
 
-| Technologie | Zweck | Warum |
-|---|---|---|
-| **IndexedDB für Daten und Anhänge** | Alle Entitäten (Tasks, Spalten, Labels, Kontakte) plus Bild-Blobs | Anhänge als `Blob` direkt speichern, ohne base64 (spart ca. 33 % Platz). Das Kontingent liegt bei Hunderten MB bis GB, und die Zugriffe sind asynchron und blockieren den Main Thread nicht. |
-| **LocalStorage nur für kleine UI-Präferenzen** | Theme, Sprache, Sidebar-Zustand | Es ist synchron, auf ca. 5 MB begrenzt und speichert nur Strings. Es eignet sich für Prefs, die schon vor dem ersten Paint gelesen werden (Theme-Flash vermeiden, Inline-Script im `<head>`). Keine Bilder hinein. |
-| `navigator.storage.persist()` | Schutz vor Eviction | Beim ersten Anlegen eines Anhangs anfragen und dem Nutzer erklären. Safari löscht Script-beschreibbaren Speicher nach ca. 7 Tagen Inaktivität, wenn die Seite nicht installiert ist (MEDIUM). Das ist ein starkes Argument für ein Backend in Milestone v2 und für einen Export-/Import-Button (JSON plus Blobs) schon in v1. |
-| Repository-Interface | `TaskRepository`, `ContactRepository` usw. mit async Methoden (JSDoc-Typen) | Spiegelt die REST-Ressourcen 1:1. `IdbRepository` wird in v2 durch `HttpRepository` ersetzt. Die IDs sollten schon jetzt UUIDs per `crypto.randomUUID()` sein. |
-| Optionale Library: **keine** (kein `idb`, kein Dexie) | | Der Wrapper aus ca. 60 Zeilen (Promise um `IDBRequest`) genügt. Wer eine Hilfe will, nimmt höchstens `idb` (ca. 1 kB), aber das ist nicht nötig. |
+Empfehlung (drei Schichten, alle ohne Abhängigkeit):
+1. `SameSite=Lax` am Cookie (blockiert Cross-Site-POST/PUT/PATCH/DELETE im Browser).
+2. Eigene Middleware (ca. 12 Zeilen) für **alle** nicht-sicheren Methoden: erlauben, wenn `Sec-Fetch-Site` `same-origin` ist, sonst `Origin` muss gleich dem eigenen Origin (Konfig `PUBLIC_ORIGIN`) sein; sonst 403. Kein Origin und kein Sec-Fetch-Site: ablehnen (Browser senden bei Mutationen immer eines von beiden).
+3. Nur `Content-Type: application/json` für Mutationen akzeptieren (415 sonst). Das erzwingt außerdem einen CORS-Preflight bei fremden Origins. **Kein CORS** konfigurieren: Frontend und API laufen same-origin.
 
-Zusätzlich gilt: Bilder beim Upload clientseitig per `createImageBitmap` und `OffscreenCanvas` verkleinern (z. B. max. 1920 px, WebP), damit Blobs klein bleiben. Beim Download und in der Lightbox `URL.createObjectURL` verwenden und anschließend `revokeObjectURL` aufrufen.
+Same-Origin sicherstellen: In Prod liefert der Reverse Proxy (nginx/Caddy) Frontend und `/api/*` unter einer Domain. In Dev proxyt `scripts/serve.mjs` `/api` an den Hono-Port (ca. 15 Zeilen mit `node:http`/`fetch`), damit Cookies, CSP (`default-src 'self'`) und E2E ohne CORS funktionieren. `connect-src` muss nicht angefasst werden.
 
-### i18n ohne Bibliothek
+### Validierung: handgeschrieben, geteilt mit dem Frontend
 
-- Pro Sprache ein ES-Modul (`i18n/de.js`, `i18n/en.js`) mit flachem Objekt (`{ "board.title": "Board" }`). Beim Wechsel wird nur die aktive Sprache dynamisch per `import()` nachgeladen.
-- HTML mit `data-i18n="key"` (Text), `data-i18n-attr="aria-label:key"` für Attribute. Eine Funktion `t(key, params)` mit `{name}`-Platzhaltern.
-- Plural, Datum und Zahlen nutzen das native `Intl` (`Intl.PluralRules`, `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`, `Intl.ListFormat`, `Intl.Collator` für die alphabetische Kontaktliste mit deutscher Sortierung).
-- `<html lang>` beim Wechsel setzen (WCAG 3.1.1). Für fremdsprachige Fragmente `lang` am Element setzen (3.1.2).
-- Standardsprache ist DE. Die Sprache wird in LocalStorage gespeichert und sonst aus `navigator.language` abgeleitet. Nie per IP.
-- Statische Rechtstexte werden als separate HTML-Seiten pro Sprache gepflegt (`privacy.de.html`, `privacy.en.html`), nicht über Key-Tabellen. Das ist juristisch sicherer.
-- Eine Testregel (node:test) prüft, dass `de.js` und `en.js` identische Schlüsselmengen haben.
+**Empfehlung: handgeschriebene Validatoren, keine Valibot/Zod.** Valibot 1.6.0 und Zod 4.6.7 sind aktuell, aber:
+- Das Frontend hat bereits `src/data/schema.js` mit Entitäts-Validierung und Normalisierung. Dieselbe Logik muss serverseitig laufen (Server darf dem Client nie vertrauen). Das ist Wiederverwendung, kein Neubau.
+- Eine Schema-Library wäre eine zusätzliche Abhängigkeit, deren Typen mit JSDoc nur umständlich zusammenspielen (Zod/Valibot sind TS-first).
+- Der Entitätsumfang ist klein (Task, Spalte, Label, Kontakt, Nutzer, Auth-Bodies).
 
-### Fonts (DSGVO)
+Umsetzung: reine Funktionen `parseX(input) -> { ok, value } | { ok:false, errors }` im geteilten Modul, `hono/validator` nur als dünner Adapter (`validator('json', ...)`), plus `hono/body-limit` (z. B. 64 kB für JSON, höhere Grenze nur für den Import-Endpoint). Wenn die Zahl der Schemas später deutlich wächst, wäre **Valibot** (tree-shakable, kleiner) die Option, nicht Zod. Jetzt nicht.
 
-- **Selbst hosten, nur WOFF2, Variable Font**, z. B. Inter, Roboto Flex, Figtree oder Manrope (alle OFL). Die Schrift hängt von der gewählten Designrichtung ab. Die Dateien werden **nicht** von fonts.googleapis.com geladen (LG München 2022: Weitergabe der IP an Google ohne Einwilligung ist abmahnfähig).
-- Für den Download den Quell-Font (z. B. von GitHub oder Fontsource) einmalig herunterladen und per `pyftsubset`/`glyphhanger` auf Latin und Latin-Ext reduzieren. Ziel ist ca. 30 bis 60 kB pro Datei.
-- `@font-face { font-display: swap; font-weight: 100 900; src: url(...) format("woff2-variations"); }`, plus `<link rel="preload" as="font" type="font/woff2" crossorigin>` für nur die eine kritische Datei.
-- `size-adjust` und `ascent-override` für einen metrisch passenden System-Fallback setzen, um CLS zu vermeiden. Der System-Font-Stack (`system-ui`) ist die leichteste Alternative, falls die Designrichtung es zulässt.
-- Lizenzdatei (OFL) im Repo ablegen.
+### Rate Limiting: eigene kleine In-Memory-Begrenzung
 
-### Icons
+**Empfehlung: eigene Middleware (ca. 30 Zeilen), keine `hono-rate-limiter` (0.5.5).**
+- Ein einzelner Node-Prozess, eine Instanz: ein `Map`-basierter Fixed-/Sliding-Window-Zähler genügt. Periodisch abgelaufene Einträge löschen.
+- Nur auf sensible Routen: `POST /api/auth/login`, `/register`, `/password` (z. B. 10 Versuche je 15 Minuten je IP **und** je E-Mail-Adresse, damit verteilte Angriffe auf ein Konto auch gebremst werden), Antwort `429` mit `Retry-After`.
+- Client-IP: `@hono/node-server` liefert die Socket-Adresse über `getConnInfo`. Hinter einem Reverse Proxy `X-Forwarded-For` nur lesen, wenn `TRUST_PROXY=true` konfiguriert ist, sonst ist die Begrenzung per Header umgehbar.
+- Skalierung auf mehrere Instanzen (nicht in v2.0): Zähler in Postgres (`UNLOGGED`-Tabelle) verlagern, Schnittstelle der Middleware bleibt gleich.
+- DSGVO: IPs nur flüchtig im Speicher, nicht in der DB loggen; Logger ohne IP-Persistenz konfigurieren.
 
-- Ein handgepflegtes `icons.svg` mit `<symbol id="...">`. Quellen mit passender Lizenz: Lucide (ISC), Phosphor (MIT), Tabler (MIT). Es werden nur die benötigten Symbole kopiert (ca. 30 bis 50), nicht das ganze Paket.
-- Verwendung: `<svg aria-hidden="true" focusable="false"><use href="/icons.svg#plus"/></svg>`. Reine Dekoration trägt kein Label, und Icon-Buttons erhalten ein `aria-label` oder sichtbaren Text.
-- Externe Sprites per `<use>` funktionieren nur same-origin, was hier der Fall ist. Der Browser cacht die Datei.
+### Weitere Server-Querschnitte (Bordmittel)
 
-### Dev-Server (Zero-Dep)
-
-| Option | Empfehlung |
+| Thema | Lösung |
 |---|---|
-| **Eigenes `scripts/serve.mjs` mit `node:http` plus `node:fs` (ca. 40 Zeilen)** | **Empfohlen.** Statische Dateien mit richtigen MIME-Typen (`.js`, `.mjs`, `.svg`, `.woff2`, `.webmanifest`), `Cache-Control: no-store` und optionaler Live-Reload über SSE. Ohne Abhängigkeit, und derselbe Server dient Playwright als `webServer`. |
-| `npx serve` / `http-server` / `python -m http.server` | Als Notnagel nutzbar. `python` liefert bei Windows manchmal falsche MIME-Typen für `.js`, und `npx` lädt ein Paket nach (nicht reproduzierbar). |
-| Vite | **Nicht verwenden.** Es bringt einen Build und viele Abhängigkeiten, die das Projektziel verletzen. |
+| Sicherheits-Header der API | `hono/secure-headers` (Header-Vorgaben des Projekts stehen in `docs/hosting-headers.md`), `Cache-Control: no-store` auf Auth- und Board-Antworten. |
+| Konfiguration | `node --env-file=.env` (eingebaut), keine `dotenv`-Library. Pflichtvariablen beim Start validieren (`DATABASE_URL`, `PUBLIC_ORIGIN`, `COOKIE_SECURE`, `TRUST_PROXY`). |
+| Logging | `hono/logger` bzw. `console` mit JSON-Zeile, ohne Passwörter, Tokens, IPs. |
+| Fehlerformat | Einheitliche JSON-Fehler mit denselben Codes wie `src/data/errors.js` (`NOT_FOUND`, `CONFLICT`, `VALIDATION`), damit `HttpRepository` sie 1:1 auf die bestehenden Repository-Fehler abbildet. |
+| Graceful Shutdown | `SIGTERM`: Server schließen, `sql.end({ timeout: 5 })`. |
+| Polling-Abgleich | `GET /api/board?since=<revision>`: ein globaler Zähler `board_revision` (monoton, bei jeder Mutation in derselben Transaktion erhöht); bei unverändert `304`/leerer Delta-Antwort. `hono/etag` oder eigener `ETag` aus der Revision. Kein WebSocket/SSE (Out of Scope). Frontend: `setInterval` mit `visibilitychange`-Pausierung, Backoff bei Fehlern. |
+| Optimistisches Locking | `UPDATE ... SET version = version + 1 WHERE id = $1 AND version = $2 RETURNING *`; 0 Zeilen: 409 mit aktuellem Stand. Auch `moveTask` bekommt eine erwartete Version (löst die "Last-Write-Wins ⚠️ Revisit"-Notiz). Fractional-Index-Berechnung bleibt wie im Frontend. |
 
-Zusätzlich gilt: `node --watch scripts/serve.mjs` reicht für Neustarts. Das Frontend ist reine Statik und braucht kein HMR.
+### Migrationen ohne ORM: nummerierte `.sql`-Dateien, eigener Runner
 
-### Build (optional, nur Minifizierung)
+**Empfehlung: ca. 50-Zeilen-Runner (`server/migrate.mjs`), keine Library** (`node-pg-migrate`, `dbmate`, Drizzle-Kit wären Zusatzgewicht bzw. zusätzliche Binary).
+- Dateien `server/migrations/0001_init.sql`, `0002_...sql` (vierstellig, aufsteigend, **nur vorwärts**, bereits ausgelieferte Dateien nie ändern).
+- Tabelle `schema_migrations(version text pk, checksum text, applied_at timestamptz)`; SHA-256-Checksumme der Datei, Abbruch bei Abweichung (erkennt nachträglich editierte Migrationen).
+- Pro Datei eine Transaktion über `sql.begin(tx => tx.unsafe(fileContent))` (`unsafe` ist hier unproblematisch, die Quelle ist eine Repo-Datei, kein Nutzerinput; Mehrfach-Statements gehen über `unsafe` ohne Parameter).
+- Parallelstart absichern mit `pg_advisory_lock(<konstante>)`.
+- Schema von Beginn an: UUID-Primärschlüssel (`uuid default gen_random_uuid()`, Client kann UUID vorgeben wie im IndexedDB-Repository), `version int not null default 1`, `position text` (Fractional Index, `COLLATE "C"` für korrekte Sortierung!), `created_at/updated_at timestamptz`, Fremdschlüssel mit definiertem `ON DELETE`-Verhalten. Anhänge als `bytea` in eigener Tabelle (Blob-Grenze/Body-Limit beachten) oder Dateisystem; Entscheidung gehört in die Anhang-Phase.
+- Test-DB: derselbe Runner gegen `join_test`.
 
-| Technologie | Version | Zweck | Warum |
-|---|---|---|---|
-| **Kein Build für v1-Entwicklung** | n/a | Dev läuft direkt auf den Quelldateien | Null Reibung, Debugging ohne Source Maps. |
-| esbuild (optional, `devDependency`) | 0.28.2 | Nur für den Release: `--minify --bundle=false` bzw. Bündelung der Entry-Module, plus CSS-Minifizierung und Hashing | Eine einzelne Go-Binary und schnell, ohne Plugins. Bei HTTP/2 genügen ungebündelte Module, aber ein Bundle pro Seite spart Wasserfälle bei tiefen Import-Ketten. Erst einführen, wenn Lighthouse oder ein Wasserfall es belegt. |
+### Tests gegen echtes Postgres
 
-Empfehlung: Phase 1 ohne Build. Das Release-Skript `scripts/build.mjs` (esbuild-JS-API, ca. 20 Zeilen) kommt erst spät, mit `bundle: true, format: "esm", minify: true, splitting: true, entryNames: "[name]-[hash]"` und kopierten HTML-Dateien. CSS bleibt per `@import` oder wird von esbuild gebündelt (Nesting wird nativ durchgereicht, `target` auf aktuelle Browser setzen, damit es nicht transformiert wird).
+| Aspekt | Entscheidung | Warum |
+|---|---|---|
+| Framework | `node:test` (bestehend) | Keine neue Abhängigkeit, wie v1.0. |
+| DB | Docker-Service `postgres-test` (Port z. B. 5433, `tmpfs`, `fsync=off`), Datenbank `join_test` | Echte Postgres-Semantik (Constraints, Transaktionen, Locking). Kein pg-mem, kein Testcontainers (zusätzliche Abhängigkeit und Docker-API). |
+| Isolation | App-Fabrik `createApp({ sql, config })`; pro Testdatei `TRUNCATE ... RESTART IDENTITY CASCADE` in `beforeEach` oder pro Datei ein eigenes Schema (`SET search_path`) | `node --test` startet Dateien parallel in Prozessen, ohne Isolation entstehen Race Conditions. Alternativ `--test-concurrency=1` für die DB-Tests. |
+| Request-Ebene | `app.request('/api/...')` direkt gegen die Hono-App ohne Port (Hono-Standard) | Schnell, kein Netzwerk. Cookies im Test per kleinem Jar-Helfer mitführen. |
+| Contract-Suite | Bestehende `test/contract/cases.mjs` gegen `HttpRepository` laufen lassen, Server auf Zufallsport, `fetch` mit Cookie-Helfer | Genau der Zweck der Contract-Suite aus v1.0; belegt `delete()`-Snapshot, `restoreDeleted()`, `NOT_FOUND`, Versionen. |
+| E2E | Playwright `webServer` startet Server plus `serve.mjs`; Multi-User-Test mit zwei Browser-Contexts (Konflikt, Polling) | Gleiche Tools wie bisher. |
+| Skripte | `npm run db:up`, `db:migrate`, `test:server`; Test überspringt mit klarer Meldung, wenn die DB nicht erreichbar ist | Schnelle Tests (`test:fast`) bleiben ohne Docker lauffähig. |
 
-### Tests und Qualität (devDependencies)
+### Ordnerstruktur: ein Repo, ein Lockfile, geteilter Code
 
-| Tool | Version | Zweck | Warum |
-|---|---|---|---|
-| `node:test` plus `node:assert` | in Node eingebaut (Node 24 LTS oder neuer) | Unit-Tests für Repository, Filter, Suche, i18n, Datumslogik, Spalten-Reihenfolge | Keine Abhängigkeit. Die Logik wird bewusst DOM-frei in Modulen gehalten, damit sie ohne jsdom testbar ist. Für IndexedDB-Tests entweder Logik hinter dem Interface mit einem In-Memory-Repository testen oder die IDB-Schicht im Browser über Playwright. |
-| `@playwright/test` | 1.66.1 | E2E, Tastatur-Drag-and-Drop, Responsive-Viewports, Screenshots, Chromium plus Firefox plus WebKit | Mehrere Engines sind wegen Safari-Eigenheiten (IndexedDB, Fokus) wichtig. `webServer` startet `serve.mjs`. |
-| `@axe-core/playwright` | 4.14.1 | Automatisierte a11y-Prüfung (WCAG 2.2 AA-Tags: `wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) auf jeder Seite, in beiden Themes und Sprachen sowie bei geöffneten Dialogen | Das fängt ca. 30 bis 40 % der Probleme. Die manuelle Prüfung bleibt Pflicht: Screenreader (NVDA plus Firefox, VoiceOver), Tastaturdurchlauf, 200 % Zoom und Reflow bei 320 px. |
-| ESLint | 10.17.0 | Linting von JS | Flat Config, nur `@eslint/js` recommended plus wenige Regeln (`no-unused-vars`, `eqeqeq`, `no-var`, Max-Zeilen pro Funktion optional als Warnung, passend zur alten 14-Zeilen-Richtlinie). Keine Plugin-Sammlung. |
-| Stylelint | 18.2.0 | CSS-Lint | `stylelint-config-standard` plus ggf. `stylelint-plugin-use-baseline`. Es fängt Tippfehler, Duplikate und Nicht-Baseline-Features. |
-| Prettier | 3.10.3 | Format | Optional. Alternativ nur `.editorconfig`. Wenn es Reibung gibt, weglassen. |
-| `typescript` (nur Check) | 7.1.2 | `tsc --noEmit` über JSDoc | Nur als Typprüfer. Die Version 7 ist die native Go-Portierung, MEDIUM. Bei Problemen mit `checkJs` auf die letzte 5.x/6.x zurückfallen. |
-| Lighthouse CI (`@lhci/cli`) | nicht geprüft | Performance-Budget (Ziel ca. 100) | Optional, später. Alternativ manuell in Chrome DevTools. |
+**Empfehlung: kein Monorepo-Tooling, ein npm-Workspace `server/` plus Ordner `shared/`.**
 
-Keine Pflicht: Husky, lint-staged, Jest, Vitest, jsdom, Storybook, Cypress. Ein einziger `npm test`-Befehl (`node --test` plus `playwright test`) reicht.
+```
+/ (Repo-Root, Frontend wie bisher)
+├─ src/                 Frontend (unverändert; neu: src/data/http-engine.js bzw. http-repository.js)
+├─ shared/              NEU: reiner, DOM- und Node-freier ES-Modul-Code mit JSDoc-Typen
+│  ├─ types.js          @typedef für Task, Column, Label, Contact, User, Fehlercodes
+│  ├─ schema.js         Validierung/Normalisierung (aus src/data/schema.js verschoben)
+│  ├─ errors.js         Fehlerklassen/-codes (aus src/data/errors.js)
+│  └─ fractional-index.js
+├─ server/              NEU, eigenes package.json (workspace)
+│  ├─ package.json      dependencies: hono, @hono/node-server, postgres (exakt gepinnt)
+│  ├─ src/              app.mjs (createApp), index.mjs (serve), routes/, auth/, db/
+│  ├─ migrations/       0001_init.sql ...
+│  └─ test/             node:test gegen Postgres
+├─ compose.yaml         NEU: postgres + postgres-test
+└─ scripts/serve.mjs    Frontend-Dev-Server (+ /api-Proxy, + /shared/ in der ALLOW-Liste)
+```
 
-`package.json` sollte `"type": "module"`, `"private": true`, `"engines": {"node": ">=24"}` enthalten und keine `dependencies`.
+Gründe und Integration:
+- **Geteilte Typen per JSDoc** (`// @ts-check`, `@typedef` und `@import`-Syntax in JSDoc), kein TypeScript-Build. `shared/` wird vom Browser direkt als ES-Modul geladen (`/shared/...`), deshalb `ALLOW` in `scripts/serve.mjs` und den Build (`tools/build.mjs`), CSP-Prüfung sowie `tools/check-deps.mjs` (walkt bisher nur `src/`, `styles/`) um `shared/` erweitern. Dieselben Dateien importiert der Server relativ (`../../shared/...`).
+- **Die Laufzeit-Abhängigkeits-Prüfung bleibt grün:** Die drei Server-Pakete stehen in `server/package.json`, das Wurzel-`package.json` bekommt nur `"workspaces": ["server"]` und weiterhin keine `dependencies`. `tools/check-deps.mjs` (Whitelist `DEV_ALLOW`, prüft das Wurzel-`package.json`) bleibt damit gültig, sollte aber um eine explizite Server-Allowlist (`hono`, `@hono/node-server`, `postgres`) ergänzt werden, damit weitere Server-Abhängigkeiten auffallen. MEDIUM: Wirkung der Workspace-Hoisting-Variante vor Einführung kurz mit `npm install` prüfen.
+- Frontend-Bundle: `server/` wird nie ausgeliefert und nie in `dist/` kopiert.
+- Eine einzige Engine-Regel `engines.node >=24.7` in beiden `package.json`.
 
-## Forward-Compat-Notizen (nicht Teil von v1)
+## Was NICHT hinzufügen
 
-| Bereich | Empfehlung | Begründung | Confidence |
-|---|---|---|---|
-| Node-Version | Aktuelle LTS (24.x; lokal läuft 26.1.0) | Eingebautes `node:test`, `--watch`, `--env-file`, natives `fetch`. Für Produktion nur eine LTS verwenden. | MEDIUM |
-| HTTP-Server | **Hono (5.0.5) plus `@hono/node-server`** als Start in v2, statt reinem `node:http` | `node:http` heißt Router, Body-Parsing, CORS, Fehlerbehandlung und Validierung selbst zu schreiben. Hono ist winzig, ohne Abhängigkeiten, nutzt Web-Standard-APIs (Request/Response) und läuft später auch auf anderen Runtimes. Das hält die "minimal"-Linie ein. Für reines `node:http` spricht nur eine strikte Null-Dep-Policy auch im Backend. Die Entscheidung bei Start von v2 mit Blick auf die Policy treffen. | MEDIUM |
-| Validierung | Handgeschriebene Schemata oder Zod/Valibot (nur Backend) | Die Typen sollten zwischen REST und MCP geteilt werden. | MEDIUM |
-| Postgres-Treiber | **postgres.js (`postgres` 4.3.0)** | Tagged-Template-Queries (SQL-Injection-sicher per Konstruktion), Pipelining, eingebauter Pool, ESM, ohne Abhängigkeiten. `pg` (8.23.1) ist der Standard mit dem größten Ökosystem und ist ebenfalls vertretbar. Beide sind fachlich in Ordnung, der Pool und die Template-API sprechen für postgres.js. Kein ORM, SQL-Migrationen als nummerierte `.sql`-Dateien. | MEDIUM |
-| Auth | Passwort-Hashing mit `node:crypto` `scrypt` oder `argon2`, Session-Cookie (HttpOnly, SameSite=Lax, Secure) | Eigene Krypto-Primitive vermeiden. | MEDIUM |
-| MCP-Server | `@modelcontextprotocol/sdk` (aktuell 1.32.3) in TypeScript oder JS, Transport stdio (lokal) und Streamable HTTP (remote). Die Tools rufen die **REST-API**, nicht die DB, damit Auth und Regeln zentral bleiben. | Die SDK ist die offizielle Implementierung. Die API ändert sich, daher beim Start von v3 die aktuelle Doku prüfen (Context7). | MEDIUM |
-| Native App | **Capacitor (9.2.0), das gebaute Web-App-Bundle einpacken**: bester Fit zum Vanilla-Frontend, ein Code-Stand für iOS und Android, native Plugins für Kamera, Push, Dateien. Alternative: **PWA** (Manifest plus Service Worker) als Zwischenschritt für Installierbarkeit und Offline, ohne Store. Nicht empfohlen: React Native oder Flutter (Neuschreibung der UI, widerspricht dem Projektziel). Tauri Mobile wäre die schlankere Rust-Alternative, ist aber weniger reif. | Für den Capacitor-Pfad schon jetzt relevant: relative Pfade, kein Abhängen von `localStorage` als Wahrheit, Safe-Area-Insets (`env(safe-area-inset-*)`), Touch-Ziele und die Repository-Schicht. | MEDIUM |
-
-## Alternatives Considered
-
-| Kategorie | Empfohlen | Alternative | Warum nicht |
-|---|---|---|---|
-| Routing | MPA | Hash-SPA mit eigenem Router | Mehr Code, mehr a11y-Aufwand (Fokus und Titel selbst verwalten), kein Gewinn bei lokalen Daten. |
-| Anhangsspeicher | IndexedDB (Blob) | LocalStorage base64 | 5-MB-Limit, +33 % Größe, synchron, blockiert den Main Thread. |
-| IDB-Zugriff | Eigener Mini-Wrapper | Dexie | Eine Runtime-Abhängigkeit ohne Not (ca. 30 kB). |
-| Dev-Server | Eigenes `serve.mjs` | Vite | Build-Tooling und Abhängigkeiten, die das Projektziel verletzen. |
-| Bundling | Keins, später optional esbuild | Webpack, Rollup, Parcel | Überdimensioniert. |
-| i18n | Eigene Module plus `Intl` | i18next, Lingui | Abhängigkeit und Gewicht für zwei Sprachen. |
-| CSS | Natives CSS mit `@layer` | Tailwind, Sass, PostCSS | Projektentscheidung. Natives CSS deckt es ab. |
-| Icons | SVG-Sprite | Icon-Font, Font Awesome vom CDN | DSGVO (CDN), Zugänglichkeit (Fonts bei Overrides), Gewicht. |
-| Drag-and-Drop | Eigenes Pointer-Events-Modul plus Tastatur-Alternative | SortableJS, dnd-kit | Die Tastatur- und Screenreader-Bedienung (WCAG 2.5.7) muss sowieso selbst gebaut werden. Das HTML5-Drag-and-Drop-API ist auf Touch unzuverlässig, also Pointer Events nutzen. |
-| E2E | Playwright | Cypress | Playwright testet WebKit und Firefox, hat integriertes Tracing und ist die Referenz für `axe`. |
-| Unit | `node:test` | Jest, Vitest | Keine zusätzliche Abhängigkeit. |
+| Nicht hinzufügen | Grund | Stattdessen |
+|---|---|---|
+| ORM (Prisma, Drizzle, Sequelize, Kysely) | Gewicht, Build-/Generierungsschritt, kleine Datenmenge | postgres.js plus handgeschriebenes SQL, Repository-Klasse pro Ressource |
+| `pg` (8.23.1) | Funktional gleichwertig, aber ohne Template-Syntax; callback-/Pool-Boilerplate | `postgres` 4.3.0 |
+| `argon2` / `@node-rs/argon2` / `bcrypt` | Native Binaries | `node:crypto` `argon2` |
+| `jsonwebtoken`, `jose`, JWT-Cookies | Nicht widerrufbar, unnötig bei einem Monolithen | serverseitige Sessions in Postgres |
+| `express-session`, `hono-sessions`, Redis | Zusatzdienst/Abhängigkeit ohne Nutzen bei einer Instanz | Sessions-Tabelle |
+| `csrf`-/`csurf`-Libraries, CSRF-Tokens | SameSite plus Origin-/Fetch-Metadata-Prüfung reicht bei same-origin JSON-API | eigene Middleware |
+| `cors`-Middleware | Frontend und API sind same-origin | Reverse-Proxy bzw. Dev-Proxy |
+| Zod / Valibot / Ajv | Siehe Validierung; Logik existiert bereits in `schema.js` | handgeschriebene Parser |
+| `hono-rate-limiter`, Redis-Limiter | Single Instance | In-Memory-Map |
+| `dotenv`, `nodemon`, `tsx`, `ts-node` | Node hat `--env-file` und `--watch`, kein TS | `node --watch --env-file=.env server/src/index.mjs` |
+| `pino`/`winston` | Nicht nötig | `console` mit JSON-Zeilen, ohne personenbezogene Daten |
+| Testcontainers, pg-mem, Supertest | Zusatzgewicht | Compose-Test-DB, `app.request()` |
+| WebSocket/SSE-Bibliothek | Out of Scope laut PROJECT.md | Polling |
+| `helmet` | Hono hat `secure-headers` | `hono/secure-headers` |
 
 ## Installation
 
 ```bash
-# Nur Dev-Abhängigkeiten, keine Runtime-Dependencies
-npm init -y
-npm pkg set type=module private=true engines.node=">=24"
+# Nur Server-Laufzeit, exakt gepinnt (npm install --save-exact), im Workspace server/
+npm install --save-exact --workspace server hono@5.0.5 @hono/node-server@2.1.13 postgres@4.3.0
 
-npm install -D @playwright/test@1.66.1 @axe-core/playwright@4.14.1 \
-  eslint@10.17.0 @eslint/js stylelint@18.2.0 stylelint-config-standard \
-  typescript@7.1.2
+# Keine neuen Dev-Abhängigkeiten nötig (node:test, Playwright und ESLint sind vorhanden).
+# ESLint: globals für Node-Dateien in server/ ergänzen (vorhanden: globals).
 
-# Browser für Playwright
-npx playwright install --with-deps chromium firefox webkit
+# Lokale Datenbank
+docker compose up -d postgres postgres-test
+node --env-file=.env server/migrate.mjs
 
-# Optional, erst für Releases
-npm install -D esbuild@0.28.2 prettier@3.10.3
+# Start (Dev)
+node --watch --env-file=.env server/src/index.mjs
 ```
 
-## Roadmap-Hinweise
+## Offene Punkte und Flaggen für die Phasenplanung
 
-- **Früh festlegen:** Design-Tokens (OKLCH, `@layer`-Reihenfolge, `light-dark()`), Repository-Interface mit UUIDs, i18n-Gerüst und Dateistruktur (MPA). Nachträgliches Umbauen ist teuer.
-- **A11y von Anfang an:** `axe` in CI pro Seite plus Tastaturtests für Drag-and-Drop, bevor viele Features entstehen.
-- **Tiefere Recherche nötig:** (1) Tastatur- und Screenreader-Muster für das Kanban-Board (Live-Region, Verschieben per Menü und Pfeiltasten), (2) Anchor Positioning und Cross-document View Transitions (Baseline-Stand vor Einsatz prüfen), (3) Speicher-Eviction in Safari und Export/Import, (4) Auth-Simulation, die später sauber gegen echte Sessions tauscht.
+- **`crypto.argon2` Stabilität:** In der Node-24-Doc ist das Feature seit v24.7.0 gelistet, die Stabilitätsstufe wurde nicht ausgelesen. Vor dem Festschreiben in Phase "Auth" kurz in der Node-26-Doc nachsehen. Fallback `scrypt` (stabil, N=2^17, r=8, p=1) mit gleichem PHC-artigen Format.
+- **`@hono/node-server` 2.x:** Major-Wechsel gegenüber der weit verbreiteten 1.x; API-Details (z. B. `getConnInfo`, `serve`-Optionen) beim Setup per Context7 verifizieren.
+- **Safari und `Secure`-Cookies auf `http://localhost`:** WebKit-E2E ggf. mit lokalem HTTPS oder ohne `Secure` in Dev.
+- **Anhänge in Postgres (`bytea`) vs. Dateisystem:** noch nicht entschieden; betrifft Body-Limits, Backup und DSGVO-Löschung. Gehört in die Phase "Anhänge/Import".
+- **Import lokaler Daten auf den Server:** Dedizierter Endpoint mit höherem Body-Limit, Validierung via `join-export`-Migrationen (`export-migrations.js` ins `shared/` heben), IDs bleiben UUIDs.
+- **Postgres-Major-Tag:** nicht gegen Docker Hub geprüft.
 
-## Sources
+## Quellen
 
-- npm Registry (`npm view <pkg> version`, 2026-12-22): HIGH für die Versionsangaben von Playwright, axe, esbuild, Hono, postgres, pg, MCP SDK, Capacitor, ESLint, Stylelint, Prettier, TypeScript.
-- Baseline-Einstufungen der CSS-Features, Safari-Eviction-Regeln, LG-München-Urteil zu Google Fonts (Az. 3 O 17493/20, 2022): Trainingswissen, MEDIUM, vor Einsatz gegen MDN, web.dev/baseline und caniuse prüfen.
-- Hono-vs-`node:http`-, postgres.js-vs-`pg`- und Capacitor-Empfehlungen: Einschätzung, MEDIUM. Beim Start von v2 und v3 in jeweils phasenspezifischer Recherche bestätigen.
+- `npm view` am 2026-12-24 (HIGH): hono 5.0.5 (dist-tag latest, next = 5.0.0-rc.1, Node `>=22.12`), @hono/node-server 2.1.13 (peer hono `^4 || ^5.0.0-0`), postgres 4.3.0, pg 8.23.1, argon2 0.45.3, @node-rs/argon2 2.2.2, valibot 1.6.0, zod 4.6.7, hono-rate-limiter 0.5.5.
+- Hono-Paket 5.0.5 entpackt und geprüft (HIGH): vorhandene Middleware-Exporte; `hono/csrf` prüft nur Form-Content-Types (Quellcode `dist/middleware/csrf/index.js`).
+- Node-24-API-Doc `crypto.json` (https://nodejs.org/docs/latest-v24.x/api/crypto.json): `crypto.argon2`/`argon2Sync` "added v24.7.0" (HIGH für Verfügbarkeit). Lokaler Test unter Node 26.1.0: `argon2Sync` funktioniert, ca. 29 ms bei m=19456, t=2, p=1.
+- https://endoflife.date/api/nodejs.json: Node 26 LTS ab 2026-10-28, Node 24 LTS EOL 2028-04-30 (MEDIUM, Drittquelle).
+- Repo-Stand: `package.json`, `scripts/serve.mjs`, `tools/check-deps.mjs`, `tools/csp.mjs`, `src/data/*`, `test/contract/*`, `.planning/PROJECT.md`, `CLAUDE.md`.
+- OWASP-Passwortempfehlung (Argon2id m=19 MiB, t=2, p=1), Cookie-Prefix-Regeln, Safari-Localhost-Verhalten: Trainingswissen (MEDIUM), vor Einsatz gegen OWASP Cheat Sheet Series und MDN prüfen.

@@ -1,217 +1,213 @@
-# Project Research Summary
+# Project Research Summary: Milestone v2.0 Backend – gemeinsames Board
 
 **Project:** Join (Refactoring 2026)
-**Domain:** Barrierefreies, DSGVO-konformes Kanban-Board für kleine Teams (Vanilla HTML/CSS/JS, null Laufzeit-Dependencies, Frontend-first)
-**Researched:** 2026-12-22
-**Confidence:** MEDIUM (Paketversionen per `npm view` geprüft, alles andere Fachwissen ohne Live-Abruf; siehe Confidence Assessment)
+**Domain:** Multi-User-Kanban für kleine Teams. Ein Node-Backend (Hono + PostgreSQL) mit Session-Auth wird an ein bestehendes offline-first Vanilla-Frontend (MPA, IndexedDB-Repository) angebaut.
+**Researched:** 2026-12-24
+**Confidence:** MEDIUM-HIGH (Versionen und Ist-Code HIGH, Sicherheits- und Sync-Muster MEDIUM)
+
+Detailtiefe steht in `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md` und `PITFALLS.md` (alle in diesem Ordner). Diese Datei löst die Widersprüche zwischen den vier Dateien auf und gibt dem Roadmapper eine klare Linie vor.
 
 ## Executive Summary
 
-Join ist ein Kanban-Task-Manager mit einem gemeinsamen Board. Der Stand der Technik für diese Produktklasse (Trello, Linear, Plane) ist: schnelle Karten-Interaktion, Tastatur-first (Command Palette, Kürzel), Undo statt Bestätigungsdialoge, Filter-Chips, Dark Mode. Für Join kommt als Differenzierung die verpflichtende Barrierefreiheit (WCAG 2.2 AA / BITV) hinzu. Die meisten Boards erfüllen 2.5.7 (Drag-Alternative) und Screenreader-Ansagen nicht. Wer das sauber löst, hebt sich real ab. Das Produkt lässt sich ohne Framework und ohne Build bauen, weil native Plattform-Features (`<dialog>`, Popover, `@layer`, Container Queries, `light-dark()`, IndexedDB, `Intl`) fast alles abdecken, was sonst Bibliotheken liefern.
+v2.0 ist kein Neubau, sondern ein Austausch hinter einer Naht, die v1.0 bewusst gebaut hat. Das `Repository` (`src/data/repository.js`) enthält die gesamte Fachlogik (Validierung, Versionen, Fractional Index, Kaskaden, Delete-Snapshot, Ereignisse) und spricht nur das schmale `Engine`-Interface. Die zentrale Empfehlung: **Die Fachlogik wird nicht auf dem Server neu geschrieben.** Der Server instanziiert dasselbe `Repository` über einer neuen `PgEngine`, der Browser bekommt eine `HttpRepository`-Fassade mit identischer Oberfläche. Die vorhandene Contract-Suite (502 Unit-Tests im Bestand) wird damit gegen Memory, IndexedDB, Postgres direkt und HTTP wiederverwendet. Das ist der größte Risikohebel des Milestones.
 
-Empfohlener Ansatz: eine schichtweise Vanilla-ES-Module-Architektur (Domain, Daten, Application, UI) mit einem **asynchronen Repository-Interface** als Naht zur späteren REST-API. Die lokale Implementierung nutzt IndexedDB (Entitäten und Bild-Blobs), UUIDs, Fractional-Index-Positionen und einen Move-Intent. Damit wird der v2-Wechsel auf Node + PostgreSQL und der v3-MCP-Server zum Austausch eines Adapters statt zum UI-Umbau. Die `domain/`-Schicht ist DOM-frei und später im Backend wiederverwendbar. Rendering läuft über `<template>`-Cloning und `textContent` mit keyed Reconciling, nie über `innerHTML` mit Daten.
+Der Server bleibt klein: genau drei Laufzeit-Abhängigkeiten (`hono`, `@hono/node-server`, `postgres`), alles andere sind Node-Bordmittel und eigener Code (Argon2id über `node:crypto`, Sessions in Postgres mit gehashtem Token, CSRF per Origin-/Fetch-Metadata-Prüfung, In-Memory-Rate-Limit, Migrationsrunner mit ca. 50 Zeilen). Frontend und API laufen **same-origin** (Reverse Proxy in Produktion, kombinierter Dev-Server lokal), dadurch entfallen CORS, CSP-Änderungen und `SameSite=None`. Abgleich per Polling über einen `change_log` mit Cursor, optimistisches Locking über `version` (jetzt auch für `moveTask`), Anhänge als `bytea`, Undo über `undo_log` statt Soft-Delete.
 
-Die größten Risiken sind (1) Drag & Drop ohne vollwertige Alternative und ohne Fokus-/Ansage-Konzept, (2) ein späterer Umbau der Datenschicht, weil sie nicht von Anfang an async und API-förmig war, (3) Kontrastverstöße durch Nutzerfarben und Dark Mode, (4) XSS durch `innerHTML`, (5) versehentliche Drittanfragen (Fonts, CDNs) und falsche Einwilligungsannahmen. Prävention: Fundament-Phase mit Tokens, CSP, Lint-Regeln, i18n-Kern und Basis-Komponenten, bevor Features entstehen. Ein zentraler `moveTask`-Intent mit drei Eingabewegen (Pointer, Tastatur, Menü). Eine kuratierte Label-Palette statt freier Farbwahl. axe plus manuelle Screenreader-Tests als feste Qualitätsschranke pro Phase.
+Die größten Risiken sind, nach Schaden sortiert: (1) **die offene Registrierung auf einem einzigen gemeinsamen Board** (wer sich registriert, sieht alles; ungelöste Produktentscheidung, siehe unten), (2) Fehlkonfiguration von Session, Cookie und CSRF (Hono-`csrf` allein schützt JSON und Roh-Uploads nicht), (3) halbes optimistisches Locking und Fractional-Index-Kollisionen beim Verschieben, (4) Vermischung von Gast- und Serverdaten im selben Browser, (5) a11y- und Datenschutz-Regressionen durch Polling-Ansagen, stumme Rollbacks und Logs mit IP/E-Mail. Alle fünf sind durch die unten vorgeschlagene Phasenfolge und Gates früh abfangbar.
 
-## Konflikte zwischen den Recherche-Dateien und Entscheidungen
+## Offene Produktentscheidung (vor Requirements klären)
 
-| Thema | STACK | ARCHITECTURE / PITFALLS | **Entscheidung** |
+**Offene Registrierung bei genau einem gemeinsamen Board bedeutet: Jeder Fremde, der ein Konto anlegt, sieht und ändert alle Tasks, Kontakte (inklusive Namen und E-Mail-Adressen) und Anhänge.** Es gibt keine E-Mail-Verifikation, keine Rollen, keine Einladungen (alles Out of Scope). Rate-Limits und Passwortregeln bremsen Bots, lösen das Problem aber nicht. PITFALLS (m3) und FEATURES (Anti-Features) nennen das übereinstimmend die größte Produkt-Unsicherheit.
+
+**Empfehlung: ein Konfigurationsschalter `REGISTRATION=open|code|closed`** (Architektur-Config sieht ihn bereits vor), serverseitig erzwungen und im Frontend sichtbar:
+
+| Wert | Verhalten | Einsatz |
+|---|---|---|
+| `open` | Jeder kann sich registrieren (Nutzerwahl vom 2026-12-24) | lokale Entwicklung, Demo-Instanz mit Wegwerfdaten |
+| `code` | Registrierung nur mit Einladungscode aus der Server-Konfiguration (`REGISTRATION_CODE`, Vergleich per `timingSafeEqual`, ins Rate-Limit einbezogen) | **Empfohlener Standard für jede echte Team-Instanz** |
+| `closed` | Kein Signup, Konten nur per Skript/CLI anlegbar | nach Aufbau des Teams |
+
+Konsequenzen für die Planung: Der Schalter gehört in Phase 3 (Auth) und nicht ins Nachlaufen. Die Signup-Maske muss je Modus korrekt reagieren (Code-Feld bei `code`, Hinweis bei `closed`, Fehlermeldung ohne Enumerations-Leck). Unabhängig vom Modus gilt: Signup-Seite weist sichtbar darauf hin, dass alle Mitglieder dasselbe Board sehen; E-Mail-Adressen anderer erscheinen nur im Kontakt-Detail, nicht in der Zuweisungsauswahl. **Der Nutzer sollte vor `/gsd:new-milestone`-Requirements entscheiden, welchen Default `.env.example` und die Doku empfehlen.** Empfohlen: `code`.
+
+## Widersprüche zwischen den Recherche-Dateien und ihre Auflösung
+
+| Thema | Positionen | Entscheidung | Begründung |
 |---|---|---|---|
-| Routing | Reine MPA, Hash-SPA abgelehnt | Hybrid: SPA-Shell mit Hash-Router für App-Views, statische Seiten für Rechtliches | **Hybrid (SPA-Shell + Hash-Router + statische Legal-Seiten), siehe Begründung unten** |
-| i18n-Format | ES-Module (`i18n/de.js`) per `import()` | JSON (`public/locales/*.json`) per `fetch` | **ES-Module mit dynamischem `import()`**: kein zusätzlicher Fetch-Roundtrip, `modulepreload` möglich, kein JSON-Import-Attribut nötig (Support unsicher), Key-Check-Skript funktioniert gleich |
-| Deep-Links | Query-Parameter (`board.html?task=42`) | Hash (`#/board?label=...`) | **Hash-Query** (`#/board?task=42&label=x`), im Router-Interface gekapselt, wechselbar auf History-API in v2 |
-| Datenschicht | Eigener IDB-Wrapper ca. 60 Zeilen | Wrapper ca. 100 Zeilen plus Contract-Tests, Blobs, BroadcastChannel | Gleiche Linie, **Architektur-Fassung gilt** (Contract-Tests, BroadcastChannel, Intent-Methoden) |
-| Ordnerstruktur | n/a (MPA-Seiten) | `src/{domain,data,app,ui,views}`, `legal/`, `styles/` mit Layer-Dateien | **ARCHITECTURE-Struktur gilt** |
-| Theme-Persistenz | LocalStorage für Prefs, Inline-Script im `<head>` | Externes Blocking-Script wegen CSP `script-src 'self'` | **Externes `theme-init.js`** (kein Inline-Script). Persistiert wird nur nach aktiver Nutzerwahl (PITFALLS P20) |
-| Positionsmodell | UUIDs, Repository, Move nicht ausgeführt | Fractional Index (`position`) plus `moveTask`-Intent | **Fractional Index plus Intent**, selbst geschrieben (ca. 60 Zeilen, mit Referenz-Tests) |
+| **Build-Reihenfolge Engine vs. Auth** | ARCHITECTURE: PgEngine + Contract-Suite vor Auth (Auth erst Stufe 4, Routen vorher mit Test-Bypass). STACK/PITFALLS: Auth früh (P-B vor P-C), Default-deny von Anfang an. | **Hybrid: Engine zuerst (ohne HTTP, ohne Auth), danach Auth, danach erst die REST-Routen.** | Die Engine braucht weder Transport noch Nutzer und ist das größte technische Risiko, ihr grünes Signal trennt Logik- von Transportfehlern. Auth vor den Routen verhindert den Dev-Bypass-Nutzer und garantiert, dass jede Route hinter Default-deny geboren wird (K8). Auth ist klein genug, um die Engine-Phase nicht zu verzögern. |
+| **Geteilter Code: `shared/` vs. `src/data/`** | STACK: neuer Ordner `shared/`, Dateien aus `src/data/` dorthin verschieben. ARCHITECTURE: Server importiert direkt `../src/data/*.js`, nichts verschieben. | **Kein Umzug, direkter Import aus `src/data/`.** | Vermeidet Churn in 502 Tests und `check-deps`/Build/CSP. Regel stattdessen testen: Alles unter `src/data/` bleibt DOM-frei (Unit-Test: importierbar in Node mit nur `Blob`/`crypto`). `wire.js` kommt neu in `src/data/`. |
+| **Workspace vs. eigenes Lockfile** | STACK: npm-Workspace `server/`, Root-`package.json` mit `workspaces`. ARCHITECTURE: `server/package.json` mit eigenem Lockfile. | **Eigenes `server/package.json` und Lockfile, kein Workspace.** | Root bleibt garantiert frei von Laufzeit-Deps, `check-deps` bleibt gültig (nur um Server-Allowlist ergänzen), kein Hoisting-Risiko (STACK flaggte es selbst als MEDIUM). |
+| **Undo-Löschen** | STACK/FEATURES/PITFALLS: Soft-Delete mit `deleted_at` und Aufräumjob. ARCHITECTURE: Hard Delete + `undo_log`/`undo_blobs`. | **Hard Delete + `undo_log` (TTL 24 h, nur der löschende Nutzer).** | Soft-Delete würde jede Query, jeden Unique-Index und die `exists`-Semantik der Contract-Suite verkomplizieren. Der Client-Snapshot-Roundtrip (bis 10 x 5 MB) wurde ausdrücklich verworfen. Tombstones fürs Polling entfallen, weil `change_log` Löschungen trägt. |
+| **Polling-Mechanismus** | STACK: globaler `board_revision` + ETag/304. FEATURES/PITFALLS: `since=<revision>` mit Tombstones. ARCHITECTURE: `change_log` per Trigger + Cursor. | **`change_log` per Trigger, `GET /api/changes?since=N`, Echo-Filter per Instanz-ID.** | Atomar mit der Datenänderung, erfasst Kaskaden und spätere Schreiber (Import, MCP) automatisch, braucht keine Tombstones. Korrektheit hängt an einer dokumentierten Invariante: Jeder Schreib-Tx hält den globalen Advisory-Lock, damit ist Commit-Reihenfolge gleich `seq`-Reihenfolge. ETag bringt bei winziger Antwort wenig. |
+| **Sperrgranularität** | PITFALLS K6: Advisory-Lock pro Spalte. ARCHITECTURE: ein globaler Schreib-Lock. | **Globaler `pg_advisory_xact_lock` für alle `readwrite`-Tx.** | Entspricht der IndexedDB-Serialisierung, macht Cursor-Korrektheit möglich, und ein Team-Board hat wenige Schreibvorgänge pro Sekunde. Sharding ist explizit außerhalb v2. |
+| **Passwort-Hashing** | STACK/ARCHITECTURE: `crypto.argon2` (Argon2id). PITFALLS M3: `crypto.scrypt`. | **`crypto.argon2` (async) als Standard, `scrypt` (N=2^17, r=8, p=1, `maxmem` anheben) als dokumentierter Fallback.** `engines.node >=24.7`. | Argon2id ist die OWASP-Standardempfehlung und in Node 24.7+ und 26 vorhanden (Doku und lokaler Test bestätigt, Stabilitätsstufe nicht ausgelesen). Selbstbeschreibendes PHC-Format erlaubt Wechsel und Rehash. |
+| **Anhänge: bytea vs. Dateisystem** | FEATURES: Dateisystem empfohlen, Entscheidung offen. STACK: offen. ARCHITECTURE: `bytea` in eigener Tabelle. | **`bytea` in `attachment_blobs`, Metadaten getrennt.** | Transaktional mit Löschen und Undo, ein `pg_dump` sichert alles, keine Waisen-Dateien. Revisit ab mehreren GB. Upload als roher Body (`image/*`), kein multipart, kein Base64. |
+| **Move-Version und Reihenfolge-Kollision** | PITFALLS K6: Entweder versionspflichtig oder versionsfrei, Unique-Index auf `(column_id, position)`. FEATURES: Tiebreak per ID, kein Konflikt an den Nutzer. ARCHITECTURE: `moveTask` mit `version`, bei `CONFLICT` Rollback + Neuladen. | **`moveTask` bekommt immer `version` (Revisit-Punkt aus PROJECT.md erledigt).** Reihenfolge-Gleichstand wird deterministisch per `(sort_key COLLATE "C", id)` aufgelöst, kein Unique-Index. Bei 409: Rollback, Neuladen, Statusmeldung, kein Dialog. | Der Server berechnet den Schlüssel im Repository unter dem Lock aus aktuellen Nachbarn, damit entstehen praktisch keine Doppelschlüssel. Concurrency-Test mit `Promise.all` sichert die Invariante. |
+| **Session-Lebensdauer** | STACK: 14 bis 30 Tage gleitend. ARCHITECTURE: 12 h gleitend, 30 Tage mit „angemeldet bleiben“. PITFALLS: 30 Tage absolut + 7 Tage Idle. | **12 h gleitend als Standard, 30 Tage bei `remember`, absolutes Maximum, `last_seen_at` höchstens alle ca. 5 min schreiben.** | `remember` existiert bereits im `AuthGateway`-Interface. Werte als Config, in Requirements bestätigen. |
+| **Import: IDs behalten oder neu vergeben** | ARCHITECTURE: Idempotenz über UUID. PITFALLS K2: Server vergibt neue UUIDs mit Remap. | **Remap auf neue UUIDs, Spalten und Labels per Name zusammenführen, Vorschau + Bestätigung, alles in einer Transaktion, nur Hinzufügen.** | Das Board gehört dem ganzen Team. Client-IDs dürfen nie fremde Datensätze „treffen“. Doppelklick-Schutz über deaktivierten Button plus Import-Token. |
+| **Statische Auslieferung** | PITFALLS: Hono könnte Statik liefern. STACK: `serve.mjs` proxyt `/api`. ARCHITECTURE: kombinierter `server/main.mjs`, `createStaticHandler()` aus `serve.mjs`. | **ARCHITECTURE-Variante.** Produktion: nginx/Caddy liefert `dist/`, proxyt `/api/`. | Eine Implementierung der Allowlist und Header, `npm run serve` bleibt abhängigkeitsfrei für die Gast-Demo. |
+| **Kontakt-/Nutzer-Verknüpfung** | FEATURES: `contacts.user_id`. ARCHITECTURE: `users.contact_id`, `meta.selfContactId` pro Nutzer. | **`users.contact_id` (nullable), Verknüpfung mit vorhandenem Kontakt nur nach expliziter Bestätigung.** | E-Mail-Besitz ist unverifiziert, automatisches Verknüpfen wäre Identitätsübernahme. |
 
-### Begründung für Hybrid statt reine MPA
-
-Das Argument für MPA in STACK ist, dass der Browser Fokus, Titel und Zurück-Taste gratis verwaltet. Das gilt, aber für Join überwiegt der Hybrid aus fünf Gründen:
-
-1. **Performance:** Die App-Shell (Navigation, Store, i18n, IndexedDB-Verbindung, Command Palette) wird einmal geladen. Bei einer MPA würde bei jeder Navigation IndexedDB neu geöffnet, der Store neu hydriert und die Palette neu initialisiert. Das kostet INP und Navigationsgefühl, und Same-Document View Transitions (Baseline) ersetzen die unsichere Cross-Document-Variante.
-2. **Globale Features:** Command Palette, Tastaturkürzel, Live-Region/Announcer, Undo-Stack und Toasts sind seitenübergreifender Zustand. In einer MPA gehen laufende Undo-Fenster und Toasts beim Seitenwechsel verloren.
-3. **A11y-Fokus:** Der Nachteil (Fokus und Titel selbst verwalten) wird durch einen **verbindlichen Router-Vertrag** gelöst: `document.title` setzen, Fokus auf `<h1 tabindex="-1">`, keine doppelte Ansage. Das ist ca. 70 Zeilen, einmal gebaut, und wird per Playwright-Test abgesichert. Rechtstexte bleiben statische Seiten und sind auch bei JS-Fehler lesbar und direkt verlinkbar.
-4. **Capacitor-Wrapping (v3+):** Eine einzelne `index.html` mit Hash-Routing läuft in Capacitor (`capacitor://`/`file`-ähnliche Origin) ohne Rewrite-Regeln und ohne Server-Fallback. Mehrseitige Navigation per Dateipfaden ist dort fehleranfälliger. Dazu passt: relative Pfade, Safe-Area-Insets, Repository-Schicht.
-5. **Hosting:** Hash-Router braucht keine Rewrite-Regeln auf dem statischen Host und in v2 keinen Server-Fallback.
-
-Bedingungen, damit der Hybrid funktioniert: Skip-Link darf nicht per `href="#main"` auf den Router wirken (Router ignoriert Hashes ohne führendes `#/`, Skip-Link per JS-Handler oder `#/`-fremdes Muster). Der Router steckt hinter einem `getPath()`/`navigate()`-Interface. Views haben `mount/unmount` mit `AbortSignal`.
+Einigkeit in allen vier Dateien (keine Diskussion nötig): same-origin ohne CORS, eigene CSRF-Middleware für alle unsicheren Methoden (Hono-`csrf` prüft nur Formular-Content-Types), opake Server-Sessions mit gehashtem Token statt JWT, `postgres.js` ohne ORM, handgeschriebene Validierung, Contract-Suite als Gate, Polling statt WebSocket, `node:test` gegen echtes Postgres.
 
 ## Key Findings
 
-### Recommended Stack
+### Recommended Stack (aus STACK.md)
 
-Null Laufzeit-Dependencies. Alles Ausgelieferte ist handgeschriebenes HTML, natives CSS und ES-Module. `devDependencies` nur für Tests und Lint. Zielbrowser: aktuelles Chrome, Edge, Firefox, Safari mit "Baseline Widely plus Newly mit Feature-Detect". Kein Build in der Entwicklung, optional esbuild nur für den Release (Minify, Hashing), erst wenn Lighthouse oder Wasserfall es belegt.
+Frontend unverändert (keine Laufzeit-Abhängigkeiten). Server mit exakt drei gepinnten Laufzeit-Paketen, Versionen am 2026-12-24 per `npm view` geprüft.
 
 **Core technologies:**
-- **Semantisches HTML mit nativen Widgets** (`<dialog>`, `popover`, `<details>`): Fokusfalle, Esc und `inert` kostenlos, größter Hebel für WCAG 2.2 AA
-- **Natives CSS** (`@layer`, Nesting, Container Queries, `:has()`, `oklch()`/`color-mix()`, `light-dark()`): Designsystem ohne Preprocessor, Kontrastberechnung in OKLCH erleichtert AA
-- **Vanilla ES-Module plus JSDoc/`@ts-check`**: Typsicherheit ohne Build, Typen später mit Backend und MCP teilbar
-- **IndexedDB (eigener Mini-Wrapper) für Daten und Blob-Anhänge**, LocalStorage nur für kleine UI-Prefs: kein base64, kein 5-MB-Limit, nicht-blockierend
-- **Selbst gehostete WOFF2-Variable-Fonts (Subset) und SVG-Sprite-Icons**: DSGVO-konform (LG München), cachebar, themebar
-- **Eigene i18n (ES-Module pro Sprache) plus `Intl.*`**: zwei Sprachen brauchen keine Bibliothek
-- **Eigenes `scripts/serve.mjs` (node:http)**: Dev-Server ohne Dependency, auch Playwright-`webServer`
-- **Qualität:** `node:test`, `@playwright/test` 1.66.1 (Chromium, Firefox, WebKit), `@axe-core/playwright` 4.14.1, ESLint 10.17.0, Stylelint 18.2.0 (`stylelint-plugin-use-baseline`), `typescript` nur als Checker; Node >= 24 LTS
-- **Vorwärtskompatibilität:** v2 Hono plus `postgres.js`, Sessions per HttpOnly-Cookie; v3 offizielles MCP-SDK gegen die REST-API; Native App über **Capacitor** (passt zum Vanilla-Frontend) oder PWA als Zwischenschritt
+- **Node.js 26 LTS (Untergrenze 24.7):** Laufzeit, `crypto.argon2` ab 24.7, `--env-file`, `--watch`
+- **`hono` 5.0.5:** Router und Middleware (`cookie`, `secure-headers`, `body-limit`, `validator`), Web-Standard-APIs, keine Abhängigkeiten
+- **`@hono/node-server` 2.1.13:** Adapter. Achtung, Hauptversion 2 (Tutorials mit 1.x-API sind irreführend)
+- **`postgres` (postgres.js) 4.3.0:** Tagged-Template-Queries (parametrisiert per Konstruktion), `sql.begin`, Pool, kein ORM
+- **PostgreSQL 18 (Docker, Tag pinnen, vorher auf Docker Hub bestätigen):** `gen_random_uuid()` eingebaut
+- **Eigener Code statt Pakete:** Argon2id über `node:crypto`, Sessions-Tabelle, CSRF-Middleware, Rate-Limit-Map, Migrationsrunner, Validatoren (Wiederverwendung von `schema.js`)
+- **Tests:** `node:test` gegen eigene Test-DB (Docker, eigener Port, `tmpfs`), `app.request()` ohne Port, Playwright mit zwei Browser-Contexts für Mehrnutzer-E2E
 
-Kritische Hinweise: Anchor Positioning und Cross-Document View Transitions nicht als Funktionsvoraussetzung nutzen (nur Enhancement, vorher auf MDN prüfen). TypeScript 7 als Checker bei Problemen auf 5.x/6.x zurückfallen. Vite, Tailwind, Dexie, SortableJS und Test-Frameworks wie Jest/Vitest bewusst nicht verwenden.
+### Expected Features (aus FEATURES.md)
 
-### Expected Features
+**Must have (Table Stakes):**
+- Registrierung, Login, Logout, Passwort ändern (alle anderen Sessions beenden), generische Login-Fehler, Rate-Limit, Session-Ablauf mit Rückkehr (`?next=`, nur interne Pfade) ohne Datenverlust im Dialog
+- Ein gemeinsames Board für alle Angemeldeten, `version` überall, 409-Behandlung, `moveTask` mit Version, Lösch-Konflikt (404) mit sauberem Fokus
+- Polling mit Pause bei `hidden`, Statusanzeige und Fehler-/Offline-UX, Hinweis „Board geändert“, Auto-Update abschaltbar plus manuelles Aktualisieren (WCAG 2.2.2)
+- Anhänge serverseitig: Magic-Byte-Prüfung, Limits, authentifizierte Auslieferung mit `nosniff`, Undo-Löschen
+- Import der lokalen `join-export`-v1-Daten (Vorschau, Bestätigung, nur Hinzufügen), Konto löschen mit definierter FK-Strategie (DSGVO Art. 17), Registrierte Nutzer zuweisbar (über Kontakt-Verknüpfung)
 
-**Must have (table stakes):**
-- Board mit 4 Standardspalten, Karten, Spaltenzähler, Task-CRUD mit Subtasks und Bildanhängen
-- Drag & Drop per Maus und Touch (eigene Pointer-Events-Implementierung) **plus** Tastatur-Verschieben und Menü "Verschieben nach..." (WCAG 2.5.7, Pflicht)
-- Task-Detail als `<dialog>` mit Lightbox, Prioritäts-/Fälligkeits-/Subtask-Anzeige mit Icon und Text (nie nur Farbe)
-- Kontakte CRUD (alphabetisch, Initialen-Avatare, `Intl.Collator`), Summary-Dashboard, Auth-UI (lokal simuliert, ehrlich gekennzeichnet), Gast mit Demo-Daten
-- Light/Dark (System-Standard, manuell umschaltbar), DE/EN, responsiv (Mobile bis Desktop)
-- Filter und Volltextsuche mit Live-Ansage der Ergebniszahl
-- Rechtstexte (Impressum, Datenschutz, Barrierefreiheitserklärung, Hilfe), Datenexport (JSON) und "Alle Daten löschen" (DSGVO Art. 15, 17, 20)
-- Persistenz mit Schema-Version und Migration
+**Should have (Differenzierer, wenn Zeit):**
+- „Überall abmelden“ (billig, `sessions` existiert)
+- Export des Server-Boards als `join-export` v1 (Art. 20), Passwort-Blocklist lokal
+- Adaptives Polling-Intervall, kurze Hervorhebung geänderter Karten (reduced-motion-konform)
 
-**Should have (gewählte Erweiterungen und Differenzierung):**
-- Command Palette (Ctrl/Cmd+K, ARIA-Combobox) und Tastaturkürzel (abschaltbar, WCAG 2.1.4) über eine gemeinsame Command Registry
-- Eigene Spalten (Flag `isDone`, nie Namensvergleich) und eigene Labels aus kuratierter Kontrast-Palette
-- Undo-Toast statt Bestätigungsdialogen, Quick-Add am Spaltenende, Leerzustände
-- Filter-Chips mit teilbarem URL-Zustand, Live-Ansagen mit Positionsangabe beim Verschieben
-- `prefers-reduced-motion`, `forced-colors`, `prefers-contrast`
+**Defer:**
+- Konfliktpanel mit Feldvergleich und automatisches feldweises Merge (zuerst einfache Variante: Rollback/Neuladen/„Meine Änderung erneut anwenden“)
+- Sitzungsliste mit Geräten, Offline-Queue/Service Worker (v3), Passwort-Reset per Mail, Rollen/Einladungen, Aktivitätsprotokoll (API-05)
 
-**Defer (nach v1 oder später):**
-- WIP-Limits (weich), Kartendichte, Archiv, Aktivitätsprotokoll-UI (Datenmodell-Hook jetzt, UI später)
-- CSV/Markdown-Export, JSON-Re-Import (Nice-to-have, Re-Import nützt aber als Backup), PWA/Offline
-- Anti-Features, nicht bauen: mehrere Boards/Rollen, Echtzeit, Swimlanes/Gantt/Kalender, harte WIP-Limits, Tracking, Cookie-Banner, Captcha, Passwort-Sicherheitsversprechen in v1
+### Architecture Approach (aus ARCHITECTURE.md)
 
-### Architecture Approach
-
-Vier Schichten mit einseitiger Abhängigkeit: **Presentation** (Shell, Views, Light-DOM-Custom-Elements, DnD-Controller, Palette) -> **Application** (Store mit Selektoren, Services/Use-Cases, EventTarget-Bus, i18n, Router, Command Registry) -> **Domain** (pur, isomorph: Typen, Validatoren, Fractional Index, Query, Summary) -> **Data Access** (Repository-Port, Adapter `local`/IndexedDB und später `http`). Verdrahtung nur im Composition Root. Das Repository ist intent-basiert (`move(id, {columnId, afterId, beforeId})`), liefert immer die vollständige serverseitig angereicherte Entität und hat einen typisierten Fehlervertrag. Eine **Contract-Test-Suite** läuft gegen beide Adapter und ist die eigentliche Garantie für "1:1 austauschbar".
+Server-`Repository` pro Request über `PgEngine` (billig, `by` je Request), Routen sind dünn (`entityRoutes(entity)`, Validierung ausschließlich im Repository), zentrales Fehler-Mapping über `wire.js`. Schreibantworten tragen den Envelope `{ data, events }`, weil die Contract-Suite exakte Ereignisse inklusive Kaskaden prüft.
 
 **Major components:**
-1. **Composition Root / Router** — Adapterwahl, Services bauen, Hash-Router mit A11y-Vertrag (Titel, Fokus auf h1)
-2. **Store plus Services** — normalisierte Collections, `subscribe(selector)` mit Microtask-Batching, Optimistic Update mit Rollback, Einwegfluss (Views lesen, Services schreiben)
-3. **Repository plus Local-Adapter** — IndexedDB, Blobs, Seed, Migrationen, BroadcastChannel für Multi-Tab
-4. **Domain-Modell** — UUIDs, Fractional-Index-`position`, `version` für Optimistic Locking, `is_done` an der Spalte, Seed-Spalten mit `key` (i18n), Labels n:m mit Palette-Key, Contact getrennt von User, Fälligkeit als `YYYY-MM-DD`
-5. **DnD-Controller** — Pointer, Tastatur und Menü erzeugen denselben Move-Intent; Live-Ansagen über zentralen Announcer; Fokus bleibt durch Element-Verschiebung statt Neuaufbau
-6. **Command Registry** — eine Quelle für Palette, Shortcuts, Hilfe-Overlay und Menüs
-7. **CSS-Architektur** — `@layer reset, tokens, base, layout, components, views, utilities`, zweistufige Tokens (primitiv -> semantisch), Container Queries, globaler Fokus-Ring plus `scroll-padding`
+1. **`PgEngine`** (`server/db/pg-engine.mjs`): `tx()` mit `sql.begin`, globalem Advisory-Lock für `readwrite`, `REPEATABLE READ READ ONLY` für Snapshots, Row-Mapping (`sort_key COLLATE "C"`)
+2. **Hono-App `createApp({ sql, config })`:** Default-deny-Auth-Middleware, CSRF, Rate-Limit, `entityRoutes`, Sonderrouten (`move`, `done-column`, `seed`, Anhänge, `snapshot`, `changes`, `import`)
+3. **Auth-Modul:** `users`, `sessions` (Token-Hash), Argon2id mit Dummy-Hash und Hash-Semaphore, `users.contact_id` statt globalem `meta.selfContactId`
+4. **`HttpRepository` + `http-client`:** gleiche Oberfläche wie `Repository`, typisierte Fehler (`NOT_FOUND`, `CONFLICT`, `VALIDATION`, `QUOTA`, `UNAUTHENTICATED`, `STORAGE_UNAVAILABLE`), Header `X-Join-Instance`
+5. **`Poller` + `change_log`:** Trigger-gefüllter Feed, Cursor aus dem Snapshot, Ereignisse mit `remote: true`, Backoff, Pause bei `hidden`
+6. **`openRepositoryFor(account)` + Composite-Gateway:** Gast bleibt IndexedDB, Konto bekommt HTTP, **genau ein Modus pro Seitenstart, kein Fallback-Pfad** (5 mechanische Aufrufstellen)
 
-Sicherheits-Konventionen von Tag 1: CSP `default-src 'self'` (kein Inline-Script, dynamische Werte per CSSOM/Klassen), Lint/grep-Verbot für `innerHTML`/`insertAdjacentHTML`/`outerHTML`, Anhänge nur als `blob:`, MIME per Magic Bytes, kein SVG.
+Integrationspunkte im Bestand: `boot-page.js`, `board.js`, `contacts.js`, `dashboard.js`, `settings.js`, `palette.js`, `guard.js`, `session.js`, `move.js`, `archive-logic.js`, `data-settings.js`, `export.js` (`magicMatches` exportieren), `scripts/serve.mjs` (`createStaticHandler`), `tools/check-deps.mjs`, `docs/hosting-headers.md`.
 
-### Critical Pitfalls
+### Critical Pitfalls (aus PITFALLS.md)
 
-1. **Drag & Drop ohne Single-Pointer-Alternative und ohne Fokus-/Ansage-Konzept (P1, P2)** — Ein zentraler `moveTask`-Intent; Pointer Events (kein HTML5-DnD), `touch-action: none` nur am Handle; sichtbare Alternative "Verschieben nach..."; dauerhafte Live-Region; Karten keyed verschieben statt neu rendern, damit Fokus bleibt. Test mit NVDA und VoiceOver.
-2. **Datenschicht nicht von Anfang an async, API-förmig und versioniert (P7, P8)** — Promise-Repository, UUIDs, `version`, `schemaVersion`, Fractional Index, IndexedDB-Blobs, `QuotaExceeded`-Behandlung, `storage.persist()`, JSON-Export als Sicherheitsnetz (Safari-Eviction), `localStorage` nie außerhalb der Prefs.
-3. **Kontrast bei Nutzerfarben und im Dark Mode (P5)** — Kuratierte Palette mit vorgeprüften Token-Paaren (Light/Dark), Farbe nie alleiniger Träger, automatisiertes Kontrast-Skript über alle Token-Kombinationen, `forced-colors` testen, Theme-Init vor dem ersten Paint.
-4. **XSS und fehlende CSP (P6)** — `<template>`/`textContent`, Lint-Regel, URL-Schema-Whitelist, Suchtreffer per `<mark>`-Knoten, CSP von Tag 1. Wird mit Backend und MCP (KI-Inhalte) akut.
-5. **Drittanfragen und falsche DSGVO-Annahmen (P19, P20, P21)** — Alles selbst hosten, Playwright-Test bricht bei fremder Origin; kein Cookie-Banner, solange nur erforderliche Speicherung (§25 Abs. 2 TDDDG), aber Schlüsselinventar in der Datenschutzerklärung; Sprache/Theme erst nach aktiver Wahl persistieren; EXIF per Canvas-Re-Encode entfernen; Rechtstexte juristisch prüfen lassen.
-6. **Automatisierte Tests geben falsche Sicherheit (P18)** — axe findet nur 30 bis 40 %. Pro Phase Checkliste: Tastatur-only, 200/400 % Zoom, 320 px, NVDA, VoiceOver, Kontrastmodus. Die Barrierefreiheitserklärung erst aus echtem Audit ableiten.
+1. **Gast- und Serverdaten vermischen sich (K1)** — Genau ein Modus pro Sitzung, getrennte DB-Namen, kein Catch-Fallback von `HttpRepository` auf IndexedDB, im Servermodus kein Cache und kein Offline-Schreiben. Test: Gast ruft nie `/api` auf, Wechsel Gast zu Konto verändert keine Daten.
+2. **Cookie, Session und CSRF falsch (K3, K4, K5)** — Prod: `__Host-join_session; HttpOnly; Secure; SameSite=Lax; Path=/`, Dev ohne Präfix und `Secure` per Config (Safari-Falle auf `http://localhost`). Neue Session bei Login/Registrierung/Passwortwechsel, Logout löscht serverseitig, Token nur als SHA-256 gespeichert. CSRF: `Sec-Fetch-Site`/`Origin` auf **alle** unsicheren Methoden, JSON-only `Content-Type`, Test mit fremdem Origin und gültigem Cookie liefert 403. Test mit Prod-Konfiguration, nicht nur Dev.
+3. **Halbes optimistisches Locking und Fractional-Index-Kollision (K6, K7)** — `UPDATE ... WHERE id AND version RETURNING`, Version nur serverseitig, Löschen versioniert, Move atomar in einer Transaktion, `COLLATE "C"` auf Sortierspalten, `Promise.all`-Concurrency-Tests gegen echtes Postgres.
+4. **Authentifizierung ohne Objekt-Autorisierung, Mass Assignment, `SELECT *` (K8, K9)** — Default-deny auf `/api/*` mit Allowlist (`register`, `login`, `health`), Response-DTOs, nie `userId` aus Pfad/Body, Spaltenlisten aus Allowlist, `sql.unsafe` nie mit Nutzerdaten, Test: alle Routen ohne Cookie liefern 401.
+5. **Import und Anhänge als Angriffsfläche (K2, M6)** — Eine Transaktion, Schema-Whitelist, Remap statt Original-IDs, Limits (Body-Limit schon im Parser, 5 MB, 10 pro Task), Magic Bytes, kein SVG, `nosniff` plus `default-src 'none'; sandbox` bei Auslieferung. Dazu: Polling stört Fokus/Screenreader (M4, M10), Logs ohne IP/E-Mail/Body (M9), Hash-DoS über Semaphore und Längenlimit (M2, M3).
 
 ## Implications for Roadmap
 
-Die Phasenfolge folgt der Abhängigkeitskette (Fundament -> Daten -> Kern-Services -> Widgets -> Features -> Härtung) und isoliert den komplexesten Teil (DnD) in eine eigene Phase.
+Sieben Phasen, relativ nummeriert (Phase 1 bis 7). Die globale Nummerierung legt der Roadmapper fest (v1.0 belegte 1 bis 7, eine Fortführung ab 8 ist naheliegend). Jede Phase endet mit einem harten Gate.
 
-**Design-Gate vor Phase 1:** Der Nutzer wählt eine der drei Designrichtungen aus `.planning/sketches/001-design-directions/` (A "Fokus": Linear-artig, Indigo; B "Papier": warm-editorial, neo-brutalistisch, Coral; C "Tiefsee": Evolution des alten Navy/Cyan-Brands, dark-first mit Glas-Effekten). Die Wahl bestimmt Tokens, Schrift, Logo und Dark-Strategie. Risiko-Hinweise je Richtung für die Entscheidung: C (Glas/Transparenz, dark-first) birgt die größten Kontrast- und `forced-colors`-Risiken und braucht Fallbacks für `backdrop-filter`; B (starke Ränder, Schatten) ist von Natur aus kontrastfreundlich und `forced-colors`-robust; A ist der pragmatischste Weg zu AA-Kontrast und hoher Dichte. Unabhängig von der Wahl gilt: Light **und** Dark Mode müssen beide AA erfüllen, und die Schrift muss als selbst gehosteter Variable Font (OFL) verfügbar sein.
+### Phase 1: Server-Fundament
+**Rationale:** Alles Spätere baut darauf. Hier entstehen die Fehler, die später teuer sind (Collation, CRLF in SQL, Test-DB-Isolation, Cross-Origin-Dev).
+**Delivers:** `server/` mit eigenem `package.json` und Lockfile (drei gepinnte Deps), `docker-compose.yml` (Postgres 18 dev und test, nur an `127.0.0.1`, benanntes Volume, Healthcheck, UTF8/Collation bewusst), `.env.example`, `.gitattributes` mit `eol=lf` für `*.sql`/`*.sh`/`*.yml`, Migrationsrunner (Checksumme, Advisory-Lock, vorwärts, Transaktion je Datei), `0001_init.sql` (Entitäten, `sort_key COLLATE "C"`, `UNIQUE ... WHERE is_done`, `change_log` plus Trigger), `config.mjs` mit Pflicht-Validierung (inkl. `REGISTRATION`), `createApp` mit `/api/health`, `hono/secure-headers`, zentralem Fehler-Mapping, `wire.js`, Logging-Konvention (keine Bodies, Cookies, IPs), `server/main.mjs` plus `createStaticHandler()` (same-origin), `check-deps`-Erweiterung, Test-DB-Gerüst (Schutzprüfung `_test`, serielle DB-Tests, Skip mit klarer Meldung ohne Docker), Engine `>=24.7`.
+**Addresses:** Fundament für API-01. **Avoids:** M7, M8, M11, M12, M13, K3 (Same-Origin).
 
-### Phase 1: Fundament und Designsystem
-**Rationale:** Alles hängt an Tokens, Konventionen, Shell und Basiskomponenten. Nachträgliche Änderungen an Tokens, CSP, i18n-Gerüst und Dateistruktur sind teuer.
-**Delivers:** Ordnerstruktur, `index.html`-Shell (Skip-Link, Landmarks, Live-Regions, h1-Fokusziel), `@layer`-Reihenfolge, Tokens der **gewählten Designrichtung** (OKLCH, Light/Dark, Zielgröße 24/44 px, Fokus-Ring), Theme-Init, neues Logo, selbst gehostete Fonts und SVG-Sprite, Basis-Komponenten (Button, Feld, Chip, Avatar, `<dialog>`-Wrapper, Toast, Menü/Popover), `dom.js`/`h()`, Announcer, CSP, Lint-Regeln (`innerHTML`-Verbot, Baseline), Kontrast-Skript, Netzwerk-Test gegen Drittanfragen, i18n-Kern (`t()`, `Intl`, Key-Check), `serve.mjs`, axe-CI.
-**Addresses:** Light/Dark, Zielgrößen, Fokus, Reduced Motion, i18n-Gerüst.
-**Avoids:** P5, P6, P9, P11, P14, P15, P19, P25, P26.
+### Phase 2: PgEngine und Server-Repository
+**Rationale:** Größtes technisches Risiko (Transaktionssemantik, Lock, Mapping, Trigger plus `ON CONFLICT`). Braucht weder HTTP noch Auth und liefert ein sauberes Signal, bevor Transportfehler mitspielen.
+**Delivers:** `PgEngine` und Mapper, Contract-Suite direkt gegen `Repository + PgEngine`, Mehrnutzer-Concurrency-Tests (zwei parallele Updates mit gleicher Version genau ein Sieger, `Promise.all`-Moves mit eindeutiger Reihenfolge), Trigger-`change_log` mit `join.by` per `set_config`, Test dass `src/data/*` in Node importierbar bleibt.
+**Uses:** `postgres.js`, `src/data/*` unverändert. **Avoids:** K6, K7, K9.
 
-### Phase 2: Domain und Datenschicht
-**Rationale:** Blockiert alle Features und ist später die Vorlage für den HTTP-Adapter. Muss async und API-förmig sein, bevor UI entsteht.
-**Delivers:** `domain/` (Typen, Validatoren, Fractional Index, Query, Summary) mit `node:test`; Repository-Interface und Fehlerklassen; Local-Adapter (IndexedDB, Blobs, Seed, Migrationen, BroadcastChannel); Contract-Tests; `exportAll()`/`deleteAll()`; Schlüsselinventar für Speicher.
-**Uses:** IndexedDB-Wrapper, `crypto.randomUUID()`, `node:test`.
-**Avoids:** P7, P8, Datums-Zeitzonenfehler.
+### Phase 3: Authentifizierung und Querschnitt-Middleware
+**Rationale:** Auth gehört vor die Routen, damit jede Route hinter Default-deny entsteht (Auflösung des Reihenfolge-Widerspruchs). Klein genug, Engine-Phase nicht zu verzögern.
+**Delivers:** `0002_auth.sql`, Argon2id (PHC-String, Dummy-Hash, Hash-Semaphore, Länge 8 bis 128, NFKC), Sessions (Token-Hash, Rotation, gleitend/absolut, Cleanup), Cookie-Konfiguration an einer Stelle, CSRF-Middleware, Default-deny, In-Memory-Rate-Limit pro IP und E-Mail (flüchtig, `TRUST_PROXY` konfigurierbar), Registrierung mit **`REGISTRATION=open|code|closed`**, `/api/auth/{signup,login,logout,password}`, `GET/PATCH/DELETE /api/auth/me`, `auth.test.mjs` (Fixation, Enumeration/Timing, 401-Abdeckung aller Routen, CSRF 403, Rate-Limit mit Produktivwerten, Prod-Cookie-Flags).
+**Addresses:** API-02. **Avoids:** K3, K4, K5, K8, M1, M2, M3.
 
-### Phase 3: Application-Kern, Router und Auth/Kontakte
-**Rationale:** Store, Services und Router tragen alle Views. Kontakte sind die einfachste CRUD-Ansicht und validieren die Kette Service -> Repo -> Widgets früh, Auth-UI hängt am gleichen Fundament.
-**Delivers:** Store, Event-Bus, Services, Prefs, Router mit A11y-Vertrag (Titel, Fokus, Skip-Link-Kompatibilität), Composition Root, Auth-UI (Login, Signup, Gast mit Demo-Daten, Logout; als Simulation gekennzeichnet, PBKDF2), Kontaktliste mit Detail, `Intl.Collator`, Formularmuster mit Fehlerzusammenfassung.
-**Addresses:** Auth-UI, Kontakte, Formular-A11y (3.3.x).
-**Avoids:** P10, P16, P21, Klartext-Passwörter.
+### Phase 4: REST-Routen, HttpRepository und Moduswechsel
+**Rationale:** Erst hier existiert der Transport. Der gefährlichste Frontend-Eingriff (Moduswechsel, `moveTask` mit Version) passiert, solange der Rest noch ruhig ist.
+**Delivers:** `entityRoutes`, Sonderrouten, Envelope mit Ereignissen, `snapshot` mit Cursor, Anhänge (roher Body, Body-Limit, Magic Bytes, `nosniff`, `bytea`), `0003_undo.sql` mit `undo_log` und TTL, `HttpRepository` und `http-client`, `openRepositoryFor` an den 5 Stellen, Composite-/`HttpAuthGateway`, `guard.js`/`session.js` mit nicht sensiblem Marker, 401-Behandlung mit `?next=` und Entwurfserhalt, `moveTask`/`archive-logic` mit `version`, Contract-Suite über HTTP (in-process mit injiziertem `fetch`) mit `caps`-Flags, Browser-Lauf als E2E, `replaceAll`/`clearAll` im Servermodus entschärft. Dies ist die größte Phase, sinnvolle Teilung in zwei Plan-Wellen: (a) Entitäten, Move, HttpRepository, Moduswechsel; (b) Anhänge und Undo.
+**Addresses:** API-01, Kernziel gemeinsames Board. **Avoids:** K1, K8, K9, M6, m1, m2.
 
-### Phase 4: Board, Task-Formular und Task-Detail
-**Rationale:** Kernwert des Produkts. Stabile, keyed Render-Logik der Karten ist Voraussetzung für DnD.
-**Delivers:** Spalten und Karten (Priorität, Fälligkeit, Subtask-Fortschritt, Avatare), Task-Formular und -Detail als Dialog, Subtasks, Zuweisung, Bildanhänge (Whitelist, Downscale, EXIF-Strip, Alt-Text, Lightbox), Undo-Toast, Quick-Add, Leerzustände, responsive Spaltenlayout.
-**Addresses:** Table-Stakes-Kern, Altbestand.
-**Avoids:** P3, P4, P8 (Blob), P13, P22, P23, P24.
+### Phase 5: Sync, Konflikte und Fehler-UX
+**Rationale:** Setzt echte Nutzer (Phase 3) und Routen (Phase 4) voraus. Hier entscheidet sich die a11y-Qualität des Mehrnutzerbetriebs.
+**Delivers:** `/api/changes`, `Poller` (5 s sichtbar, Pause bei `hidden`, sofortiger Abruf bei Fokus/`online`, Backoff, ein Request in Flight, Sequenz verwerfen), Echo-Filter, Puffern während Drag/Dialog/Eingabe, Schalter „Automatisch aktualisieren“ plus manuelles Aktualisieren, Statusanzeige „Zuletzt synchronisiert“ als Text, höchstens eine gebündelte höfliche Ansage, Konflikt-UX Stufe 1 (Move: Rollback, Neuladen, `role="status"`; Dialog: Eingabe bleibt, „Neu laden“ / „Meine Änderung erneut anwenden“; Lösch-Konflikt: Fokus nicht verlieren), typisierte Fehlercodes mit persistentem Banner und Retry, 429 mit Hinweis, bfcache/`no-store`, Mehr-Tab-Logout, Zwei-Context-E2E, axe auf allen neuen Zuständen.
+**Addresses:** API-03. **Avoids:** M4, M5, M10, K7 (Frontend-Teil).
 
-### Phase 5: Drag & Drop und Tastatur-Verschieben
-**Rationale:** Eigene Phase wegen Komplexität (Touch-Scroll, iOS Safari, Screenreader). Pflicht für AA, daher nicht zurückstellbar.
-**Delivers:** Pointer-Controller (Handle, Auto-Scroll, Drop-Indikator mit Form und Text), Tastatur-Zustandsautomat (greifen, bewegen, ablegen, abbrechen), Menü "Verschieben nach...", Live-Ansagen mit Positionsangabe, Optimistic Update mit Rollback, Fokus-Erhalt.
-**Avoids:** P1, P2, P23, Touch-Scroll-Konflikte.
+### Phase 6: Konto, Team-Identität und Datenübernahme
+**Rationale:** Datenmodell-Folgen (FK-Strategie, Nutzer/Kontakt) wirken erst, wenn alles läuft, müssen aber vorher entschieden sein (siehe Gaps).
+**Delivers:** `users.contact_id` mit bestätigter Verknüpfung, `created_by`/`updated_by` (siehe Gaps), Konto löschen (Passwortbestätigung, Sessions kaskadierend, `ON DELETE SET NULL`, Zuweisungen entfernen, Hinweis Export vorher), „Überall abmelden“, Merge-Import (`POST /api/import`: Vorschau, Remap, Name-Merge für Spalten/Labels, eine Transaktion, Limits, Ergebnismeldung `role="status"`), Gast-Daten nie automatisch hochladen, Export des Server-Boards (`join-export` v1), Moduskennzeichnung im Header („Gast, lokale Demo“ gegen „Team-Board“), neue i18n-Schlüssel DE/EN, Datenschutzerklärung und Hilfe für Server-Verarbeitung, Session-Cookie, Sichtbarkeit von Teamdaten, Löschfristen.
+**Avoids:** K2, M9, m3.
 
-### Phase 6: Summary und Erweiterungen
-**Rationale:** Baut auf vorhandenen Daten und Services auf. Reihenfolge innerhalb: Summary (reine Selektoren), eigene Spalten/Labels, Filter/Suche, Command Palette/Kürzel.
-**Delivers:** Dashboard mit Deep-Links ins gefilterte Board, eigene Spalten (Löschkaskade, `isDone`-Validierung) und Labels (kuratierte Palette), Filter-Chips mit URL-Zustand und Ergebnisansage, Command Palette (Combobox) plus abschaltbare Kürzel plus `?`-Overlay, optionale Leichtgewichte (Kartendichte, weiche WIP-Limits, Archiv).
-**Avoids:** P3 (Palette), P5 (Labels), P12, 2.1.4.
-
-### Phase 7: Rechtliches, Härtung und Audit
-**Rationale:** Rechtstexte können parallel ab Phase 1 als Entwurf laufen, die Fakten (Barrierefreiheitserklärung) entstehen erst aus echtem Audit.
-**Delivers:** Impressum, Datenschutz (mit Schlüsselinventar und realem Datenfluss), Barrierefreiheitserklärung (aus Prüfung, mailto-Feedback, Schlichtungshinweis), Hilfe-Seite, je DE/EN als eigene Dateien; Daten-Export/-Löschung-UI; `forced-colors`, Reduced Motion, Zoom/Reflow, manuelle Screenreader-Tests (NVDA, VoiceOver, TalkBack), Lighthouse/INP, CSS-Auslieferung (Links vs. Concat), optional esbuild-Release, Trusted-Types-Entscheidung, Multi-Tab-Sync, juristische Prüfung.
-**Avoids:** P17, P18, P20, P21.
+### Phase 7: Härtung und Abnahme
+**Rationale:** Querschnittsnachweise, die erst mit vollständigem System aussagekräftig sind.
+**Delivers:** Aufräumjobs (Sessions, `undo_log`, `change_log`-Retention mit `reset: true`), Polling-Lasttest, `docs/hosting-headers.md` (Proxy, Sperrliste, Cache-Regeln), Server-E2E in CI, Lauf in Firefox und WebKit (`ALL_BROWSERS=1`) inklusive Cookie-Verhalten auf `localhost`, Log-Audit (keine IP/E-Mail/Body), CSP-Konsolenprüfung im Servermodus, Backup-Hinweis (`pg_dump`), Prod-Konfigurationstest für Cookies, Abgleich mit den Nachlauf-Punkten aus v1.0. Hosting und Deployment bleiben API-04.
 
 ### Phase Ordering Rationale
 
-- Tokens, CSP, Lint-Regeln und i18n-Gerüst vor Features, weil sie nur zu Beginn billig sind.
-- Datenschicht vor UI, weil Async-Form, Fractional Index und Versionierung später nur mit Umbau nachrüstbar sind.
-- Kontakte vor Board, weil sie die Service- und Widget-Kette mit minimalem Risiko prüfen.
-- Board-Rendering vor DnD, weil Keyed Reconciling Voraussetzung für Fokus-Erhalt ist.
-- Erweiterungen (Spalten, Labels, Filter, Palette) nach DnD, weil sie das Spaltenmodell, die Karten und den Move-Intent voraussetzen. Palette konsumiert die Command Registry nach den Services.
-- Legal parallel starten, Fakten zuletzt.
+- **Engine vor Auth vor Routen:** Das Risiko sitzt in Transaktionssemantik und Mapping (Phase 2), Sicherheit muss vor der ersten Route stehen (Phase 3), erst dann entsteht Transport (Phase 4). Damit entfällt der Test-Bypass-Nutzer und die Contract-Suite liefert drei getrennte Signale (Engine, HTTP in-process, Browser).
+- **Moduswechsel und `moveTask`-Version gemeinsam in Phase 4:** Es sind die invasivsten Änderungen am Bestand, mechanisch (5 Aufrufstellen) und durch die Contract-Suite abgesichert.
+- **Sync nach Routen:** Der Poller braucht Cursor (Snapshot), Echo-Filter (Instanz-ID) und echte Mehrnutzer-Szenarien.
+- **Konto/Import spät:** Schema-Konsequenzen (FK, `contact_id`) müssen entschieden sein, die UI braucht aber ein stabiles Board.
+- **Parallelisierbar:** Auth-UI-Gerüst (Phase 3/4) und Poller-Gerüst (Phase 5) gegen Mocks; Migrationen 0002/0003 sind unabhängig von der Engine.
 
 ### Research Flags
 
-Phasen, die `/gsd:plan-phase --research-phase <N>` brauchen:
-- **Phase 1:** Browser-Support-Check (`light-dark()`, Popover, `content-visibility`, `@starting-style`) gegen MDN/Baseline; Entscheidung der Zielbrowser-Matrix; Font-Wahl nach Designrichtung; CSP per `<meta>` (Grenzen: `frame-ancestors` wirkungslos).
-- **Phase 2:** Kurze Spezifikation des Fractional-Index-Algorithmus und Rebalancing; Safari-Eviction und `storage.persist()`; IndexedDB-Test-Strategie ohne Dependency.
-- **Phase 5:** Pflicht-Recherche und Prototyp: Pointer-Events-Muster, Touch-Scroll, iOS Safari, Tastatur-Interaktionsmodell, Screenreader-Realtests (NVDA, VoiceOver); `aria-grabbed` ist deprecated, daher Live-Region-Lösung.
-- **Phase 6:** ARIA-Combobox-Muster und Fokus-Rückgabe für die Palette; Kürzel-Kollisionen (2.1.4).
-- **Phase 7:** Juristische Prüfung (Datenschutzerklärung, Impressum, Geltung von BITV/BFSG); Muster der Bundesfachstelle.
+Phasen, die vor der Planung eine kurze Recherche (`/gsd:plan-phase --research-phase <N>`) brauchen:
+- **Phase 2:** Spike zu `postgres.js` (`sql.begin`, `set_config(..., true)`, `pg_advisory_xact_lock`, Trigger zusammen mit `INSERT ... ON CONFLICT`), Reihenfolge `#clearOtherDone` gegen den partiellen Unique-Index.
+- **Phase 3:** `crypto.argon2` in der Ziel-LTS (Stabilitätsstufe, Fallback scrypt), Hono-Cookie/`getConnInfo` und `@hono/node-server` 2.x per Context7, aktuelle OWASP-Parameter, Safari-`Secure`-Cookies auf `localhost`.
+- **Phase 4:** Welche Contract-Fälle hängen an handgebauten Snapshots (`cases.mjs` Z. 527 bis 590, `replaceAll`-Fälle)? Wo liest die UI Snapshot-Felder (nur `contacts/actions.js:34` bekannt)? `getRequestListener` in `@hono/node-server` 2.x.
+- **Phase 5:** Konflikt- und Sync-Ansagen für Screenreader sind nicht standardisiert, gezielte UX-Recherche und manueller Test (NVDA, VoiceOver); Interaktion Poll und optimistische Updates.
+- **Phase 6:** Merge-Import (Spalten-Zuordnung, `selfContactId`, Remap) und juristische Prüfung von Löschkonzept, Logs, Backups, Datenschutztexten.
 
-Phasen mit Standardmustern (Research-Phase überspringen):
-- **Phase 3:** Store, Router, Formular-Validierung, Kontakte-Liste sind gut dokumentiert (nur A11y-Router-Vertrag testen).
-- **Phase 4:** `<dialog>`-Muster, `<template>`-Rendering, Subtasks; Bild-Pipeline mit `createImageBitmap` ist dokumentiert.
+Phasen mit Standardmustern (Recherche überspringen):
+- **Phase 1:** Migrationsrunner, Docker Compose, Test-DB-Isolation sind etabliert.
+- **Phase 7:** Reines Verifizieren und Dokumentieren.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | MEDIUM-HIGH | Versionen per `npm view` am 2026-12-22 geprüft. CSS-Baseline-Einstufungen aus Trainingswissen, vor Einsatz gegen MDN prüfen. TypeScript 7 als Checker und Hono/Capacitor-Empfehlungen MEDIUM |
-| Features | MEDIUM | WCAG-2.2- und DSGVO-Zuordnungen HIGH. Produktfeatures von Trello, Linear, Jira, Plane nicht live verifiziert, aber seit Jahren etabliert |
-| Architecture | MEDIUM | Muster (Ports/Adapter, Store, Fractional Index, Layer) gesichert. Support einzelner APIs (Trusted Types, Import Attributes) nicht verifiziert |
-| Pitfalls | MEDIUM | WCAG- und `<dialog>`-Semantik HIGH. Rechtliche Aussagen (TDDDG §25, BFSG/BITV-Geltung) ohne Primärquellenabruf, juristisch prüfen |
+| Stack | HIGH | Versionen am 2026-12-24 per `npm view` geprüft, Hono-Paket entpackt (CSRF-Befund im Quellcode belegt), Node-Doku und lokaler Test für `crypto.argon2`. MEDIUM bei Argon2-Parametern, Safari-Cookie auf `localhost`, Postgres-Major-Tag (nicht gegen Docker Hub geprüft). |
+| Features | MEDIUM | Muster aus Domänenwissen (Trello, Planka, Linear u. a.), OWASP, NIST, WCAG. Keine Live-Quellenprüfung. WCAG-Kriterien selbst HIGH, Anwendung auf Sync-UX MEDIUM. |
+| Architecture | MEDIUM-HIGH | Ist-Code gelesen (HIGH), Hono-Details per Context7 bestätigt, Schema-, Lock- und Polling-Entscheidungen sind Ableitungen (MEDIUM). |
+| Pitfalls | MEDIUM | Etablierte OWASP- und Postgres-Muster, aber ohne Primärquellenabruf in dieser Session. Parameterwerte und Hono-Namen vor Einsatz prüfen. |
 
-**Overall confidence:** MEDIUM. Die Richtung ist belastbar und die Quellen stimmen weitgehend überein. Die offenen Punkte sind Verifikationsaufgaben je Phase, keine Richtungsfragen.
+**Overall confidence:** MEDIUM-HIGH. Der technische Kurs ist klar und konsistent über vier unabhängige Dateien, Unsicherheit liegt bei Details, nicht bei der Richtung.
 
 ### Gaps to Address
 
-- **Designrichtung:** Nutzerwahl A/B/C steht aus. Blockiert Token-, Schrift- und Logo-Arbeit in Phase 1. Vor Phase 1 treffen.
-- **Browser-Zielmatrix:** Nicht festgelegt. In Phase 1 festschreiben und Stylelint-Baseline-Regel daran koppeln.
-- **Rechtsstatus (BITV/BFSG) und Rechtstexte:** Geltungsbereich für ein privates Team-Kanban unklar. Juristische Prüfung vor Veröffentlichung, Betreiberdaten für das Impressum nötig.
-- **Safari-Verhalten:** IndexedDB-Eviction, `<dialog>`, Popover und `inert` real auf iOS/macOS testen. Fallback: Export/Import-Button in v1 vorsehen.
-- **Screenreader-Verhalten beim Verschieben:** nur durch Realtests mit NVDA/VoiceOver klärbar (Phase 5).
-- **Auth-Simulation:** Muss so geschnitten sein, dass sie in v2 ohne UI-Umbau gegen echte Sessions getauscht wird. Klartext-Passwörter ausgeschlossen, klare Kennzeichnung als Demo.
-- **CSS-Auslieferung:** `@import`-Wasserfall vs. mehrere `<link>`s vs. Concat-Skript. Erst nach Lighthouse-Messung in Phase 7 entscheiden.
-- **Mehr-Label-Modell:** Datenmodell n:m, UI in v1 evtl. auf ein Label begrenzen (Alt-Verhalten "eine Kategorie"). Entscheidung in der Requirements-Phase.
-- **Aktivitätsprotokoll:** Ereignis-Hook in der Datenschicht jetzt vorsehen, UI später (nachträglich teuer).
+- **Registrierungsmodus (Produktentscheidung):** Default für echte Instanzen festlegen (Empfehlung `code`), bevor Requirements für Phase 3 geschrieben werden.
+- **Schema-Lücke Urheberschaft:** Das Architektur-Schema hat keine `created_by`/`updated_by`-Spalten (nur `change_log.by` als Instanz-ID). FEATURES braucht `updated_by` für die Meldung „von Anna verschoben“, Kontolöschung braucht `ON DELETE SET NULL` auf einer Urheberspalte. In Phase 1 oder 2 ergänzen (nullable `uuid` auf Nutzer) und mit dem Repository-Record abstimmen, sonst bricht der 1:1-Rückfall auf IndexedDB-Records.
+- **`crypto.argon2` Stabilität:** Vor Festschreiben in Node-26-Doku nachsehen, Fallback scrypt bereithalten.
+- **`@hono/node-server` 2.x API:** `getRequestListener`, `getConnInfo`, Serve-Optionen per Context7 verifizieren (Major-Wechsel).
+- **Contract-Suite-Anpassung:** Betroffene Fälle (`caps`-Flags) sind noch nicht inventarisiert; erster Arbeitsschritt von Phase 4.
+- **Session-Lebensdauern und Hash-Parameter:** Als Konfiguration anlegen, Werte in Requirements bestätigen, Hash-Dauer auf Zielhardware messen (Ziel 100 bis 300 ms, lokal ca. 29 ms bei m=19456, t=2, p=1).
+- **Safari und `Secure`-Cookies auf `http://localhost`:** WebKit-E2E in Phase 7 mit Dev-Konfiguration ohne Präfix prüfen, ggf. lokales HTTPS.
+- **Postgres-Major-Tag:** 18 vs. 17 gegen Docker Hub bestätigen und pinnen.
+- **Sichtbarkeit von Kontaktdaten:** Alle Mitglieder sehen Namen/E-Mail aller Kontakte. In Datenschutzerklärung benennen, E-Mail nur im Detail anzeigen.
+- **Rechtstexte:** 42 Platzhalter aus v1.0 bleiben offen (LEG-01/LEG-02); Server-Verarbeitung erweitert die Texte, juristische Prüfung bleibt Aufgabe außerhalb der Recherche.
+- **Anhangsvolumen:** `bytea` gilt für Teamgröße. Revisit-Schwelle (mehrere GB) dokumentieren, bei Wachstum Objektspeicher hinter `attachment_blobs`.
 
 ## Sources
 
-### Primary (HIGH)
-- npm Registry (`npm view`, 2026-12-22): Versionen von Playwright, axe, esbuild, Hono, postgres, pg, MCP SDK, Capacitor, ESLint, Stylelint, Prettier, TypeScript
-- W3C WCAG 2.2 (1.4.x, 2.1.1, 2.1.4, 2.2.1, 2.4.11, 2.5.7, 2.5.8, 3.2.6, 3.3.7, 3.3.8, 4.1.3): https://www.w3.org/TR/WCAG22/
-- Projektkontext: `D:\Projekte\join-refactory\.planning\PROJECT.md`; Altprojekt `D:\Developer Akademie\IHK Zertifikat\Join`
+### Primary (HIGH confidence)
+- `npm view` am 2026-12-24 — hono 5.0.5, @hono/node-server 2.1.13, postgres 4.3.0 und die abgelehnten Alternativen
+- Hono-Paket 5.0.5 entpackt — vorhandene Middleware, `hono/csrf` prüft nur Formular-Content-Types
+- Node-24-API-Doc und lokaler Test unter Node 26.1.0 — `crypto.argon2` ab 24.7.0
+- Context7 `/honojs/hono` — CSRF-Optionen, Cookie-Optionen, `app.request`
+- Repo-Stand — `src/data/*`, `src/app/auth/*`, `scripts/serve.mjs`, `tools/*`, `test/contract/*`, `docs/hosting-headers.md`, `.planning/PROJECT.md`
 
-### Secondary (MEDIUM)
-- MDN und web.dev/baseline (CSS-Features, `<dialog>`, Popover, IndexedDB, Pointer Events, `createImageBitmap`); vor Einsatz erneut prüfen
-- WAI-ARIA Authoring Practices (Dialog, Combobox, Live Regions): https://www.w3.org/WAI/ARIA/apg/
-- "Implementing Fractional Indexing" (Greenspan) und `fractional-indexing` als Algorithmus-Referenz
-- TDDDG §25, DSK-Orientierungshilfe Telemedien, BITV 2.0/Bundesfachstelle Barrierefreiheit (keine Rechtsberatung)
-- LG München I, 20.01.2022, 3 O 17493/20 (Google Fonts)
+### Secondary (MEDIUM confidence)
+- OWASP Cheat Sheets (Session Management, CSRF Prevention, Password Storage, Authentication, File Upload, Logging) — Muster, Parameterwerte vor Einsatz prüfen
+- PostgreSQL-Dokumentation (Collation/ICU, Advisory Locks, `timestamptz`) — Fachwissen
+- NIST SP 800-63B (Passwortlänge), WCAG 2.2 (2.2.1, 2.2.2, 2.4.3, 2.4.11, 3.3.1, 3.3.4, 3.3.8, 4.1.3)
+- endoflife.date — Node 26 LTS seit 2026-10-28
 
-### Tertiary (LOW)
-- Marktüberblick Trello, Linear, Jira, GitHub Projects, Plane, Vikunja (Trainingswissen, Muster etabliert, Details nicht live geprüft)
-- Trusted-Types- und Anchor-Positioning-Support, Hono-vs-`node:http`- und Capacitor-Empfehlung: bei Start von v2/v3 phasenspezifisch bestätigen
+### Tertiary (LOW confidence, vor Einsatz validieren)
+- Konfliktmuster anderer Kanban-Tools (Trello, Planka, Focalboard, Linear, Notion) aus Domänenwissen
+- DSGVO Art. 17/20/25, § 25 Abs. 2 TDDDG — juristische Prüfung steht aus
+- Safari-Verhalten für `Secure`-Cookies auf `localhost`, Postgres-Docker-Tag
 
 ---
-*Research completed: 2026-12-22*
-*Ready for roadmap: yes (nach Wahl der Designrichtung)*
+*Research completed: 2026-12-24*
+*Ready for roadmap: yes (nach Entscheidung zum Registrierungsmodus)*

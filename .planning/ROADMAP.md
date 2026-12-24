@@ -55,7 +55,7 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
 Plans:
 **Wave 1**
 
-- [ ] 08-01-PLAN.md — server/-Paket (3 gepinnte Deps), check-deps-Erweiterung, Git/ESLint-Konfiguration, Test-Wrapper und Root-Skripte
+- [x] 08-01-PLAN.md — server/-Paket (3 gepinnte Deps), check-deps-Erweiterung, Git/ESLint-Konfiguration, Test-Wrapper und Root-Skripte
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -184,7 +184,7 @@ Plans:
 | 5. Drag & Drop und Tastatur-Verschieben | v1.0 | 7/7 | Complete | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
-| 8. Server-Fundament | v2.0 | 0/TBD | Not started | - |
+| 8. Server-Fundament | v2.0 | 1/6 | In Progress|  |
 | 9. PgEngine und Server-Repository | v2.0 | 0/TBD | Not started | - |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |

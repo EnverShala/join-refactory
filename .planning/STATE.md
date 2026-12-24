@@ -4,13 +4,13 @@ milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
 stopped_at: Milestone v1.0 abgeschlossen und archiviert
-last_updated: "2026-12-24T15:17:13.233Z"
-last_activity: 2026-12-24 -- Phase 8 planning complete
+last_updated: "2026-12-24T16:30:36.404Z"
+last_activity: 2026-12-24
 progress:
   total_phases: 7
   completed_phases: 0
   total_plans: 6
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Milestone v2.0 Backend – gemeinsames Board: Phase 8 (Server-Fundament) planen. Parallel Nachlauf aus v1.0 (Rechtstexte, manuelle Prüfungen, Lighthouse)
+**Current focus:** Phase 08 — server-fundament
 
 ## Current Position
 
-Phase: 8 of 14 (Server-Fundament) — v2.0 umfasst Phasen 8–14
-Plan: —
+Phase: 08 (server-fundament) — EXECUTING
+Plan: 2 of 6
 Status: Ready to execute
-Last activity: 2026-12-24 -- Phase 8 planning complete
+Last activity: 2026-12-24
 
-Progress: [░░░░░░░░░░] 0% (v2.0)
+Progress: [██░░░░░░░░] 17%
 
 ## Performance Metrics
 
@@ -116,7 +116,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-23T19:39:10.027Z
+Last session: 2026-12-24T16:30:36.392Z
 Stopped at: Milestone v1.0 abgeschlossen und archiviert
 Resume file: None
 

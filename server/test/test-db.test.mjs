@@ -1,5 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { assertSafeTestTarget, createTestDb, dbSkipReason, probeDb, TEST_DATABASE_URL } from './helpers/test-db.mjs';
 
@@ -41,4 +43,34 @@ describe('createTestDb gegen Postgres', { skip: await dbSkipReason() }, () => {
       await admin.end();
     }
   });
+});
+
+const serverDir = fileURLToPath(new URL('..', import.meta.url));
+const DEAD = 'postgres://x:y@127.0.0.1:9/postgres';
+
+// NODE_TEST_CONTEXT entfernen, sonst meldet das Kind ueber das interne Protokoll statt auf stdout
+function childEnv(extra) {
+  const env = { ...process.env, ...extra };
+  delete env.NODE_TEST_CONTEXT;
+  return env;
+}
+
+function runChild(extra) {
+  return spawnSync(process.execPath, ['--test', '--test-reporter=spec', 'test/migrate.db.test.mjs'], {
+    cwd: serverDir,
+    env: childEnv(extra),
+    encoding: 'utf8',
+  });
+}
+
+test('Ohne Test-Postgres: DB-Tests werden übersprungen, Exit 0', () => {
+  const r = runChild({ TEST_DATABASE_URL: DEAD, REQUIRE_DB: '' });
+  const out = `${r.stdout}\n${r.stderr}`;
+  assert.equal(r.status, 0, out);
+  assert.match(out, /Test-Postgres nicht erreichbar/, out);
+});
+
+test('Mit REQUIRE_DB=1 schlägt der Lauf ohne Test-Postgres fehl', () => {
+  const r = runChild({ TEST_DATABASE_URL: DEAD, REQUIRE_DB: '1' });
+  assert.notEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);
 });

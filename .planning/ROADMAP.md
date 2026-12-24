@@ -64,8 +64,8 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 08-04-PLAN.md — docker-compose (db, db-test), Test-DB-Helfer mit Schutz/Skip, DB-Tests des Runners
-- [ ] 08-05-PLAN.md — createStaticHandler-Refactor, Hono-App /api/health, kombinierter Server, migrate-CLI
+- [x] 08-04-PLAN.md — docker-compose (db, db-test), Test-DB-Helfer mit Schutz/Skip, DB-Tests des Runners
+- [x] 08-05-PLAN.md — createStaticHandler-Refactor, Hono-App /api/health, kombinierter Server, migrate-CLI
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -184,7 +184,7 @@ Plans:
 | 5. Drag & Drop und Tastatur-Verschieben | v1.0 | 7/7 | Complete | 2026-12-23 |
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
-| 8. Server-Fundament | v2.0 | 3/6 | In Progress|  |
+| 8. Server-Fundament | v2.0 | 5/6 | In Progress|  |
 | 9. PgEngine und Server-Repository | v2.0 | 0/TBD | Not started | - |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |

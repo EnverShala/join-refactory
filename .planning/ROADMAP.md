@@ -48,7 +48,14 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
   3. `server/package.json` enthält ausschließlich `hono`, `@hono/node-server` und `postgres` als Laufzeit-Abhängigkeiten, und `check-deps` für das Frontend bleibt grün
   4. Server-Tests laufen gegen eine isolierte `_test`-Datenbank ohne Restzustand und sind getrennt aufrufbar; `npm test` läuft ohne Docker durch und überspringt DB-Tests mit klarer Meldung
   5. Datenbank-URL, Registrierungsmodus, Team-Code, Sitzungsdauern und Upload-Limits kommen aus Umgebungsvariablen mit dokumentierten Standardwerten (`.env.example`); fehlende Pflichtwerte brechen den Start mit verständlicher Meldung ab, im Repo liegen keine Geheimnisse
-**Plans**: TBD
+**Plans**: 6 plans
+Plans:
+- [ ] 08-01-PLAN.md — server/-Paket (3 gepinnte Deps), check-deps-Erweiterung, Git/ESLint-Konfiguration, Test-Wrapper und Root-Skripte
+- [ ] 08-02-PLAN.md — loadConfig(env) mit Validierung (TDD) und .env.example
+- [ ] 08-03-PLAN.md — Migrationsrunner (Checksumme, Advisory-Lock, Tx pro Datei), Pool, 0001_init.sql
+- [ ] 08-04-PLAN.md — docker-compose (db, db-test), Test-DB-Helfer mit Schutz/Skip, DB-Tests des Runners
+- [ ] 08-05-PLAN.md — createStaticHandler-Refactor, Hono-App /api/health, kombinierter Server, migrate-CLI
+- [ ] 08-06-PLAN.md — Abnahme mit Docker (Checkpoint), Morning-Checks A1–A6
 
 ### Phase 9: PgEngine und Server-Repository
 **Goal**: Der Server führt dieselbe Repository-Fachlogik wie das Frontend aus, mit Postgres als Speicher, und beweist das durch die bestehende Contract-Suite, bevor HTTP und Auth ins Spiel kommen

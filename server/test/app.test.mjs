@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../app.mjs';
+import { createApp, HEALTH_TIMEOUT_MS } from '../app.mjs';
 import { loadConfig } from '../config.mjs';
 import { CSP } from '../../tools/csp.mjs';
 
@@ -31,6 +31,20 @@ test('health: 503 db_unavailable ohne Fehlertext', async () => {
   assert.deepEqual(JSON.parse(text), { error: 'db_unavailable' });
   assert.ok(!text.includes('geheim'));
   assertHeaders(res);
+});
+
+test('WR-04: health liefert 503 nach Zeitlimit, wenn die Abfrage hängt', async () => {
+  const hangSql = () => new Promise(() => {});
+  const t0 = Date.now();
+  const res = await createApp({ sql: hangSql, config, healthTimeoutMs: 50 }).request('/api/health');
+  assert.ok(Date.now() - t0 < 1000);
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: 'db_unavailable' });
+  assertHeaders(res);
+});
+
+test('WR-04: Standard-Zeitlimit für health ist kurz (höchstens 5 s)', () => {
+  assert.ok(HEALTH_TIMEOUT_MS > 0 && HEALTH_TIMEOUT_MS <= 5000);
 });
 
 test('API-404 als JSON', async () => {

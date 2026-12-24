@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { createSql } from '../../db/pool.mjs';
 import { runMigrations } from '../../db/migrate.mjs';
@@ -33,15 +35,36 @@ export async function dbSkipReason() {
   return 'Test-Postgres nicht erreichbar (npm run db:test:up); DB-Tests übersprungen';
 }
 
+// Port des Dev-Containers aus docker-compose.yml; nie Ziel der Testläufe
+export const DEV_PORT = '55432';
+
+// localhost, 127.0.0.1 und ::1 zeigen auf denselben Rechner
+const normHost = (h) => (LOOPBACK.has(h) ? 'loopback' : h);
+
 function hostPort(url) {
   const u = new URL(url);
-  return `${u.hostname}:${u.port || '5432'}`;
+  return `${normHost(u.hostname)}:${u.port || '5432'}`;
+}
+
+/** DATABASE_URL aus der Repo-.env (test:server lädt sie nicht in process.env). Wirft nie. */
+export function readDotEnvDatabaseUrl(file = fileURLToPath(new URL('../../../.env', import.meta.url))) {
+  try {
+    const line = readFileSync(file, 'utf8').split(/\r?\n/).find((l) => /^\s*DATABASE_URL\s*=/.test(l));
+    if (!line) return undefined;
+    const v = line.slice(line.indexOf('=') + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+    return v || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function assertSafeTestTarget(adminUrl, dbName, env = process.env) {
-  const host = new URL(adminUrl).hostname;
-  if (!LOOPBACK.has(host)) throw new Error('Test-DB nur auf Loopback erlaubt');
+  const target = new URL(adminUrl);
+  if (!LOOPBACK.has(target.hostname)) throw new Error('Test-DB nur auf Loopback erlaubt');
   if (!NAME_RE.test(dbName)) throw new Error('Test-DB-Name muss auf _test enden');
+  if ((target.port || '5432') === DEV_PORT) {
+    throw new Error(`TEST_DATABASE_URL zeigt auf den Dev-Port ${DEV_PORT} (Dev-Datenbank); Test-Postgres läuft auf 55433`);
+  }
   if (env.DATABASE_URL) {
     let dev = null;
     try {
@@ -57,7 +80,10 @@ export function assertSafeTestTarget(adminUrl, dbName, env = process.env) {
 
 export async function createTestDb({ migrate = true } = {}) {
   const name = `join_${randomBytes(4).toString('hex')}_test`;
-  assertSafeTestTarget(TEST_DATABASE_URL, name);
+  assertSafeTestTarget(TEST_DATABASE_URL, name, {
+    ...process.env,
+    DATABASE_URL: process.env.DATABASE_URL || readDotEnvDatabaseUrl(),
+  });
   const admin = postgres(TEST_DATABASE_URL, { max: 1, onnotice });
   const target = new URL(TEST_DATABASE_URL);
   target.pathname = `/${name}`;

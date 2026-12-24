@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checksum, listMigrations, MigrationError, MIGRATIONS_DIR } from '../db/migrate.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { checksum, listMigrations, runMigrations, MigrationError, MIGRATIONS_DIR } from '../db/migrate.mjs';
 
 async function withDir(files, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'migr-'));
@@ -78,4 +80,34 @@ test('echtes MIGRATIONS_DIR enthält 0001_init.sql', async () => {
 
 test('echte 0001_init.sql ist LF-only', () => {
   assert.ok(!readFileSync(join(MIGRATIONS_DIR, '0001_init.sql'), 'utf8').includes('\r'));
+});
+
+test('WR-03: DB-Fehler im Prüfschritt wird zu MigrationError mit Ursache', async () => {
+  const cause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:9'), { code: 'ECONNREFUSED' });
+  const sql = { begin: async () => { throw cause; } };
+  await withDir({ '0001_a.sql': 'select 1;' }, async (dir) => {
+    await assert.rejects(runMigrations(sql, dir), (err) => {
+      assert.ok(err instanceof MigrationError);
+      assert.match(err.message, /Migrationsstatus konnte nicht gelesen werden: connect ECONNREFUSED/);
+      assert.equal(err.cause, cause);
+      return true;
+    });
+  });
+});
+
+test('WR-03: npm run migrate ohne DB meldet "migrate fehlgeschlagen" mit Ursache, ohne Passwort', () => {
+  const cli = fileURLToPath(new URL('../db/migrate-cli.mjs', import.meta.url));
+  const env = {};
+  for (const k of ['PATH', 'Path', 'SystemRoot']) if (process.env[k]) env[k] = process.env[k];
+  const r = spawnSync(process.execPath, [cli], {
+    env: { ...env, DATABASE_URL: 'postgres://join:geheimesPW@127.0.0.1:9/join', REGISTRATION: 'open' },
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /migrate fehlgeschlagen: Migrationsstatus konnte nicht gelesen werden/);
+  assert.match(r.stderr, /ECONNREFUSED/);
+  assert.ok(!r.stderr.includes('Start fehlgeschlagen'));
+  assert.ok(!r.stderr.includes('geheimesPW'));
+  assert.ok(!r.stderr.includes('    at '));
 });

@@ -72,17 +72,22 @@ export async function runMigrations(sql, dir = MIGRATIONS_DIR) {
   const files = await listMigrations(dir);
   const byVersion = new Map(files.map((f) => [f.version, f]));
 
-  await sql.begin(async (tx) => {
-    await lockAndEnsure(tx);
-    const rows = await tx`select version, name, checksum from schema_migrations order by version`;
-    for (const row of rows) {
-      const file = byVersion.get(row.version);
-      if (!file) {
-        throw new MigrationError(`Angewandte Migration ${row.name} (Version ${row.version}) fehlt im Verzeichnis`);
+  try {
+    await sql.begin(async (tx) => {
+      await lockAndEnsure(tx);
+      const rows = await tx`select version, name, checksum from schema_migrations order by version`;
+      for (const row of rows) {
+        const file = byVersion.get(row.version);
+        if (!file) {
+          throw new MigrationError(`Angewandte Migration ${row.name} (Version ${row.version}) fehlt im Verzeichnis`);
+        }
+        if (file.checksum !== row.checksum) throw driftError(file.name, row.version, row.checksum, file.checksum);
       }
-      if (file.checksum !== row.checksum) throw driftError(file.name, row.version, row.checksum, file.checksum);
-    }
-  });
+    });
+  } catch (err) {
+    if (err instanceof MigrationError) throw err;
+    throw new MigrationError(`Migrationsstatus konnte nicht gelesen werden: ${err.message}`, { cause: err });
+  }
 
   const applied = [];
   const skipped = [];

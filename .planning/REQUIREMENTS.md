@@ -31,8 +31,8 @@ Nutzerentscheidungen 2026-12-24:
 - [x] **AUTH-08**: Nutzer kann sich anmelden und erhält eine serverseitige Sitzung im HttpOnly-Cookie (`SameSite=Lax`, in Produktion `Secure` und `__Host-`); bei jedem Login entsteht eine neue Sitzung
 - [ ] **AUTH-09**: Nutzer kann sich abmelden; die Sitzung wird serverseitig ungültig
 - [x] **AUTH-10**: Passwörter werden mit Argon2id (`node:crypto`, Fallback scrypt) und selbstbeschreibendem Hash-String gespeichert; Sitzungstokens nur als Hash
-- [ ] **AUTH-11**: Login antwortet bei falscher E-Mail und falschem Passwort gleich und in gleicher Zeit; Login und Registrierung sind pro IP und E-Mail gedrosselt, ohne IPs dauerhaft zu speichern
-- [ ] **AUTH-12**: Alle schreibenden API-Aufrufe sind gegen CSRF geschützt (Origin-/`Sec-Fetch-Site`-Prüfung, nur JSON bzw. erlaubte Upload-Typen); jede API-Route außer Anmeldung verlangt eine gültige Sitzung (Default-deny)
+- [x] **AUTH-11**: Login antwortet bei falscher E-Mail und falschem Passwort gleich und in gleicher Zeit; Login und Registrierung sind pro IP und E-Mail gedrosselt, ohne IPs dauerhaft zu speichern
+- [x] **AUTH-12**: Alle schreibenden API-Aufrufe sind gegen CSRF geschützt (Origin-/`Sec-Fetch-Site`-Prüfung, nur JSON bzw. erlaubte Upload-Typen); jede API-Route außer Anmeldung verlangt eine gültige Sitzung (Default-deny)
 - [ ] **AUTH-13**: Nutzer kann im Konto sein Passwort ändern (altes Passwort erforderlich); danach enden alle anderen Sitzungen
 - [ ] **AUTH-14**: Läuft die Sitzung während der Nutzung ab, landet der Nutzer mit Hinweis auf dem Login und kehrt danach auf die vorige Seite zurück (nur same-origin-Ziele); offene Dialog-Eingaben gehen nicht verloren
 - [ ] **AUTH-15**: Bei Registrierung und Passwortwechsel sieht der Nutzer einen Stärke-Hinweis (Mindestlänge, lokale Liste häufiger Passwörter, kein Fremddienst)
@@ -97,8 +97,8 @@ Nutzerentscheidungen 2026-12-24:
 | AUTH-08 | Phase 10 | Complete |
 | AUTH-09 | Phase 10 | Pending |
 | AUTH-10 | Phase 10 | Complete |
-| AUTH-11 | Phase 10 | Pending |
-| AUTH-12 | Phase 10 | Pending |
+| AUTH-11 | Phase 10 | Complete |
+| AUTH-12 | Phase 10 | Complete |
 | AUTH-13 | Phase 10 | Pending |
 | AUTH-15 | Phase 10 | Pending |
 | AUTH-14 | Phase 11 | Pending |

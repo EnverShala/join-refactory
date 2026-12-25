@@ -362,6 +362,33 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       );
     });
 
+    test('DB erzwingt Anhangstyp, -größe, sort_key und Label-Farbe auch an der Validierung vorbei (WR-06)', async () => {
+      const c = col();
+      const t = task(c.id);
+      await engine.tx(['columns', 'tasks'], 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.tasks.put(t);
+      });
+      const label = { id: randomUUID(), name: 'L', color: 'cyan', version: 1, createdAt: TS, updatedAt: TS };
+      const bad = [
+        ['attachments', att(t.id, [1], { type: 'image/svg+xml' })],
+        ['attachments', att(t.id, [1], { type: 'text/html' })],
+        ['attachments', att(t.id, [1], { size: 5 * 1024 * 1024 + 1 })],
+        ['columns', col({ order: 'a-0' })],
+        ['columns', col({ order: 'ä0' })],
+        ['tasks', task(c.id, { order: 'a'.repeat(65) })],
+        ['labels', { ...label, color: 'magenta' }],
+      ];
+      for (const [store, record] of bad) {
+        await assert.rejects(() => engine.tx([store], 'readwrite', (s) => s[store].put(record)), isCode('VALIDATION'), `${store} ${JSON.stringify(record.type ?? record.order ?? record.color ?? record.size)}`);
+      }
+      await engine.tx(['labels', 'attachments'], 'readwrite', async (s) => {
+        await s.labels.put(label);
+        await s.attachments.put(att(t.id, [1], { type: 'image/webp' }));
+      });
+      assert.equal((await sql`select count(*)::int as n from attachments`)[0].n, 1);
+    });
+
     test('Lone Surrogates ergeben überall VALIDATION statt stiller Ersetzung (WR-05)', async () => {
       const c = col();
       await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(c));

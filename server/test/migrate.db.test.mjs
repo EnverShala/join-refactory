@@ -115,4 +115,15 @@ describe('Migrationsrunner gegen Postgres', { skip }, () => {
     const [col] = await db.sql`select collation_name from information_schema.columns where table_name = 'columns' and column_name = 'sort_key' and table_schema = current_schema()`;
     assert.equal(col.collation_name, 'C');
   });
+
+  test('0003: CHECK-Constraints für Anhangstyp, -größe, sort_key und Label-Farbe vorhanden (WR-06)', async () => {
+    const first = await runMigrations(db.sql);
+    assert.ok([...first.applied, ...first.skipped].includes('0003_invariants.sql'));
+    const rows = await db.sql`select conname from pg_constraint where contype = 'c' and conname in
+      ('attachments_type', 'attachments_size_max', 'columns_sort_key', 'tasks_sort_key', 'labels_color') order by conname`;
+    assert.deepEqual(
+      rows.map((r) => r.conname),
+      ['attachments_size_max', 'attachments_type', 'columns_sort_key', 'labels_color', 'tasks_sort_key'],
+    );
+  });
 });

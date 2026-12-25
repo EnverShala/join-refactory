@@ -439,7 +439,7 @@ for (const f of readdirSync(dataDir).filter((n) => n.endsWith('.js'))) await imp
 | A3 | Der Tausch „partieller Index“ gegen deferrable Exclusion wird akzeptiert | Pitfall 1 | Plan muss den Fallback (`setDoneColumn` umbauen) wählen |
 | A4 | Default-Collation der Container-DB ist nicht `C`, daher ist `COLLATE "C"` auf `sort_key` zwingend (laut PITFALLS.md); nicht gegen Default-Collation empirisch widerlegt | Schema | Keiner, die Spalte trägt `COLLATE "C"` ohnehin |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Deferrable Exclusion statt partiellem Unique-Index (Abweichung vom CONTEXT-Wortlaut)**
    - Was wir wissen: Der partielle Index bricht `setDoneColumn` in einer Richtung (verifiziert); die Exclusion löst es ohne Änderung der geteilten Fachlogik (verifiziert).

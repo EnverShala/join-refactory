@@ -128,3 +128,12 @@ Aus dem Nachtlauf (08-06), am 2026-12-24 mit laufendem Docker automatisch ausgef
 - [x] A3 (Entscheidung): bestätigt vom Nutzer (2026-12-24): `REGISTRATION=code` bleibt Default im Code, `.env.example` setzt `open` für Entwicklung
 - [x] A4: Ports 4174, 55432, 55433 waren frei, Server und beide Postgres liefen ohne Konflikt
 - [ ] A6 (Info): `0001_init.sql` enthält nur `meta`, das Entitäten-Schema kommt in Phase 9
+
+## Lauf Phasen 9–14 (gestartet 2026-12-25)
+
+Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Server richtet der Nutzer nach den Wartungsarbeiten ein.
+
+### Phase 09 (PgEngine) – autonome Entscheidungen
+- [ ] Info: Kontext ohne Rückfrage aus `research/ARCHITECTURE.md` übernommen (09-CONTEXT.md).
+- [ ] Info: Statt partiellem Unique-Index für „höchstens eine Erledigt-Spalte“ eine deferrable Exclusion-Constraint (sonst bricht `setDoneColumn` je nach Spaltenreihenfolge, empirisch belegt in 09-RESEARCH.md). Absicht unverändert.
+- [ ] Info: NUL-Zeichen in Texten lehnt Postgres ab; Engine mappt auf `VALIDATION`. Ablehnung schon in `schema.js` (wirkt auch im Gast-Modus) als Folgeänderung vorgemerkt.

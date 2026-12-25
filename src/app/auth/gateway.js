@@ -6,14 +6,19 @@ export const AUTH_CODES = Object.freeze({
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   STORAGE: 'STORAGE',
   INVALID_INPUT: 'INVALID_INPUT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  REGISTRATION_CODE_INVALID: 'REGISTRATION_CODE_INVALID',
+  REGISTRATION_CLOSED: 'REGISTRATION_CLOSED',
+  BUSY: 'BUSY',
 });
 
 export class AuthError extends Error {
-  /** @param {string} code @param {{ cause?: unknown }} [options] */
-  constructor(code, { cause } = {}) {
+  /** @param {string} code @param {{ cause?: unknown, retryAfter?: number }} [options] */
+  constructor(code, { cause, retryAfter } = {}) {
     super(`auth failed (${code})`, cause === undefined ? undefined : { cause });
     this.name = 'AuthError';
     this.code = code;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
   }
 }
 
@@ -26,5 +31,6 @@ export class AuthError extends Error {
  *   logOut(): Promise<void>,
  *   currentAccount(): Promise<Account | null>,
  *   renameCurrent(name: string): Promise<Account>,
+ *   changePassword?(oldPassword: string, newPassword: string): Promise<void>,
  * }} AuthGateway
  */

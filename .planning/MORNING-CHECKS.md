@@ -141,3 +141,10 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Info: Einzelne UTF-16-Surrogate werden in Postgres zu U+FFFD (nicht verlustfrei, Randfall).
 - [ ] Info: `replaceAll` mit zwei Erledigt-Spalten liefert erst beim Commit CONFLICT (das Repository prüft nicht vorab); der Datenbestand bleibt unverändert.
 - [ ] Info: Erledigt-Invariante per `columns_one_done` (Exclusion-Constraint) bestätigt; `repository.js` blieb unverändert (Phase 9 Plan 04).
+
+### Phase 10 (Auth) – autonome Entscheidungen
+- [ ] Info: Kontext und UI-SPEC ohne Rückfrage erstellt (10-CONTEXT.md, 10-UI-SPEC.md).
+- [ ] Entscheidung bestätigen: Rate-Limits Login 5 Fehlversuche je E-Mail und 20 je IP pro 15 min, Signup 5 je IP und 3 je E-Mail pro Stunde (in-memory, keine IP-Speicherung).
+- [ ] Info: Brücke bis Phase 11: Server-Login schreibt den lokalen Sitzungsmarker, Boarddaten bleiben bis Phase 11 lokal; Gast bleibt lokal.
+- [ ] Info: `users.contact_id` schon jetzt als nullable Spalte angelegt (Nutzung in Phase 13). Argon2id m=19456/t=2/p=1 (OWASP-Minimum), scrypt-Fallback.
+- [ ] Info: Erkennbarkeit vorhandener E-Mails bei der Registrierung ist ohne Mailversand nicht vermeidbar (akzeptiert, Rate-Limit dagegen).

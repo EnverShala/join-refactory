@@ -1,0 +1,146 @@
+// Auth-Routen unter /api/auth. Antworten nennen nie Hash, Registrierungscode oder IP.
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { PW_MAX, isValidPassword, pwLen } from '../../src/app/auth/password.js';
+import { normEmail } from '../auth/email.mjs';
+import { apiError, readJson } from '../middleware/errors.mjs';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const sha = (s) => createHash('sha256').update(String(s)).digest();
+const isObj = (b) => b !== null && typeof b === 'object' && !Array.isArray(b);
+const validName = (n) => typeof n === 'string' && n.trim().length > 0 && pwLen(n.trim()) <= 60;
+const validEmail = (e) => typeof e === 'string' && e.trim().length <= 254 && EMAIL_RE.test(e.trim());
+const toUser = (r) => ({ id: r.id, name: r.name, email: r.email });
+
+/** @param {any} app @param {any} deps */
+export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, limiter, limits, getIp }) {
+  const limited = (c, r) => apiError(c, 429, 'RATE_LIMITED', { 'Retry-After': String(r.retryAfter) });
+  const busy = (err, c) => {
+    if (err?.code === 'BUSY') return apiError(c, 503, 'BUSY');
+    throw err;
+  };
+
+  app.get('/api/auth/config', (c) => c.json({ registration: config.registration }));
+
+  app.post('/api/auth/signup', async (c) => {
+    const body = await readJson(c);
+    if (config.registration === 'closed') return apiError(c, 403, 'REGISTRATION_CLOSED');
+    if (!isObj(body)) return apiError(c, 400, 'INVALID_INPUT');
+    const ip = getIp(c);
+    if (config.registration === 'code') {
+      const ck = `signup-code:ip:${ip}`;
+      const lim = limiter.check(ck, limits.signupCodeIp);
+      if (lim.limited) return limited(c, lim);
+      const given = typeof body.code === 'string' ? body.code : '';
+      if (!timingSafeEqual(sha(given), sha(config.registrationCode ?? ''))) {
+        limiter.hit(ck, limits.signupCodeIp);
+        return apiError(c, 403, 'REGISTRATION_CODE_INVALID');
+      }
+    }
+    const { name, email, password } = body;
+    if (!validName(name) || !validEmail(email) || !isValidPassword(password)) return apiError(c, 400, 'INVALID_INPUT');
+    const norm = normEmail(email);
+    const ipKey = `signup:ip:${ip}`;
+    const mailKey = `signup:email:${norm}`;
+    // Billig zuerst: Limits vor der teuren Hash-Ableitung
+    const a = limiter.check(ipKey, limits.signupIp);
+    if (a.limited) return limited(c, a);
+    const b = limiter.check(mailKey, limits.signupEmail);
+    if (b.limited) return limited(c, b);
+    limiter.hit(ipKey, limits.signupIp);
+    limiter.hit(mailKey, limits.signupEmail);
+    try {
+      const hash = await hasher.hashPassword(password);
+      let row;
+      try {
+        [row] = await sql`insert into users (name, email, email_norm, password_hash)
+          values (${name.trim()}, ${email.trim()}, ${norm}, ${hash}) returning id, name, email`;
+      } catch (err) {
+        // Enumeration über EMAIL_TAKEN bewusst akzeptiert (CONTEXT), begrenzt durch die Signup-Limits
+        if (err?.code === '23505' && err?.constraint_name === 'users_email_norm_key') return apiError(c, 409, 'EMAIL_TAKEN');
+        throw err;
+      }
+      const token = await store.rotate(cookie.read(c), row.id);
+      cookie.set(c, token);
+      return c.json({ user: toUser(row) }, 201);
+    } catch (err) {
+      return busy(err, c);
+    }
+  });
+
+  app.post('/api/auth/login', async (c) => {
+    const body = await readJson(c);
+    if (!isObj(body) || typeof body.email !== 'string' || typeof body.password !== 'string') return apiError(c, 400, 'INVALID_INPUT');
+    const norm = normEmail(body.email);
+    const ipKey = `login:ip:${getIp(c)}`;
+    const mailKey = `login:email:${norm}`;
+    const a = limiter.check(ipKey, limits.loginIp);
+    if (a.limited) return limited(c, a);
+    const b = limiter.check(mailKey, limits.loginEmail);
+    if (b.limited) return limited(c, b);
+    try {
+      const [u] = await sql`select id, name, email, password_hash from users where email_norm = ${norm}`;
+      let ok = false;
+      if (u && typeof body.password === 'string' && pwLen(body.password) <= PW_MAX) ok = await hasher.verifyPassword(body.password, u.password_hash);
+      else await hasher.verifyDummy(body.password); // genau eine Ableitung auch bei unbekanntem Nutzer oder zu langem Passwort
+      if (!ok) {
+        limiter.hit(ipKey, limits.loginIp);
+        limiter.hit(mailKey, limits.loginEmail);
+        return apiError(c, 401, 'INVALID_CREDENTIALS');
+      }
+      limiter.reset(mailKey);
+      if (hasher.needsRehash(u.password_hash)) {
+        const fresh = await hasher.hashPassword(body.password);
+        await sql`update users set password_hash = ${fresh} where id = ${u.id}`;
+      }
+      const remember = body.remember === true;
+      const token = await store.rotate(cookie.read(c), u.id, { remember });
+      cookie.set(c, token, { remember });
+      return c.json({ user: toUser(u) });
+    } catch (err) {
+      return busy(err, c);
+    }
+  });
+
+  app.post('/api/auth/logout', async (c) => {
+    await store.delete(cookie.read(c));
+    cookie.clear(c);
+    return c.body(null, 204);
+  });
+
+  app.get('/api/auth/me', (c) => c.json({ user: c.get('user') }));
+
+  app.patch('/api/auth/me', async (c) => {
+    const body = await readJson(c);
+    if (!isObj(body) || !validName(body.name)) return apiError(c, 400, 'INVALID_INPUT');
+    const [row] = await sql`update users set name = ${body.name.trim()} where id = ${c.get('user').id} returning id, name, email`;
+    return c.json({ user: toUser(row) });
+  });
+
+  app.post('/api/auth/password', async (c) => {
+    const body = await readJson(c);
+    if (!isObj(body) || typeof body.oldPassword !== 'string' || !isValidPassword(body.newPassword)) return apiError(c, 400, 'INVALID_INPUT');
+    const user = c.get('user');
+    const session = c.get('session');
+    const mailKey = `login:email:${normEmail(user.email)}`;
+    const lim = limiter.check(mailKey, limits.loginEmail);
+    if (lim.limited) return limited(c, lim);
+    try {
+      const [u] = await sql`select password_hash from users where id = ${user.id}`;
+      const ok = u && pwLen(body.oldPassword) <= PW_MAX && await hasher.verifyPassword(body.oldPassword, u.password_hash);
+      if (!ok) {
+        limiter.hit(mailKey, limits.loginEmail);
+        return apiError(c, 403, 'INVALID_CREDENTIALS');
+      }
+      const hash = await hasher.hashPassword(body.newPassword);
+      await sql.begin(async (tx) => {
+        await tx`update users set password_hash = ${hash} where id = ${user.id}`;
+        await tx`delete from sessions where user_id = ${user.id} and token_hash <> ${session.tokenHash}`;
+      });
+      const token = await store.rotate(cookie.read(c), user.id, { remember: session.remember });
+      cookie.set(c, token, { remember: session.remember });
+      return c.body(null, 204);
+    } catch (err) {
+      return busy(err, c);
+    }
+  });
+}

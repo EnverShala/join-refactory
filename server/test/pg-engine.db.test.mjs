@@ -230,6 +230,41 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       assert.equal(await repo.meta.get('demoSeeded'), true);
       assert.deepEqual((await repo.columns.list()).map((x) => x.id), [c.id]);
     });
+
+    test('Schlüssel mit falschem Typ: wie MemoryEngine, Tx läuft weiter (WR-03)', async () => {
+      const c = col();
+      const t = task(c.id);
+      const a = att(t.id, [1]);
+      const stores = ['columns', 'tasks', 'attachments', 'meta'];
+      const mem = new MemoryEngine();
+      const fill = (e) => e.tx(stores, 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.tasks.put(t);
+        await s.attachments.put(a);
+        await s.meta.put({ key: 'k', value: 1 });
+      });
+      await fill(mem);
+      await fill(engine);
+      const probe = (e) => e.tx(stores, 'readwrite', async (s) => {
+        const out = {
+          getX: await s.columns.get('x'),
+          getUpper: await s.columns.get(c.id.toUpperCase()),
+          getNum: await s.tasks.get(42),
+          metaNum: await s.meta.get(1),
+          byColumnX: (await s.tasks.getAllByIndex('byColumn', 'x')).length,
+          byTaskUpper: (await s.attachments.getAllByIndex('byTask', t.id.toUpperCase())).length,
+          byOrderNum: (await s.columns.getAllByIndex('byOrder', 5)).length,
+        };
+        await s.columns.delete('x');
+        await s.tasks.delete(t.id.toUpperCase());
+        // Folgeabfrage in derselben Tx funktioniert, die Daten sind unverändert.
+        out.after = (await s.tasks.get(t.id))?.id;
+        return out;
+      });
+      assert.deepEqual(await probe(engine), await probe(mem));
+      assert.equal((await probe(engine)).after, t.id);
+      mem.close();
+    });
   });
 
   describe('Round-Trip', () => {

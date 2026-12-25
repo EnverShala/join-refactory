@@ -1,6 +1,6 @@
 // PgEngine: Postgres als Speicher hinter dem unveränderten Repository.
 // Gleicher Vertrag wie MemoryEngine (tx, close, StoreApi je Store), siehe src/data/memory-engine.js.
-import { STORE_DEFS } from '../../src/data/schema.js';
+import { STORE_DEFS, isUuid } from '../../src/data/schema.js';
 import { COLUMNS, RESERVED_META_KEYS, fromRow, toRow } from './mappers.mjs';
 import { mapPgError } from './pg-errors.mjs';
 
@@ -97,6 +97,17 @@ async function upsert(tx, store, record) {
 }
 
 /**
+ * Schlüssel, die in Memory/IDB überhaupt einen Datensatz treffen können (WR-03).
+ * uuid-Spalten sonst: Nicht-UUID -> 22P02 bricht die Tx ab; Großschreibung würde
+ * dank uuid-Gleichheit fremde (kleingeschriebene) IDs treffen.
+ * @param {string} store @param {unknown} key
+ */
+const validKey = (store, key) => (store === 'meta' ? typeof key === 'string' : isUuid(key));
+
+/** Index-Vergleichswert: byColumn/byTask gegen uuid, byOrder gegen Text. @param {string} index @param {unknown} eq */
+const validIndexValue = (index, eq) => (index === 'byOrder' ? typeof eq === 'string' : isUuid(eq));
+
+/**
  * @param {any} tx
  * @param {string[]} storeNames
  * @param {boolean} writable
@@ -110,8 +121,9 @@ function makeStores(tx, storeNames, writable) {
     const map = (rows) => rows.map((r) => fromRow(name, r));
     stores[name] = {
       async get(key) {
-        // Fehlender Schlüssel: undefined wie MemoryEngine, nie ein fremder Datensatz (CR-01).
-        if (key === undefined || key === null) return undefined;
+        // Fehlender oder ungültiger Schlüssel: undefined wie MemoryEngine, nie ein fremder
+        // Datensatz (CR-01) und nie ein SQL-Fehler, der die Tx abbricht (WR-03).
+        if (!validKey(name, key)) return undefined;
         const rows = await select(tx, name, { byId: true, id: key });
         return rows.length === 0 ? undefined : fromRow(name, rows[0]);
       },
@@ -123,7 +135,7 @@ function makeStores(tx, storeNames, writable) {
       },
       async delete(key) {
         if (!writable) throw new Error('readonly transaction');
-        if (key === undefined || key === null) return;
+        if (!validKey(name, key)) return;
         if (name === 'meta') {
           if (RESERVED_META_KEYS.includes(key)) throw new Error('reserved meta key');
           await tx`delete from meta where key = ${key}`;
@@ -146,6 +158,7 @@ function makeStores(tx, storeNames, writable) {
       async getAllByIndex(indexName, eq) {
         const idx = def.indexes.find((i) => i.name === indexName);
         if (!idx) throw new Error(`unknown index ${indexName}`);
+        if (eq !== undefined && !validIndexValue(indexName, eq)) return [];
         return map(await select(tx, name, { index: indexName, eq }));
       },
     };

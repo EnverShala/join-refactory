@@ -16,6 +16,8 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 
 **v2.0 Fortschritt:** Phase 8 (Server-Fundament) abgeschlossen am 2026-12-24: `server/`-Paket mit genau drei gepinnten Abhängigkeiten (hono, @hono/node-server, postgres), eigener SQL-Migrationsrunner mit Checksumme und Advisory-Lock, Konfiguration per Umgebung (`.env.example`), Docker Compose mit Dev- und Test-Postgres, isolierte Test-Datenbanken, same-origin-Server auf Port 4174 mit `/api/health` und unveränderter CSP (SRV-01, SRV-02, SRV-03, SRV-05, SRV-06).
 
+Phase 9 (PgEngine und Server-Repository) abgeschlossen am 2026-12-25: `PgEngine` führt das unveränderte `Repository` aus `src/data/` auf PostgreSQL aus (globaler Schreib-Lock, `join.by` pro Transaktion, Fehlerabbildung auf Repository-Fehler), Migrationen 0002–0004 (Entitäten, `change_log` mit Triggern, Invarianten als CHECK/Exclusion-Constraints); Contract-Suite, Parallelitäts- und change_log-Nachweise grün, `src/data` per Test DOM-frei (SRV-04).
+
 ## Current Milestone: v2.0 Backend – gemeinsames Board
 
 **Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
@@ -142,4 +144,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-24 — Phase 8 Server-Fundament abgeschlossen*
+*Last updated: 2026-12-25 — Phase 9 PgEngine und Server-Repository abgeschlossen*

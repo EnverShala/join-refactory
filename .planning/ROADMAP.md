@@ -84,7 +84,16 @@ Plans:
   3. Jede Datenänderung (auch Kaskaden) landet atomar im `change_log` mit ansteigender Sequenz und Urheber-Instanz
   4. Alles unter `src/data/` bleibt DOM-frei und ist in Node importierbar; ein Test sichert das ab, sodass das Frontend ohne Umzug dieselben Module weiter nutzt
 
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+**Wave 1**
+- [ ] 09-01-PLAN.md — Migration 0002 (Entitäten, change_log, Trigger, deferrable columns_one_done), mappers.mjs, mapPgError
+**Wave 2**
+- [ ] 09-02-PLAN.md — PgEngine (Advisory-Lock, join.by, readonly REPEATABLE READ) und Contract-Runner gegen Postgres
+**Wave 3**
+- [ ] 09-03-PLAN.md — Engine-Zusatztests (setDoneColumn beide Richtungen, Reset-Pfade, Parität, Fehler) und DOM-Freiheit von src/data
+**Wave 4**
+- [ ] 09-04-PLAN.md — Parallelität, change_log-Nachweise, Phasen-Gate und MORNING-CHECKS
 
 ### Phase 10: Authentifizierung und Querschnitt-Schutz
 

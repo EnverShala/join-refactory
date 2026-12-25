@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
-stopped_at: Milestone v1.0 abgeschlossen und archiviert
-last_updated: "2026-12-25T17:12:56.340Z"
+stopped_at: context exhaustion at 75% (2026-12-25)
+last_updated: "2026-12-25T17:15:14.266Z"
 last_activity: 2026-12-25
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 16
-  completed_plans: 12
+  completed_plans: 13
   percent: 29
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 10
-Plan: 2 of 6 complete (10-01, 10-02 done)
+Plan: 3 of 6 complete (10-01, 10-02, 10-03 done)
 Status: Ready to execute
 Last activity: 2026-12-25
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 81%
 
 ## Performance Metrics
 
@@ -55,6 +55,7 @@ Progress: [████████░░] 75%
 | 9 | 4 | - | - |
 | Phase 10 P01 | 25min | - tasks | - files |
 | Phase 10 P02 | 20min | - tasks | - files |
+| Phase 10 P03 | 25min | - tasks | - files |
 
 ## Accumulated Context
 
@@ -70,6 +71,7 @@ Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Ke
 - v2.0: Registrierung per `REGISTRATION=open|code|closed`, Standard `code`; Gast bleibt lokale Demo, ein Modus pro Seitenstart
 - [Phase ?]: 09-04: Spaltenreihenfolge im Test über Engine-Index byColumn geprüft; replaceAll prüft Erledigt-Invariante erst beim Commit
 - [Phase ?]: Phase 10-01: Argon2id m=19456,t=2,p=1 mit scrypt-Fallback, Sitzungstoken nur als sha256, Cookie zentral in server/auth/cookie.mjs
+- [Phase ?]: 10-03: Signup-Code-Feld 'code', sha256+timingSafeEqual; createApp akzeptiert store und hasher
 
 ### Pending Todos
 
@@ -123,8 +125,8 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-25T15:47:49.314Z
-Stopped at: Milestone v1.0 abgeschlossen und archiviert
+Last session: 2026-12-25T17:15:14.244Z
+Stopped at: context exhaustion at 75% (2026-12-25)
 Resume file: None
 
 ## Operator Next Steps

@@ -43,11 +43,18 @@
     <form id="signup-form" method="post" action="/signup" novalidate>
       <div class="field"><label for="name" data-i18n="field.name">Name</label><input id="name" name="name" type="text" required maxlength="60" autocomplete="name"></div>
       <div class="field"><label for="email" data-i18n="field.email">E-Mail</label><input id="email" name="email" type="email" required maxlength="254" spellcheck="false" autocapitalize="off" autocomplete="email" inputmode="email"></div>
-      <div class="field"><label for="password" data-i18n="field.password">Passwort</label><div class="password-wrap"><input id="password" name="password" type="password" required maxlength="128" autocomplete="new-password" data-pw aria-describedby="password-hint" minlength="8"><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div><p id="password-hint" class="field-hint" data-i18n="auth.password.hint">Mindestens 8 Zeichen.</p></div>
+      <div class="field" id="code-field" hidden><label for="code" data-i18n="field.code">Team-Code</label><input id="code" name="code" type="text" maxlength="128" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="code-hint" disabled><p id="code-hint" class="field-hint" data-i18n="auth.code.hint">Den Code bekommst du von deinem Team.</p></div>
+      <div class="field"><label for="password" data-i18n="field.password">Passwort</label><div class="password-wrap"><input id="password" name="password" type="password" required maxlength="128" autocomplete="new-password" data-pw aria-describedby="password-hint password-strength" minlength="8"><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div><p id="password-hint" class="field-hint" data-i18n="auth.password.hint">Mindestens 8 Zeichen.</p><p id="password-strength" class="field-hint" role="status" aria-live="polite" aria-atomic="true"></p></div>
       <div class="field"><div class="check-field"><input id="privacy" name="privacy" type="checkbox" required><label for="privacy"><span data-i18n="auth.privacy.before">Ich stimme der</span> <a href="/privacy" data-legal="privacy" data-i18n="auth.privacy.link">Datenschutzerklärung</a> <span data-i18n="auth.privacy.after">zu.</span></label></div></div>
+      <p id="shared-board-hint" class="auth-hint" hidden><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg> <span data-i18n="auth.sharedBoard">Alle Mitglieder sehen dasselbe Board.</span></p>
       <button type="submit" class="btn" data-variant="primary" data-i18n="auth.signup.submit">Konto erstellen</button>
       <p class="auth-hint"><span data-i18n="auth.haveAccount">Schon ein Konto?</span> <a href="/login" data-i18n="auth.login.link">Anmelden</a></p>
     </form>
+  </div>
+  <div class="auth-card" id="closed-card" hidden>
+    <h2 data-i18n="auth.closed.title">Registrierung geschlossen</h2>
+    <p data-i18n="auth.closed.body">Neue Konten können zurzeit nicht angelegt werden. Wende dich an dein Team.</p>
+    <p class="auth-hint"><a href="/login" data-i18n="auth.closed.toLogin">Zur Anmeldung</a></p>
   </div>
 </main>
 <footer class="legal-foot auth-foot">

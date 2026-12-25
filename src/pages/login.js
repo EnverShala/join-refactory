@@ -4,7 +4,7 @@ import { safeNext } from '../app/auth/session.js';
 import { t } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
-import { initPasswordToggles } from './password-toggle.js';
+import { initPasswordToggles, commonAuthError } from './password-toggle.js';
 
 bootPage({
   guard: 'public-only',
@@ -55,8 +55,8 @@ bootPage({
         return;
       } catch (err) {
         const code = /** @type {any} */ (err)?.code;
-        const key = code === 'INVALID_CREDENTIALS' ? 'error.login' : code === 'STORAGE' ? 'error.storage' : 'error.generic';
-        const render = () => showSummaryOnly(form, t(key));
+        const key = code === 'INVALID_CREDENTIALS' ? 'error.login' : 'error.generic';
+        const render = () => showSummaryOnly(form, code === 'RATE_LIMITED' || code === 'BUSY' || code === 'STORAGE' ? /** @type {string} */ (commonAuthError(err)) : t(key));
         render();
         rerender = render;
       }

@@ -18,3 +18,47 @@ export function initPasswordToggles(root) {
     document.addEventListener('localechange', sync);
   }
 }
+
+/**
+ * Stärke-Hinweis (rein informativ): entprellt 600 ms, nur bei geändertem Text, per role=status höflich angesagt.
+ * @param {HTMLInputElement} input @param {HTMLElement} out
+ * @param {{ assess: (pw: string) => { level: string }, plural: (key: string, n: number) => string }} deps
+ * @returns {() => void} Neuzeichnen (z. B. nach Sprachwechsel)
+ */
+export function initStrengthHint(input, out, { assess, plural }) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  const text = () => {
+    const { level } = assess(input.value);
+    if (level === 'empty') return '';
+    if (level === 'too-short') return plural('auth.strength.short', 8 - [...input.value].length);
+    if (level === 'common') return t('auth.strength.common');
+    return level === 'strong' ? `${t('auth.strength.ok')} ${t('auth.strength.long')}` : t('auth.strength.ok');
+  };
+  const paint = () => {
+    const next = text();
+    if (out.textContent !== next) out.textContent = next;
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(paint, 600);
+  });
+  document.addEventListener('localechange', paint);
+  return paint;
+}
+
+/** Meldungstext für Rate-Limit (Wartezeit auf Minuten aufgerundet). @param {{ retryAfter?: number }} err */
+export function rateLimitedText(err) {
+  const ra = Number(err?.retryAfter);
+  if (!Number.isFinite(ra) || ra <= 0) return t('auth.error.rateLimitedNoTime');
+  return t('auth.error.rateLimited', { n: String(Math.max(1, Math.ceil(ra / 60))) });
+}
+
+/** Text für gemeinsame Fehlercodes (Login, Signup, Passwortwechsel); null = Code nicht bekannt. @param {any} err */
+export function commonAuthError(err) {
+  const code = err?.code;
+  if (code === 'RATE_LIMITED') return rateLimitedText(err);
+  if (code === 'BUSY') return t('auth.error.network');
+  if (code === 'STORAGE') return t('error.storage');
+  return null;
+}

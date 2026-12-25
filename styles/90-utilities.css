@@ -1,4 +1,9 @@
 @layer utilities {
+  [hidden] {
+    display: none;
+  }
+
+
   .visually-hidden {
     position: absolute;
     inline-size: 1px;

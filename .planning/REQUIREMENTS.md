@@ -35,7 +35,7 @@ Nutzerentscheidungen 2026-12-24:
 - [x] **AUTH-12**: Alle schreibenden API-Aufrufe sind gegen CSRF geschützt (Origin-/`Sec-Fetch-Site`-Prüfung, nur JSON bzw. erlaubte Upload-Typen); jede API-Route außer Anmeldung verlangt eine gültige Sitzung (Default-deny)
 - [x] **AUTH-13**: Nutzer kann im Konto sein Passwort ändern (altes Passwort erforderlich); danach enden alle anderen Sitzungen
 - [ ] **AUTH-14**: Läuft die Sitzung während der Nutzung ab, landet der Nutzer mit Hinweis auf dem Login und kehrt danach auf die vorige Seite zurück (nur same-origin-Ziele); offene Dialog-Eingaben gehen nicht verloren
-- [ ] **AUTH-15**: Bei Registrierung und Passwortwechsel sieht der Nutzer einen Stärke-Hinweis (Mindestlänge, lokale Liste häufiger Passwörter, kein Fremddienst)
+- [x] **AUTH-15**: Bei Registrierung und Passwortwechsel sieht der Nutzer einen Stärke-Hinweis (Mindestlänge, lokale Liste häufiger Passwörter, kein Fremddienst)
 
 ### Gemeinsames Board (SYNC)
 
@@ -100,7 +100,7 @@ Nutzerentscheidungen 2026-12-24:
 | AUTH-11 | Phase 10 | Complete |
 | AUTH-12 | Phase 10 | Complete |
 | AUTH-13 | Phase 10 | Complete |
-| AUTH-15 | Phase 10 | Pending |
+| AUTH-15 | Phase 10 | Complete |
 | AUTH-14 | Phase 11 | Pending |
 | SYNC-01 | Phase 11 | Pending |
 | SYNC-03 | Phase 11 | Pending |

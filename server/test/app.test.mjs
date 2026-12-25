@@ -28,7 +28,7 @@ test('health: 503 db_unavailable ohne Fehlertext', async () => {
   const res = await createApp({ sql: badSql, config }).request('/api/health');
   assert.equal(res.status, 503);
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text), { error: 'db_unavailable' });
+  assert.deepEqual(JSON.parse(text), { error: { code: 'DB_UNAVAILABLE' } });
   assert.ok(!text.includes('geheim'));
   assertHeaders(res);
 });
@@ -39,7 +39,7 @@ test('WR-04: health liefert 503 nach Zeitlimit, wenn die Abfrage hängt', async 
   const res = await createApp({ sql: hangSql, config, healthTimeoutMs: 50 }).request('/api/health');
   assert.ok(Date.now() - t0 < 1000);
   assert.equal(res.status, 503);
-  assert.deepEqual(await res.json(), { error: 'db_unavailable' });
+  assert.deepEqual(await res.json(), { error: { code: 'DB_UNAVAILABLE' } });
   assertHeaders(res);
 });
 
@@ -47,20 +47,51 @@ test('WR-04: Standard-Zeitlimit für health ist kurz (höchstens 5 s)', () => {
   assert.ok(HEALTH_TIMEOUT_MS > 0 && HEALTH_TIMEOUT_MS <= 5000);
 });
 
-test('API-404 als JSON', async () => {
+test('unbekannter API-Pfad ohne Sitzung: 401 statt 404 (kein Orakel)', async () => {
   const res = await createApp({ sql: okSql, config }).request('/api/gibtsnicht');
-  assert.equal(res.status, 404);
-  assert.deepEqual(await res.json(), { error: 'not_found' });
+  assert.equal(res.status, 401);
+  assert.deepEqual(await res.json(), { error: { code: 'UNAUTHENTICATED' } });
   assertHeaders(res);
 });
 
-test('API-500 generisch ohne Fehlertext', async () => {
+test('Nicht-API-Pfad: 404 NOT_FOUND', async () => {
+  const res = await createApp({ sql: okSql, config }).request('/gibtsnicht');
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: { code: 'NOT_FOUND' } });
+  assertHeaders(res);
+});
+
+test('POST cross-site: 403 CSRF mit Headern', async () => {
+  const res = await createApp({ sql: okSql, config }).request('/api/health', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(res.status, 403);
+  assert.deepEqual(await res.json(), { error: { code: 'CSRF' } });
+  assertHeaders(res);
+});
+
+test('Auth-Pfad: Body über 16 KB ergibt 413, anderswo nicht', async () => {
   const app = createApp({ sql: okSql, config });
-  app.get('/api/boom', () => { throw new Error('geheim-123'); });
-  const res = await app.request('/api/boom');
+  const big = JSON.stringify({ x: 'a'.repeat(17 * 1024) });
+  const init = { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' }, body: big };
+  const r1 = await app.request('/api/auth/login', init);
+  assert.equal(r1.status, 413);
+  assert.deepEqual(await r1.json(), { error: { code: 'PAYLOAD_TOO_LARGE' } });
+  assertHeaders(r1);
+  const r2 = await app.request('/api/anderes', init);
+  assert.equal(r2.status, 401);
+});
+
+test('Login-Pfad wird nicht von Default-deny blockiert', async () => {
+  const res = await createApp({ sql: okSql, config }).request('/api/auth/login', { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' }, body: '{}' });
+  assert.notEqual(res.status, 401);
+});
+
+test('API-500 generisch ohne Fehlertext', async () => {
+  const boomSql = async () => { throw new Error('geheim-123'); };
+  const app = createApp({ sql: boomSql, config });
+  const res = await app.request('/api/x', { headers: { cookie: `join_session=${'a'.repeat(43)}` } });
   assert.equal(res.status, 500);
   const text = await res.text();
-  assert.deepEqual(JSON.parse(text), { error: 'internal' });
+  assert.deepEqual(JSON.parse(text), { error: { code: 'INTERNAL' } });
   assert.ok(!text.includes('geheim-123'));
   assertHeaders(res);
 });

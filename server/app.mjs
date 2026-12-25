@@ -1,6 +1,13 @@
-// Hono-API (Phase 8: nur /api/health). Sicherheitsheader kommen aus scripts/serve.mjs (CSP-Single-Source).
+// Hono-API mit Querschnitt-Schutz (CSRF, Body-Limit, Sitzung, Default-deny). Sicherheitsheader kommen aus scripts/serve.mjs (CSP-Single-Source).
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HEADERS } from '../scripts/serve.mjs';
+import { createSessionStore } from './auth/sessions.mjs';
+import { createSessionCookie } from './auth/cookie.mjs';
+import { apiError, notFound, onError } from './middleware/errors.mjs';
+import { createCsrf } from './middleware/csrf.mjs';
+import { AUTH_LIMITS, createRateLimiter, getClientIp } from './middleware/rate-limit.mjs';
+import { createSessionMiddleware, createDefaultDeny } from './middleware/session.mjs';
 
 export const HEALTH_TIMEOUT_MS = 2000;
 
@@ -14,11 +21,19 @@ function withTimeout(promise, ms) {
 }
 
 /**
- * @param {{ sql: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>, config: object, healthTimeoutMs?: number }} deps
+ * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, hasher?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[] }} deps
  */
-export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS }) {
+export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, hasher, csrfContentTypeExceptions = [] }) {
   const app = new Hono();
-  void config; // wird erst ab Phase 10 gebraucht (Auth, Registrierung)
+  const store = createSessionStore({ sql, now, ttlHours: config.sessionTtlHours, rememberDays: config.sessionRememberDays });
+  const cookie = createSessionCookie(config);
+  // Abhängigkeiten für registerAuthRoutes(app, deps) in Plan 03
+  app.deps = {
+    sql, config, store, cookie, hasher, now,
+    limiter: createRateLimiter(),
+    limits: { ...AUTH_LIMITS, ...limits },
+    getIp: getIp ?? ((c) => getClientIp(c, { trustProxy: config.trustProxy })),
+  };
 
   const withHeaders = (res) => {
     for (const [k, v] of Object.entries(HEADERS)) res.headers.set(k, v);
@@ -30,19 +45,26 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS }) 
     withHeaders(c.res);
   });
 
+  app.use('/api/*', createCsrf({ trustProxy: config.trustProxy, contentTypeExceptions: csrfContentTypeExceptions }));
+  // Kleines Limit nur für Auth-Routen; spätere Upload-Routen setzen eigene Limits
+  app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
+  app.use('/api/*', createSessionMiddleware({ store, cookie }));
+  app.use('/api/*', createDefaultDeny());
+
   // Mit Zeitlimit: bei erschöpftem Pool oder hängender Verbindung 503 statt offenem Request
   app.get('/api/health', async (c) => {
     try {
       await withTimeout(sql`select 1`, healthTimeoutMs);
       return c.json({ status: 'ok' });
     } catch {
-      return c.json({ error: 'db_unavailable' }, 503);
+      return apiError(c, 503, 'DB_UNAVAILABLE');
     }
   });
 
-  app.notFound((c) => withHeaders(c.json({ error: 'not_found' }, 404)));
-  // Nie err.message ausgeben oder loggen (DSGVO, keine Interna nach außen)
-  app.onError((_err, c) => withHeaders(c.json({ error: 'internal' }, 500)));
+  // Plan 03: registerAuthRoutes(app, app.deps) hier einhängen
+
+  app.notFound((c) => withHeaders(notFound(c)));
+  app.onError((err, c) => withHeaders(onError(err, c)));
 
   return app;
 }

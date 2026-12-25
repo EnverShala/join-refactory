@@ -1,0 +1,36 @@
+// Sitzung aus Cookie laden und Default-deny mit exakter Allowlist.
+import { apiError } from './errors.mjs';
+
+export const PUBLIC_ROUTES = Object.freeze([
+  'GET /api/health',
+  'GET /api/auth/config',
+  'POST /api/auth/signup',
+  'POST /api/auth/login',
+]);
+
+/** @param {{ store: any, cookie: any }} deps */
+export function createSessionMiddleware({ store, cookie }) {
+  return async function session(c, next) {
+    const token = cookie.read(c);
+    if (token) {
+      const s = await store.lookup(token);
+      if (s) {
+        await store.touch(s);
+        c.set('session', s);
+        c.set('user', s.user);
+      } else {
+        cookie.clear(c);
+      }
+    }
+    return next();
+  };
+}
+
+/** @param {{ allow?: readonly string[] }} [o] */
+export function createDefaultDeny({ allow = PUBLIC_ROUTES } = {}) {
+  const set = new Set(allow);
+  return async function defaultDeny(c, next) {
+    if (c.get('user') || set.has(`${c.req.method} ${c.req.path}`)) return next();
+    return apiError(c, 401, 'UNAUTHENTICATED');
+  };
+}

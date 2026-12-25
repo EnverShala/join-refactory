@@ -48,8 +48,8 @@ test('Statik und API unter einer Origin', async () => {
 
   for (const p of ['/api/gibtsnicht', '/api']) {
     r = await raw(p);
-    assert.equal(r.res.statusCode, 404);
-    assert.deepEqual(JSON.parse(r.body), { error: 'not_found' });
+    assert.equal(r.res.statusCode, 401);
+    assert.deepEqual(JSON.parse(r.body), { error: { code: 'UNAUTHENTICATED' } });
     assert.equal(r.res.headers['content-security-policy'], CSP);
   }
 

@@ -126,4 +126,12 @@ describe('Migrationsrunner gegen Postgres', { skip }, () => {
       ['attachments_size_max', 'attachments_type', 'columns_sort_key', 'labels_color', 'tasks_sort_key'],
     );
   });
+
+  test('0004: CHECK-Constraint für die Blob-Bytes vorhanden (WR-02, Iteration 2)', async () => {
+    const first = await runMigrations(db.sql);
+    assert.ok([...first.applied, ...first.skipped].includes('0004_blob_size.sql'));
+    const [con] = await db.sql`select pg_get_constraintdef(oid) as def from pg_constraint
+      where contype = 'c' and conname = 'attachment_blobs_size_max'`;
+    assert.match(con.def, /octet_length\(data\) <= 5242880/);
+  });
 });

@@ -87,17 +87,33 @@ async function upsert(tx, store, record) {
       on conflict (key) do update set value = excluded.value`;
     return;
   }
+  // Blob-Bytes vor dem ersten Insert lesen und an size binden (WR-02, Iteration 2):
+  // Der CHECK attachments_size_max prüft nur die Spalte size, die Bytes begrenzt
+  // attachment_blobs_size_max (0004). Gleichheit über zwei Tabellen prüft die Engine.
+  // Der Blob-Typ wird bewusst verworfen, fromRow baut den Blob mit row.type neu.
+  const data = store === 'attachments' ? await blobBytes(record) : null;
   const row = toRow(store, record);
   if (store === 'tasks') row.subtasks = tx.json(row.subtasks);
   const cols = COLUMNS[store];
   const updateCols = cols.filter((c) => c !== 'id');
   await tx`insert into ${tx(TABLES[store])} ${tx(row, ...cols)}
     on conflict (id) do update set ${tx(row, ...updateCols)}`;
-  if (store === 'attachments') {
-    const data = Buffer.from(await record.blob.arrayBuffer());
+  if (data !== null) {
     await tx`insert into attachment_blobs (attachment_id, data) values (${record.id}, ${data})
       on conflict (attachment_id) do update set data = excluded.data`;
   }
+}
+
+/**
+ * Bytes eines Anhangs; fehlender Blob oder abweichende Größe ergibt VALIDATION.
+ * @param {{ blob?: unknown, size?: unknown }} record
+ */
+async function blobBytes(record) {
+  const blob = record.blob;
+  if (!(blob instanceof Blob)) throw new ValidationError([{ field: 'blob', code: 'invalid' }]);
+  const data = Buffer.from(await blob.arrayBuffer());
+  if (data.length !== record.size) throw new ValidationError([{ field: 'blob', code: 'invalid' }]);
+  return data;
 }
 
 /**

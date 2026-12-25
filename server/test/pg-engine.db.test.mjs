@@ -422,6 +422,36 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       assert.equal((await sql`select count(*)::int as n from attachments`)[0].n, 1);
     });
 
+    test('Blob-Bytes sind an size und an 5 MiB gebunden (WR-02, Iteration 2)', async () => {
+      const c = col();
+      const t = task(c.id);
+      await engine.tx(['columns', 'tasks'], 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.tasks.put(t);
+      });
+      const big = new Uint8Array(6 * 1024 * 1024);
+      const bigBlob = new Blob([big], { type: 'image/png' });
+      const bad = [
+        ['size kleiner als Bytes', att(t.id, [1, 2], { size: 1 })],
+        ['size größer als Bytes', att(t.id, [1], { size: 2 })],
+        ['6 MiB mit size 1', att(t.id, [1], { size: 1, blob: bigBlob })],
+        ['6 MiB mit passender size', att(t.id, [1], { size: big.length, blob: bigBlob })],
+        ['ohne Blob', att(t.id, [1], { blob: undefined })],
+      ];
+      for (const [label, record] of bad) {
+        await assert.rejects(() => engine.tx(['attachments'], 'readwrite', (s) => s.attachments.put(record)), isCode('VALIDATION'), label);
+      }
+      assert.equal((await sql`select count(*)::int as n from attachments`)[0].n, 0);
+      assert.equal((await sql`select count(*)::int as n from attachment_blobs`)[0].n, 0);
+      // Die DB begrenzt die Bytes auch ohne Engine (attachment_blobs_size_max, 0004).
+      const ok = att(t.id, [1]);
+      await engine.tx(['attachments'], 'readwrite', (s) => s.attachments.put(ok));
+      await assert.rejects(
+        () => sql`update attachment_blobs set data = ${Buffer.from(big)} where attachment_id = ${ok.id}`,
+        (e) => e?.code === '23514' && e?.constraint_name === 'attachment_blobs_size_max',
+      );
+    });
+
     test('Lone Surrogates ergeben überall VALIDATION statt stiller Ersetzung (WR-05)', async () => {
       const c = col();
       await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(c));

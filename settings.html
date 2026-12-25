@@ -88,6 +88,15 @@
       <p id="settings-shortcuts-desc" class="field-hint" data-i18n="settings.shortcuts.desc">n, / und ? funktionieren nur außerhalb von Eingabefeldern. Strg/⌘+K bleibt immer aktiv.</p>
       <button type="button" class="btn" data-variant="secondary" data-action="show-shortcuts" data-i18n="settings.showAll">Alle Kürzel anzeigen</button>
     </section>
+    <section class="settings-group" id="password-section" aria-labelledby="set-password" hidden>
+      <h2 id="set-password" data-i18n="settings.password.title">Passwort ändern</h2>
+      <form id="password-form" class="stack" method="post" action="/settings" novalidate>
+        <div class="field"><label for="pw-old" data-i18n="field.passwordCurrent">Aktuelles Passwort</label><div class="password-wrap"><input id="pw-old" name="pw-old" type="password" required maxlength="128" autocomplete="current-password" data-pw><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div></div>
+        <div class="field"><label for="pw-new" data-i18n="field.passwordNew">Neues Passwort</label><div class="password-wrap"><input id="pw-new" name="pw-new" type="password" required maxlength="128" autocomplete="new-password" data-pw aria-describedby="pw-new-hint new-password-strength"><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div><p id="pw-new-hint" class="field-hint" data-i18n="auth.password.hint">8 bis 128 Zeichen.</p><p id="new-password-strength" class="field-hint" role="status" aria-live="polite" aria-atomic="true"></p></div>
+        <div class="field"><label for="pw-repeat" data-i18n="field.passwordRepeat">Neues Passwort wiederholen</label><div class="password-wrap"><input id="pw-repeat" name="pw-repeat" type="password" required maxlength="128" autocomplete="new-password" data-pw><button type="button" class="btn" data-variant="ghost" data-pw-toggle data-i18n-attr="aria-label:auth.password.show" aria-label="Passwort anzeigen"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#eye"></use></svg></button></div></div>
+        <button type="submit" class="btn" data-variant="primary" data-i18n="settings.password.submit">Passwort ändern</button>
+      </form>
+    </section>
     <section class="settings-group" id="daten" aria-labelledby="set-data" tabindex="-1">
       <h2 id="set-data" data-i18n="settings.data">Daten</h2>
       <div class="settings-sub">

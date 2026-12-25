@@ -1,9 +1,9 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
-import { t } from '../app/i18n.js';
 import { openRepository } from '../data/index.js';
 import { initDataSettings } from '../app/data-settings.js';
 import { announce } from '../ui/announcer.js';
+import { t } from '../app/i18n.js';
 import { readDensity, setDensity, readShortcutsEnabled, setShortcutsEnabled } from '../app/prefs.js';
 
 /** @param {HTMLInputElement} box */
@@ -12,7 +12,11 @@ function paintState(box) {
   if (state) state.textContent = t(box.checked ? 'settings.state.on' : 'settings.state.off');
 }
 
-async function init({ account, gateway }) {
+async function init({ account, gateway, serverMode }) {
+  if (serverMode?.server && !account?.isGuest && typeof gateway?.changePassword === 'function') {
+    /** @type {HTMLElement} */ (document.getElementById('password-section')).hidden = false;
+    (await import("./settings-password.js")).initPasswordForm(gateway);
+  }
   setDensity(readDensity());
   const box = /** @type {HTMLInputElement} */ (document.getElementById('settings-shortcuts'));
   box.checked = readShortcutsEnabled();

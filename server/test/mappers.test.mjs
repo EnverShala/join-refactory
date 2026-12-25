@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toRow, fromRow, COLUMNS, RESERVED_META_KEYS } from '../db/mappers.mjs';
+import { toRow, fromRow, COLUMNS, RESERVED_META_KEYS, findIllFormedField } from '../db/mappers.mjs';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const ID2 = '22222222-2222-4222-8222-222222222222';
@@ -113,4 +113,15 @@ test('COLUMNS und RESERVED_META_KEYS', () => {
   assert.ok(Object.isFrozen(COLUMNS));
   assert.ok(!COLUMNS.attachments.includes('data'));
   assert.deepEqual(COLUMNS.attachments, ['id', 'task_id', 'name', 'type', 'size', 'version', 'created_at', 'updated_at']);
+});
+
+test('findIllFormedField erkennt ungepaarte Surrogate in Feldern, Arrays und Objekten (WR-05)', () => {
+  assert.equal(findIllFormedField({ id: ID, title: 'ok \u{1F600}', subtasks: [{ title: 'x' }] }), null);
+  assert.equal(findIllFormedField({ id: ID, title: 'a\ud800b' }), 'title');
+  assert.equal(findIllFormedField({ id: ID, title: 'T', subtasks: [{ id: ID2, title: '\udc00', done: false }] }), 'subtasks');
+  assert.equal(findIllFormedField({ key: 'k', value: { nested: ['\ud83d'] } }), 'value');
+  assert.equal(findIllFormedField({ key: 'k', value: { ['\ud800']: 1 } }), 'value');
+  assert.equal(findIllFormedField({ key: 'k\ud800', value: 1 }), 'key');
+  assert.equal(findIllFormedField({ id: ID, blob: new Blob(['x']) }), null);
+  assert.equal(findIllFormedField(null), null);
 });

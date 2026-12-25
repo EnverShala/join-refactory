@@ -20,6 +20,32 @@ export const RESERVED_META_KEYS = Object.freeze(['schema_origin']);
 /** @param {string | Date} v */
 const iso = (v) => (v instanceof Date ? v.toISOString() : v);
 
+/** true, wenn v (rekursiv in Arrays und Objekten, inkl. Objektschlüsseln) einen ungepaarten Surrogat enthält. */
+function hasLoneSurrogate(v) {
+  if (typeof v === 'string') return !v.isWellFormed();
+  if (Array.isArray(v)) return v.some(hasLoneSurrogate);
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    return Object.entries(v).some(([k, x]) => !k.isWellFormed() || hasLoneSurrogate(x));
+  }
+  return false;
+}
+
+/**
+ * Lehnt Strings mit ungepaarten UTF-16-Surrogaten ab (WR-05). Postgres speichert UTF-8:
+ * in text-Spalten würde Node sie still durch U+FFFD ersetzen (veränderter Round-Trip),
+ * in jsonb lehnt Postgres sie ab. So gilt für jede Spalte dieselbe Regel: VALIDATION.
+ * Blobs und Nicht-Plain-Objekte werden nicht durchsucht.
+ * @param {any} record
+ * @returns {string | null} erstes betroffenes Feld oder null
+ */
+export function findIllFormedField(record) {
+  if (!record || typeof record !== 'object') return null;
+  for (const [field, v] of Object.entries(record)) {
+    if (!field.isWellFormed() || hasLoneSurrogate(v)) return field;
+  }
+  return null;
+}
+
 /**
  * Record -> Zeile mit snake_case-Spalten. `subtasks` bleibt ein JS-Array (die Engine umhüllt es mit tx.json).
  * @param {string} store

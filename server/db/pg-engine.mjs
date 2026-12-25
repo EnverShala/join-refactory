@@ -1,7 +1,8 @@
 // PgEngine: Postgres als Speicher hinter dem unveränderten Repository.
 // Gleicher Vertrag wie MemoryEngine (tx, close, StoreApi je Store), siehe src/data/memory-engine.js.
 import { STORE_DEFS, isUuid } from '../../src/data/schema.js';
-import { COLUMNS, RESERVED_META_KEYS, fromRow, toRow } from './mappers.mjs';
+import { ValidationError } from '../../src/data/errors.js';
+import { COLUMNS, RESERVED_META_KEYS, findIllFormedField, fromRow, toRow } from './mappers.mjs';
 import { mapPgError } from './pg-errors.mjs';
 
 // Eigener Advisory-Lock-Key für Schreib-Transaktionen. Bewusst verschieden vom
@@ -77,6 +78,8 @@ async function select(tx, store, q) {
 
 /** Upsert einer Zeile; Spalten und Tabelle stammen aus fester Zuordnung. */
 async function upsert(tx, store, record) {
+  const badField = findIllFormedField(record);
+  if (badField !== null) throw new ValidationError([{ field: badField, code: 'invalid' }]);
   if (store === 'meta') {
     if (RESERVED_META_KEYS.includes(record.key)) throw new Error('reserved meta key');
     const value = JSON.stringify(record.value ?? null);

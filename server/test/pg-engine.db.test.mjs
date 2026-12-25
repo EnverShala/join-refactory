@@ -362,6 +362,26 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       );
     });
 
+    test('Lone Surrogates ergeben überall VALIDATION statt stiller Ersetzung (WR-05)', async () => {
+      const c = col();
+      await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(c));
+      const bad = [
+        ['columns', { ...col(), title: 'a\ud800b' }],
+        ['tasks', task(c.id, { description: '\udc00' })],
+        ['tasks', task(c.id, { subtasks: [{ id: randomUUID(), title: 'x\ud83d', done: false }] })],
+        ['meta', { key: 'k', value: { s: '\ud800' } }],
+      ];
+      for (const [store, record] of bad) {
+        await assert.rejects(() => engine.tx([store], 'readwrite', (s) => s[store].put(record)), isCode('VALIDATION'), store);
+      }
+      await assert.rejects(() => repo.tasks.create({ title: 'a\ud800', columnId: c.id }), isCode('VALIDATION'));
+      // Gepaarte Surrogate (Emoji) bleiben exakt erhalten.
+      const ok = task(c.id, { title: 'Emoji \u{1F600}', subtasks: [{ id: randomUUID(), title: '\u{1F44D}', done: true }] });
+      await engine.tx(['tasks'], 'readwrite', (s) => s.tasks.put(ok));
+      await engine.tx(['tasks'], 'readonly', async (s) => assert.deepEqual(await s.tasks.get(ok.id), ok));
+      assert.equal((await sql`select count(*)::int as n from tasks`)[0].n, 1);
+    });
+
     test('belegter Write-Lock: lock_timeout greift und ergibt STORAGE_UNAVAILABLE (WR-01)', async () => {
       /** @type {() => void} */
       let release = () => {};

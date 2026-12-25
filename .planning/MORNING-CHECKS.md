@@ -137,3 +137,7 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Info: Kontext ohne Rückfrage aus `research/ARCHITECTURE.md` übernommen (09-CONTEXT.md).
 - [ ] Info: Statt partiellem Unique-Index für „höchstens eine Erledigt-Spalte“ eine deferrable Exclusion-Constraint (sonst bricht `setDoneColumn` je nach Spaltenreihenfolge, empirisch belegt in 09-RESEARCH.md). Absicht unverändert.
 - [ ] Info: NUL-Zeichen in Texten lehnt Postgres ab; Engine mappt auf `VALIDATION`. Ablehnung schon in `schema.js` (wirkt auch im Gast-Modus) als Folgeänderung vorgemerkt.
+- [ ] Info: `attachments.list` lädt über die Engine die Bytes mit (IDB-Parität); für reine Metadaten-Listen in Phase 11 einen bytes-freien Weg vorsehen.
+- [ ] Info: Einzelne UTF-16-Surrogate werden in Postgres zu U+FFFD (nicht verlustfrei, Randfall).
+- [ ] Info: `replaceAll` mit zwei Erledigt-Spalten liefert erst beim Commit CONFLICT (das Repository prüft nicht vorab); der Datenbestand bleibt unverändert.
+- [ ] Info: Erledigt-Invariante per `columns_one_done` (Exclusion-Constraint) bestätigt; `repository.js` blieb unverändert (Phase 9 Plan 04).

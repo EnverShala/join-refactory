@@ -1,0 +1,305 @@
+import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import postgres from 'postgres';
+import { MemoryEngine } from '../../src/data/memory-engine.js';
+import { PgEngine } from '../db/pg-engine.mjs';
+import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
+import { makeRepoFactory, resetDb } from './helpers/pg-repo.mjs';
+
+const TS = '2026-01-02T03:04:05.678Z';
+const col = (o = {}) => ({
+  id: randomUUID(), title: 'C', order: 'a0', isDone: false, wipLimit: null, version: 1, createdAt: TS, updatedAt: TS, ...o,
+});
+const task = (columnId, o = {}) => ({
+  id: randomUUID(), title: 'T', description: '', columnId, order: 'a0', priority: 'medium', dueDate: null,
+  archived: false, labelIds: [], assigneeIds: [], subtasks: [], version: 1, createdAt: TS, updatedAt: TS, ...o,
+});
+const att = (taskId, bytes, o = {}) => ({
+  id: randomUUID(), taskId, name: 'a.png', type: 'image/png', size: bytes.length,
+  blob: new Blob([Uint8Array.from(bytes)], { type: 'image/png' }), version: 1, createdAt: TS, updatedAt: TS, ...o,
+});
+const isCode = (code) => (e) => e?.code === code;
+
+describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, () => {
+  let db;
+  let factory;
+  let sql;
+  let repo;
+  let engine;
+  before(async () => {
+    db = await createTestDb();
+    sql = db.sql;
+    factory = makeRepoFactory(sql);
+  });
+  after(async () => {
+    await db?.drop();
+  });
+  beforeEach(async () => {
+    await resetDb(sql);
+    repo = factory.create({ by: 'edge' });
+    engine = new PgEngine(sql, { by: 'edge' });
+  });
+  afterEach(() => factory.closeAll());
+
+  const doneIds = async () => (await repo.columns.list()).filter((c) => c.isDone).map((c) => c.id);
+  const logCount = async () => (await sql`select count(*)::int as n from change_log`)[0].n;
+
+  describe('Erledigt-Invariante', () => {
+    test('setDoneColumn: neue Erledigt-Spalte hinter der alten und davor, ohne CONFLICT', async () => {
+      const a = await repo.columns.create({ title: 'A' });
+      const b = await repo.columns.create({ title: 'B' });
+      await repo.setDoneColumn(a.id);
+      await repo.setDoneColumn(b.id); // neue hinter alter
+      assert.deepEqual(await doneIds(), [b.id]);
+      await repo.setDoneColumn(a.id); // neue vor alter
+      assert.deepEqual(await doneIds(), [a.id]);
+    });
+
+    test('setDoneColumn(null): keine Erledigt-Spalte mehr', async () => {
+      const a = await repo.columns.create({ title: 'A' });
+      await repo.setDoneColumn(a.id);
+      await repo.setDoneColumn(null);
+      assert.deepEqual(await doneIds(), []);
+    });
+
+    test('setDoneColumn: create/update/restoreDeleted erzeugen nie zwei Erledigt-Spalten (WR-04)', async () => {
+      const a = await repo.columns.create({ title: 'A', isDone: true });
+      const b = await repo.columns.create({ title: 'B', isDone: true });
+      assert.deepEqual(await doneIds(), [b.id]);
+      const a2 = (await repo.columns.list()).find((c) => c.id === a.id);
+      await repo.columns.update(a.id, { version: a2.version, isDone: true });
+      assert.deepEqual(await doneIds(), [a.id]);
+      const aNow = (await repo.columns.list()).find((c) => c.id === a.id);
+      const snap = await repo.columns.delete(a.id, { version: aNow.version });
+      await repo.setDoneColumn(b.id);
+      await repo.columns.restoreDeleted(snap);
+      assert.deepEqual(await doneIds(), [b.id]);
+    });
+
+    test('zwei Erledigt-Spalten in einer Tx: CONFLICT beim Commit, nichts bleibt zurück', async () => {
+      const c1 = col({ isDone: true, order: 'a0' });
+      const c2 = col({ isDone: true, order: 'a1' });
+      await assert.rejects(
+        () => engine.tx(['columns'], 'readwrite', async (s) => {
+          await s.columns.put(c1);
+          await s.columns.put(c2);
+        }),
+        (e) => e?.code === 'CONFLICT' && e?.reason === 'constraint',
+      );
+      assert.equal((await sql`select count(*)::int as n from columns`)[0].n, 0);
+    });
+
+    test('replaceAll mit zwei Erledigt-Spalten: CONFLICT, vorheriger Bestand unverändert', async () => {
+      const keep = await repo.columns.create({ title: 'Bleibt' });
+      const parsed = {
+        columns: [col({ isDone: true, order: 'a0' }), col({ isDone: true, order: 'a1' })],
+        labels: [], contacts: [], tasks: [], attachments: [], meta: {},
+      };
+      // Beobachtet: das Repository prüft nicht vorab, die deferrable Constraint meldet CONFLICT beim Commit.
+      await assert.rejects(() => repo.replaceAll(parsed), isCode('CONFLICT'));
+      assert.deepEqual((await repo.columns.list()).map((c) => c.id), [keep.id]);
+    });
+  });
+
+  describe('Reset-Pfade und meta', () => {
+    const origin = async () => (await sql`select value from meta where key = 'schema_origin'`)[0]?.value;
+
+    test('clearAll und replaceAll lassen schema_origin bestehen, exportSnapshot zeigt es nicht', async () => {
+      await repo.columns.create({ title: 'A' });
+      await repo.clearAll();
+      assert.equal(await origin(), 'join-v2');
+      await repo.replaceAll({ columns: [col()], labels: [], contacts: [], tasks: [], attachments: [], meta: { x: 1 } });
+      assert.equal(await origin(), 'join-v2');
+      const snap = await repo.exportSnapshot();
+      assert.equal('schema_origin' in snap.meta, false);
+      assert.equal(snap.meta.x, 1);
+      assert.equal(snap.columns.length, 1);
+    });
+
+    test('Engine blendet schema_origin aus und verbietet Schreiben darauf', async () => {
+      await engine.tx(['meta'], 'readonly', async (s) => {
+        assert.equal(await s.meta.get('schema_origin'), undefined);
+        assert.equal((await s.meta.getAll()).some((r) => r.key === 'schema_origin'), false);
+      });
+      await assert.rejects(() => engine.tx(['meta'], 'readwrite', (s) => s.meta.put({ key: 'schema_origin', value: 'x' })), /reserved meta key/);
+      await assert.rejects(() => engine.tx(['meta'], 'readwrite', (s) => s.meta.delete('schema_origin')), /reserved meta key/);
+      assert.equal(await origin(), 'join-v2');
+    });
+
+    test('meta-Werte mit beliebigem JSON round-trippen', async () => {
+      const values = { n: null, o: { a: [1, 'x', null] }, z: 42, s: 'text', b: false };
+      await engine.tx(['meta'], 'readwrite', async (s) => {
+        for (const [key, value] of Object.entries(values)) await s.meta.put({ key, value });
+      });
+      await engine.tx(['meta'], 'readonly', async (s) => {
+        for (const [key, value] of Object.entries(values)) assert.deepEqual((await s.meta.get(key)).value, value, key);
+      });
+    });
+
+    test('Repository: persist/demoSeeded überleben clearAll', async () => {
+      await engine.tx(['meta'], 'readwrite', async (s) => {
+        await s.meta.put({ key: 'persist', value: { at: TS } });
+        await s.meta.put({ key: 'demoSeeded', value: true });
+      });
+      await repo.clearAll();
+      await engine.tx(['meta'], 'readonly', async (s) => {
+        assert.deepEqual((await s.meta.get('persist')).value, { at: TS });
+        assert.equal((await s.meta.get('demoSeeded')).value, true);
+      });
+    });
+  });
+
+  describe('Rollback und Transaktionsregeln', () => {
+    test('Fehler in fn rollt zurück: Zeile fehlt, change_log unverändert, Originalfehler', async () => {
+      const before = await logCount();
+      const boom = new Error('boom');
+      await assert.rejects(
+        () => engine.tx(['columns'], 'readwrite', async (s) => {
+          await s.columns.put(col());
+          throw boom;
+        }),
+        (e) => e === boom,
+      );
+      assert.equal((await sql`select count(*)::int as n from columns`)[0].n, 0);
+      assert.equal(await logCount(), before);
+    });
+
+    test('readonly-Tx: Schreiben wirft, fremder Store und Index und Store werden abgelehnt', async () => {
+      await assert.rejects(() => engine.tx(['columns'], 'readonly', (s) => s.columns.put(col())), /readonly transaction/);
+      await assert.rejects(() => engine.tx(['columns'], 'readonly', (s) => s.columns.delete('x')), /readonly transaction/);
+      await assert.rejects(() => engine.tx(['columns'], 'readonly', (s) => s.columns.clear()), /readonly transaction/);
+      await assert.rejects(() => engine.tx(['columns'], 'readonly', async (s) => s.tasks), /not in transaction/);
+      await assert.rejects(() => engine.tx(['columns'], 'readonly', (s) => s.columns.getAllByIndex('nope')), /unknown index/);
+      await assert.rejects(() => engine.tx(['nope'], 'readonly', async () => 1), /unknown store/);
+    });
+  });
+
+  describe('Parität zu MemoryEngine', () => {
+    test('getAll und alle Indizes liefern dieselbe ID-Reihenfolge', async () => {
+      const cols = ['B0', 'a0', 'Z1', 'b1'].map((order) => col({ order }));
+      const [c0, c1] = cols;
+      const tasks = [
+        task(c0.id, { order: 'a0' }), task(c0.id, { order: 'a0' }), task(c0.id, { order: 'B1' }),
+        task(c1.id, { order: 'Z0' }), task(c1.id, { order: 'a5' }), task(c1.id, { order: 'a5' }),
+      ];
+      const atts = [att(tasks[0].id, [1]), att(tasks[0].id, [2]), att(tasks[3].id, [3]), att(tasks[3].id, [4])];
+      const mem = new MemoryEngine();
+      const stores = ['columns', 'tasks', 'attachments'];
+      const fill = async (e) => e.tx(stores, 'readwrite', async (s) => {
+        for (const c of cols) await s.columns.put(c);
+        for (const t of tasks) await s.tasks.put(t);
+        for (const a of atts) await s.attachments.put(a);
+      });
+      await fill(mem);
+      await fill(engine);
+      const ids = (rows) => rows.map((r) => r.id);
+      const probe = (e) => e.tx(stores, 'readonly', async (s) => ({
+        columns: ids(await s.columns.getAll()),
+        tasks: ids(await s.tasks.getAll()),
+        attachments: ids(await s.attachments.getAll()),
+        byOrder: ids(await s.columns.getAllByIndex('byOrder')),
+        byOrderEq: ids(await s.columns.getAllByIndex('byOrder', 'a0')),
+        byColumn: ids(await s.tasks.getAllByIndex('byColumn')),
+        byColumnEq0: ids(await s.tasks.getAllByIndex('byColumn', c0.id)),
+        byColumnEq1: ids(await s.tasks.getAllByIndex('byColumn', c1.id)),
+        byTask: ids(await s.attachments.getAllByIndex('byTask')),
+        byTaskEq: ids(await s.attachments.getAllByIndex('byTask', tasks[3].id)),
+      }));
+      assert.deepEqual(await probe(engine), await probe(mem));
+      mem.close();
+    });
+  });
+
+  describe('Round-Trip', () => {
+    test('Spalten, Tasks, Kontakte und Zeitstempel bleiben exakt erhalten', async () => {
+      const c1 = col({ wipLimit: 99 });
+      const c2 = col({ wipLimit: null, order: 'a1' });
+      const lab = [randomUUID(), randomUUID(), randomUUID()];
+      const subs = [{ id: randomUUID(), title: 'S1', done: false }, { id: randomUUID(), title: 'S2', done: true }];
+      const ts = '2026-12-31T23:59:59.999Z';
+      const tasks = [
+        task(c1.id, { dueDate: '0100-03-05', labelIds: lab, assigneeIds: [lab[2], lab[0]], subtasks: subs, createdAt: ts, updatedAt: ts }),
+        task(c1.id, { dueDate: '9999-12-31', order: 'a1' }),
+        task(c2.id, { dueDate: null }),
+      ];
+      const contact = { id: randomUUID(), name: 'N', email: '', phone: '', version: 1, createdAt: TS, updatedAt: TS };
+      await engine.tx(['columns', 'tasks', 'contacts'], 'readwrite', async (s) => {
+        await s.columns.put(c1);
+        await s.columns.put(c2);
+        for (const t of tasks) await s.tasks.put(t);
+        await s.contacts.put(contact);
+      });
+      await engine.tx(['columns', 'tasks', 'contacts'], 'readonly', async (s) => {
+        assert.deepEqual(await s.columns.get(c1.id), c1);
+        assert.deepEqual(await s.columns.get(c2.id), c2);
+        for (const t of tasks) assert.deepEqual(await s.tasks.get(t.id), t);
+        assert.deepEqual(await s.contacts.get(contact.id), contact);
+      });
+    });
+
+    test('Blob: Bytes, Typ und Größe bleiben erhalten, Löschen und Kaskade entfernen Blob-Zeilen', async () => {
+      const c = col();
+      const t = task(c.id);
+      const bytes = [1, 2, 3, 0, 255, 128, 7, 9];
+      const a = att(t.id, bytes);
+      const a2 = att(t.id, [5, 5]);
+      await engine.tx(['columns', 'tasks', 'attachments'], 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.tasks.put(t);
+        await s.attachments.put(a);
+        await s.attachments.put(a2);
+      });
+      await engine.tx(['attachments'], 'readonly', async (s) => {
+        const got = await s.attachments.get(a.id);
+        assert.equal(got.blob.type, 'image/png');
+        assert.equal(got.blob.size, bytes.length);
+        assert.equal(got.size, bytes.length);
+        assert.deepEqual([...new Uint8Array(await got.blob.arrayBuffer())], bytes);
+      });
+      const blobs = async () => (await sql`select count(*)::int as n from attachment_blobs`)[0].n;
+      assert.equal(await blobs(), 2);
+      await engine.tx(['attachments'], 'readwrite', (s) => s.attachments.delete(a.id));
+      assert.equal(await blobs(), 1);
+      await engine.tx(['tasks'], 'readwrite', (s) => s.tasks.delete(t.id));
+      assert.equal(await blobs(), 0);
+      assert.equal((await sql`select count(*)::int as n from attachments`)[0].n, 0);
+    });
+  });
+
+  describe('Fehlerabbildung', () => {
+    test('NUL-Zeichen im Task-Titel ergibt VALIDATION', async () => {
+      const c = await repo.columns.create({ title: 'C' });
+      await assert.rejects(() => repo.tasks.create({ title: 'a\u0000b', columnId: c.id }), isCode('VALIDATION'));
+    });
+
+    test('NUL-Zeichen im Subtask-Titel ergibt VALIDATION', async () => {
+      const c = await repo.columns.create({ title: 'C' });
+      await assert.rejects(
+        () => repo.tasks.create({ title: 'T', columnId: c.id, subtasks: [{ title: 'x\u0000y' }] }),
+        isCode('VALIDATION'),
+      );
+    });
+
+    test('NUL-Zeichen direkt in der Engine ergibt VALIDATION (Tabelle und jsonb)', async () => {
+      const c = col();
+      await assert.rejects(() => engine.tx(['columns'], 'readwrite', (s) => s.columns.put({ ...c, title: 'a\u0000b' })), isCode('VALIDATION'));
+      await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(c));
+      await assert.rejects(
+        () => engine.tx(['tasks'], 'readwrite', (s) => s.tasks.put(task(c.id, { subtasks: [{ id: randomUUID(), title: 'x\u0000', done: false }] }))),
+        isCode('VALIDATION'),
+      );
+    });
+
+    test('unerreichbare DB ergibt STORAGE_UNAVAILABLE', async () => {
+      const dead = postgres('postgres://x:y@127.0.0.1:1/x', { max: 1, connect_timeout: 2 });
+      try {
+        const e = new PgEngine(dead);
+        await assert.rejects(() => e.tx(['columns'], 'readonly', (s) => s.columns.getAll()), isCode('STORAGE_UNAVAILABLE'));
+        await assert.rejects(() => e.tx(['columns'], 'readwrite', (s) => s.columns.getAll()), isCode('STORAGE_UNAVAILABLE'));
+      } finally {
+        await dead.end({ timeout: 1 });
+      }
+    });
+  });
+});

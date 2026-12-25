@@ -194,7 +194,7 @@ Plans:
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
-| 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete   | 2026-12-25 |
+| 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |

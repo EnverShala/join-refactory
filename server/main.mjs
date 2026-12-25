@@ -9,6 +9,8 @@ import { loadConfig, ConfigError, redactUrl } from './config.mjs';
 import { createSql } from './db/pool.mjs';
 import { runMigrations, MigrationError } from './db/migrate.mjs';
 
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const API_RE = /^\/api(\/|\?|$)/;
 
@@ -84,20 +86,28 @@ export async function start(env = process.env) {
   for (const w of config.warnings) console.error(`Warnung: ${w}`);
   const sql = createSql(config);
   let server;
+  let purgeTimer;
   try {
     await probeDb(sql, config);
     const { applied } = await runMigrations(sql);
     console.log(`migrate: ${applied.length} neu angewendet`);
     const app = createApp({ sql, config });
+    // Abgelaufene Sitzungen aufräumen: einmal beim Start, dann stündlich
+    const purge = () => app.deps.store.purgeExpired().catch(() => console.error('Sitzungs-Aufräumen fehlgeschlagen.'));
+    await purge();
+    purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
+    purgeTimer.unref();
     server = createCombinedServer({ app });
     await listen(server, config);
   } catch (err) {
+    clearInterval(purgeTimer);
     // Pool immer schließen, sonst hält die offene Verbindung den Prozess bis idle_timeout am Leben
     await sql.end({ timeout: 1 }).catch(() => {});
     throw err;
   }
   console.log(`server: http://${config.host}:${config.port}/`);
   const shutdown = () => {
+    clearInterval(purgeTimer);
     server.close();
     sql.end({ timeout: 5 }).catch(() => {});
   };

@@ -47,11 +47,43 @@ test('AggregateError mit ECONNREFUSED -> STORAGE_UNAVAILABLE', () => {
   assert.equal(mapPgError(agg).code, ERROR_CODES.STORAGE_UNAVAILABLE);
 });
 
-test('Programmierfehler und Unbekanntes bleiben unverändert', () => {
+test('54000 -> QUOTA, 53200 -> STORAGE_UNAVAILABLE/unavailable', () => {
+  assert.equal(mapPgError({ code: '54000' }).code, ERROR_CODES.QUOTA);
+  assert.match(mapPgError({ code: '53200' }).message, /\(unavailable\)/);
+});
+
+test('UNDEFINED_VALUE und NUL_CHARACTER des Treibers -> VALIDATION', () => {
+  for (const code of ['UNDEFINED_VALUE', 'NUL_CHARACTER']) {
+    const raw = Object.assign(new Error(code), { code });
+    const m = mapPgError(raw);
+    assert.equal(m.code, ERROR_CODES.VALIDATION, code);
+    assert.equal(m.cause, raw);
+  }
+});
+
+test('Nicht abgebildete Postgres- und Treiberfehler -> STORAGE_UNAVAILABLE/internal (WR-02)', () => {
+  const pgErr = Object.assign(new Error('relation "x" does not exist'), {
+    name: 'PostgresError', code: '42P01', severity: 'ERROR', query: 'select * from x', table_name: 'x',
+  });
+  const raws = [pgErr, { code: '42703' }, { code: '25P02' }, { code: '25006' }, { code: 'XX000' },
+    Object.assign(new Error('x'), { code: 'MAX_PARAMETERS_EXCEEDED' })];
+  for (const raw of raws) {
+    const m = mapPgError(raw);
+    assert.equal(m.code, ERROR_CODES.STORAGE_UNAVAILABLE, raw.code);
+    assert.match(m.message, /\(internal\)/);
+    assert.equal(m.cause, raw);
+    assert.equal('query' in m, false);
+    assert.equal('table_name' in m, false);
+  }
+});
+
+test('Programmierfehler bleiben unverändert', () => {
   const te = new TypeError('x');
   assert.equal(mapPgError(te), te);
-  const other = { code: '42P01' };
-  assert.equal(mapPgError(other), other);
+  const plain = new Error('reserved meta key');
+  assert.equal(mapPgError(plain), plain);
+  const nodeErr = Object.assign(new TypeError('bad arg'), { code: 'ERR_INVALID_ARG_TYPE' });
+  assert.equal(mapPgError(nodeErr), nodeErr);
   assert.equal(mapPgError(null), null);
   assert.equal(mapPgError(undefined), undefined);
 });

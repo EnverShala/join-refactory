@@ -13,12 +13,12 @@ const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 const APP_BUDGET_BY_PAGE = {
   'board.html': { js: 105 * KB, css: 22 * KB },
-  'contacts.html': { js: 54 * KB, css: 22 * KB },
+  'contacts.html': { js: 58 * KB, css: 22 * KB },
   'dashboard.html': { js: 50 * KB, css: 22 * KB },
   'index.html': { js: 12 * KB, css: 22 * KB },
   'login.html': { js: 50 * KB, css: 22 * KB },
   'settings.html': { js: 51 * KB, css: 23 * KB },
-  'signup.html': { js: 49 * KB, css: 22 * KB },
+  'signup.html': { js: 52 * KB, css: 22 * KB },
 };
 const APP_BUDGET = { js: 0, css: 0 };
 

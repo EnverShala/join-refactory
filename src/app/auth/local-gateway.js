@@ -19,6 +19,37 @@ const normEmail = (email) => String(email).trim().normalize('NFC').toLowerCase()
 /** @param {any} r */
 const toAccount = (r) => ({ id: r.id, name: r.name, email: r.email, isGuest: false });
 
+/**
+ * Default-Spalten und Self-Kontakt in eine frische Konto-DB schreiben.
+ * @param {any} repo @param {string[]} titles @param {{ name: string, email: string }} record
+ */
+async function seedAccountRepo(repo, titles, record) {
+  await seedDefaultColumns(repo, titles);
+  const contact = await repo.contacts.create({ name: record.name, email: record.email });
+  await repo.meta.set('selfContactId', contact.id);
+}
+
+const defaultTitles = () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k));
+const browserOpenRepo = (/** @type {string} */ id) => openRepository(id, { channel: false, requestPersistence: false });
+
+/**
+ * Lokale Board-DB eines Server-Kontos beim ersten Login anlegen (Brücke bis Phase 11, danach entfällt der Seed).
+ * Idempotent: ist selfContactId schon gesetzt, passiert nichts.
+ * @param {{ id: string, name: string, email: string }} account
+ * @param {{ openRepo?: (id: string) => Promise<any>, titles?: () => string[] }} [deps]
+ * @returns {Promise<boolean>} true, wenn gesät wurde
+ */
+export async function seedLocalAccount(account, { openRepo = browserOpenRepo, titles = defaultTitles } = {}) {
+  const repo = await openRepo(account.id);
+  try {
+    if (await repo.meta.get('selfContactId')) return false;
+    await seedAccountRepo(repo, titles(), account);
+    return true;
+  } finally {
+    repo.close();
+  }
+}
+
 export class LocalAuthGateway {
   /**
    * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string, opts?: { onWaiting?: () => void }) => Promise<void> }} deps
@@ -74,9 +105,7 @@ export class LocalAuthGateway {
       try {
         const repo = await this.openRepo(record.id);
         try {
-          await seedDefaultColumns(repo, this.titles());
-          const contact = await repo.contacts.create({ name: record.name, email: record.email });
-          await repo.meta.set('selfContactId', contact.id);
+          await seedAccountRepo(repo, this.titles(), record);
         } finally {
           repo.close();
         }
@@ -240,9 +269,9 @@ export async function createAuthGateway() {
   const registry = await openRegistry();
   return new LocalAuthGateway({
     registry,
-    openRepo: (id) => openRepository(id, { channel: false, requestPersistence: false }),
+    openRepo: browserOpenRepo,
     getLocale,
     deleteDb: (name, opts) => deleteDatabaseWait(name, opts),
-    titles: () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k)),
+    titles: defaultTitles,
   });
 }

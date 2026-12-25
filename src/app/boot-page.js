@@ -7,8 +7,10 @@ import { initMenus } from '../ui/menu.js';
 import { announce } from '../ui/announcer.js';
 import { toast } from '../ui/toast.js';
 import { installStorageNotice } from './storage-notice.js';
-import { createAuthGateway } from './auth/local-gateway.js';
-import { FLASH_KEY } from './auth/session.js';
+import { createAuthGateway as createLocalGateway } from './auth/local-gateway.js';
+import { ServerAuthGateway } from './auth/http-gateway.js';
+import { detectServerMode } from './auth/server-mode.js';
+import { FLASH_KEY, readSession } from './auth/session.js';
 import { initLegalLinks } from './legal-links.js';
 import { renderShell, initNavFocus } from './shell.js';
 
@@ -27,13 +29,30 @@ export function showBootError(err) {
   (document.querySelector('main') ?? document.body).prepend(box);
 }
 
+const SERVER_PROBE_PATHS = ['/login', '/signup', '/settings'];
+
+/**
+ * Gateway-Fassade: statischer Betrieb und Gast -> lokal; sonst Servermodus-Probe auf login, signup,
+ * settings oder bei gesetztem Nicht-Gast-Marker.
+ * @returns {Promise<{ gateway: any, serverMode: { server: boolean, registration?: string } }>}
+ */
+async function createAuthGateway() {
+  const local = await createLocalGateway();
+  const marker = readSession();
+  const path = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+  const probe = marker ? marker.accountId !== 'guest' : SERVER_PROBE_PATHS.includes(path);
+  const serverMode = probe ? await detectServerMode() : { server: false };
+  if (!serverMode.server) return { gateway: local, serverMode };
+  return { gateway: new ServerAuthGateway({ local }), serverMode };
+}
+
 /** Seite vollständig verdrahtet (Listener aktiv, Zustand synchronisiert): Marker für Tests und Diagnose. */
 function markReady() {
   document.documentElement.dataset.ready = '';
 }
 
 /**
- * @param {{ guard: 'protected' | 'public-only' | 'public', onReady?: (ctx: { account: any, gateway: any }) => void | Promise<void> }} opts
+ * @param {{ guard: 'protected' | 'public-only' | 'public', onReady?: (ctx: { account: any, gateway: any, serverMode?: { server: boolean, registration?: string } }) => void | Promise<void> }} opts
  */
 export async function bootPage({ guard, onReady }) {
   await initI18n();
@@ -68,8 +87,9 @@ export async function bootPage({ guard, onReady }) {
 
   let gateway;
   let account;
+  let serverMode;
   try {
-    gateway = await createAuthGateway();
+    ({ gateway, serverMode } = await createAuthGateway());
     gateway.guestName = () => t('shell.guest');
     account = await gateway.currentAccount();
   } catch (err) {
@@ -91,7 +111,7 @@ export async function bootPage({ guard, onReady }) {
     } catch (err) {
       console.error(err);
     }
-    await onReady?.({ account, gateway });
+    await onReady?.({ account, gateway, serverMode });
     markReady();
     return;
   }
@@ -102,6 +122,6 @@ export async function bootPage({ guard, onReady }) {
     return;
   }
   document.documentElement.removeAttribute('data-guard');
-  await onReady?.({ account: null, gateway });
+  await onReady?.({ account: null, gateway, serverMode });
   markReady();
 }

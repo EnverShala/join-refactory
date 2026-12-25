@@ -1,0 +1,134 @@
+// @ts-check
+// ServerAuthGateway: Anmeldung über /api/auth/*. Brücke bis Phase 11: Boarddaten bleiben lokal,
+// der Server-Login schreibt den UUID-Marker und seedet beim ersten Login die lokale Board-DB
+// (der Seed entfällt mit der Server-Datenschicht in Phase 11). Der Sitzungstoken bleibt im HttpOnly-Cookie.
+import { AUTH_CODES, AuthError } from './gateway.js';
+import { clearSession, readSession, writeSession } from './session.js';
+import { seedLocalAccount } from './local-gateway.js';
+
+const GUEST_ID = 'guest';
+const KNOWN = new Set(Object.values(AUTH_CODES));
+
+/** @param {any} u */
+const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false });
+
+export class ServerAuthGateway {
+  /**
+   * @param {{ fetchImpl?: typeof fetch, local: any, seed?: (account: any) => Promise<unknown>, session?: { writeSession: typeof writeSession, clearSession: typeof clearSession, readSession: typeof readSession } }} deps
+   */
+  constructor({ fetchImpl = globalThis.fetch?.bind(globalThis), local, seed = seedLocalAccount, session = { writeSession, clearSession, readSession } }) {
+    this.fetchImpl = fetchImpl;
+    this.local = local;
+    this.seed = seed;
+    this.session = session;
+    this.guestName = () => 'Guest';
+  }
+
+  get guestName() {
+    return this._guestName;
+  }
+
+  set guestName(fn) {
+    this._guestName = fn;
+    if (this.local) this.local.guestName = fn;
+  }
+
+  /**
+   * Einziger Request-Pfad. POST/PATCH senden immer JSON (CSRF-Middleware verlangt application/json).
+   * @param {string} method @param {string} path @param {unknown} [body]
+   * @returns {Promise<{ status: number, data: any }>}
+   */
+  async request(method, path, body) {
+    /** @type {RequestInit} */
+    const init = { method, credentials: 'same-origin', headers: { accept: 'application/json' } };
+    if (method !== 'GET') {
+      init.headers = { accept: 'application/json', 'content-type': 'application/json' };
+      init.body = JSON.stringify(body ?? {});
+    }
+    let res;
+    try {
+      res = await this.fetchImpl(path, init);
+    } catch (cause) {
+      throw new AuthError(AUTH_CODES.STORAGE, { cause });
+    }
+    let data = null;
+    if (res.status !== 204) data = await res.json().catch(() => null);
+    if (res.status === 401 && path === '/api/auth/me') return { status: 401, data: null };
+    if (!res.ok) {
+      const raw = data?.error?.code;
+      const code = typeof raw === 'string' && KNOWN.has(raw) ? raw : AUTH_CODES.STORAGE;
+      const ra = Number(res.headers?.get?.('retry-after'));
+      throw new AuthError(code === AUTH_CODES.RATE_LIMITED && res.status !== 429 ? AUTH_CODES.STORAGE : code, {
+        retryAfter: Number.isFinite(ra) && ra > 0 ? ra : undefined,
+      });
+    }
+    return { status: res.status, data };
+  }
+
+  /** @param {any} user @param {boolean} remember */
+  async #establish(user, remember) {
+    const account = toAccount(user);
+    try {
+      await this.seed(account);
+    } catch (cause) {
+      throw new AuthError(AUTH_CODES.STORAGE, { cause });
+    }
+    if (!this.session.writeSession({ accountId: account.id }, { remember })) throw new AuthError(AUTH_CODES.STORAGE);
+    return account;
+  }
+
+  /** @param {{ name: string, email: string, password: string, code?: string }} input */
+  async signUp(input) {
+    const { data } = await this.request('POST', '/api/auth/signup', input);
+    return this.#establish(data.user, false);
+  }
+
+  /** @param {{ email: string, password: string, remember?: boolean }} input */
+  async logIn({ email, password, remember = false }) {
+    const { data } = await this.request('POST', '/api/auth/login', { email, password, remember });
+    return this.#establish(data.user, remember);
+  }
+
+  logInGuest() {
+    return this.local.logInGuest();
+  }
+
+  async logOut() {
+    const marker = this.session.readSession();
+    try {
+      if (marker && marker.accountId !== GUEST_ID) await this.request('POST', '/api/auth/logout', {});
+    } finally {
+      this.session.clearSession();
+    }
+  }
+
+  async currentAccount() {
+    const marker = this.session.readSession();
+    if (!marker) return null;
+    if (marker.accountId === GUEST_ID) return this.local.currentAccount();
+    const { status, data } = await this.request('GET', '/api/auth/me');
+    if (status === 401) {
+      this.session.clearSession();
+      return null;
+    }
+    return toAccount(data.user);
+  }
+
+  /** @param {string} name */
+  async renameCurrent(name) {
+    const marker = this.session.readSession();
+    if (marker?.accountId === GUEST_ID) return this.local.renameCurrent(name);
+    const { data } = await this.request('PATCH', '/api/auth/me', { name });
+    return toAccount(data.user);
+  }
+
+  /** @param {string} oldPassword @param {string} newPassword */
+  async changePassword(oldPassword, newPassword) {
+    await this.request('POST', '/api/auth/password', { oldPassword, newPassword });
+  }
+
+  /** Lokales Löschen der Board-Daten (Brücke, Server-Kontolöschung folgt später). @param {any} [opts] */
+  deleteAccount(opts) {
+    return this.local.deleteAccount(opts);
+  }
+}

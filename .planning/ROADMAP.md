@@ -91,7 +91,7 @@ Plans:
 **Wave 2**
 - [x] 09-02-PLAN.md — PgEngine (Advisory-Lock, join.by, readonly REPEATABLE READ) und Contract-Runner gegen Postgres
 **Wave 3**
-- [ ] 09-03-PLAN.md — Engine-Zusatztests (setDoneColumn beide Richtungen, Reset-Pfade, Parität, Fehler) und DOM-Freiheit von src/data
+- [x] 09-03-PLAN.md — Engine-Zusatztests (setDoneColumn beide Richtungen, Reset-Pfade, Parität, Fehler) und DOM-Freiheit von src/data
 **Wave 4**
 - [ ] 09-04-PLAN.md — Parallelität, change_log-Nachweise, Phasen-Gate und MORNING-CHECKS
 
@@ -194,7 +194,7 @@ Plans:
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
-| 9. PgEngine und Server-Repository | v2.0 | 2/4 | In Progress|  |
+| 9. PgEngine und Server-Repository | v2.0 | 3/4 | In Progress|  |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |

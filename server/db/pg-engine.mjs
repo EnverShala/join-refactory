@@ -63,7 +63,8 @@ async function select(tx, store, q) {
     case 'meta': {
       const base = tx`select key, value from meta where key <> all(${RESERVED_META_KEYS})`;
       if (hasId) return tx`${base} and key = ${q.id}`;
-      return tx`${base} order by key`;
+      // Bytesortierung wie sort_key, unabhängig von der Datenbank-Locale (WR-04).
+      return tx`${base} order by key collate "C"`;
     }
     default: {
       // labels und contacts: nur Primärschlüssel-Zugriff

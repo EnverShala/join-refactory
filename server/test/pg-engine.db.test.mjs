@@ -210,6 +210,21 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       mem.close();
     });
 
+    test('meta.getAll sortiert nach Code-Units, nicht nach Locale (WR-04)', async () => {
+      const keys = ['alpha', 'Zeta', 'beta', 'Beta', '_x', '1', 'ä', 'a'];
+      const mem = new MemoryEngine();
+      const fill = (e) => e.tx(['meta'], 'readwrite', async (s) => {
+        for (const key of keys) await s.meta.put({ key, value: key });
+      });
+      await fill(mem);
+      await fill(engine);
+      const probe = (e) => e.tx(['meta'], 'readonly', async (s) => (await s.meta.getAll()).map((r) => r.key));
+      const got = await probe(engine);
+      assert.deepEqual(got, await probe(mem));
+      assert.ok(got.indexOf('Zeta') < got.indexOf('alpha'));
+      mem.close();
+    });
+
     test('get/delete mit undefined/null: kein fremder Datensatz, kein Treiberfehler (CR-01)', async () => {
       const c = col();
       await engine.tx(['columns', 'meta'], 'readwrite', async (s) => {

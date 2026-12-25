@@ -512,3 +512,13 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
     });
   });
 });
+
+test('Timeout-Optionen außerhalb 1..2147483647 ms ergeben RangeError im Konstruktor (IN-10)', () => {
+  for (const bad of [0, -1, 1.5, 1e12, 2_147_483_648, '100', null]) {
+    assert.throws(() => new PgEngine({}, { lockTimeoutMs: /** @type {any} */ (bad) }), RangeError, String(bad));
+  }
+  assert.throws(() => new PgEngine({}, { statementTimeoutMs: 1e12 }), /statementTimeoutMs/);
+  assert.throws(() => new PgEngine({}, { idleInTxTimeoutMs: 0 }), /idleInTxTimeoutMs/);
+  assert.doesNotThrow(() => new PgEngine({}, { lockTimeoutMs: 2_147_483_647, statementTimeoutMs: 1 }));
+  assert.doesNotThrow(() => new PgEngine({}));
+});

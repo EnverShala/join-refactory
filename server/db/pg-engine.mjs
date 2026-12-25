@@ -208,8 +208,21 @@ function makeStores(tx, storeNames, writable) {
  */
 export const WRITE_TIMEOUTS = Object.freeze({ lockMs: 5000, statementMs: 15000, idleInTxMs: 30000 });
 
-/** @param {unknown} v @param {number} fallback */
-const ms = (v, fallback) => String(Number.isInteger(v) && /** @type {number} */ (v) > 0 ? v : fallback);
+/** Obergrenze der Postgres-GUCs für Timeouts (int4, Millisekunden). */
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/**
+ * Timeout-Option prüfen; ungültige Werte sind ein Konfigurationsfehler (IN-10).
+ * Zu große Werte würden sonst jede Schreib-Tx mit 22023 als VALIDATION scheitern lassen.
+ * @param {string} name @param {unknown} v @param {number} fallback
+ */
+const ms = (name, v, fallback) => {
+  if (v === undefined) return String(fallback);
+  if (!Number.isInteger(v) || /** @type {number} */ (v) <= 0 || /** @type {number} */ (v) > MAX_TIMEOUT_MS) {
+    throw new RangeError(`${name} muss eine Ganzzahl von 1 bis ${MAX_TIMEOUT_MS} sein`);
+  }
+  return String(v);
+};
 
 export class PgEngine {
   #sql;
@@ -224,9 +237,9 @@ export class PgEngine {
     this.#sql = sql;
     this.#by = typeof by === 'string' ? by.slice(0, 64) : null;
     this.#timeouts = {
-      lock: ms(lockTimeoutMs, WRITE_TIMEOUTS.lockMs),
-      statement: ms(statementTimeoutMs, WRITE_TIMEOUTS.statementMs),
-      idle: ms(idleInTxTimeoutMs, WRITE_TIMEOUTS.idleInTxMs),
+      lock: ms('lockTimeoutMs', lockTimeoutMs, WRITE_TIMEOUTS.lockMs),
+      statement: ms('statementTimeoutMs', statementTimeoutMs, WRITE_TIMEOUTS.statementMs),
+      idle: ms('idleInTxTimeoutMs', idleInTxTimeoutMs, WRITE_TIMEOUTS.idleInTxMs),
     };
   }
 

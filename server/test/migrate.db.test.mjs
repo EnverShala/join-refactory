@@ -85,4 +85,34 @@ describe('Migrationsrunner gegen Postgres', { skip }, () => {
     const [row] = await db.sql`select value from meta where key = 'schema_origin'`;
     assert.equal(row.value, 'join-v2');
   });
+
+  test('0002: Entitäten, Trigger und columns_one_done vorhanden, zweiter Lauf idempotent', async () => {
+    const first = await runMigrations(db.sql);
+    assert.ok(first.applied.includes('0001_init.sql'));
+    assert.ok(first.applied.includes('0002_entities.sql'));
+    const second = await runMigrations(db.sql);
+    assert.deepEqual(second.applied, []);
+
+    const tables = await db.sql`select table_name from information_schema.tables where table_schema = current_schema()`;
+    const names = tables.map((t) => t.table_name);
+    for (const t of ['columns', 'labels', 'contacts', 'tasks', 'attachments', 'attachment_blobs', 'change_log']) {
+      assert.ok(names.includes(t), `Tabelle ${t} fehlt`);
+    }
+
+    const trig = await db.sql`select tgname from pg_trigger where not tgisinternal order by tgname`;
+    assert.deepEqual(
+      trig.map((r) => r.tgname),
+      ['attachments_log', 'columns_log', 'contacts_log', 'labels_log', 'tasks_log'],
+    );
+
+    const [con] = await db.sql`select condeferrable, condeferred from pg_constraint where conname = 'columns_one_done'`;
+    assert.equal(con.condeferrable, true);
+    assert.equal(con.condeferred, true);
+
+    const [meta] = await db.sql`select value from meta where key = 'schema_origin'`;
+    assert.equal(meta.value, 'join-v2');
+
+    const [col] = await db.sql`select collation_name from information_schema.columns where table_name = 'columns' and column_name = 'sort_key' and table_schema = current_schema()`;
+    assert.equal(col.collation_name, 'C');
+  });
 });

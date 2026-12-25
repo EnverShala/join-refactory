@@ -28,7 +28,8 @@ Vollständige Phasendetails: `.planning/milestones/v1.0-ROADMAP.md`. Requirement
 Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein Team arbeitet gemeinsam auf einem Board. Der Gast bleibt eine lokale Demo. Grundlage: `.planning/research/SUMMARY.md`.
 
 - [x] **Phase 8: Server-Fundament** - Server-Gerüst, Docker-Postgres, Migrationen, Konfiguration, Test-DB, same-origin (completed 2026-12-24)
-- [x] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank (completed 2026-12-25)
+- [x] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank
+ (completed 2026-12-25)
 - [ ] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
 - [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
 - [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
@@ -109,7 +110,31 @@ Plans:
   4. Nutzer ändert sein Passwort mit Eingabe des alten; danach sind alle anderen Sitzungen beendet; bei Registrierung und Passwortwechsel erscheint ein Stärke-Hinweis ohne Fremddienst (Mindestlänge, lokale Liste häufiger Passwörter)
   5. Passwörter liegen nur als Argon2id-Hash (Fallback scrypt) und Sitzungstokens nur als Hash in der Datenbank; ein Test belegt, dass jede API-Route außer Anmeldung ohne Cookie 401 liefert und schreibende Aufrufe mit fremdem Origin trotz gültigem Cookie 403 liefern
 
-**Plans**: TBD
+**Plans**: 6 plans
+Plans:
+**Wave 1**
+
+- [ ] 10-01-PLAN.md — Migration 0005 (users, sessions), Argon2id/scrypt-Hashing, Sitzungsspeicher mit Token-Hash, zentrale Cookie-Konfiguration
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 10-02-PLAN.md — Fehlerformat { error: { code } }, CSRF fail-closed, 415/413, Rate-Limiter, Sitzungs-Middleware und Default-deny (schließt AR-08-03)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 10-03-PLAN.md — Auth-Routen (config, signup, login, logout, me, password), Sitzungs-Purge, Routen-Iterationstest
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 10-04-PLAN.md — AUTH_CODES, Stärke-Modul plus Passwortliste, Servermodus-Erkennung, ServerAuthGateway und Gateway-Fassade
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 10-05-PLAN.md — Signup je Modus, Login-Fehlerzustände, Einstellungen „Passwort ändern“, i18n DE/EN
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 10-06-PLAN.md — Server-E2E (playwright.server.config.js, Port 4174, Wegwerf-DB, axe)
 **UI hint**: yes
 
 ### Phase 11: REST-API, HttpRepository und Moduswechsel

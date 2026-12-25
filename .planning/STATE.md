@@ -4,13 +4,13 @@ milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
 stopped_at: Milestone v1.0 abgeschlossen und archiviert
-last_updated: "2026-12-25T17:08:28.973Z"
+last_updated: "2026-12-25T17:10:44.059Z"
 last_activity: 2026-12-25 -- Phase 10 planning complete
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 16
-  completed_plans: 10
+  completed_plans: 11
   percent: 29
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 10
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-25 -- Phase 10 planning complete
+Plan: 1 of 3 complete (10-01 done)
+Status: Executing Phase 10
+Last activity: 2026-12-25 -- Plan 10-01 complete
 
-Progress: [██████████] 100%
+Progress: [███████░░░] 69%
 
 ## Performance Metrics
 
@@ -53,6 +53,7 @@ Progress: [██████████] 100%
 | 08 | 6 | - | - |
 | Phase 09 P04 | 15min | - tasks | - files |
 | 9 | 4 | - | - |
+| Phase 10 P01 | 25min | - tasks | - files |
 
 ## Accumulated Context
 
@@ -67,6 +68,7 @@ Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Ke
 - v2.0: Server nutzt `src/data/*` direkt (kein Umzug nach `shared/`), eigenes `server/package.json` ohne Workspace, Hard Delete + `undo_log`, `change_log`-Polling, `moveTask` immer mit `version`
 - v2.0: Registrierung per `REGISTRATION=open|code|closed`, Standard `code`; Gast bleibt lokale Demo, ein Modus pro Seitenstart
 - [Phase ?]: 09-04: Spaltenreihenfolge im Test über Engine-Index byColumn geprüft; replaceAll prüft Erledigt-Invariante erst beim Commit
+- [Phase ?]: Phase 10-01: Argon2id m=19456,t=2,p=1 mit scrypt-Fallback, Sitzungstoken nur als sha256, Cookie zentral in server/auth/cookie.mjs
 
 ### Pending Todos
 

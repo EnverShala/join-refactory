@@ -28,9 +28,9 @@ Nutzerentscheidungen 2026-12-24:
 ### Anmeldung & Sitzung (AUTH)
 
 - [ ] **AUTH-07**: Nutzer kann sich mit Name, E-Mail und Passwort registrieren, sofern der Registrierungsmodus es erlaubt (`open`; `code` nur mit gültigem Team-Code; `closed` gar nicht)
-- [ ] **AUTH-08**: Nutzer kann sich anmelden und erhält eine serverseitige Sitzung im HttpOnly-Cookie (`SameSite=Lax`, in Produktion `Secure` und `__Host-`); bei jedem Login entsteht eine neue Sitzung
+- [x] **AUTH-08**: Nutzer kann sich anmelden und erhält eine serverseitige Sitzung im HttpOnly-Cookie (`SameSite=Lax`, in Produktion `Secure` und `__Host-`); bei jedem Login entsteht eine neue Sitzung
 - [ ] **AUTH-09**: Nutzer kann sich abmelden; die Sitzung wird serverseitig ungültig
-- [ ] **AUTH-10**: Passwörter werden mit Argon2id (`node:crypto`, Fallback scrypt) und selbstbeschreibendem Hash-String gespeichert; Sitzungstokens nur als Hash
+- [x] **AUTH-10**: Passwörter werden mit Argon2id (`node:crypto`, Fallback scrypt) und selbstbeschreibendem Hash-String gespeichert; Sitzungstokens nur als Hash
 - [ ] **AUTH-11**: Login antwortet bei falscher E-Mail und falschem Passwort gleich und in gleicher Zeit; Login und Registrierung sind pro IP und E-Mail gedrosselt, ohne IPs dauerhaft zu speichern
 - [ ] **AUTH-12**: Alle schreibenden API-Aufrufe sind gegen CSRF geschützt (Origin-/`Sec-Fetch-Site`-Prüfung, nur JSON bzw. erlaubte Upload-Typen); jede API-Route außer Anmeldung verlangt eine gültige Sitzung (Default-deny)
 - [ ] **AUTH-13**: Nutzer kann im Konto sein Passwort ändern (altes Passwort erforderlich); danach enden alle anderen Sitzungen
@@ -94,9 +94,9 @@ Nutzerentscheidungen 2026-12-24:
 | SRV-06 | Phase 8 | Complete |
 | SRV-04 | Phase 9 | Complete |
 | AUTH-07 | Phase 10 | Pending |
-| AUTH-08 | Phase 10 | Pending |
+| AUTH-08 | Phase 10 | Complete |
 | AUTH-09 | Phase 10 | Pending |
-| AUTH-10 | Phase 10 | Pending |
+| AUTH-10 | Phase 10 | Complete |
 | AUTH-11 | Phase 10 | Pending |
 | AUTH-12 | Phase 10 | Pending |
 | AUTH-13 | Phase 10 | Pending |

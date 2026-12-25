@@ -114,7 +114,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 10-01-PLAN.md — Migration 0005 (users, sessions), Argon2id/scrypt-Hashing, Sitzungsspeicher mit Token-Hash, zentrale Cookie-Konfiguration
+- [x] 10-01-PLAN.md — Migration 0005 (users, sessions), Argon2id/scrypt-Hashing, Sitzungsspeicher mit Token-Hash, zentrale Cookie-Konfiguration
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -220,7 +220,7 @@ Plans:
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
-| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 1/6 | In Progress|  |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |

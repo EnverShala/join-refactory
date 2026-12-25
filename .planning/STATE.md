@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
-stopped_at: Milestone v1.0 abgeschlossen und archiviert
-last_updated: "2026-12-25T15:47:49.335Z"
+stopped_at: Completed 09-04-PLAN.md
+last_updated: "2026-12-25T15:50:04.417Z"
 last_activity: 2026-12-25
 progress:
   total_phases: 7
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 10
-  completed_plans: 9
-  percent: 14
+  completed_plans: 10
+  percent: 29
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 9
-Plan: 3 of 4 complete (09-03 done, next 09-04)
-Status: Ready to execute
+Plan: 4 of 4 complete (09-04 done, Phase 9 bereit zur Verifikation)
+Status: Phase complete
 Last activity: 2026-12-25
 
-Progress: [█████████░] 90%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Progress: [█████████░] 90%
 | 6 | 9 | - | - |
 | 7 | 12 | - | - |
 | 08 | 6 | - | - |
+| Phase 09 P04 | 15min | - tasks | - files |
 
 ## Accumulated Context
 
@@ -64,6 +65,7 @@ Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Ke
 - v2.0 Phasenfolge: Fundament (8) → PgEngine + Contract-Suite (9) → Auth (10) → REST/HttpRepository/Anhänge/Undo (11) → Sync/Konflikte (12) → Konto/Import/Export (13) → Härtung (14)
 - v2.0: Server nutzt `src/data/*` direkt (kein Umzug nach `shared/`), eigenes `server/package.json` ohne Workspace, Hard Delete + `undo_log`, `change_log`-Polling, `moveTask` immer mit `version`
 - v2.0: Registrierung per `REGISTRATION=open|code|closed`, Standard `code`; Gast bleibt lokale Demo, ein Modus pro Seitenstart
+- [Phase ?]: 09-04: Spaltenreihenfolge im Test über Engine-Index byColumn geprüft; replaceAll prüft Erledigt-Invariante erst beim Commit
 
 ### Pending Todos
 

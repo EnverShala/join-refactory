@@ -28,7 +28,7 @@ Vollständige Phasendetails: `.planning/milestones/v1.0-ROADMAP.md`. Requirement
 Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein Team arbeitet gemeinsam auf einem Board. Der Gast bleibt eine lokale Demo. Grundlage: `.planning/research/SUMMARY.md`.
 
 - [x] **Phase 8: Server-Fundament** - Server-Gerüst, Docker-Postgres, Migrationen, Konfiguration, Test-DB, same-origin (completed 2026-12-24)
-- [ ] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank
+- [x] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank (completed 2026-12-25)
 - [ ] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
 - [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
 - [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
@@ -93,7 +93,7 @@ Plans:
 **Wave 3**
 - [x] 09-03-PLAN.md — Engine-Zusatztests (setDoneColumn beide Richtungen, Reset-Pfade, Parität, Fehler) und DOM-Freiheit von src/data
 **Wave 4**
-- [ ] 09-04-PLAN.md — Parallelität, change_log-Nachweise, Phasen-Gate und MORNING-CHECKS
+- [x] 09-04-PLAN.md — Parallelität, change_log-Nachweise, Phasen-Gate und MORNING-CHECKS
 
 ### Phase 10: Authentifizierung und Querschnitt-Schutz
 
@@ -194,7 +194,7 @@ Plans:
 | 6. Übersicht & Erweiterungen | v1.0 | 9/9 | Complete | 2026-12-23 |
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
-| 9. PgEngine und Server-Repository | v2.0 | 3/4 | In Progress|  |
+| 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete   | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 0/TBD | Not started | - |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |

@@ -33,7 +33,7 @@ test('53100 -> QUOTA', () => {
 });
 
 test('Verbindungs- und Verfügbarkeitscodes -> STORAGE_UNAVAILABLE', () => {
-  const codes = ['08006', '08001', '57P01', '57P03', '53300', '40001', '40P01', 'ECONNREFUSED', 'ECONNRESET',
+  const codes = ['08006', '08001', '57P01', '57P03', '53300', '40001', '40P01', '55P03', '57014', '25P03', 'ECONNREFUSED', 'ECONNRESET',
     'ETIMEDOUT', 'ENOTFOUND', 'EPIPE', 'CONNECT_TIMEOUT', 'CONNECTION_CLOSED', 'CONNECTION_DESTROYED', 'CONNECTION_ENDED'];
   for (const code of codes) {
     const m = mapPgError({ code });

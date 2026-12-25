@@ -13,6 +13,8 @@ const INVALID = Object.freeze(new Set(['23514', '23502']));
 const QUOTA = Object.freeze(new Set(['53100']));
 const UNAVAILABLE = Object.freeze(new Set([
   '57P01', '57P02', '57P03', '53300', '40001', '40P01',
+  // lock_not_available, query_canceled, idle_in_transaction_session_timeout (WR-01)
+  '55P03', '57014', '25P03',
   'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EPIPE',
   'CONNECT_TIMEOUT', 'CONNECTION_CLOSED', 'CONNECTION_DESTROYED', 'CONNECTION_ENDED',
 ]));

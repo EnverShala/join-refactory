@@ -159,17 +159,33 @@ function makeStores(tx, storeNames, writable) {
   });
 }
 
+/**
+ * Transaktionslokale Timeouts der Schreib-Transaktion in Millisekunden (WR-01).
+ * Ohne sie wartet pg_advisory_xact_lock unbegrenzt, ein hängender Schreiber
+ * blockiert alle anderen und belegt nach und nach den ganzen Pool.
+ */
+export const WRITE_TIMEOUTS = Object.freeze({ lockMs: 5000, statementMs: 15000, idleInTxMs: 30000 });
+
+/** @param {unknown} v @param {number} fallback */
+const ms = (v, fallback) => String(Number.isInteger(v) && /** @type {number} */ (v) > 0 ? v : fallback);
+
 export class PgEngine {
   #sql;
   #by;
+  #timeouts;
 
   /**
    * @param {any} sql postgres.js-Pool (gehört der App)
-   * @param {{ by?: string | null }} [opts]
+   * @param {{ by?: string | null, lockTimeoutMs?: number, statementTimeoutMs?: number, idleInTxTimeoutMs?: number }} [opts]
    */
-  constructor(sql, { by = null } = {}) {
+  constructor(sql, { by = null, lockTimeoutMs, statementTimeoutMs, idleInTxTimeoutMs } = {}) {
     this.#sql = sql;
     this.#by = typeof by === 'string' ? by.slice(0, 64) : null;
+    this.#timeouts = {
+      lock: ms(lockTimeoutMs, WRITE_TIMEOUTS.lockMs),
+      statement: ms(statementTimeoutMs, WRITE_TIMEOUTS.statementMs),
+      idle: ms(idleInTxTimeoutMs, WRITE_TIMEOUTS.idleInTxMs),
+    };
   }
 
   /**
@@ -186,9 +202,15 @@ export class PgEngine {
     try {
       if (mode === 'readwrite') {
         // READ COMMITTED: nach dem Lock werden aktuelle Zeilen gelesen.
+        // Timeouts vor dem Lock setzen (is_local = true, gelten nur für diese Tx).
+        // Den Lock nicht über fremde I/O halten: Blobs möglichst vor tx() materialisieren.
+        const t = this.#timeouts;
         return await this.#sql.begin(async (tx) => {
+          await tx`select set_config('lock_timeout', ${t.lock}, true),
+            set_config('statement_timeout', ${t.statement}, true),
+            set_config('idle_in_transaction_session_timeout', ${t.idle}, true),
+            set_config('join.by', ${this.#by ?? ''}, true)`;
           await tx`select pg_advisory_xact_lock(${WRITE_LOCK}::bigint)`;
-          await tx`select set_config('join.by', ${this.#by ?? ''}, true)`;
           return fn(makeStores(tx, storeNames, true));
         });
       }

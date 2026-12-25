@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { MemoryEngine } from '../../src/data/memory-engine.js';
-import { PgEngine } from '../db/pg-engine.mjs';
+import { PgEngine, WRITE_LOCK } from '../db/pg-engine.mjs';
 import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
 import { makeRepoFactory, resetDb } from './helpers/pg-repo.mjs';
 
@@ -310,6 +310,34 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
         () => engine.tx(['tasks'], 'readwrite', (s) => s.tasks.put(task(c.id, { subtasks: [{ id: randomUUID(), title: 'x\u0000', done: false }] }))),
         isCode('VALIDATION'),
       );
+    });
+
+    test('belegter Write-Lock: lock_timeout greift und ergibt STORAGE_UNAVAILABLE (WR-01)', async () => {
+      /** @type {() => void} */
+      let release = () => {};
+      const held = new Promise((r) => { release = r; });
+      /** @type {() => void} */
+      let locked = () => {};
+      const isLocked = new Promise((r) => { locked = r; });
+      const holder = sql.begin(async (tx) => {
+        await tx`select pg_advisory_xact_lock(${WRITE_LOCK}::bigint)`;
+        locked();
+        await held;
+      });
+      try {
+        await isLocked;
+        const quick = new PgEngine(sql, { by: 'edge', lockTimeoutMs: 150 });
+        const started = Date.now();
+        await assert.rejects(() => quick.tx(['columns'], 'readwrite', (s) => s.columns.put(col())), isCode('STORAGE_UNAVAILABLE'));
+        assert.ok(Date.now() - started < 5000, 'Timeout greift deutlich vor dem Standardwert');
+      } finally {
+        release();
+        await holder;
+      }
+      // Nach Freigabe schreibt die Engine normal; die Timeouts waren transaktionslokal.
+      await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(col()));
+      const [{ lt }] = await sql`select current_setting('lock_timeout') as lt`;
+      assert.equal(lt, '0');
     });
 
     test('unerreichbare DB ergibt STORAGE_UNAVAILABLE', async () => {

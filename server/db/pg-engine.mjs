@@ -101,15 +101,24 @@ async function upsert(tx, store, record) {
 }
 
 /**
+ * Text, den Postgres unverändert speichern kann: wohlgeformt und ohne NUL.
+ * Ein Lone Surrogate würde beim UTF-8-Kodieren still zu U+FFFD und träfe einen
+ * fremden Datensatz; NUL meldet 22021 und bricht die Tx ab (WR-01, Iteration 2).
+ * Ein solcher Schlüssel kann in Postgres keinen Datensatz treffen.
+ * @param {unknown} v
+ */
+const validText = (v) => typeof v === 'string' && v.isWellFormed() && !v.includes('\0');
+
+/**
  * Schlüssel, die in Memory/IDB überhaupt einen Datensatz treffen können (WR-03).
  * uuid-Spalten sonst: Nicht-UUID -> 22P02 bricht die Tx ab; Großschreibung würde
  * dank uuid-Gleichheit fremde (kleingeschriebene) IDs treffen.
  * @param {string} store @param {unknown} key
  */
-const validKey = (store, key) => (store === 'meta' ? typeof key === 'string' : isUuid(key));
+const validKey = (store, key) => (store === 'meta' ? validText(key) : isUuid(key));
 
 /** Index-Vergleichswert: byColumn/byTask gegen uuid, byOrder gegen Text. @param {string} index @param {unknown} eq */
-const validIndexValue = (index, eq) => (index === 'byOrder' ? typeof eq === 'string' : isUuid(eq));
+const validIndexValue = (index, eq) => (index === 'byOrder' ? validText(eq) : isUuid(eq));
 
 /**
  * @param {any} tx

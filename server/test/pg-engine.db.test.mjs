@@ -280,6 +280,39 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       assert.equal((await probe(engine)).after, t.id);
       mem.close();
     });
+
+    test('Text-Schlüssel mit Lone Surrogate oder NUL treffen nichts, Tx läuft weiter (WR-01, Iteration 2)', async () => {
+      const c = col();
+      const stores = ['columns', 'meta'];
+      const mem = new MemoryEngine();
+      const fill = (e) => e.tx(stores, 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.meta.put({ key: '\uFFFD', value: 'ersatz' });
+      });
+      await fill(mem);
+      await fill(engine);
+      const probe = (e) => e.tx(stores, 'readwrite', async (s) => {
+        const out = {
+          getHigh: await s.meta.get('\ud800'),
+          getNul: await s.meta.get('a\0b'),
+          byOrderNul: (await s.columns.getAllByIndex('byOrder', 'a\0')).length,
+          byOrderLone: (await s.columns.getAllByIndex('byOrder', 'a0\ud800')).length,
+        };
+        await s.meta.delete('\udc00');
+        await s.meta.delete('a\0');
+        // Folgeabfragen in derselben Tx funktionieren, '\uFFFD' steht noch.
+        out.after = await s.meta.get('\uFFFD');
+        out.metaAll = await s.meta.getAll();
+        out.byOrder = (await s.columns.getAllByIndex('byOrder', 'a0')).map((x) => x.id);
+        return out;
+      });
+      const got = await probe(engine);
+      assert.deepEqual(got, await probe(mem));
+      assert.equal(got.getHigh, undefined);
+      assert.deepEqual(got.after, { key: '\uFFFD', value: 'ersatz' });
+      assert.deepEqual(got.byOrder, [c.id]);
+      mem.close();
+    });
   });
 
   describe('Round-Trip', () => {

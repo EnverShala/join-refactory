@@ -4,13 +4,13 @@ milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
 stopped_at: context exhaustion at 75% (2026-12-25)
-last_updated: "2026-12-25T17:23:02.408Z"
+last_updated: "2026-12-25T17:54:01.638Z"
 last_activity: 2026-12-25
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
   percent: 29
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 10
-Plan: 4 of 6 complete (10-01, 10-02, 10-03, 10-04 done)
+Plan: 5 of 6 complete (10-01, 10-02, 10-03, 10-04 done)
 Status: Ready to execute
 Last activity: 2026-12-25
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 94%
 
 ## Performance Metrics
 
@@ -57,6 +57,7 @@ Progress: [█████████░] 88%
 | Phase 10 P02 | 20min | - tasks | - files |
 | Phase 10 P03 | 25min | - tasks | - files |
 | Phase 10 P04 | 30min | - tasks | - files |
+| Phase 10 P05 | 70min | - tasks | - files |
 
 ## Accumulated Context
 
@@ -74,6 +75,7 @@ Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Ke
 - [Phase ?]: Phase 10-01: Argon2id m=19456,t=2,p=1 mit scrypt-Fallback, Sitzungstoken nur als sha256, Cookie zentral in server/auth/cookie.mjs
 - [Phase ?]: 10-03: Signup-Code-Feld 'code', sha256+timingSafeEqual; createApp akzeptiert store und hasher
 - [Phase ?]: 10-04: Seed der lokalen Board-DB idempotent ueber selfContactId; Servermodus-Probe nur auf login/signup/settings oder bei Nicht-Gast-Marker
+- [Phase ?]: 10-05: Passwort-Formular lazy per import(), [hidden]-Regel in utilities-Layer
 
 ### Pending Todos
 

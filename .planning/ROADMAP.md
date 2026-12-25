@@ -130,7 +130,7 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
-- [ ] 10-05-PLAN.md — Signup je Modus, Login-Fehlerzustände, Einstellungen „Passwort ändern“, i18n DE/EN
+- [x] 10-05-PLAN.md — Signup je Modus, Login-Fehlerzustände, Einstellungen „Passwort ändern“, i18n DE/EN
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
@@ -220,7 +220,7 @@ Plans:
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
-| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 4/6 | In Progress|  |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 5/6 | In Progress|  |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |

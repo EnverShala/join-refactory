@@ -21,7 +21,7 @@ Nutzerentscheidungen 2026-12-24:
 - [x] **SRV-01**: Entwickler startet PostgreSQL mit `docker compose up` und den Server mit einem npm-Skript; Frontend und API laufen same-origin (`/api`) mit unveränderter CSP `default-src 'self'`
 - [x] **SRV-02**: Das Datenbankschema entsteht aus nummerierten SQL-Migrationen, die ein eigener Runner idempotent, transaktional und mit Checksumme anwendet
 - [x] **SRV-03**: Der Server hat nur die Laufzeit-Abhängigkeiten `hono`, `@hono/node-server` und `postgres` in `server/package.json`; das Frontend bleibt ohne Laufzeit-Abhängigkeiten (`check-deps` grün)
-- [ ] **SRV-04**: Der Server nutzt dieselbe Repository-Fachlogik wie das Frontend über eine Postgres-Engine; die bestehende Contract-Suite läuft grün gegen Postgres direkt
+- [x] **SRV-04**: Der Server nutzt dieselbe Repository-Fachlogik wie das Frontend über eine Postgres-Engine; die bestehende Contract-Suite läuft grün gegen Postgres direkt
 - [x] **SRV-05**: Server-Tests laufen gegen eine isolierte Test-Datenbank und hinterlassen keinen Zustand; `npm test` bleibt ohne laufendes Docker nutzbar (Server-Tests getrennt aufrufbar)
 - [x] **SRV-06**: Konfiguration (Datenbank-URL, Registrierungsmodus, Team-Code, Sitzungsdauern, Upload-Limits) kommt aus Umgebungsvariablen mit dokumentierten Standardwerten; Geheimnisse liegen nie im Repo
 
@@ -92,7 +92,7 @@ Nutzerentscheidungen 2026-12-24:
 | SRV-03 | Phase 8 | Complete |
 | SRV-05 | Phase 8 | Complete |
 | SRV-06 | Phase 8 | Complete |
-| SRV-04 | Phase 9 | Pending |
+| SRV-04 | Phase 9 | Complete |
 | AUTH-07 | Phase 10 | Pending |
 | AUTH-08 | Phase 10 | Pending |
 | AUTH-09 | Phase 10 | Pending |

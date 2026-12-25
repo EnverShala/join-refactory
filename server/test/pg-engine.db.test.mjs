@@ -209,6 +209,27 @@ describe('PgEngine: Randfälle gegen Postgres', { skip: await dbSkipReason() }, 
       assert.deepEqual(await probe(engine), await probe(mem));
       mem.close();
     });
+
+    test('get/delete mit undefined/null: kein fremder Datensatz, kein Treiberfehler (CR-01)', async () => {
+      const c = col();
+      await engine.tx(['columns', 'meta'], 'readwrite', async (s) => {
+        await s.columns.put(c);
+        await s.meta.put({ key: 'demoSeeded', value: true });
+      });
+      await engine.tx(['columns', 'meta'], 'readonly', async (s) => {
+        for (const k of [undefined, null]) {
+          assert.equal(await s.columns.get(k), undefined);
+          assert.equal(await s.meta.get(k), undefined);
+        }
+      });
+      await engine.tx(['columns', 'meta'], 'readwrite', async (s) => {
+        await s.columns.delete(undefined);
+        await s.meta.delete(null);
+      });
+      assert.equal(await repo.meta.get(undefined), undefined);
+      assert.equal(await repo.meta.get('demoSeeded'), true);
+      assert.deepEqual((await repo.columns.list()).map((x) => x.id), [c.id]);
+    });
   });
 
   describe('Round-Trip', () => {

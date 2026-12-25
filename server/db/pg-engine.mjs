@@ -24,10 +24,11 @@ const TASK_PLAIN_COLS = COLUMNS.tasks.filter((c) => c !== 'due_date');
  * Liest Zeilen eines Stores in IDB-Sortierung.
  * @param {any} tx postgres.js-Transaktion
  * @param {string} store
- * @param {{ id?: any, index?: string, eq?: any, all?: boolean }} q
+ * @param {{ byId?: boolean, id?: any, index?: string, eq?: any, all?: boolean }} q
  */
 async function select(tx, store, q) {
-  const hasId = q.id !== undefined;
+  // Primärschlüssel-Zugriff nur explizit, nie aus "id fehlt" abgeleitet (CR-01).
+  const hasId = q.byId === true;
   const hasEq = q.eq !== undefined;
   switch (store) {
     case 'tasks': {
@@ -109,7 +110,9 @@ function makeStores(tx, storeNames, writable) {
     const map = (rows) => rows.map((r) => fromRow(name, r));
     stores[name] = {
       async get(key) {
-        const rows = await select(tx, name, { id: key });
+        // Fehlender Schlüssel: undefined wie MemoryEngine, nie ein fremder Datensatz (CR-01).
+        if (key === undefined || key === null) return undefined;
+        const rows = await select(tx, name, { byId: true, id: key });
         return rows.length === 0 ? undefined : fromRow(name, rows[0]);
       },
       async put(record) {
@@ -120,6 +123,7 @@ function makeStores(tx, storeNames, writable) {
       },
       async delete(key) {
         if (!writable) throw new Error('readonly transaction');
+        if (key === undefined || key === null) return;
         if (name === 'meta') {
           if (RESERVED_META_KEYS.includes(key)) throw new Error('reserved meta key');
           await tx`delete from meta where key = ${key}`;

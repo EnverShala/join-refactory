@@ -1,8 +1,9 @@
 // @ts-check
 // Servermodus-Erkennung: antwortet GET /api/auth/config mit JSON, läuft die Seite hinter dem Node-Server.
-// Jeder Fehler (404 im statischen Betrieb, Netz, Timeout) ergibt { server: false }, blockiert nie.
+// Jeder Fehler ergibt { server: false }, blockiert nie. transient: true (Netz, Timeout, 5xx) heisst:
+// Server vermutlich vorhanden, aber gerade nicht erreichbar. 404 und Nicht-JSON gelten als statischer Betrieb.
 
-/** @typedef {{ server: boolean, registration?: string }} ServerMode */
+/** @typedef {{ server: boolean, registration?: string, transient?: boolean }} ServerMode */
 
 /** @type {Promise<ServerMode> | null} */
 let cached = null;
@@ -27,6 +28,7 @@ async function probe(fetchImpl, timeoutMs) {
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchImpl('/api/auth/config', { credentials: 'same-origin', signal: ctrl.signal, headers: { accept: 'application/json' } });
+    if (res.status >= 500) return { server: false, transient: true };
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return { server: false };
     const body = await Promise.race([
       res.json(),
@@ -34,7 +36,7 @@ async function probe(fetchImpl, timeoutMs) {
     ]);
     return typeof body?.registration === 'string' ? { server: true, registration: body.registration } : { server: false };
   } catch {
-    return { server: false };
+    return { server: false, transient: true };
   } finally {
     clearTimeout(timer);
   }

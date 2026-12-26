@@ -1,6 +1,7 @@
 // @ts-check
 // Session-Marker (Simulation): remember -> localStorage, sonst sessionStorage.
-// guard.js (klassisch) dupliziert Schluessel und ID-Regex bewusst.
+// guard.js (klassisch) dupliziert Schluessel und ID-Regex bewusst. Es prueft nur accountId;
+// das optionale mode: 'server' (Server-Login) stoert dort nicht.
 
 export const SESSION_KEY = 'join.session';
 export const NAV_KEY = 'join.nav';
@@ -11,6 +12,7 @@ const ID_RE = /^[a-z0-9-]{1,64}$/;
 /**
  * @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} StorageLike
  * @typedef {{ local?: StorageLike | null, session?: StorageLike | null }} Stores
+ * @typedef {{ accountId: string, mode?: 'server' }} SessionMarker
  */
 
 /** @param {Stores} [s] */
@@ -30,15 +32,24 @@ function stores(s = {}) {
 }
 
 /**
+ * Nur die bekannten Felder; mode ausschliesslich mit dem Wert 'server'.
+ * @param {{ accountId: string, mode?: unknown }} v
+ * @returns {SessionMarker}
+ */
+function toMarker({ accountId, mode }) {
+  return mode === 'server' ? { accountId, mode } : { accountId };
+}
+
+/**
  * @param {StorageLike | null} st
- * @returns {{ accountId: string } | null}
+ * @returns {SessionMarker | null}
  */
 function readFrom(st) {
   try {
     const raw = st?.getItem(SESSION_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw);
-    return v && typeof v.accountId === 'string' && ID_RE.test(v.accountId) ? { accountId: v.accountId } : null;
+    return v && typeof v.accountId === 'string' && ID_RE.test(v.accountId) ? toMarker(v) : null;
   } catch {
     return null;
   }
@@ -51,7 +62,7 @@ export function readSession(s) {
 }
 
 /**
- * @param {{ accountId: string }} marker
+ * @param {SessionMarker} marker
  * @param {{ remember?: boolean } & Stores} [opts]
  */
 export function writeSession(marker, opts = {}) {
@@ -60,7 +71,7 @@ export function writeSession(marker, opts = {}) {
   const [target, other] = opts.remember ? [local, session] : [session, local];
   try {
     other?.removeItem(SESSION_KEY);
-    target?.setItem(SESSION_KEY, JSON.stringify({ accountId: marker.accountId }));
+    target?.setItem(SESSION_KEY, JSON.stringify(toMarker(marker)));
     return true;
   } catch {
     return false;

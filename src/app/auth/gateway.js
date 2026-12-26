@@ -10,6 +10,10 @@ export const AUTH_CODES = Object.freeze({
   REGISTRATION_CODE_INVALID: 'REGISTRATION_CODE_INVALID',
   REGISTRATION_CLOSED: 'REGISTRATION_CLOSED',
   BUSY: 'BUSY',
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  // NETWORK: Server nicht erreichbar oder Gateway-Fehler. SERVER: unerwartete Serverantwort.
+  NETWORK: 'NETWORK',
+  SERVER: 'SERVER',
 });
 
 export class AuthError extends Error {

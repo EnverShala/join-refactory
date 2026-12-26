@@ -8,6 +8,15 @@ import { seedLocalAccount } from './local-gateway.js';
 
 const GUEST_ID = 'guest';
 const KNOWN = new Set(Object.values(AUTH_CODES));
+const GATEWAY_STATUS = new Set([502, 503, 504]);
+
+/** @param {unknown} raw Code aus der Antwort @param {number} status */
+function errorCode(raw, status) {
+  if (typeof raw === 'string' && KNOWN.has(raw)) {
+    return raw === AUTH_CODES.RATE_LIMITED && status !== 429 ? AUTH_CODES.SERVER : raw;
+  }
+  return GATEWAY_STATUS.has(status) ? AUTH_CODES.NETWORK : AUTH_CODES.SERVER;
+}
 
 /** @param {any} u */
 const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false });
@@ -49,16 +58,17 @@ export class ServerAuthGateway {
     try {
       res = await this.fetchImpl(path, init);
     } catch (cause) {
-      throw new AuthError(AUTH_CODES.STORAGE, { cause });
+      throw new AuthError(AUTH_CODES.NETWORK, { cause });
     }
     let data = null;
     if (res.status !== 204) data = await res.json().catch(() => null);
-    if (res.status === 401 && path === '/api/auth/me') return { status: 401, data: null };
+    if (res.status === 401 && method === 'GET' && path === '/api/auth/me') return { status: 401, data: null };
     if (!res.ok) {
-      const raw = data?.error?.code;
-      const code = typeof raw === 'string' && KNOWN.has(raw) ? raw : AUTH_CODES.STORAGE;
+      const code = errorCode(data?.error?.code, res.status);
+      // Sitzung ungültig: nur Marker löschen. Umleitung mit Hinweis und Entwurfserhalt folgt mit AUTH-14 (Phase 11).
+      if (code === AUTH_CODES.UNAUTHENTICATED) this.session.clearSession();
       const ra = Number(res.headers?.get?.('retry-after'));
-      throw new AuthError(code === AUTH_CODES.RATE_LIMITED && res.status !== 429 ? AUTH_CODES.STORAGE : code, {
+      throw new AuthError(code, {
         retryAfter: Number.isFinite(ra) && ra > 0 ? ra : undefined,
       });
     }
@@ -93,13 +103,20 @@ export class ServerAuthGateway {
     return this.local.logInGuest();
   }
 
+  /**
+   * Der Marker fällt nur, wenn die Serversitzung sicher beendet ist (Erfolg oder bereits ungültig).
+   * Bei anderen Fehlern bleibt er, damit ein erneuter Versuch die Sitzung wirklich beendet.
+   */
   async logOut() {
     const marker = this.session.readSession();
-    try {
-      if (marker && marker.accountId !== GUEST_ID) await this.request('POST', '/api/auth/logout', {});
-    } finally {
-      this.session.clearSession();
+    if (marker && marker.accountId !== GUEST_ID) {
+      try {
+        await this.request('POST', '/api/auth/logout', {});
+      } catch (err) {
+        if (/** @type {any} */ (err)?.code !== AUTH_CODES.UNAUTHENTICATED) throw err;
+      }
     }
+    this.session.clearSession();
   }
 
   async currentAccount() {
@@ -127,8 +144,13 @@ export class ServerAuthGateway {
     await this.request('POST', '/api/auth/password', { oldPassword, newPassword });
   }
 
-  /** Lokales Löschen der Board-Daten (Brücke, Server-Kontolöschung folgt später). @param {any} [opts] */
-  deleteAccount(opts) {
+  /**
+   * Nur für den Gast. Server-Konten werden nie scheinbar gelöscht (DELETE /api/auth/me folgt in Phase 13).
+   * @param {any} [opts]
+   */
+  async deleteAccount(opts) {
+    const marker = this.session.readSession();
+    if (marker && marker.accountId !== GUEST_ID) throw new AuthError(AUTH_CODES.SERVER);
     return this.local.deleteAccount(opts);
   }
 }

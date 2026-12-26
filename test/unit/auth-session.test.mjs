@@ -25,6 +25,26 @@ test('remember:false schreibt in session und leert local', () => {
   assert.equal(s.local.m.has(SESSION_KEY), false);
 });
 
+test('Server-Modus wird mitgeschrieben und gelesen', () => {
+  const s = { local: fake(), session: fake() };
+  writeSession({ accountId: 'abc-1', mode: 'server' }, { remember: true, ...s });
+  assert.deepEqual(readSession(s), { accountId: 'abc-1', mode: 'server' });
+});
+
+test('ohne mode bleibt der Marker ohne mode', () => {
+  const s = { local: fake(), session: fake() };
+  writeSession({ accountId: 'abc-1' }, { remember: true, ...s });
+  assert.equal(s.local.m.get(SESSION_KEY), '{"accountId":"abc-1"}');
+});
+
+test('nur mode "server" wird akzeptiert', () => {
+  for (const mode of ['evil', 5]) {
+    const s = { local: fake(), session: fake() };
+    s.local.setItem(SESSION_KEY, JSON.stringify({ accountId: 'abc-1', mode }));
+    assert.deepEqual(readSession(s), { accountId: 'abc-1' }, String(mode));
+  }
+});
+
 test('readSession verwirft kaputtes JSON und ungueltige IDs', () => {
   for (const bad of ['{x', '{"accountId":"../x"}', '{"accountId":"A"}', '{"accountId":5}', 'null', '{"accountId":""}']) {
     const s = { local: fake(), session: fake() };

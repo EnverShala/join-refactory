@@ -83,7 +83,7 @@ export class ServerAuthGateway {
     } catch (cause) {
       throw new AuthError(AUTH_CODES.STORAGE, { cause });
     }
-    if (!this.session.writeSession({ accountId: account.id }, { remember })) throw new AuthError(AUTH_CODES.STORAGE);
+    if (!this.session.writeSession({ accountId: account.id, mode: 'server' }, { remember })) throw new AuthError(AUTH_CODES.STORAGE);
     return account;
   }
 

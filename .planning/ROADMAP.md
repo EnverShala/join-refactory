@@ -144,8 +144,8 @@ Plans:
 
 **Gap-Closure Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 10-08-PLAN.md — Login/Passwortwechsel reservieren vor der Ableitung, In-flight-Grenze, BUSY zählt nur gegen IP, Paralleltest (CR-01, WR-05)
-- [ ] 10-11-PLAN.md — UI-Fehlertexte für neue Codes, Plural Minuten, BUSY-Text, PW_MIN (WR-03, IN-03/04/05)
+- [x] 10-08-PLAN.md — Login/Passwortwechsel reservieren vor der Ableitung, In-flight-Grenze, BUSY zählt nur gegen IP, Paralleltest (CR-01, WR-05)
+- [x] 10-11-PLAN.md — UI-Fehlertexte für neue Codes, Plural Minuten, BUSY-Text, PW_MIN (WR-03, IN-03/04/05)
 
 **Gap-Closure Wave 3** *(blocked on Wave 2 completion)*
 
@@ -239,7 +239,7 @@ Plans:
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
-| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 9/13 | In Progress|  |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 11/13 | In Progress|  |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |

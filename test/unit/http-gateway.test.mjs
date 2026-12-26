@@ -22,13 +22,13 @@ function setup(responses) {
     if (r instanceof Error) throw r;
     return r;
   };
-  const marks = { seeded: [], written: [], cleared: 0, marker: null };
+  const marks = { seeded: [], written: [], cleared: 0, marker: null, deleted: [] };
   const session = {
     writeSession: (m) => { marks.written.push(m); marks.marker = m; return true; },
     clearSession: () => { marks.cleared++; marks.marker = null; },
     readSession: () => marks.marker,
   };
-  const local = { logInGuest: async () => 'guest-called', currentAccount: async () => 'local-acc', renameCurrent: async () => 'local-rename' };
+  const local = { logInGuest: async () => 'guest-called', currentAccount: async () => 'local-acc', renameCurrent: async () => 'local-rename', deleteAccount: async (o) => { marks.deleted.push(o); } };
   const gw = new ServerAuthGateway({ fetchImpl, local, seed: async (a) => { marks.seeded.push(a.id); }, session });
   return { gw, calls, marks };
 }
@@ -69,9 +69,47 @@ test('Fehlerabbildung', async () => {
   ({ gw } = setup([reply(429, { error: { code: 'RATE_LIMITED' } }, { 'retry-after': '60' })]));
   await assert.rejects(gw.logIn({ email: 'a', password: 'b' }), (e) => e.code === AUTH_CODES.RATE_LIMITED && e.retryAfter === 60);
   ({ gw } = setup([reply(500, { error: { code: 'WAT' } })]));
-  await assert.rejects(gw.signUp({}), (e) => e.code === AUTH_CODES.STORAGE);
+  await assert.rejects(gw.signUp({}), (e) => e.code === AUTH_CODES.SERVER);
   ({ gw } = setup([new TypeError('net')]));
-  await assert.rejects(gw.logIn({}), (e) => e.code === AUTH_CODES.STORAGE);
+  await assert.rejects(gw.logIn({}), (e) => e.code === AUTH_CODES.NETWORK && e.cause instanceof TypeError);
+});
+
+test('Fehlerabbildung: Serverantworten ohne bekannten Code', async () => {
+  const cases = [
+    [403, 'CSRF', 'SERVER'],
+    [413, 'PAYLOAD_TOO_LARGE', 'SERVER'],
+    [415, 'UNSUPPORTED_MEDIA_TYPE', 'SERVER'],
+    [500, 'INTERNAL', 'SERVER'],
+    [500, null, 'SERVER'],
+    [502, null, 'NETWORK'],
+    [503, 'DB_UNAVAILABLE', 'NETWORK'],
+    [504, null, 'NETWORK'],
+    [503, 'BUSY', 'BUSY'],
+    [503, 'RATE_LIMITED', 'SERVER'],
+  ];
+  for (const [status, code, expected] of cases) {
+    const res = reply(status, code ? { error: { code } } : null);
+    if (!code) res.json = async () => { throw new SyntaxError('kein JSON'); };
+    const { gw } = setup([res]);
+    await assert.rejects(gw.logIn({}), (e) => e.code === AUTH_CODES[expected], `${status} ${code}`);
+  }
+});
+
+test('401 UNAUTHENTICATED ausserhalb von GET /api/auth/me loescht den Marker', async () => {
+  for (const call of [(gw) => gw.renameCurrent('Neu'), (gw) => gw.changePassword('alt12345', 'neu12345')]) {
+    const { gw, marks } = setup([reply(401, { error: { code: 'UNAUTHENTICATED' } })]);
+    marks.marker = { accountId: ID };
+    await assert.rejects(call(gw), (e) => e.code === AUTH_CODES.UNAUTHENTICATED);
+    assert.equal(marks.cleared, 1);
+    assert.equal(marks.marker, null);
+  }
+});
+
+test('401 INVALID_CREDENTIALS laesst den Marker stehen', async () => {
+  const { gw, marks } = setup([reply(401, { error: { code: 'INVALID_CREDENTIALS' } })]);
+  marks.marker = { accountId: ID };
+  await assert.rejects(gw.logIn({ email: 'a', password: 'b' }), (e) => e.code === AUTH_CODES.INVALID_CREDENTIALS);
+  assert.equal(marks.cleared, 0);
 });
 
 test('currentAccount: Gast lokal, 401 löscht Marker, Erfolg', async () => {
@@ -98,6 +136,48 @@ test('logOut: POST mit JSON-Body {} und Marker weg', async () => {
   assert.equal(calls[0].init.headers['content-type'], 'application/json');
   assert.equal(calls[0].init.body, '{}');
   assert.equal(marks.marker, null);
+});
+
+test('logOut: 401 UNAUTHENTICATED gilt als Erfolg', async () => {
+  const { gw, marks } = setup([reply(401, { error: { code: 'UNAUTHENTICATED' } })]);
+  marks.marker = { accountId: ID };
+  await gw.logOut();
+  assert.equal(marks.marker, null);
+});
+
+test('logOut: Fehler behaelt den Marker, erneuter Aufruf sendet wieder', async () => {
+  const { gw, calls, marks } = setup([new TypeError('net'), reply(500, { error: { code: 'INTERNAL' } }), reply(204, null)]);
+  marks.marker = { accountId: ID };
+  await assert.rejects(gw.logOut(), (e) => e.code === AUTH_CODES.NETWORK);
+  assert.deepEqual(marks.marker, { accountId: ID });
+  await assert.rejects(gw.logOut(), (e) => e.code === AUTH_CODES.SERVER);
+  assert.deepEqual(marks.marker, { accountId: ID });
+  await gw.logOut();
+  assert.equal(marks.marker, null);
+  assert.deepEqual(calls.map((c) => c.url), Array(3).fill('/api/auth/logout'));
+});
+
+test('logOut: Gast oder ohne Marker ohne Request', async () => {
+  for (const marker of [{ accountId: 'guest' }, null]) {
+    const { gw, calls, marks } = setup([]);
+    marks.marker = marker;
+    await gw.logOut();
+    assert.equal(calls.length, 0);
+    assert.equal(marks.marker, null);
+  }
+});
+
+test('deleteAccount: Server-Konto wirft SERVER, Gast delegiert', async () => {
+  const { gw, calls, marks } = setup([]);
+  marks.marker = { accountId: ID };
+  await assert.rejects(async () => gw.deleteAccount(), (e) => e instanceof AuthError && e.code === AUTH_CODES.SERVER);
+  assert.equal(marks.deleted.length, 0);
+  assert.deepEqual(marks.marker, { accountId: ID });
+  assert.equal(calls.length, 0);
+  marks.marker = { accountId: 'guest' };
+  const opts = { onWaiting: () => {} };
+  await gw.deleteAccount(opts);
+  assert.deepEqual(marks.deleted, [opts]);
 });
 
 test('Gast, rename und changePassword', async () => {

@@ -9,15 +9,15 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const KB = 1024;
 const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
-// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23).
+// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23); dashboard und settings nachkalibriert am 2026-12-26 (Phase 10 Gap-Closure).
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 const APP_BUDGET_BY_PAGE = {
   'board.html': { js: 105 * KB, css: 22 * KB },
   'contacts.html': { js: 58 * KB, css: 22 * KB },
-  'dashboard.html': { js: 50 * KB, css: 22 * KB },
+  'dashboard.html': { js: 51 * KB, css: 22 * KB },
   'index.html': { js: 12 * KB, css: 22 * KB },
   'login.html': { js: 52 * KB, css: 22 * KB },
-  'settings.html': { js: 51 * KB, css: 23 * KB },
+  'settings.html': { js: 52 * KB, css: 23 * KB },
   'signup.html': { js: 55 * KB, css: 22 * KB },
 };
 const APP_BUDGET = { js: 0, css: 0 };

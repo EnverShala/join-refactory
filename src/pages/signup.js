@@ -4,7 +4,7 @@ import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
 import { assessPassword } from '../app/auth/strength.js';
 import { t, plural } from '../app/i18n.js';
-import { initPasswordToggles, initStrengthHint, rateLimitedText } from './password-toggle.js';
+import { initPasswordToggles, initStrengthHint, commonAuthError } from './password-toggle.js';
 
 bootPage({
   guard: 'public-only',
@@ -73,11 +73,12 @@ bootPage({
         }
         const one = (/** @type {string} */ field, /** @type {string} */ c, /** @type {string} */ key) =>
           () => showErrors(form, [{ field, code: c }], { messages: { [field]: t(key) } });
+        // STORAGE bleibt ein Feldfehler; alle anderen gemeinsamen Codes erscheinen nur in der Zusammenfassung.
+        const common = () => (code === 'STORAGE' ? null : commonAuthError(err));
         const render = code === 'EMAIL_TAKEN' ? () => showErrors(form, [{ field: 'email', code: 'emailTaken' }])
           : code === 'REGISTRATION_CODE_INVALID' ? one('code', 'invalid', 'auth.error.codeInvalid')
-            : code === 'RATE_LIMITED' ? () => showSummaryOnly(form, rateLimitedText(/** @type {any} */ (err)))
-              : code === 'BUSY' ? () => showSummaryOnly(form, t('auth.error.network'))
-                : () => showErrors(form, [{ field: 'email', code: 'generic' }], { messages: { email: t(code === 'STORAGE' ? 'error.storage' : 'error.generic') } });
+            : common() !== null ? () => showSummaryOnly(form, /** @type {string} */ (common()))
+              : () => showErrors(form, [{ field: 'email', code: 'generic' }], { messages: { email: t(code === 'STORAGE' ? 'error.storage' : 'error.generic') } });
         render();
         rerender = render;
       }

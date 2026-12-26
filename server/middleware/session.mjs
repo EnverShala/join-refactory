@@ -8,9 +8,14 @@ export const PUBLIC_ROUTES = Object.freeze([
   'POST /api/auth/login',
 ]);
 
+// Ohne Cookie-Auswertung (nur GET/HEAD): /api/health darf nicht von DB-Lookups ohne Zeitlimit abhängen.
+export const SESSIONLESS_PATHS = Object.freeze(['/api/health']);
+
 /** @param {{ store: any, cookie: any }} deps */
 export function createSessionMiddleware({ store, cookie }) {
   return async function session(c, next) {
+    const { method, path } = c.req;
+    if ((method === 'GET' || method === 'HEAD') && SESSIONLESS_PATHS.includes(path)) return next();
     const token = cookie.read(c);
     if (token) {
       const s = await store.lookup(token);

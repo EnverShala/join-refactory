@@ -30,6 +30,14 @@ describe('session cookie', () => {
   test('remember setzt Max-Age', async () => {
     assert.ok((await sc(mk(true), '/rem')).includes('Max-Age=2592000'));
   });
+  for (const [days, maxAge] of [[90, 7776000], [1, 86400]]) {
+    test(`remember folgt sessionRememberDays=${days}`, async () => {
+      const ck = createSessionCookie({ cookieSecure: true, sessionRememberDays: days });
+      const app = new Hono();
+      app.get('/rem', (c) => { ck.set(c, 'tok', { remember: true }); return c.text('ok'); });
+      assert.match(await sc(app, '/rem'), new RegExp(`Max-Age=${maxAge}(;|$)`));
+    });
+  }
   test('clear mit identischen Optionen', async () => {
     const h = await sc(mk(true), '/clear');
     assert.ok(h.includes('Max-Age=0'));

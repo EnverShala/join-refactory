@@ -1,6 +1,7 @@
 // @ts-check
 // Befüllt die statische Shell (Name, Avatar, Gast-Chip), Logout, Nav-Fokus, Multi-Tab-Logout.
 import { h, icon } from '../ui/dom.js';
+import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
 import { FLASH_KEY, NAV_KEY, SESSION_KEY } from './auth/session.js';
 
@@ -48,8 +49,22 @@ export function renderShell(account, gateway) {
   paint();
   document.addEventListener('localechange', paint);
 
-  document.querySelector('button[data-action="logout"]')?.addEventListener('click', async () => {
-    await gateway.logOut();
+  let pending = false;
+  document.querySelector('button[data-action="logout"]')?.addEventListener('click', async (e) => {
+    if (pending) return;
+    pending = true;
+    // Kein disabled: der Button soll bei einem Fehler den Fokus behalten (2.4.3).
+    const button = /** @type {Element} */ (e.currentTarget);
+    button.setAttribute('aria-busy', 'true');
+    try {
+      await gateway.logOut();
+    } catch (err) {
+      console.warn('logOut', err);
+      pending = false;
+      button.removeAttribute('aria-busy');
+      toast(t(/** @type {any} */ (err)?.code === 'NETWORK' ? 'auth.error.network' : 'error.generic'));
+      return;
+    }
     try {
       sessionStorage.setItem(FLASH_KEY, 'auth.loggedOut');
     } catch {

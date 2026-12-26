@@ -14,8 +14,8 @@ function paintState(box) {
 
 async function init({ account, gateway, serverMode }) {
   if (serverMode?.server && !account?.isGuest && typeof gateway?.changePassword === 'function') {
-    /** @type {HTMLElement} */ (document.getElementById('password-section')).hidden = false;
     (await import("./settings-password.js")).initPasswordForm(gateway);
+    /** @type {HTMLElement} */ (document.getElementById('password-section')).hidden = false;
   }
   setDensity(readDensity());
   const box = /** @type {HTMLInputElement} */ (document.getElementById('settings-shortcuts'));

@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Server-E2E (braucht Docker-Test-DB): npm run db:test:up && npm run test:e2e:server
 export default defineConfig({
   testDir: 'test/e2e-server',
+  globalTeardown: './tools/e2e-teardown.mjs',
   fullyParallel: false,
   workers: 1,
   retries: 0,

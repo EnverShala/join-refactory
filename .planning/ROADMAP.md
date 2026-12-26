@@ -138,9 +138,9 @@ Plans:
 
 **Gap-Closure Wave 1**
 
-- [ ] 10-07-PLAN.md — Limiter-Kern: reserve/release, acquire (In-flight je IP), Verdrängung des schwächsten Eintrags, IPv6-/64 (CR-01-Grundlage, WR-02)
-- [ ] 10-09-PLAN.md — Remember-Cookie folgt SESSION_REMEMBER_DAYS, Health ohne Sitzungs-Lookup (WR-01, WR-06)
-- [ ] 10-10-PLAN.md — Gateway-Codes NETWORK/SERVER/UNAUTHENTICATED, Logout bei 401, Shell-Fehlerbehandlung, deleteAccount-Sperre (CR-02, WR-03)
+- [x] 10-07-PLAN.md — Limiter-Kern: reserve/release, acquire (In-flight je IP), Verdrängung des schwächsten Eintrags, IPv6-/64 (CR-01-Grundlage, WR-02)
+- [x] 10-09-PLAN.md — Remember-Cookie folgt SESSION_REMEMBER_DAYS, Health ohne Sitzungs-Lookup (WR-01, WR-06)
+- [x] 10-10-PLAN.md — Gateway-Codes NETWORK/SERVER/UNAUTHENTICATED, Logout bei 401, Shell-Fehlerbehandlung, deleteAccount-Sperre (CR-02, WR-03)
 
 **Gap-Closure Wave 2** *(blocked on Wave 1 completion)*
 
@@ -239,7 +239,7 @@ Plans:
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
-| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 6/6 | Complete   | 2026-12-26 |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 9/13 | In Progress|  |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |

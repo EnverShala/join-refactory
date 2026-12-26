@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRateLimiter, getClientIp } from '../../middleware/rate-limit.mjs';
+import { AUTH_LIMITS, createRateLimiter, getClientIp, normalizeIp } from '../../middleware/rate-limit.mjs';
 
 const opts = { limit: 3, windowMs: 1000 };
 
@@ -34,6 +34,10 @@ describe('rate limiter', () => {
     assert.equal(getClientIp(c(undefined)), 'unknown');
     assert.equal(getClientIp(c('1.1.1.1, 2.2.2.2'), { trustProxy: true }), '2.2.2.2');
     assert.equal(getClientIp(c('1.1.1.1, 2.2.2.2')), 'unknown');
+    assert.equal(getClientIp(c('1.1.1.1, 2001:db8:1:2::5'), { trustProxy: true }), '2001:db8:1:2::/64');
+    const conn = (address) => ({ req: { header: () => undefined }, env: { incoming: { socket: { remoteAddress: address } } } });
+    assert.equal(getClientIp(conn('::ffff:10.0.0.1')), '10.0.0.1');
+    assert.equal(getClientIp(conn('2001:db8:1:2:3:4:5:6')), '2001:db8:1:2::/64');
   });
 });
 
@@ -154,5 +158,56 @@ describe('rate limiter: Buckets und volle Map', () => {
     assert.equal(rl.reserve('neu', five).limited, false);
     assert.equal(rl.size, 2);
     assert.equal(free(rl, 'lebt', five), 4);
+  });
+});
+
+describe('rate limiter: acquire', () => {
+  test('höchstens max gleichzeitige Plätze, release gibt genau einen frei', () => {
+    const rl = createRateLimiter();
+    const slots = [1, 2, 3, 4].map(() => rl.acquire('ip:a', 4));
+    assert.ok(slots.every((s) => s.ok));
+    const denied = rl.acquire('ip:a', 4);
+    assert.equal(denied.ok, false);
+    denied.release();
+    assert.equal(rl.acquire('ip:a', 4).ok, false);
+    slots[0].release();
+    slots[0].release();
+    assert.equal(rl.acquire('ip:a', 4).ok, true);
+    assert.equal(rl.acquire('ip:a', 4).ok, false);
+  });
+  test('Schlüssel sind unabhängig und verschwinden nach der Freigabe', () => {
+    const rl = createRateLimiter();
+    const a = rl.acquire('ip:a', 1);
+    assert.equal(rl.acquire('ip:a', 1).ok, false);
+    const b = rl.acquire('ip:b', 1);
+    assert.equal(b.ok, true);
+    assert.equal(rl.inflightSize, 2);
+    a.release();
+    b.release();
+    assert.equal(rl.inflightSize, 0);
+  });
+  test('AUTH_LIMITS.inflightIp ist 4', () => {
+    assert.equal(AUTH_LIMITS.inflightIp, 4);
+  });
+});
+
+describe('normalizeIp', () => {
+  test('IPv4 und IPv4-mapped', () => {
+    assert.equal(normalizeIp('203.0.113.7'), '203.0.113.7');
+    assert.equal(normalizeIp('::ffff:10.0.0.1'), '10.0.0.1');
+    assert.equal(normalizeIp('::FFFF:10.0.0.1'), '10.0.0.1');
+  });
+  test('IPv6 wird auf /64 reduziert', () => {
+    assert.equal(normalizeIp('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2::/64');
+    assert.equal(normalizeIp('2001:DB8:1:2::9'), '2001:db8:1:2::/64');
+    assert.equal(normalizeIp('2001:0db8:0001:0002::9'), '2001:db8:1:2::/64');
+    assert.equal(normalizeIp('2001:db8::1'), '2001:db8:0:0::/64');
+    assert.equal(normalizeIp('fe80::1%eth0'), 'fe80:0:0:0::/64');
+    assert.equal(normalizeIp('::1'), '0:0:0:0::/64');
+  });
+  test('Unparsbares bleibt unverändert', () => {
+    for (const v of ['unknown', '', '1::2::3', '1:2:3:4:5:6:7:8:9', '1:2:3', 'g::1', '12345::', ':1:2:3:4:5:6:7']) {
+      assert.equal(normalizeIp(v), v);
+    }
   });
 });

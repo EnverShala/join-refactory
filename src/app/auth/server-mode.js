@@ -28,8 +28,11 @@ async function probe(fetchImpl, timeoutMs) {
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchImpl('/api/auth/config', { credentials: 'same-origin', signal: ctrl.signal, headers: { accept: 'application/json' } });
-    if (res.status >= 500) return { server: false, transient: true };
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return { server: false };
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) {
+      // Ungelesenen Body verwerfen, sonst bleibt der Request offen (Netzwerk nie "idle").
+      res.body?.cancel().catch(() => {});
+      return res.status >= 500 ? { server: false, transient: true } : { server: false };
+    }
     const body = await Promise.race([
       res.json(),
       new Promise((_, rej) => ctrl.signal.addEventListener('abort', () => rej(new Error('timeout')))),

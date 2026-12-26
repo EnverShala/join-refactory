@@ -54,6 +54,17 @@ test('detectServerMode: Server, 404, Netzfehler, Nicht-JSON, Timeout, 5xx, Cache
   resetServerModeCache();
 });
 
+test('detectServerMode: verwirft den ungelesenen Body', async () => {
+  for (const res of [reply(404, {}), reply(503, {}), reply(200, {}, { 'content-type': 'text/html' })]) {
+    resetServerModeCache();
+    let cancelled = 0;
+    res.body = { cancel: async () => { cancelled++; } };
+    await detectServerMode({ fetchImpl: async () => res });
+    assert.equal(cancelled, 1, String(res.status));
+  }
+  resetServerModeCache();
+});
+
 test('logIn: JSON-Request, Marker und Seed', async () => {
   const { gw, calls, marks } = setup([reply(200, { user })]);
   const acc = await gw.logIn({ email: 'ada@example.org', password: 'geheim1234' });

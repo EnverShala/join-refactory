@@ -30,7 +30,7 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
 - [x] **Phase 8: Server-Fundament** - Server-Gerüst, Docker-Postgres, Migrationen, Konfiguration, Test-DB, same-origin (completed 2026-12-24)
 - [x] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank
  (completed 2026-12-25)
-- [ ] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
+- [x] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit (completed 2026-12-26)
 - [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
 - [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
 - [ ] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte
@@ -134,7 +134,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 10-06-PLAN.md — Server-E2E (playwright.server.config.js, Port 4174, Wegwerf-DB, axe)
+- [x] 10-06-PLAN.md — Server-E2E (playwright.server.config.js, Port 4174, Wegwerf-DB, axe)
 **UI hint**: yes
 
 ### Phase 11: REST-API, HttpRepository und Moduswechsel
@@ -220,7 +220,7 @@ Plans:
 | 7. Rechtliches, Datenhoheit & Härtung | v1.0 | 12/12 | Complete | 2026-12-23 |
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
-| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 5/6 | In Progress|  |
+| 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 6/6 | Complete   | 2026-12-26 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |

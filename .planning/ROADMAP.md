@@ -110,7 +110,7 @@ Plans:
   4. Nutzer ändert sein Passwort mit Eingabe des alten; danach sind alle anderen Sitzungen beendet; bei Registrierung und Passwortwechsel erscheint ein Stärke-Hinweis ohne Fremddienst (Mindestlänge, lokale Liste häufiger Passwörter)
   5. Passwörter liegen nur als Argon2id-Hash (Fallback scrypt) und Sitzungstokens nur als Hash in der Datenbank; ein Test belegt, dass jede API-Route außer Anmeldung ohne Cookie 401 liefert und schreibende Aufrufe mit fremdem Origin trotz gültigem Cookie 403 liefern
 
-**Plans**: 6 plans
+**Plans**: 13 plans (6 + 7 Gap-Closure)
 Plans:
 **Wave 1**
 
@@ -135,6 +135,25 @@ Plans:
 **Wave 6** *(blocked on Wave 5 completion)*
 
 - [x] 10-06-PLAN.md — Server-E2E (playwright.server.config.js, Port 4174, Wegwerf-DB, axe)
+
+**Gap-Closure Wave 1**
+
+- [ ] 10-07-PLAN.md — Limiter-Kern: reserve/release, acquire (In-flight je IP), Verdrängung des schwächsten Eintrags, IPv6-/64 (CR-01-Grundlage, WR-02)
+- [ ] 10-09-PLAN.md — Remember-Cookie folgt SESSION_REMEMBER_DAYS, Health ohne Sitzungs-Lookup (WR-01, WR-06)
+- [ ] 10-10-PLAN.md — Gateway-Codes NETWORK/SERVER/UNAUTHENTICATED, Logout bei 401, Shell-Fehlerbehandlung, deleteAccount-Sperre (CR-02, WR-03)
+
+**Gap-Closure Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 10-08-PLAN.md — Login/Passwortwechsel reservieren vor der Ableitung, In-flight-Grenze, BUSY zählt nur gegen IP, Paralleltest (CR-01, WR-05)
+- [ ] 10-11-PLAN.md — UI-Fehlertexte für neue Codes, Plural Minuten, BUSY-Text, PW_MIN (WR-03, IN-03/04/05)
+
+**Gap-Closure Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 10-12-PLAN.md — Modus im Marker, kein Abmelden bei Probe-Ausfall, Probe nur bei Server-Marker (WR-04, IN-06)
+
+**Gap-Closure Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 10-13-PLAN.md — „Konto löschen“ im Servermodus ausblenden, Server-E2E für CR-02/CR-03/WR-04 (CR-03)
 **UI hint**: yes
 
 ### Phase 11: REST-API, HttpRepository und Moduswechsel

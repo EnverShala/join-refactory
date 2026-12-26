@@ -56,7 +56,7 @@ bootPage({
       } catch (err) {
         const code = /** @type {any} */ (err)?.code;
         const key = code === 'INVALID_CREDENTIALS' ? 'error.login' : 'error.generic';
-        const render = () => showSummaryOnly(form, code === 'RATE_LIMITED' || code === 'BUSY' || code === 'STORAGE' ? /** @type {string} */ (commonAuthError(err)) : t(key));
+        const render = () => showSummaryOnly(form, commonAuthError(err) ?? t(key));
         render();
         rerender = render;
       }

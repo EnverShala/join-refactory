@@ -1,5 +1,6 @@
 // @ts-check
-import { t } from '../app/i18n.js';
+import { t, plural } from '../app/i18n.js';
+import { PW_MIN, pwLen } from '../app/auth/password.js';
 import { $ } from '../ui/dom.js';
 
 /** Passwortschalter: wechselt type, Icon und Label (kein aria-pressed, D-08). @param {HTMLElement} root */
@@ -31,7 +32,7 @@ export function initStrengthHint(input, out, { assess, plural }) {
   const text = () => {
     const { level } = assess(input.value);
     if (level === 'empty') return '';
-    if (level === 'too-short') return plural('auth.strength.short', 8 - [...input.value].length);
+    if (level === 'too-short') return plural('auth.strength.short', PW_MIN - pwLen(input.value));
     if (level === 'common') return t('auth.strength.common');
     return level === 'strong' ? `${t('auth.strength.ok')} ${t('auth.strength.long')}` : t('auth.strength.ok');
   };
@@ -51,14 +52,17 @@ export function initStrengthHint(input, out, { assess, plural }) {
 export function rateLimitedText(err) {
   const ra = Number(err?.retryAfter);
   if (!Number.isFinite(ra) || ra <= 0) return t('auth.error.rateLimitedNoTime');
-  return t('auth.error.rateLimited', { n: String(Math.max(1, Math.ceil(ra / 60))) });
+  return plural('auth.error.rateLimited', Math.max(1, Math.ceil(ra / 60)));
 }
 
-/** Text für gemeinsame Fehlercodes (Login, Signup, Passwortwechsel); null = Code nicht bekannt. @param {any} err */
+/** Text für gemeinsame Fehlercodes (Login, Signup, Passwortwechsel); null = kein gemeinsamer Code, der Aufrufer wählt den Text. @param {any} err */
 export function commonAuthError(err) {
   const code = err?.code;
   if (code === 'RATE_LIMITED') return rateLimitedText(err);
-  if (code === 'BUSY') return t('auth.error.network');
+  if (code === 'BUSY') return t('auth.error.busy');
+  if (code === 'NETWORK') return t('auth.error.network');
+  if (code === 'UNAUTHENTICATED') return t('auth.error.sessionExpired');
+  if (code === 'SERVER') return t('error.generic');
   if (code === 'STORAGE') return t('error.storage');
   return null;
 }

@@ -14,9 +14,23 @@ const toUser = (r) => ({ id: r.id, name: r.name, email: r.email });
 /** @param {any} app @param {any} deps */
 export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, limiter, limits, getIp }) {
   const limited = (c, r) => apiError(c, 429, 'RATE_LIMITED', { 'Retry-After': String(r.retryAfter) });
-  const busy = (err, c) => {
-    if (err?.code === 'BUSY') return apiError(c, 503, 'BUSY');
+  // Fehlerpfad nach dem Reservieren: je nach Ursache andere Reservierungen zurücknehmen
+  const failed = (c, err, { onBusy = [], onError = [] }) => {
+    const isBusy = err?.code === 'BUSY';
+    for (const r of isBusy ? onBusy : onError) r.release();
+    if (isBusy) return apiError(c, 503, 'BUSY');
     throw err;
+  };
+  // In-flight-Grenze (WR-05): 4 gleichzeitige Ableitungen je IP bzw. /64 statt 1, damit Teams hinter
+  // gemeinsamem NAT nicht behindert werden; zwei Quellen belegen höchstens 8 der 34 Hasher-Plätze.
+  const withSlot = async (c, ip, fn) => {
+    const slot = limiter.acquire(`hash:ip:${ip}`, limits.inflightIp);
+    if (!slot.ok) return apiError(c, 503, 'BUSY', { 'Retry-After': '1' });
+    try {
+      return await fn();
+    } finally {
+      slot.release();
+    }
   };
 
   app.get('/api/auth/config', (c) => c.json({ registration: config.registration }));
@@ -26,79 +40,85 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
     if (config.registration === 'closed') return apiError(c, 403, 'REGISTRATION_CLOSED');
     if (!isObj(body)) return apiError(c, 400, 'INVALID_INPUT');
     const ip = getIp(c);
-    if (config.registration === 'code') {
-      const ck = `signup-code:ip:${ip}`;
-      const lim = limiter.check(ck, limits.signupCodeIp);
-      if (lim.limited) return limited(c, lim);
-      const given = typeof body.code === 'string' ? body.code : '';
-      if (!timingSafeEqual(sha(given), sha(config.registrationCode ?? ''))) {
-        limiter.hit(ck, limits.signupCodeIp);
-        return apiError(c, 403, 'REGISTRATION_CODE_INVALID');
+    return withSlot(c, ip, async () => {
+      if (config.registration === 'code') {
+        // Es zählen nur falsche Codes: vorab reservieren, bei gültigem Code zurücknehmen
+        const codeRes = limiter.reserve(`signup-code:ip:${ip}`, limits.signupCodeIp);
+        if (codeRes.limited) return limited(c, codeRes);
+        const given = typeof body.code === 'string' ? body.code : '';
+        if (!timingSafeEqual(sha(given), sha(config.registrationCode ?? ''))) return apiError(c, 403, 'REGISTRATION_CODE_INVALID');
+        codeRes.release();
       }
-    }
-    const { name, email, password } = body;
-    if (!validName(name) || !validEmail(email) || !isValidPassword(password)) return apiError(c, 400, 'INVALID_INPUT');
-    const norm = normEmail(email);
-    const ipKey = `signup:ip:${ip}`;
-    const mailKey = `signup:email:${norm}`;
-    // Billig zuerst: Limits vor der teuren Hash-Ableitung
-    const a = limiter.check(ipKey, limits.signupIp);
-    if (a.limited) return limited(c, a);
-    const b = limiter.check(mailKey, limits.signupEmail);
-    if (b.limited) return limited(c, b);
-    limiter.hit(ipKey, limits.signupIp);
-    limiter.hit(mailKey, limits.signupEmail);
-    try {
-      const hash = await hasher.hashPassword(password);
-      let row;
+      const { name, email, password } = body;
+      if (!validName(name) || !validEmail(email) || !isValidPassword(password)) return apiError(c, 400, 'INVALID_INPUT');
+      const norm = normEmail(email);
+      // Billig zuerst: Limits vor der teuren Hash-Ableitung; jede angenommene Registrierung zählt
+      const ipRes = limiter.reserve(`signup:ip:${ip}`, limits.signupIp);
+      if (ipRes.limited) return limited(c, ipRes);
+      const mailRes = limiter.reserve(`signup:email:${norm}`, limits.signupEmail);
+      if (mailRes.limited) {
+        ipRes.release();
+        return limited(c, mailRes);
+      }
       try {
-        [row] = await sql`insert into users (name, email, email_norm, password_hash)
-          values (${name.trim()}, ${email.trim()}, ${norm}, ${hash}) returning id, name, email`;
+        const hash = await hasher.hashPassword(password);
+        let row;
+        try {
+          [row] = await sql`insert into users (name, email, email_norm, password_hash)
+            values (${name.trim()}, ${email.trim()}, ${norm}, ${hash}) returning id, name, email`;
+        } catch (err) {
+          // Enumeration über EMAIL_TAKEN bewusst akzeptiert (CONTEXT), begrenzt durch die Signup-Limits
+          if (err?.code === '23505' && err?.constraint_name === 'users_email_norm_key') return apiError(c, 409, 'EMAIL_TAKEN');
+          throw err;
+        }
+        const token = await store.rotate(cookie.read(c), row.id);
+        cookie.set(c, token);
+        return c.json({ user: toUser(row) }, 201);
       } catch (err) {
-        // Enumeration über EMAIL_TAKEN bewusst akzeptiert (CONTEXT), begrenzt durch die Signup-Limits
-        if (err?.code === '23505' && err?.constraint_name === 'users_email_norm_key') return apiError(c, 409, 'EMAIL_TAKEN');
-        throw err;
+        return failed(c, err, {});
       }
-      const token = await store.rotate(cookie.read(c), row.id);
-      cookie.set(c, token);
-      return c.json({ user: toUser(row) }, 201);
-    } catch (err) {
-      return busy(err, c);
-    }
+    });
   });
 
+  // Der Versuch wird vor der Ableitung reserviert, nicht erst danach gezählt: sonst passieren
+  // parallele Anfragen alle die Prüfung (TOCTOU, CR-01). Bei Hasher-BUSY bleibt nur die IP-
+  // Reservierung (WR-05), die E-Mail wird frei, damit Lastspitzen keine Konten 15 Minuten sperren.
+  // Die In-flight-Grenze greift vor der Reservierung: Abgewiesene kosten nichts und zählen nicht.
   app.post('/api/auth/login', async (c) => {
     const body = await readJson(c);
     if (!isObj(body) || typeof body.email !== 'string' || typeof body.password !== 'string') return apiError(c, 400, 'INVALID_INPUT');
     const norm = normEmail(body.email);
-    const ipKey = `login:ip:${getIp(c)}`;
-    const mailKey = `login:email:${norm}`;
-    const a = limiter.check(ipKey, limits.loginIp);
-    if (a.limited) return limited(c, a);
-    const b = limiter.check(mailKey, limits.loginEmail);
-    if (b.limited) return limited(c, b);
-    try {
-      const [u] = await sql`select id, name, email, password_hash from users where email_norm = ${norm}`;
-      let ok = false;
-      if (u && typeof body.password === 'string' && pwLen(body.password) <= PW_MAX) ok = await hasher.verifyPassword(body.password, u.password_hash);
-      else await hasher.verifyDummy(body.password); // genau eine Ableitung auch bei unbekanntem Nutzer oder zu langem Passwort
-      if (!ok) {
-        limiter.hit(ipKey, limits.loginIp);
-        limiter.hit(mailKey, limits.loginEmail);
-        return apiError(c, 401, 'INVALID_CREDENTIALS');
+    const ip = getIp(c);
+    return withSlot(c, ip, async () => {
+      const ipRes = limiter.reserve(`login:ip:${ip}`, limits.loginIp);
+      if (ipRes.limited) return limited(c, ipRes);
+      const mailKey = `login:email:${norm}`;
+      const mailRes = limiter.reserve(mailKey, limits.loginEmail);
+      if (mailRes.limited) {
+        ipRes.release();
+        return limited(c, mailRes);
       }
-      limiter.reset(mailKey);
-      if (hasher.needsRehash(u.password_hash)) {
-        const fresh = await hasher.hashPassword(body.password);
-        await sql`update users set password_hash = ${fresh} where id = ${u.id}`;
+      try {
+        const [u] = await sql`select id, name, email, password_hash from users where email_norm = ${norm}`;
+        let ok = false;
+        if (u && pwLen(body.password) <= PW_MAX) ok = await hasher.verifyPassword(body.password, u.password_hash);
+        else await hasher.verifyDummy(body.password); // genau eine Ableitung auch bei unbekanntem Nutzer oder zu langem Passwort
+        if (!ok) return apiError(c, 401, 'INVALID_CREDENTIALS');
+        // Erfolg zählt nicht dauerhaft gegen die IP
+        ipRes.release();
+        limiter.reset(mailKey);
+        if (hasher.needsRehash(u.password_hash)) {
+          const fresh = await hasher.hashPassword(body.password);
+          await sql`update users set password_hash = ${fresh} where id = ${u.id}`;
+        }
+        const remember = body.remember === true;
+        const token = await store.rotate(cookie.read(c), u.id, { remember });
+        cookie.set(c, token, { remember });
+        return c.json({ user: toUser(u) });
+      } catch (err) {
+        return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });
       }
-      const remember = body.remember === true;
-      const token = await store.rotate(cookie.read(c), u.id, { remember });
-      cookie.set(c, token, { remember });
-      return c.json({ user: toUser(u) });
-    } catch (err) {
-      return busy(err, c);
-    }
+    });
   });
 
   app.post('/api/auth/logout', async (c) => {
@@ -121,26 +141,33 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
     if (!isObj(body) || typeof body.oldPassword !== 'string' || !isValidPassword(body.newPassword)) return apiError(c, 400, 'INVALID_INPUT');
     const user = c.get('user');
     const session = c.get('session');
-    const mailKey = `login:email:${normEmail(user.email)}`;
-    const lim = limiter.check(mailKey, limits.loginEmail);
-    if (lim.limited) return limited(c, lim);
-    try {
-      const [u] = await sql`select password_hash from users where id = ${user.id}`;
-      const ok = u && pwLen(body.oldPassword) <= PW_MAX && await hasher.verifyPassword(body.oldPassword, u.password_hash);
-      if (!ok) {
-        limiter.hit(mailKey, limits.loginEmail);
-        return apiError(c, 403, 'INVALID_CREDENTIALS');
+    const ip = getIp(c);
+    return withSlot(c, ip, async () => {
+      // Wie beim Login vor der Ableitung reservieren; beide Routen teilen sich die Limits
+      const ipRes = limiter.reserve(`login:ip:${ip}`, limits.loginIp);
+      if (ipRes.limited) return limited(c, ipRes);
+      const mailRes = limiter.reserve(`login:email:${normEmail(user.email)}`, limits.loginEmail);
+      if (mailRes.limited) {
+        ipRes.release();
+        return limited(c, mailRes);
       }
-      const hash = await hasher.hashPassword(body.newPassword);
-      await sql.begin(async (tx) => {
-        await tx`update users set password_hash = ${hash} where id = ${user.id}`;
-        await tx`delete from sessions where user_id = ${user.id} and token_hash <> ${session.tokenHash}`;
-      });
-      const token = await store.rotate(cookie.read(c), user.id, { remember: session.remember });
-      cookie.set(c, token, { remember: session.remember });
-      return c.body(null, 204);
-    } catch (err) {
-      return busy(err, c);
-    }
+      try {
+        const [u] = await sql`select password_hash from users where id = ${user.id}`;
+        const ok = u && pwLen(body.oldPassword) <= PW_MAX && await hasher.verifyPassword(body.oldPassword, u.password_hash);
+        if (!ok) return apiError(c, 403, 'INVALID_CREDENTIALS');
+        ipRes.release();
+        mailRes.release();
+        const hash = await hasher.hashPassword(body.newPassword);
+        await sql.begin(async (tx) => {
+          await tx`update users set password_hash = ${hash} where id = ${user.id}`;
+          await tx`delete from sessions where user_id = ${user.id} and token_hash <> ${session.tokenHash}`;
+        });
+        const token = await store.rotate(cookie.read(c), user.id, { remember: session.remember });
+        cookie.set(c, token, { remember: session.remember });
+        return c.body(null, 204);
+      } catch (err) {
+        return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });
+      }
+    });
   });
 }

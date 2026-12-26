@@ -53,7 +53,7 @@ export function renderShell(account, gateway) {
   document.querySelector('button[data-action="logout"]')?.addEventListener('click', async (e) => {
     if (pending) return;
     pending = true;
-    // Kein disabled: der Button soll bei einem Fehler den Fokus behalten (2.4.3).
+    // Kein disabled: ein deaktivierter Button kann den Fokus nicht halten (2.4.3).
     const button = /** @type {Element} */ (e.currentTarget);
     button.setAttribute('aria-busy', 'true');
     try {

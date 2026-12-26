@@ -13,6 +13,8 @@ created: 2026-12-25
 
 **Quellen:** `10-CONTEXT.md` (Frontend-Anbindung, gesperrt), `milestones/v1.0-phases/03-shell-auth-kontakte/03-UI-SPEC.md` (Auth-Karte, Fehlerzusammenfassung, Feldmuster), `01-UI-SPEC.md` (Tiefsee), vorhandene Dateien `login.html`, `signup.html`, `settings.html`, `styles/components/{auth,field,chip,error-summary,toast}.css`, `src/i18n/*`.
 
+Aktualisiert 2026-12-26 (Phase 10 Gap-Closure, WR-03/IN-03/IN-04).
+
 **Vererbungsregel:** Tokens, Typografie (14/16/20/28, Gewichte 400/700), Spacing (4..64), Farbrollen, Accent-Liste, Zielgrößen (`--target` 40, `--target-touch` 44), Fokusregeln aus Phase 1 und 3 gelten unverändert. Keine neuen Hex-Literale, keine neuen Farbpaare, keine neuen Komponenten außer den unten genannten Varianten. Alle Neuerungen sind Markup-Varianten bestehender Klassen (`.field`, `.field-hint`, `.field-error`, `.auth-card`, `.auth-hint`, `.chip`, Fehlerzusammenfassung, Toast).
 
 ---
@@ -106,9 +108,13 @@ Ein gemeinsamer Fehlerbereich (Fehlerzusammenfassung aus Phase 3, `role="alert"`
 |----------|-----------|
 | Client-Validierung (leer, ungültige E-Mail) | Feldfehler plus Zusammenfassung wie Phase 3 |
 | 401 `INVALID_CREDENTIALS` | Eine einzige Meldung, nennt nie, ob E-Mail oder Passwort falsch; Passwortfeld wird geleert, Fokus auf Zusammenfassung |
-| 429 `RATE_LIMITED` | Meldung mit Wartezeit aus `Retry-After`: aufgerundet auf Minuten ("in etwa {n} Minuten"); Primärbutton `aria-disabled="true"` (nicht `disabled`, bleibt fokussierbar) bis die Zeit abgelaufen ist, dann wird die Sperre ohne Ansage aufgehoben. Kein Sekunden-Countdown (vermeidet Dauer-Ansagen und Bewegung). Fehlt `Retry-After`: Text ohne Zeitangabe. |
-| Netz-/Serverfehler (Fetch schlägt fehl, 5xx) | "Der Server ist nicht erreichbar. Bitte versuche es gleich noch einmal." Eingaben bleiben erhalten |
-| 403 `CSRF`, 415 | wie Serverfehler (generisch) |
+| 429 `RATE_LIMITED` | Meldung mit Wartezeit aus `Retry-After`: aufgerundet auf Minuten, in Pluralform ("etwa 1 Minute" / "etwa {n} Minuten"); Primärbutton `aria-disabled="true"` (nicht `disabled`, bleibt fokussierbar) bis die Zeit abgelaufen ist, dann wird die Sperre ohne Ansage aufgehoben. Kein Sekunden-Countdown (vermeidet Dauer-Ansagen und Bewegung). Fehlt `Retry-After`: Text ohne Zeitangabe. |
+| `NETWORK` (Fetch schlägt fehl, 502/503/504 ohne bekannten Code) | "Der Server ist nicht erreichbar. Bitte versuche es gleich noch einmal." (`auth.error.network`). Eingaben bleiben erhalten |
+| 503 `BUSY` | "Der Server ist gerade ausgelastet. Bitte versuche es in einem Moment noch einmal." (`auth.error.busy`). Eingaben bleiben erhalten |
+| `SERVER` (unbekannter Code, 500 `INTERNAL`, 403 `CSRF`, 413, 415, `RATE_LIMITED` ohne 429) | "Das hat nicht geklappt. Versuche es noch einmal." (`error.generic`). Eingaben bleiben erhalten |
+| 401 `UNAUTHENTICATED` (Sitzung abgelaufen, Marker wird gelöscht) | "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an." (`auth.error.sessionExpired`). Die Umleitung mit Entwurfserhalt (AUTH-14) folgt in Phase 11 |
+
+Kein Fehlercode zeigt im Servermodus den Speicherfehler-Text (`error.storage`), außer `STORAGE` selbst.
 
 Signup-spezifisch (Zusammenfassung plus Feldzuordnung): 409 `EMAIL_TAKEN` am E-Mail-Feld ("Diese E-Mail-Adresse ist bereits registriert."), 403 `REGISTRATION_CODE_INVALID` am Code-Feld ("Der Team-Code ist nicht gültig."), 403 `REGISTRATION_CLOSED` blendet das Formular auf den Geschlossen-Zustand um, 429 wie Login.
 
@@ -120,7 +126,7 @@ Erfolg: Weiterleitung wie bisher (`safeNext`, sonst Board/Übersicht); kein Erfo
 - Position: eigene `<section aria-labelledby="pw-title">` nach "Darstellung/Tastatur" und vor "Daten"; `hidden` im lokalen Modus und für Gastkonten. Titel `h2` 20/700.
 - Formular (max. 440px, `.stack`): "Aktuelles Passwort" (`autocomplete="current-password"`), "Neues Passwort" (`autocomplete="new-password"`, Hinweis plus Stärke-Hinweis wie oben), "Neues Passwort wiederholen" (`autocomplete="new-password"`). Alle mit Sichtbarkeits-Schalter. Primärbutton "Passwort ändern".
 - Validierung: Wiederholung muss übereinstimmen (Feldfehler); Länge 8..128.
-- Serverfehler: 401 `INVALID_CREDENTIALS` am Feld "Aktuelles Passwort" ("Das aktuelle Passwort ist nicht korrekt."), 429 und Netzfehler wie Login.
+- Serverfehler: 401 `INVALID_CREDENTIALS` am Feld "Aktuelles Passwort" ("Das aktuelle Passwort ist nicht korrekt."), 429, NETWORK, BUSY, SERVER und UNAUTHENTICATED wie Login.
 - Erfolg: Felder leeren, Toast (`role="status"`) "Passwort geändert. Andere Geräte wurden abgemeldet." Fokus bleibt auf dem Primärbutton. Keine Weiterleitung.
 
 ### Barrierefreiheit (WCAG 2.2 AA)
@@ -134,7 +140,7 @@ Erfolg: Weiterleitung wie bisher (`safeNext`, sonst Board/Übersicht); kein Erfo
 
 ## Copywriting Contract
 
-Neue i18n-Schlüssel (identische Schlüsselmenge DE/EN; Fehlercodes `AUTH_CODES` ergänzt um `RATE_LIMITED`, `REGISTRATION_CODE_INVALID`, `REGISTRATION_CLOSED`, `NETWORK`).
+Neue i18n-Schlüssel (identische Schlüsselmenge DE/EN; Fehlercodes `AUTH_CODES` ergänzt um `RATE_LIMITED`, `REGISTRATION_CODE_INVALID`, `REGISTRATION_CLOSED`, `NETWORK`, `UNAUTHENTICATED`, `SERVER`, `BUSY`).
 
 | Schlüssel | DE | EN |
 |-----------|----|----|
@@ -149,9 +155,11 @@ Neue i18n-Schlüssel (identische Schlüsselmenge DE/EN; Fehlercodes `AUTH_CODES`
 | `auth.strength.ok` | Das Passwort erfüllt die Mindestlänge. | The password meets the minimum length. |
 | `auth.strength.long` | Lange Passwörter sind besonders sicher. | Long passwords are especially secure. |
 | `auth.error.credentials` | E-Mail oder Passwort stimmen nicht. Prüfe deine Eingaben und versuche es erneut. | Email or password is incorrect. Check your entries and try again. |
-| `auth.error.rateLimited` | Zu viele Versuche. Bitte warte etwa {n} Minuten und versuche es dann erneut. | Too many attempts. Please wait about {n} minutes and try again. |
+| `auth.error.rateLimited` | Zu viele Versuche. Bitte warte etwa {n} Minuten und versuche es dann erneut. (`one`: Zu viele Versuche. Bitte warte etwa 1 Minute und versuche es dann erneut.) | Too many attempts. Please wait about {n} minutes and try again. (`one`: Too many attempts. Please wait about 1 minute and try again.) |
 | `auth.error.rateLimitedNoTime` | Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut. | Too many attempts. Please wait a moment and try again. |
 | `auth.error.network` | Der Server ist nicht erreichbar. Bitte versuche es gleich noch einmal. | The server cannot be reached. Please try again in a moment. |
+| `auth.error.busy` | Der Server ist gerade ausgelastet. Bitte versuche es in einem Moment noch einmal. | The server is busy right now. Please try again in a moment. |
+| `auth.error.sessionExpired` | Deine Sitzung ist abgelaufen. Bitte melde dich erneut an. | Your session has expired. Please log in again. |
 | `auth.error.emailTaken` | Diese E-Mail-Adresse ist bereits registriert. | This email address is already registered. |
 | `auth.error.codeInvalid` | Der Team-Code ist nicht gültig. | The team code is not valid. |
 | `settings.password.title` | Passwort ändern | Change password |

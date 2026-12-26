@@ -33,20 +33,24 @@ function setup(responses) {
   return { gw, calls, marks };
 }
 
-test('detectServerMode: Server, 404, Netzfehler, Nicht-JSON, Timeout, Cache', async () => {
+test('detectServerMode: Server, 404, Netzfehler, Nicht-JSON, Timeout, 5xx, Cache', async () => {
   resetServerModeCache();
   assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'code' }) }), { server: true, registration: 'code' });
   resetServerModeCache();
   assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(404, {}) }), { server: false });
   resetServerModeCache();
-  assert.deepEqual(await detectServerMode({ fetchImpl: async () => { throw new TypeError('net'); } }), { server: false });
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => { throw new TypeError('net'); } }), { server: false, transient: true });
   resetServerModeCache();
   assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'x' }, { 'content-type': 'text/html' }) }), { server: false });
   resetServerModeCache();
   const slow = (_u, { signal }) => new Promise((_, rej) => signal.addEventListener('abort', () => rej(new Error('abort'))));
-  assert.deepEqual(await detectServerMode({ fetchImpl: slow, timeoutMs: 20 }), { server: false });
+  assert.deepEqual(await detectServerMode({ fetchImpl: slow, timeoutMs: 20 }), { server: false, transient: true });
+  for (const status of [500, 502, 503]) {
+    resetServerModeCache();
+    assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(status, {}) }), { server: false, transient: true }, String(status));
+  }
   // gecacht
-  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'open' }) }), { server: false });
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'open' }) }), { server: false, transient: true });
   resetServerModeCache();
 });
 
@@ -58,7 +62,7 @@ test('logIn: JSON-Request, Marker und Seed', async () => {
   assert.equal(calls[0].init.credentials, 'same-origin');
   assert.equal(calls[0].init.headers['content-type'], 'application/json');
   assert.equal(JSON.parse(calls[0].init.body).email, 'ada@example.org');
-  assert.deepEqual(marks.written, [{ accountId: ID }]);
+  assert.deepEqual(marks.written, [{ accountId: ID, mode: 'server' }]);
   assert.deepEqual(marks.seeded, [ID]);
   assert.equal(acc.isGuest, false);
 });

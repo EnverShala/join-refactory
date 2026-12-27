@@ -46,13 +46,14 @@ async function probe(fetchImpl, timeoutMs) {
   }
 }
 
+const AUTH_ENTRY_PATHS = ['/login', '/signup'];
+
 /**
- * true: kein lokaler Rückfall, sondern "Server nicht erreichbar". Mit Server-Marker bei jeder nicht
- * eindeutigen Antwort, denn lokal würde der Marker gelöscht (WR-03).
- * @param {{ mode?: string } | null} marker @param {string} path ohne .html @param {ServerMode} serverMode
- * @returns {boolean}
+ * true: "Server nicht erreichbar" statt lokalem Rückfall. Server-Marker: jede nicht eindeutige Antwort
+ * (lokal löscht den Marker, WR-03). Ohne Marker auf login/signup: transient (kein stilles lokales Konto, WR-04).
+ * @param {{ mode?: string } | null} marker @param {string} path @param {ServerMode} serverMode
  */
 export function serverUnreachable(marker, path, serverMode) {
   if (marker?.mode === 'server') return Boolean(serverMode.transient || serverMode.ambiguous);
-  return false;
+  return !marker && Boolean(serverMode.transient) && AUTH_ENTRY_PATHS.includes(path);
 }

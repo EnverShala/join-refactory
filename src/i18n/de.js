@@ -528,6 +528,7 @@ export default Object.freeze({
   "auth.error.rateLimited.other": "Zu viele Versuche. Bitte warte etwa {n} Minuten und versuche es dann erneut.",
   "auth.error.rateLimitedNoTime": "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.",
   "auth.error.network": "Der Server ist nicht erreichbar. Bitte versuche es gleich noch einmal.",
+  "auth.error.retry": "Erneut versuchen",
   "auth.error.busy": "Der Server ist gerade ausgelastet. Bitte versuche es in einem Moment noch einmal.",
   "auth.error.sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
   "auth.error.codeInvalid": "Der Team-Code ist nicht gültig.",

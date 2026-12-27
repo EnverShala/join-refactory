@@ -528,6 +528,7 @@ export default Object.freeze({
   "auth.error.rateLimited.other": "Too many attempts. Please wait about {n} minutes and try again.",
   "auth.error.rateLimitedNoTime": "Too many attempts. Please wait a moment and try again.",
   "auth.error.network": "The server cannot be reached. Please try again in a moment.",
+  "auth.error.retry": "Try again",
   "auth.error.busy": "The server is busy right now. Please try again in a moment.",
   "auth.error.sessionExpired": "Your session has expired. Please log in again.",
   "auth.error.codeInvalid": "The team code is not valid.",

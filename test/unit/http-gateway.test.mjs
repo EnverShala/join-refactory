@@ -81,6 +81,22 @@ test('serverUnreachable: Server-Marker bleibt bei vorübergehender oder mehrdeut
   }
 });
 
+// WR-04 (Re-Review): Ohne Marker auf /login und /signup kein stiller Rückfall auf lokale Konten.
+test('serverUnreachable: ohne Marker nur bei vorübergehendem Fehler auf login und signup', () => {
+  for (const path of ['/login', '/signup']) {
+    assert.equal(serverUnreachable(null, path, { server: false, transient: true }), true, path);
+    // Statischer Betrieb (404) und mehrdeutige Antworten (Static-Fallback) bleiben lokal
+    assert.equal(serverUnreachable(null, path, { server: false }), false, path);
+    assert.equal(serverUnreachable(null, path, { server: false, ambiguous: true }), false, path);
+    assert.equal(serverUnreachable(null, path, { server: true, registration: 'open' }), false, path);
+  }
+  for (const path of ['/settings', '/dashboard', '/']) {
+    assert.equal(serverUnreachable(null, path, { server: false, transient: true }), false, path);
+  }
+  // Lokales Konto oder Gast: keine Probe-Abhängigkeit
+  assert.equal(serverUnreachable({ accountId: 'guest' }, '/login', { server: false, transient: true }), false);
+});
+
 test('detectServerMode: verwirft den ungelesenen Body', async () => {
   for (const res of [reply(404, {}), reply(503, {}), reply(200, {}, { 'content-type': 'text/html' })]) {
     resetServerModeCache();

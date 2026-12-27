@@ -17,9 +17,11 @@ import { renderShell, initNavFocus } from './shell.js';
 
 /**
  * Boot-Fehler (z. B. IndexedDB gesperrt): Seite sichtbar machen und Fehler zeigen statt weißer Seite (CR-02).
+ * lockForms sperrt die unverdrahteten Formulare.
  * @param {unknown} err
+ * @param {{ lockForms?: boolean }} [opts]
  */
-export function showBootError(err) {
+export function showBootError(err, { lockForms = false } = {}) {
   document.documentElement.removeAttribute('data-guard');
   const code = /** @type {any} */ (err)?.code;
   let key = 'error.generic';
@@ -30,16 +32,21 @@ export function showBootError(err) {
   box.setAttribute('role', 'alert');
   box.className = 'boot-error';
   box.textContent = msg;
-  (document.querySelector('main') ?? document.body).prepend(box);
+  const host = document.querySelector('main') ?? document.body;
+  if (lockForms) for (const el of host.querySelectorAll('form :is(input, button)')) /** @type {HTMLInputElement} */ (el).disabled = true;
+  if (code === AUTH_CODES.NETWORK) {
+    const retry = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: t('auth.error.retry'), onclick: () => location.reload() });
+    retry.dataset.variant = 'secondary';
+    host.prepend(retry);
+  }
+  host.prepend(box);
 }
 
 const SERVER_PROBE_PATHS = ['/login', '/signup', '/settings'];
 
 /**
  * Gateway-Fassade: statischer Betrieb und Gast -> lokal. Servermodus-Probe nur bei Server-Marker
- * oder ohne Marker auf login, signup, settings. Mit Server-Marker und vorübergehender oder mehrdeutiger
- * Probe-Antwort gibt es keinen Rückfall auf lokal (der würde den Marker löschen), sondern AuthError
- * NETWORK (siehe serverUnreachable).
+ * oder ohne Marker auf login, signup, settings. Bei serverUnreachable kein Rückfall auf lokal, sondern NETWORK.
  * Server-Marker von vor der Einführung von mode gelten als lokal: einmalige Neuanmeldung
  * (vor Phase 10 nie produktiv deployt).
  * @returns {Promise<{ gateway: any, serverMode: { server: boolean, registration?: string } }>}
@@ -102,7 +109,7 @@ export async function bootPage({ guard, onReady }) {
     gateway.guestName = () => t('shell.guest');
     account = await gateway.currentAccount();
   } catch (err) {
-    showBootError(err);
+    showBootError(err, { lockForms: guard === 'public-only' });
     throw err;
   }
 

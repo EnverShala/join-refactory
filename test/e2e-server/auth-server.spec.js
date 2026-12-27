@@ -236,3 +236,35 @@ test('Probe-Ausfall meldet Server-Nutzer nicht ab', async ({ browser }) => {
   await expect(p).toHaveURL(/\/dashboard$/);
   await c.close();
 });
+
+test('Mehrdeutige Probe-Antwort (403 HTML) meldet Server-Nutzer nicht ab', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'wr03');
+  await p.route('**/api/auth/config', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<p>Proxy</p>' }));
+  await p.reload();
+  await expect(p.locator('.boot-error[role="alert"]')).toContainText(NETWORK_TEXT);
+  const marker = JSON.parse((await markers(p)).find(Boolean) ?? 'null');
+  expect(marker?.mode).toBe('server');
+  await c.close();
+});
+
+for (const path of ['/login', '/signup']) {
+  test(`Probe-Ausfall ohne Marker auf ${path}: Fehler statt lokalem Konto`, async ({ browser }) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    await p.route('**/api/auth/config', (r) => r.abort());
+    await p.goto(path);
+    await expect(p.locator('.boot-error[role="alert"]')).toContainText(NETWORK_TEXT);
+    await expect(p.locator('html')).not.toHaveAttribute('data-guard', /.*/);
+    await expect(p.locator('main form [type="submit"]')).toBeDisabled();
+    expect(await markers(p)).toEqual([null, null]);
+    const axe = await new AxeBuilder({ page: p }).withTags(TAGS).analyze();
+    expect(axe.violations).toEqual([]);
+
+    await p.unroute('**/api/auth/config');
+    await p.getByRole('button', { name: 'Erneut versuchen' }).click();
+    await ready(p);
+    await expect(p.locator('.boot-error')).toHaveCount(0);
+    await expect(p.locator('main form [type="submit"]')).toBeEnabled();
+    await c.close();
+  });
+}

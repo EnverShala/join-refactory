@@ -24,8 +24,15 @@ const mkApp = (sql, store) => createApp({ sql, config: { ...config, cookieSecure
 for (const method of ['GET', 'HEAD']) {
   test(`health (${method}) mit Cookie führt keinen Sitzungs-Lookup aus`, async () => {
     const store = stubStore();
-    await mkApp(okSql, store).request('/api/health', { method, headers });
+    const res = await mkApp(okSql, store).request('/api/health', { method, headers });
     assert.equal(store.calls, 0);
+    // WR-01 (Re-Review): HEAD darf nicht am Default-deny scheitern
+    assert.equal(res.status, 200);
+  });
+
+  test(`health (${method}) ohne Cookie: 200`, async () => {
+    const res = await mkApp(okSql, stubStore()).request('/api/health', { method });
+    assert.equal(res.status, 200);
   });
 }
 

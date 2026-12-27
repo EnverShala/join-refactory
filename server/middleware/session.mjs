@@ -3,6 +3,8 @@ import { apiError } from './errors.mjs';
 
 export const PUBLIC_ROUTES = Object.freeze([
   'GET /api/health',
+  // Hono leitet HEAD auf den GET-Handler, c.req.method bleibt aber 'HEAD' (Uptime-Monitore)
+  'HEAD /api/health',
   'GET /api/auth/config',
   'POST /api/auth/signup',
   'POST /api/auth/login',

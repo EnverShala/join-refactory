@@ -40,6 +40,12 @@ created: 2026-12-25
 | AUTH-13 | Passwortwechsel beendet andere Sitzungen | `cd server && node --test test/auth/password-change.db.test.mjs` | ❌ W0 | ⬜ |
 | AUTH-15 | Stärke-Modul, i18n-Parität | `npm run test:unit` | ❌ W0 | ⬜ |
 | UI | Servermodus-Erkennung, Signup je Modus, Passwort ändern, axe | `npm run test:e2e`; `npx playwright test -c playwright.server.config.js` | ❌ W0 | ⬜ |
+| AUTH-11 (CR-01, WR-02, WR-05) | Gap 10-07: reserve/release, Buckets, Verdrängung, acquire, /64 | `cd server && node --test test/auth/rate-limit.test.mjs` | ✅ | ✅ |
+| AUTH-11 (CR-01) | Gap 10-08: Parallelität, In-flight-Grenze, BUSY | `cd server && node --test test/auth/rate-limit-concurrency.test.mjs` | ✅ | ✅ |
+| AUTH-08/12 | Gap 10-09: Cookie-Max-Age aus Konfiguration, Health ohne Session-Lookup | `cd server && node --test test/auth/cookie.test.mjs test/auth/health-session.test.mjs` | ✅ | ✅ |
+| AUTH-09 (CR-02, WR-03, CR-03-Absicherung) | Gap 10-10: Fehlerabbildung, logOut, deleteAccount | `node --test test/unit/http-gateway.test.mjs` | ✅ | ✅ |
+| AUTH-08 (WR-04, IN-06) | Gap 10-12: Marker mit mode, Probe transient | `node --test test/unit/auth-session.test.mjs test/unit/http-gateway.test.mjs` | ✅ | ✅ |
+| UI (CR-02, CR-03, WR-04) | Gap 10-13: Ende-zu-Ende gegen echten Server (`test/e2e-server/auth-server.spec.js`); Gap 10-11 (Fehlertexte) ohne neue Testdatei | `npm run db:test:up && npm run test:e2e:server` | ✅ | ✅ |
 
 ## Wave 0 Requirements
 

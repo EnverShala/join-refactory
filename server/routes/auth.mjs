@@ -52,7 +52,8 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
       const { name, email, password } = body;
       if (!validName(name) || !validEmail(email) || !isValidPassword(password)) return apiError(c, 400, 'INVALID_INPUT');
       const norm = normEmail(email);
-      // Billig zuerst: Limits vor der teuren Hash-Ableitung; jede angenommene Registrierung zählt
+      // Billig zuerst: Limits vor der teuren Hash-Ableitung; jede bearbeitete Registrierung zählt,
+      // Hasher-BUSY und Serverfehler nicht (siehe catch)
       const ipRes = limiter.reserve(`signup:ip:${ip}`, limits.signupIp);
       if (ipRes.limited) return limited(c, ipRes);
       const mailRes = limiter.reserve(`signup:email:${norm}`, limits.signupEmail);
@@ -75,7 +76,9 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
         cookie.set(c, token);
         return c.json({ user: toUser(row) }, 201);
       } catch (err) {
-        return failed(c, err, {});
+        // Wie beim Login (WR-05): BUSY gibt die E-Mail frei, Serverfehler geben beide frei.
+        // EMAIL_TAKEN ist ein regulärer Rückgabepfad und zählt weiterhin.
+        return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });
       }
     });
   });

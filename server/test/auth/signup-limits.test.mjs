@@ -1,4 +1,4 @@
-// Signup-Limits ohne Datenbank: voller Code-Bucket (Re-Review WR-02).
+// Signup-Limits ohne Datenbank: voller Code-Bucket (Re-Review WR-02), Freigabe bei Fehlern (WR-05).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../../app.mjs';
@@ -9,9 +9,10 @@ import { createCountingHasher, signup } from '../helpers/auth.mjs';
 const CODE = 'ein-langer-testcode-123';
 const OK = { name: 'Max', email: 'max@example.de', password: 'geheim123' };
 
-/** sql-Stub: insert liefert eine Zeile. */
-function stubSql() {
+/** sql-Stub: insert liefert eine Zeile, fail() erzwingt einen DB-Fehler. */
+function stubSql({ fail = () => false } = {}) {
   const sql = async () => {
+    if (fail()) throw new Error('db weg');
     return [{ id: '00000000-0000-4000-8000-000000000001', name: 'Max', email: 'max@example.de' }];
   };
   sql.begin = async (fn) => fn(sql);
@@ -45,4 +46,34 @@ test('voller signup-code:ip-Bucket: neue IP mit gültigem Code kommt durch', asy
   }
   const res = await signup(app, { ...OK, code: CODE }, from('10.0.0.7'));
   assert.equal(res.status, 201);
+});
+
+test('Signup: DB-Fehler gibt Reservierungen und In-flight-Platz wieder frei', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  let down = true;
+  const rule = { limit: 1, windowMs: 60000 };
+  const app = build({ sql: stubSql({ fail: () => down }), limits: { signupIp: rule, signupEmail: rule, inflightIp: 1 } });
+  assert.equal((await signup(app, OK)).status, 500);
+  assert.equal((await signup(app, OK)).status, 500);
+  down = false;
+  assert.equal((await signup(app, OK)).status, 201);
+});
+
+test('Signup: BUSY gibt die E-Mail-Reservierung frei, die IP zählt', async () => {
+  const rule = { limit: 2, windowMs: 60000 };
+  const hasher = createCountingHasher();
+  let busy = true;
+  const real = hasher.hashPassword;
+  hasher.hashPassword = async (pw) => {
+    if (busy) throw Object.assign(new Error('busy'), { code: 'BUSY' });
+    return real(pw);
+  };
+  const app = build({ hasher, limits: { signupIp: { limit: 10, windowMs: 60000 }, signupEmail: rule } });
+  for (let i = 0; i < 3; i++) {
+    const res = await signup(app, OK);
+    assert.equal(res.status, 503);
+    assert.equal((await res.json()).error.code, 'BUSY');
+  }
+  busy = false;
+  assert.equal((await signup(app, OK)).status, 201);
 });

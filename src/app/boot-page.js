@@ -10,7 +10,7 @@ import { installStorageNotice } from './storage-notice.js';
 import { createAuthGateway as createLocalGateway } from './auth/local-gateway.js';
 import { ServerAuthGateway } from './auth/http-gateway.js';
 import { AUTH_CODES, AuthError } from './auth/gateway.js';
-import { detectServerMode } from './auth/server-mode.js';
+import { detectServerMode, serverUnreachable } from './auth/server-mode.js';
 import { FLASH_KEY, readSession } from './auth/session.js';
 import { initLegalLinks } from './legal-links.js';
 import { renderShell, initNavFocus } from './shell.js';
@@ -37,8 +37,9 @@ const SERVER_PROBE_PATHS = ['/login', '/signup', '/settings'];
 
 /**
  * Gateway-Fassade: statischer Betrieb und Gast -> lokal. Servermodus-Probe nur bei Server-Marker
- * oder ohne Marker auf login, signup, settings. Mit Server-Marker und vorübergehendem Probe-Fehler
- * gibt es keinen Rückfall auf lokal (der würde den Marker löschen), sondern AuthError NETWORK.
+ * oder ohne Marker auf login, signup, settings. Mit Server-Marker und vorübergehender oder mehrdeutiger
+ * Probe-Antwort gibt es keinen Rückfall auf lokal (der würde den Marker löschen), sondern AuthError
+ * NETWORK (siehe serverUnreachable).
  * Server-Marker von vor der Einführung von mode gelten als lokal: einmalige Neuanmeldung
  * (vor Phase 10 nie produktiv deployt).
  * @returns {Promise<{ gateway: any, serverMode: { server: boolean, registration?: string } }>}
@@ -49,7 +50,7 @@ async function createAuthGateway() {
   const path = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const probe = marker ? marker.mode === 'server' : SERVER_PROBE_PATHS.includes(path);
   const serverMode = probe ? await detectServerMode() : { server: false };
-  if (marker?.mode === 'server' && serverMode.transient) throw new AuthError(AUTH_CODES.NETWORK);
+  if (serverUnreachable(marker, path, serverMode)) throw new AuthError(AUTH_CODES.NETWORK);
   if (!serverMode.server) return { gateway: local, serverMode };
   return { gateway: new ServerAuthGateway({ local }), serverMode };
 }

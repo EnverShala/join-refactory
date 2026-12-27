@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ServerAuthGateway } from '../../src/app/auth/http-gateway.js';
-import { detectServerMode, resetServerModeCache } from '../../src/app/auth/server-mode.js';
+import { detectServerMode, resetServerModeCache, serverUnreachable } from '../../src/app/auth/server-mode.js';
 import { AUTH_CODES, AuthError } from '../../src/app/auth/gateway.js';
 
 const ID = '123e4567-e89b-12d3-a456-426614174000';
@@ -41,7 +41,7 @@ test('detectServerMode: Server, 404, Netzfehler, Nicht-JSON, Timeout, 5xx, Cache
   resetServerModeCache();
   assert.deepEqual(await detectServerMode({ fetchImpl: async () => { throw new TypeError('net'); } }), { server: false, transient: true });
   resetServerModeCache();
-  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'x' }, { 'content-type': 'text/html' }) }), { server: false });
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'x' }, { 'content-type': 'text/html' }) }), { server: false, ambiguous: true });
   resetServerModeCache();
   const slow = (_u, { signal }) => new Promise((_, rej) => signal.addEventListener('abort', () => rej(new Error('abort'))));
   assert.deepEqual(await detectServerMode({ fetchImpl: slow, timeoutMs: 20 }), { server: false, transient: true });
@@ -52,6 +52,33 @@ test('detectServerMode: Server, 404, Netzfehler, Nicht-JSON, Timeout, 5xx, Cache
   // gecacht
   assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { registration: 'open' }) }), { server: false, transient: true });
   resetServerModeCache();
+});
+
+// WR-03 (Re-Review): Nur 404 heisst eindeutig "kein Server"; andere Antworten sind mehrdeutig.
+test('detectServerMode: 4xx ausser 404, Nicht-JSON und JSON ohne registration sind mehrdeutig', async () => {
+  for (const status of [400, 401, 403, 405, 408, 429]) {
+    resetServerModeCache();
+    assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(status, {}) }), { server: false, ambiguous: true }, String(status));
+  }
+  resetServerModeCache();
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, {}, { 'content-type': 'text/html' }) }), { server: false, ambiguous: true });
+  resetServerModeCache();
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(200, { foo: 1 }) }), { server: false, ambiguous: true });
+  resetServerModeCache();
+  assert.deepEqual(await detectServerMode({ fetchImpl: async () => reply(404, {}, { 'content-type': 'text/plain' }) }), { server: false });
+  resetServerModeCache();
+});
+
+test('serverUnreachable: Server-Marker bleibt bei vorübergehender oder mehrdeutiger Probe', () => {
+  const server = { accountId: ID, mode: 'server' };
+  const local = { accountId: ID, mode: 'local' };
+  for (const path of ['/dashboard', '/board', '/login', '/settings']) {
+    assert.equal(serverUnreachable(server, path, { server: false, transient: true }), true, path);
+    assert.equal(serverUnreachable(server, path, { server: false, ambiguous: true }), true, path);
+    assert.equal(serverUnreachable(server, path, { server: false }), false, path);
+    assert.equal(serverUnreachable(server, path, { server: true, registration: 'open' }), false, path);
+    assert.equal(serverUnreachable(local, path, { server: false }), false, path);
+  }
 });
 
 test('detectServerMode: verwirft den ungelesenen Body', async () => {

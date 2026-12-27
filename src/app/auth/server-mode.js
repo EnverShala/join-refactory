@@ -1,9 +1,9 @@
 // @ts-check
 // Servermodus-Erkennung: antwortet GET /api/auth/config mit JSON, läuft die Seite hinter dem Node-Server.
-// Jeder Fehler ergibt { server: false }, blockiert nie. transient: true (Netz, Timeout, 5xx) heisst:
-// Server vermutlich vorhanden, aber gerade nicht erreichbar. 404 und Nicht-JSON gelten als statischer Betrieb.
+// Blockiert nie. Nur 404 heisst eindeutig statischer Betrieb. transient: Netz, Timeout, 5xx.
+// ambiguous: andere 4xx, Nicht-JSON, JSON ohne registration (Proxy oder Static-Fallback).
 
-/** @typedef {{ server: boolean, registration?: string, transient?: boolean }} ServerMode */
+/** @typedef {{ server: boolean, registration?: string, transient?: boolean, ambiguous?: boolean }} ServerMode */
 
 /** @type {Promise<ServerMode> | null} */
 let cached = null;
@@ -29,18 +29,30 @@ async function probe(fetchImpl, timeoutMs) {
   try {
     const res = await fetchImpl('/api/auth/config', { credentials: 'same-origin', signal: ctrl.signal, headers: { accept: 'application/json' } });
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) {
-      // Ungelesenen Body verwerfen, sonst bleibt der Request offen (Netzwerk nie "idle").
+      // Body verwerfen, sonst bleibt der Request offen
       res.body?.cancel().catch(() => {});
-      return res.status >= 500 ? { server: false, transient: true } : { server: false };
+      if (res.status >= 500) return { server: false, transient: true };
+      return res.status === 404 ? { server: false } : { server: false, ambiguous: true };
     }
     const body = await Promise.race([
       res.json(),
       new Promise((_, rej) => ctrl.signal.addEventListener('abort', () => rej(new Error('timeout')))),
     ]);
-    return typeof body?.registration === 'string' ? { server: true, registration: body.registration } : { server: false };
+    return typeof body?.registration === 'string' ? { server: true, registration: body.registration } : { server: false, ambiguous: true };
   } catch {
     return { server: false, transient: true };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * true: kein lokaler Rückfall, sondern "Server nicht erreichbar". Mit Server-Marker bei jeder nicht
+ * eindeutigen Antwort, denn lokal würde der Marker gelöscht (WR-03).
+ * @param {{ mode?: string } | null} marker @param {string} path ohne .html @param {ServerMode} serverMode
+ * @returns {boolean}
+ */
+export function serverUnreachable(marker, path, serverMode) {
+  if (marker?.mode === 'server') return Boolean(serverMode.transient || serverMode.ambiguous);
+  return false;
 }

@@ -1,211 +1,166 @@
 ---
 phase: 10-authentifizierung-und-querschnitt-schutz
-reviewed: 2026-12-26T11:15:07Z
+reviewed: 2026-12-27T10:00:00Z
 depth: standard
-files_reviewed: 47
+files_reviewed: 25
 files_reviewed_list:
-  - server/app.mjs
   - server/auth/cookie.mjs
-  - server/auth/email.mjs
-  - server/auth/password.mjs
-  - server/auth/sessions.mjs
-  - server/main.mjs
-  - server/middleware/csrf.mjs
-  - server/middleware/errors.mjs
   - server/middleware/rate-limit.mjs
   - server/middleware/session.mjs
-  - server/migrations/0005_auth.sql
   - server/routes/auth.mjs
-  - server/test/app.test.mjs
   - server/test/auth/cookie.test.mjs
-  - server/test/auth/csrf.test.mjs
-  - server/test/auth/default-deny.test.mjs
-  - server/test/auth/login.db.test.mjs
-  - server/test/auth/password.test.mjs
-  - server/test/auth/password-change.db.test.mjs
+  - server/test/auth/health-session.test.mjs
   - server/test/auth/rate-limit.test.mjs
-  - server/test/auth/sessions.db.test.mjs
-  - server/test/auth/signup.db.test.mjs
-  - server/test/helpers/auth.mjs
-  - server/test/serve-combined.test.mjs
-  - src/app/auth/common-passwords.js
+  - server/test/auth/rate-limit-concurrency.test.mjs
+  - settings.html
   - src/app/auth/gateway.js
   - src/app/auth/http-gateway.js
-  - src/app/auth/local-gateway.js
   - src/app/auth/server-mode.js
-  - src/app/auth/strength.js
+  - src/app/auth/session.js
   - src/app/boot-page.js
+  - src/app/shell.js
   - src/i18n/de.js
   - src/i18n/en.js
   - src/pages/login.js
   - src/pages/password-toggle.js
   - src/pages/settings.js
-  - src/pages/settings-password.js
   - src/pages/signup.js
-  - signup.html
-  - login.html
-  - settings.html
-  - styles/90-utilities.css
   - test/e2e-server/auth-server.spec.js
+  - test/unit/auth-session.test.mjs
   - test/unit/budget.test.mjs
   - test/unit/http-gateway.test.mjs
-  - test/unit/strength.test.mjs
-  - tools/e2e-server.mjs
-  - tools/e2e-teardown.mjs
 findings:
-  critical: 3
-  warning: 6
-  info: 6
-  total: 15
+  critical: 0
+  warning: 5
+  info: 4
+  total: 9
 status: issues_found
 ---
 
-# Phase 10: Code Review Report
+# Phase 10: Code Review Report (Re-Review nach Gap-Closure 10-07 bis 10-13)
 
-**Reviewed:** 2026-12-26T11:15:07Z
+**Reviewed:** 2026-12-27T10:00:00Z
 **Depth:** standard
-**Files Reviewed:** 47
+**Files Reviewed:** 25
 **Status:** issues_found
 
 ## Summary
 
-Geprüft wurden die Server-Authentifizierung (Hono-App, Sitzungen, Argon2id/scrypt-Hasher, CSRF, Rate-Limit, Default-deny, Migration 0005), das HTTP-Gateway im Frontend samt Servermodus-Erkennung sowie die Seiten Login, Signup und Einstellungen/Passwort.
+Geprüft wurden die Änderungen seit `5243230` an Rate-Limiter, Auth-Routen, Session-Middleware, Cookie, HTTP-Gateway, Servermodus-Probe, Session-Marker, Boot, Shell und den Auth-Seiten, dazu die neuen Tests.
 
-Die Grundbausteine sind solide: Token-Hash in der DB, `__Host-`-Präfix bei Secure, Session-Rotation, Dummy-Ableitung gegen Timing, CSRF fail-closed, Parameter-Obergrenzen beim Parsen gespeicherter Hashes. Drei Punkte sind aber nicht auslieferbar:
+Alle drei Blocker der Vorversion sind behoben. Die Reservierung vor der Ableitung ist synchron und atomar, `release()` ist idempotent und an die Array-Identität gebunden, und die Parallelitätstests decken die Fälle ab. Logout mit ungültiger Sitzung funktioniert, und das Löschen von Server-Konten ist in der UI und im Gateway gesperrt. Neue Blocker gibt es keine.
 
-1. Das Rate-Limit für Login und Passwortwechsel lässt sich durch parallele Requests umgehen (TOCTOU), weil ein Treffer erst nach der teuren Ableitung gezählt wird.
-2. Abmelden scheitert genau in dem Fall, den der Passwortwechsel auslöst (Sitzung serverseitig gelöscht): Der Server antwortet mit 401, das Gateway wirft, und `shell.js` leitet nie auf `/login` weiter.
-3. "Konto löschen" löscht im Servermodus nur lokale Board-Daten und meldet trotzdem "Dein Konto wurde gelöscht". Nutzerzeile, Passwort-Hash und Sitzungen bleiben auf dem Server (DSGVO Art. 17, irreführende UI).
+Offen bleiben fünf Warnungen. Zwei davon sind neu durch die Fixes entstanden: `HEAD /api/health` liefert 401, und die "nie verdrängen, wenn alle am Limit"-Regel macht den Bucket für billige Code-Fehlversuche zu einem DoS-Hebel gegen die Registrierung. Die übrigen drei sind Restfälle von WR-04 (Probe-Klassifikation) und eine uneinheitliche Freigabe der Reservierungen beim Signup.
 
-## Critical Issues
+### Status der früheren Findings
 
-### CR-01: Login- und Passwortwechsel-Rate-Limit per Parallelität umgehbar (TOCTOU)
+| ID (alt) | Thema | Status |
+|---|---|---|
+| CR-01 | Rate-Limit-TOCTOU Login/Passwort | **behoben** (`reserve()` vor der Ableitung, Tests mit 40 parallelen Requests) |
+| CR-02 | Abmelden hängt bei ungültiger Sitzung | **behoben** (UNAUTHENTICATED gilt als Erfolg, `shell.js` fängt ab, E2E-Test) |
+| CR-03 | Konto löschen im Servermodus | **behoben** (Zeile ausgeblendet, `deleteAccount` wirft für Server-Marker). Kleiner Rest in IN-02 |
+| WR-01 | Remember-Cookie fest 30 Tage | **behoben** |
+| WR-02 | IPv6 / Key-Flut | **behoben** (/64, Buckets je Limit-Art, schwächster Eintrag weicht). Neuer Nebeneffekt siehe WR-02 unten |
+| WR-03 | Unbekannte Codes werden zu STORAGE | **behoben** (`NETWORK`, `SERVER`, `UNAUTHENTICATED`) |
+| WR-04 | Probe-Ausfall meldet ab | **weitgehend behoben** (`mode: 'server'`, `transient`). Restfälle siehe WR-03 und WR-04 unten |
+| WR-05 | Globaler Hasher-Semaphor-DoS | **behoben** (In-flight je IP/64, BUSY zählt gegen die IP) |
+| WR-06 | Health mit Cookie 500 statt 503 | **behoben** für GET. HEAD siehe WR-01 unten |
+| IN-03 | Pluralform Rate-Limit | **behoben** |
+| IN-04 | BUSY als "nicht erreichbar" | **behoben** (`auth.error.busy`) |
+| IN-05 | Mindestlänge fest 8 | **behoben** (`PW_MIN`, `pwLen`) |
+| IN-06 | Unnötige Probe im statischen Betrieb | **behoben** (Probe nur mit Server-Marker oder ohne Marker auf login/signup/settings) |
+| IN-01, IN-02 | `deleteOtherSessions`, `app.deps` | nicht im Scope dieses Re-Reviews (Dateien nicht geändert) |
 
-**File:** `server/routes/auth.mjs:76-89` und `server/routes/auth.mjs:125-133`
-**Issue:** `limiter.check()` läuft synchron vor `await sql` und `await hasher.verifyPassword(...)`, `limiter.hit()` aber erst nach Abschluss der Ableitung. Alle Requests, die gleichzeitig ankommen, bestehen den Check, bevor auch nur ein Treffer gezählt ist. Der Hasher lässt 2 laufende plus 32 wartende Ableitungen zu (`server/auth/password.mjs:52`). Ein Angreifer kann also pro Fenster rund 34 Passwörter gegen eine E-Mail testen statt der vorgesehenen 5 (`AUTH_LIMITS.loginEmail`), und das alle 15 Minuten wieder. Beim Passwortwechsel (`/api/auth/password`) gilt dasselbe für das alte Passwort, wenn ein Angreifer eine gestohlene Sitzung hat. Es gibt keinen Test mit parallelen Requests, der das abdeckt.
-**Fix:** Den Versuch vor der Ableitung reservieren und nur bei Erfolg zurücknehmen:
-```js
-const a = limiter.hit(ipKey, limits.loginIp);
-if (a.limited) return limited(c, a);           // hit zählt sofort, Ergebnis enthält diesen Versuch
-const b = limiter.hit(mailKey, limits.loginEmail);
-if (b.limited) return limited(c, b);
-// ... verify ...
-if (ok) limiter.reset(mailKey);
-```
-Dafür `result()` auf `arr.length > limit` umstellen, damit der Versuch, der das Limit erreicht, noch erlaubt ist (oder `limit - 1` vergleichen). Einen Test mit `Promise.all` aus 10 gleichzeitigen Fehlversuchen ergänzen, der höchstens `limit` Ableitungen erwartet (`hasher.state.derivations`).
-
-### CR-02: Abmelden bleibt hängen, wenn die Serversitzung schon ungültig ist (z. B. nach Passwortwechsel)
-
-**File:** `src/app/auth/http-gateway.js:56-63, 96-103`, `server/middleware/session.mjs:4-9`, `src/app/shell.js:51-58`
-**Issue:** `POST /api/auth/logout` steht nicht in `PUBLIC_ROUTES`. Ist die Sitzung abgelaufen oder gelöscht, antwortet der Server mit `401 UNAUTHENTICATED`. Genau das passiert auf allen anderen Geräten nach einem Passwortwechsel ("Andere Geräte wurden abgemeldet"). `UNAUTHENTICATED` steht nicht in `AUTH_CODES`, daher wirft `request()` einen `AuthError(STORAGE)`. `logOut()` löscht im `finally` zwar den Marker, gibt den Fehler aber weiter. In `shell.js` steht `await gateway.logOut()` ohne try/catch, daher werden weder der Flash gesetzt noch `location.replace('/login')` ausgeführt. Der Nutzer klickt "Abmelden" und es passiert nichts sichtbar (Unhandled Rejection), obwohl der Marker schon gelöscht ist. Dasselbe gilt bei einem Netzwerkfehler. Dann bleibt außerdem die Serversitzung gültig, während die UI "abgemeldet" annimmt.
-**Fix:** 401 beim Logout als Erfolg behandeln und den Aufrufer absichern:
-```js
-// http-gateway.js
-async logOut() {
-  const marker = this.session.readSession();
-  try {
-    if (marker && marker.accountId !== GUEST_ID) {
-      await this.request('POST', '/api/auth/logout', {}).catch((e) => {
-        if (e?.code !== 'UNAUTHENTICATED') throw e;
-      });
-    }
-  } finally {
-    this.session.clearSession();
-  }
-}
-```
-Dazu `UNAUTHENTICATED` in `AUTH_CODES` aufnehmen (siehe WR-03). In `shell.js` um `await gateway.logOut()` ein `try { … } finally { … location.replace('/login') }` legen. Alternativ `POST /api/auth/logout` in die Allowlist aufnehmen (der Handler verträgt fehlende Tokens schon).
-
-### CR-03: "Konto löschen" im Servermodus löscht das Serverkonto nicht, meldet aber Erfolg
-
-**File:** `src/app/auth/http-gateway.js:130-133`, Aufruf in `src/app/data-settings.js:227-235`
-**Issue:** `ServerAuthGateway.deleteAccount` leitet an `LocalAuthGateway.deleteAccount` weiter. Dort ist `registry.setDeleting(serverId)` ein No-op (kein lokaler Registry-Eintrag, `registry.js:71`). Gelöscht werden nur die lokale IndexedDB und der Marker. Danach setzt `data-settings.js` den Flash `auth.accountDeleted` ("Dein Konto wurde gelöscht."). Auf dem Server bleiben die `users`-Zeile (Name, E-Mail, Passwort-Hash) und alle Sitzungen erhalten. Das HttpOnly-Cookie ist weiter gültig, und ein erneuter Login funktioniert sofort. Die UI behauptet eine Löschung, die nicht stattfindet. Das verletzt das Recht auf Löschung (DSGVO Art. 17), und der Nutzer bekommt eine falsche Auskunft. Der Code-Kommentar "Server-Kontolöschung folgt später" ändert daran nichts, solange die Funktion in der UI erreichbar ist.
-**Fix:** Bis zur Server-Route die Kontolöschung im Servermodus ausblenden (in `settings.js` analog zu `password-section` steuern) oder eine Route `DELETE /api/auth/me` einführen (Passwortbestätigung, `delete from users where id = …` mit Cascade auf `sessions`, Cookie löschen) und im Gateway zuerst den Server, dann lokal löschen:
-```js
-async deleteAccount(opts) {
-  await this.request('DELETE', '/api/auth/me', {});
-  return this.local.deleteAccount(opts);
-}
-```
+## Narrative Findings (AI reviewer)
 
 ## Warnings
 
-### WR-01: Remember-Cookie hat feste 30 Tage, unabhängig von SESSION_REMEMBER_DAYS
+### WR-01: `HEAD /api/health` antwortet 401 UNAUTHENTICATED
 
-**File:** `server/auth/cookie.mjs:5,17`
-**Issue:** `REMEMBER_MAX_AGE = 30 * 86400` ist fest eingetragen, während `sessionRememberDays` per Konfiguration zwischen 1 und 365 liegen darf (`config.mjs:122`) und die absolute Sitzungsdauer bestimmt (`sessions.mjs:22`). Bei `SESSION_REMEMBER_DAYS=90` verwirft der Browser das Cookie nach 30 Tagen, obwohl die Sitzung noch gültig ist. Bei kleineren Werten lebt das Cookie länger als die Sitzung.
-**Fix:** `maxAge` aus der Konfiguration ableiten: `const rememberMaxAge = config.sessionRememberDays * 86400;` (Hono begrenzt auf 400 Tage, 365 passt).
+**File:** `server/middleware/session.mjs:4-12, 35-40`, Test `server/test/auth/health-session.test.mjs:24-30`
+**Issue:** Mit dem WR-06-Fix überspringt die Session-Middleware ausdrücklich `GET` und `HEAD` auf `/api/health`. `createDefaultDeny` prüft danach aber `` `${c.req.method} ${c.req.path}` `` gegen `PUBLIC_ROUTES`, und dort steht nur `'GET /api/health'`. Hono leitet HEAD zwar auf den GET-Handler, `c.req.method` liefert aber weiterhin `'HEAD'` (`hono/dist/request.js:93`). Nachgeprüft mit `createApp(...).request('/api/health', { method: 'HEAD' })`: GET liefert 200, HEAD liefert 401. Uptime-Monitore und Load-Balancer, die per HEAD prüfen, melden den Dienst als gestört. Der neue Test für HEAD prüft nur `store.calls === 0` und nicht den Status, deshalb fällt der Fehler nicht auf.
+**Fix:**
+```js
+export const PUBLIC_ROUTES = Object.freeze([
+  'GET /api/health',
+  'HEAD /api/health',
+  // ...
+]);
+```
+Alternativ in `createDefaultDeny` HEAD wie GET behandeln (`const m = c.req.method === 'HEAD' ? 'GET' : c.req.method`). Im Test zusätzlich `assert.equal(res.status, 200)` für HEAD prüfen.
 
-### WR-02: Rate-Limit pro voller IPv6-Adresse, außerdem per Key-Flut leerbar
+### WR-02: Voller `signup-code:ip`-Bucket sperrt die Registrierung für alle neuen IPs
 
-**File:** `server/middleware/rate-limit.mjs:13,40,49-62`
-**Issue:** `getClientIp` liefert die volle Adresse. Bei IPv6 verfügt ein Angreifer typischerweise über ein /64, also beliebig viele Adressen, und `loginIp`/`signupIp`/`signupCodeIp` wirken dann nicht. Damit bleibt nur das Limit pro E-Mail. Das lässt sich aber auch leeren: `hit()` verwirft bei mehr als `maxKeys` (10 000) Einträgen die ältesten Keys. Fehlgeschlagene Code-Versuche (`signup-code:ip:*`, ohne Hash-Ableitung, also billig) oder Logins mit Zufalls-E-Mails von rotierenden Adressen schieben den Zähler des Opfers aus der Map, und danach ist das Limit pro E-Mail zurückgesetzt.
-**Fix:** IPv6-Adressen auf das /64-Präfix normalisieren, bevor der Key gebildet wird. Getrennte Maps (oder getrennte `maxKeys`) je Limit-Art verwenden, damit billige IP-Keys keine E-Mail-Zähler verdrängen. Alternativ bei voller Map neue Keys ablehnen bzw. als limitiert werten statt alte zu verwerfen.
+**File:** `server/middleware/rate-limit.mjs:62-77`, `server/routes/auth.mjs:44-50`
+**Issue:** `makeRoom` lehnt neue Schlüssel ab, sobald der Bucket `maxKeys` (10 000) Einträge hat und auch der schwächste am Limit ist. Für `login:email` ist das unkritisch, weil jeder Treffer eine Hash-Ableitung kostet. Ein falscher Registrierungscode kostet dagegen nur `timingSafeEqual` und wird ohne Ableitung abgewiesen. Ein Angreifer mit einem IPv6-/48 hat 65 536 verschiedene /64-Schlüssel. Er braucht 10 000 × 10 = 100 000 billige Requests pro Stunde (die In-flight-Grenze von 4 je /64 bremst das kaum). Danach ist der Bucket voll mit Einträgen am Limit. Jede neue IP bekommt beim Signup im Code-Modus `429 RATE_LIMITED` mit bis zu 3600 s Retry-After, auch mit gültigem Code. Der Kommentar in Zeile 59-60 beschreibt nur den Schutz gegen schwache Fluten. Den Fall "starke Flut" deckt er nicht ab.
+**Fix:** Für IP-Buckets bei vollem Bucket den ältesten oder schwächsten Eintrag immer verdrängen (Verfügbarkeit vor Strenge). Die Ablehnung neuer Schlüssel nur für E-Mail-Buckets behalten, wo jeder Treffer teuer ist. Beispiel: `makeRoom(map, limit, windowMs, { rejectWhenFull })`, wobei `rejectWhenFull` nur für `*:email` gesetzt wird. Zusätzlich einen Test ergänzen, der den Code-Bucket mit `maxKeys: 3` füllt und prüft, dass eine neue IP mit gültigem Code durchkommt.
 
-### WR-03: Unbekannte Server-Codes werden zu STORAGE und erzeugen irreführende Meldungen
+### WR-03: Probe-Antworten mit 4xx oder Nicht-JSON melden Server-Nutzer weiterhin ab
 
-**File:** `src/app/auth/http-gateway.js:10,57-63`, `src/app/auth/gateway.js:4-13`
-**Issue:** `KNOWN` enthält weder `UNAUTHENTICATED` noch `CSRF`, `PAYLOAD_TOO_LARGE`, `INTERNAL` oder `UNSUPPORTED_MEDIA_TYPE`. Alles davon wird zu `STORAGE`, ebenso jeder Netzwerkfehler (Zeile 52). Die UI zeigt dann `error.storage`, im Servermodus also einen Speicherfehler, obwohl die Sitzung abgelaufen ist (z. B. Umbenennen oder Passwortwechsel nach Abmeldung auf einem anderen Gerät) oder der Server nicht erreichbar ist. Der Nutzer wird bei 401 nicht zum Login geleitet.
-**Fix:** `UNAUTHENTICATED` und einen eigenen Netzwerkcode (z. B. `NETWORK`) in `AUTH_CODES` aufnehmen. Bei `UNAUTHENTICATED` zentral den Marker löschen und auf `/login?next=…` umleiten. Für `NETWORK` den vorhandenen Text `auth.error.network` verwenden.
+**File:** `src/app/auth/server-mode.js:31-35`, `src/app/boot-page.js:52-53`
+**Issue:** Als vorübergehend gelten nur Netzwerkfehler, Timeout und `status >= 500`. Jeder andere Nicht-OK-Status (z. B. `429` von einem Reverse-Proxy-Limit, `401/403` von vorgeschalteter Basic-Auth, `408`) und jede 200-Antwort ohne JSON (Wartungsseite eines Proxys) ergeben `{ server: false }` ohne `transient`. Für einen Nutzer mit `mode: 'server'` fällt `createAuthGateway` dann auf das lokale Gateway zurück. Dessen `currentAccount()` findet die Server-UUID nicht in der Registry und löscht den Marker, also genau das Verhalten, das WR-04 verhindern sollte.
+**Fix:** Mit Server-Marker nur ein eindeutiges "kein Server" als statischen Betrieb werten:
+```js
+// server-mode.js
+if (!res.ok || !isJson) {
+  res.body?.cancel().catch(() => {});
+  return res.status === 404 ? { server: false } : { server: false, transient: true };
+}
+```
+Alternativ in `boot-page.js` bei `marker?.mode === 'server' && !serverMode.server` immer `AuthError(NETWORK)` werfen. Der Marker wird dann nur durch Logout oder `401` von `/api/auth/me` gelöscht.
 
-### WR-04: Vorübergehender Ausfall der Servermodus-Probe meldet Server-Nutzer ab
+### WR-04: Probe-Ausfall ohne Marker auf /login und /signup schaltet still in die lokale Simulation
 
-**File:** `src/app/boot-page.js:43-46`, `src/app/auth/server-mode.js:25-40`, `src/app/auth/local-gateway.js:191-199`
-**Issue:** Ein Nicht-Gast-Marker löst die Probe aus. Schlägt sie fehl (Timeout 1500 ms bei langsamem Kaltstart oder ausgelastetem Hasher, kurzer Netzwerkfehler, 5xx), fällt `createAuthGateway` stillschweigend auf das lokale Gateway zurück. Dessen `currentAccount()` findet die Server-UUID nicht in der lokalen Registry und ruft `clearSession()` auf. Der Nutzer ist lokal abgemeldet, wird auf `/login` geleitet und muss sich neu anmelden, obwohl Cookie und Serversitzung gültig sind. Auf einer geschützten Seite fehlt dann auch die Probe (kein Marker), bis er wieder über `/login` geht.
-**Fix:** Den Modus beim Login im Marker mitschreiben (z. B. `{ accountId, mode: 'server' }`). Ist `mode === 'server'` und die Probe scheitert, `showBootError` mit `auth.error.network` anzeigen, statt auf lokal zurückzufallen und den Marker zu löschen.
+**File:** `src/app/boot-page.js:50-53`
+**Issue:** Ohne Marker bleibt `transient` unbeachtet. Scheitert die Probe auf `/signup` oder `/login` (Timeout 1500 ms beim Kaltstart, kurzer Netzausfall), lädt die Seite das lokale Gateway. Ein neuer Nutzer legt dann ein Konto nur in der lokalen IndexedDB an und landet auf dem Dashboard, obwohl der Server existiert. Seine Daten sind nicht auf dem Server, und beim nächsten Seitenaufruf ist nicht erkennbar, dass er nie ein Server-Konto hatte. Auf `/login` bekommt ein echter Server-Nutzer "E-Mail oder Passwort falsch", weil gegen die lokale Registry geprüft wird. Das ist irreführend und kann zu unnötigen Wiederholungen und zum Erreichen des Limits führen.
+**Fix:** Auf `SERVER_PROBE_PATHS` bei `serverMode.transient` ebenfalls `AuthError(NETWORK)` werfen (Boot-Fehler mit `auth.error.network`), statt lokal weiterzumachen:
+```js
+if (serverMode.transient && (marker?.mode === 'server' || (!marker && SERVER_PROBE_PATHS.includes(path)))) {
+  throw new AuthError(AUTH_CODES.NETWORK);
+}
+```
+Wenn das zusammen mit WR-03 umgesetzt wird, muss ein reiner statischer Betrieb eindeutig an `404` erkennbar sein. Das ist bei `serve.mjs` und typischem Static Hosting der Fall.
 
-### WR-05: Globaler Hasher-Semaphor erlaubt einfachen Login-DoS für alle Nutzer
+### WR-05: Signup gibt Reservierungen bei BUSY und Serverfehler nicht frei
 
-**File:** `server/auth/password.mjs:24-44,52`, `server/routes/auth.mjs:17-20`
-**Issue:** Der Semaphor (2 laufend, 32 in der Warteschlange) gilt prozessweit. Wenige Clients mit parallelen Login-Requests (auch mit unbekannten E-Mails, wegen `verifyDummy`) füllen die Warteschlange, und alle anderen Nutzer bekommen `503 BUSY`. Wegen CR-01 zählt das Rate-Limit diese Requests nicht vorab. Die BUSY-Antworten lösen gar keinen `hit()` aus, sodass ein Angreifer endlos BUSY erzeugen kann, ohne je limitiert zu werden.
-**Fix:** Mit CR-01 (Treffer vor der Ableitung zählen) ist der Großteil abgedeckt. Zusätzlich BUSY-Antworten als Treffer für den IP-Key werten und pro IP höchstens eine gleichzeitige Ableitung zulassen.
-
-### WR-06: Health-Check liefert 500 statt 503, wenn ein Cookie mitgesendet wird und die DB hängt
-
-**File:** `server/app.mjs:54,58-65`, `server/middleware/session.mjs:14-24`
-**Issue:** Die Session-Middleware läuft auch für `GET /api/health` und ruft bei gesetztem Cookie `store.lookup()` ohne Zeitlimit auf. Ist die DB weg, wirft der Aufruf (500 INTERNAL). Hängt der Pool, hängt der Request unbegrenzt, und das Zeitlimit aus WR-04 der Vorphase (`withTimeout`) wird so umgangen. Ein Browser mit Sitzung erhält also nie die vorgesehene 503-Antwort.
-**Fix:** Die Health-Route vor der Session-Middleware registrieren oder in `createSessionMiddleware` öffentliche Pfade wie `/api/health` überspringen.
+**File:** `server/routes/auth.mjs:63-79`
+**Issue:** Beim Login nimmt `failed(..., { onError: [ipRes, mailRes] })` die Reservierungen bei Serverfehlern zurück, und bei BUSY wird die E-Mail frei. Beim Signup steht `failed(c, err, {})`: Weder BUSY (Hasher-Warteschlange voll) noch ein DB-Fehler (z. B. Verbindungsabbruch beim `insert`) geben etwas frei. Das Limit `signupEmail` erlaubt nur 3 Versuche pro Stunde. Ein legitimer Nutzer, der zweimal BUSY oder 500 bekommt, ist nach einem dritten Fehlschlag eine Stunde für diese E-Mail gesperrt, ohne dass je eine Registrierung angenommen wurde. Der Kommentar in Zeile 55 ("jede angenommene Registrierung zählt") trifft damit nicht zu.
+**Fix:**
+```js
+} catch (err) {
+  return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });
+}
+```
+(`EMAIL_TAKEN` zählt weiterhin, weil das ein regulärer Rückgabepfad ist.) Dazu einen Test analog zu "DB-Fehler gibt Reservierungen und In-flight-Platz wieder frei" für `/api/auth/signup` ergänzen.
 
 ## Info
 
-### IN-01: Ungenutzte Methode `deleteOtherSessions`, Logik in der Route dupliziert
+### IN-01: `check()` und `hit()` werden im Produktivcode nicht mehr verwendet
 
-**File:** `server/auth/sessions.mjs:72-76`, `server/routes/auth.mjs:137`
-**Issue:** Die Route schreibt das gleiche `delete … token_hash <> …` direkt in die Transaktion. Die Store-Methode wird nicht verwendet.
-**Fix:** Entfernen oder mit einem `q`-Parameter (Transaktion) wiederverwenden.
+**File:** `server/middleware/rate-limit.mjs:91-100`
+**Issue:** Alle Routen nutzen nur noch `reserve()` und `acquire()`. `check` und `hit` werden nur noch in Tests aufgerufen und erweitern die Angriffsfläche für künftige Fehlnutzung, z. B. ein Rückfall auf das TOCTOU-Muster "check, dann hit".
+**Fix:** Entfernen und die Tests auf `reserve()` umstellen, oder als `@internal`/nur für Tests kennzeichnen.
 
-### IN-02: Abhängigkeiten per `app.deps` an die Hono-Instanz gehängt
+### IN-02: "Konto löschen" ist kurz sichtbar und bleibt bei Importfehler sichtbar
 
-**File:** `server/app.mjs:33-39`
-**Issue:** Hono wird um ein eigenes Feld erweitert, das von `main.mjs:96` gelesen wird. Das ist untypisiert und für `@ts-check` ein `any`-Loch.
-**Fix:** `createApp` gibt `{ app, deps }` zurück oder exportiert `store` separat.
+**File:** `src/pages/settings.js:16-38`, `settings.html:118`
+**Issue:** Die Zeile wird erst nach `await import('./settings-password.js')` ausgeblendet, also nachdem `data-guard` entfernt wurde. Bis dahin ist sie sichtbar und fokussierbar (ohne Funktion, weil `initDataSettings` noch nicht läuft). Schlägt der dynamische Import fehl, bricht `init` ab, und die Zeile bleibt dauerhaft als tote Schaltfläche stehen. Das Gateway wirft zwar zur Absicherung `SERVER`, die UI ist aber inkonsistent.
+**Fix:** Die Zeile im HTML standardmäßig mit `hidden` ausliefern und nur für lokale Konten bzw. Gäste einblenden (umgekehrte Logik), oder das Ausblenden vor das `await import` ziehen.
 
-### IN-03: Rate-Limit-Text ohne Pluralform ("etwa 1 Minuten")
+### IN-03: Parameter `plural` in `initStrengthHint` verdeckt den neuen Import
 
-**File:** `src/pages/password-toggle.js:54`, `src/i18n/de.js` (`auth.error.rateLimited`)
-**Issue:** Bei `retryAfter <= 60` ergibt sich "Bitte warte etwa 1 Minuten" bzw. "about 1 minutes".
-**Fix:** `plural('auth.error.rateLimited', n)` mit `.one`/`.other`-Schlüsseln wie bei `auth.strength.short`.
+**File:** `src/pages/password-toggle.js:2, 28-37`
+**Issue:** `plural` wird jetzt aus `i18n.js` importiert (für `rateLimitedText`), `initStrengthHint` erhält aber weiterhin einen gleichnamigen Parameter. Das funktioniert, ist aber verwirrend und doppelt verdrahtet.
+**Fix:** Den Parameter entfernen und den Import nutzen, oder den Parameter umbenennen.
 
-### IN-04: BUSY (503) wird als "Server nicht erreichbar" angezeigt
+### IN-04: Falsches altes Passwort beim Passwortwechsel verbraucht das Login-Kontingent der E-Mail
 
-**File:** `src/pages/password-toggle.js:61`, `src/pages/signup.js:79`
-**Issue:** Der Server ist erreichbar, aber ausgelastet. Der Text führt in die Irre.
-**Fix:** Eigenen Schlüssel, z. B. `auth.error.busy` ("Der Server ist gerade ausgelastet …").
-
-### IN-05: Mindestlänge im Stärke-Hinweis fest auf 8
-
-**File:** `src/pages/password-toggle.js:34`
-**Issue:** `8 - [...input.value].length` dupliziert `PW_MIN` aus `src/app/auth/password.js`. Wird `PW_MIN` geändert, zeigt der Hinweis falsche Zahlen.
-**Fix:** `PW_MIN` und `pwLen` importieren.
-
-### IN-06: Zusätzliche Probe-Requests im rein statischen Betrieb
-
-**File:** `src/app/boot-page.js:43`
-**Issue:** Lokal angemeldete Nutzer (Nicht-Gast-Marker) lösen auf jeder geschützten Seite `GET /api/auth/config` aus, das im statischen Hosting 404 liefert (Konsolenrauschen, zusätzlicher Request vor dem ersten Rendern).
-**Fix:** Mit dem Modusfeld aus WR-04 nur bei `mode === 'server'` proben.
+**File:** `server/routes/auth.mjs:146-153`
+**Issue:** Beide Routen teilen sich `login:email:*`. Fünf Tippfehler im Feld "Aktuelles Passwort" sperren den Login dieser E-Mail für 15 Minuten auf allen Geräten. Das ist gewollt (Kommentar Zeile 146), sollte aber in der UI des Passwortwechsels erkennbar sein, z. B. durch einen Hinweis in der 429-Meldung, dass auch die Anmeldung betroffen ist.
+**Fix:** Entweder eigenen Key `password-change:user:<id>` mit eigenem Limit verwenden oder die Wirkung im Text der Passwortseite dokumentieren.
 
 ---
 
-_Reviewed: 2026-12-26T11:15:07Z_
+_Reviewed: 2026-12-27T10:00:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_

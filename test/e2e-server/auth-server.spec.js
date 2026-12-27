@@ -161,3 +161,78 @@ for (const lang of ['de', 'en']) {
     await c.close();
   });
 }
+
+// Gap-Closure: je Test eigener Kontext und eigener Nutzer.
+const NETWORK_TEXT = 'Der Server ist nicht erreichbar. Bitte versuche es gleich noch einmal.';
+
+/** @param {import('@playwright/test').Browser} browser @param {string} tag */
+async function freshUser(browser, tag) {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto('/signup');
+  await ready(p);
+  await expect(p.locator('#code')).toBeVisible();
+  await p.getByLabel('Name', { exact: true }).fill('Gustav Gap');
+  await p.getByLabel('E-Mail').fill(`e2e-${tag}-${RUN}@example.de`);
+  await p.locator('#code').fill(CODE);
+  await p.locator('#password').fill(PW);
+  await p.getByLabel(/Datenschutzerklärung/).check();
+  await p.getByRole('button', { name: 'Konto erstellen' }).click();
+  await expect(p).toHaveURL(/\/dashboard$/);
+  await booted(p);
+  return { c, p };
+}
+const booted = (p) => p.locator('html[data-ready]').waitFor({ state: 'attached' });
+const markers = (p) =>
+  p.evaluate(() => [sessionStorage.getItem('join.session'), localStorage.getItem('join.session')]);
+
+test('Abmelden mit bereits ungültiger Sitzung leitet beim ersten Klick zum Login', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'cr02');
+  expect((await markers(p)).some(Boolean)).toBe(true);
+  await c.clearCookies();
+  await p.locator('[popovertarget="user-menu"]').click();
+  const logout = p.waitForResponse('**/api/auth/logout');
+  await p.locator('button[data-action="logout"]').click();
+  expect((await logout).status()).toBe(401);
+  await expect(p).toHaveURL(/\/login$/);
+  expect(await markers(p)).toEqual([null, null]);
+  await c.close();
+});
+
+test('Konto löschen ist im Servermodus ausgeblendet', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'cr03');
+  await p.goto('/settings');
+  await booted(p);
+  const del = p.locator('button[data-action="delete-account"]');
+  const clear = p.locator('button[data-action="clear-all"]');
+  await expect(del).toBeHidden();
+  await expect(p.locator('#account-delete-row')).toHaveAttribute('hidden', '');
+  await expect(clear).toBeVisible();
+  expect(await del.boundingBox()).toBeNull();
+
+  // Tastatur: ab der letzten sichtbaren Löschaktion weitertabben, nie auf "Konto löschen"
+  await clear.focus();
+  for (let i = 0; i < 40; i++) {
+    await p.keyboard.press('Tab');
+    await expect(del).not.toBeFocused();
+  }
+  await c.close();
+});
+
+test('Probe-Ausfall meldet Server-Nutzer nicht ab', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'wr04');
+  await p.route('**/api/auth/config', (r) => r.abort());
+  await p.reload();
+  await expect(p.locator('.boot-error[role="alert"]')).toContainText(NETWORK_TEXT);
+  await expect(p).toHaveURL(/\/dashboard$/);
+  const marker = JSON.parse((await markers(p)).find(Boolean) ?? 'null');
+  expect(marker?.accountId).toBeTruthy();
+  expect(marker?.mode).toBe('server');
+
+  await p.unroute('**/api/auth/config');
+  await p.reload();
+  await booted(p);
+  await expect(p.locator('.boot-error')).toHaveCount(0);
+  await expect(p).toHaveURL(/\/dashboard$/);
+  await c.close();
+});

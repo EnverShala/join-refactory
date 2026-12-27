@@ -31,6 +31,11 @@ async function init({ account, gateway, serverMode }) {
     paintState(box);
     announce(t('settings.saved', { name: t(box.checked ? 'settings.shortcuts.on' : 'settings.shortcuts.off').replace(/\.$/, '') }));
   });
+  // Serverseitige Kontolöschung (DELETE /api/auth/me, ACC-04) folgt in Phase 13. Bis dahin wäre
+  // die Aktion irreführend (DSGVO Art. 17), daher blendet hidden sie für Server-Konten aus.
+  if (serverMode?.server && !account?.isGuest) {
+    /** @type {HTMLElement} */ (document.getElementById('account-delete-row')).hidden = true;
+  }
   const repo = await openRepository(account.id);
   initDataSettings({ repo, account, gateway, root: document });
 }

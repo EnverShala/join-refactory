@@ -22,6 +22,9 @@ const bucketName = (key) => {
   return second < 0 ? '' : key.slice(0, second);
 };
 
+// Nur E-Mail-Buckets lehnen bei vollem Bucket ab: Dort kostet jeder Treffer eine Hash-Ableitung.
+const isStrictBucket = (name) => name.endsWith(':email');
+
 const noop = () => {};
 
 /** @param {{ now?: () => number, maxKeys?: number }} [o] maxKeys gilt je Bucket. */
@@ -31,11 +34,17 @@ export function createRateLimiter({ now = Date.now, maxKeys = 10000 } = {}) {
   // Laufende Vorgänge je Schlüssel. Einträge leben nur während eines Requests, daher ohne maxKeys.
   /** @type {Map<string, number>} */
   const inflight = new Map();
+  // Buckets, die bei vollem Bucket mit allen Einträgen am Limit neue Schlüssel ablehnen
+  /** @type {WeakSet<Map<string, number[]>>} */
+  const strictBuckets = new WeakSet();
 
   const bucketOf = (key) => {
     const name = bucketName(key);
     let map = buckets.get(name);
-    if (!map) buckets.set(name, map = new Map());
+    if (!map) {
+      buckets.set(name, map = new Map());
+      if (isStrictBucket(name)) strictBuckets.add(map);
+    }
     return map;
   };
   // Kürzt das Array in-place: seine Identität zeigt release(), ob der Eintrag noch derselbe ist.
@@ -57,7 +66,9 @@ export function createRateLimiter({ now = Date.now, maxKeys = 10000 } = {}) {
   // Schafft im vollen Bucket Platz für einen neuen Schlüssel; liefert sonst das Ablehnungsergebnis.
   // WR-02: Es weicht immer der schwächste Eintrag, Zähler angegriffener Konten (viele Treffer)
   // lassen sich so nicht per Key-Flut leeren. Verfügbarkeit: eine Flut schwacher Schlüssel sperrt
-  // keine neuen Nutzer aus, abgelehnt wird nur, wenn alle Einträge am Limit sind.
+  // keine neuen Nutzer aus. Abgelehnt wird nur in E-Mail-Buckets und nur, wenn alle Einträge am
+  // Limit sind. IP-Buckets verdrängen immer (Re-Review WR-02): Falsche Registrierungscodes kosten
+  // keine Ableitung, eine starke Flut aus vielen /64 würde sonst jede neue IP aussperren.
   // Die linearen Durchläufe laufen nur bei vollem Bucket (höchstens maxKeys Einträge).
   const makeRoom = (map, limit, windowMs) => {
     if (map.size < maxKeys) return null;
@@ -71,7 +82,7 @@ export function createRateLimiter({ now = Date.now, maxKeys = 10000 } = {}) {
         weak = arr;
       }
     }
-    if (weak.length >= limit) return { limited: true, retryAfter: retryIn(weak[0], windowMs) };
+    if (strictBuckets.has(map) && weak.length >= limit) return { limited: true, retryAfter: retryIn(weak[0], windowMs) };
     map.delete(weakKey);
     return null;
   };

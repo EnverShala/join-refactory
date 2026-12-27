@@ -135,18 +135,34 @@ describe('rate limiter: Buckets und volle Map', () => {
     assert.equal(rl.check('b', two).limited, false);
     assert.equal(rl.check('c', two).limited, true);
   });
-  test('alle Einträge am Limit: neuer Schlüssel wird abgelehnt und nicht angelegt', () => {
+  test('E-Mail-Bucket, alle Einträge am Limit: neuer Schlüssel wird abgelehnt und nicht angelegt', () => {
     let t = 0;
     const rl = createRateLimiter({ now: () => t, maxKeys: 3 });
-    for (const key of ['a', 'b', 'c']) for (let i = 0; i < 5; i++) rl.reserve(key, five);
+    const keys = ['a', 'b', 'c'].map((k) => `login:email:${k}`);
+    for (const key of keys) for (let i = 0; i < 5; i++) rl.reserve(key, five);
     t = 500;
-    const r = rl.reserve('neu', five);
+    const r = rl.reserve('login:email:neu', five);
     assert.equal(r.limited, true);
     assert.equal(r.retryAfter, 1);
-    assert.equal(rl.hit('neu', five).limited, true);
+    assert.equal(rl.hit('login:email:neu', five).limited, true);
     assert.equal(rl.size, 3);
-    for (const key of ['a', 'b', 'c']) assert.equal(rl.check(key, five).limited, true);
+    for (const key of keys) assert.equal(rl.check(key, five).limited, true);
   });
+  // WR-02 (Re-Review): billige Fehlversuche (falscher Code) dürfen IP-Buckets nicht dauerhaft sperren
+  for (const bucket of ['signup-code:ip', 'signup:ip', 'login:ip']) {
+    test(`${bucket}, alle Einträge am Limit: neue IP verdrängt den schwächsten Eintrag`, () => {
+      let t = 0;
+      const rl = createRateLimiter({ now: () => t, maxKeys: 3 });
+      for (const ip of ['1', '2', '3']) for (let i = 0; i < 5; i++) { t++; rl.reserve(`${bucket}:${ip}`, five); }
+      t = 500;
+      const r = rl.reserve(`${bucket}:neu`, five);
+      assert.equal(r.limited, false);
+      assert.equal(rl.size, 3);
+      // Der Eintrag mit dem ältesten jüngsten Treffer ('1') ist gewichen, die anderen bleiben gesperrt
+      assert.equal(rl.check(`${bucket}:1`, five).limited, false);
+      for (const ip of ['2', '3']) assert.equal(rl.check(`${bucket}:${ip}`, five).limited, true);
+    });
+  }
   test('abgelaufene Einträge werden vor einer Verdrängung abgeräumt', () => {
     let t = 0;
     const rl = createRateLimiter({ now: () => t, maxKeys: 3 });

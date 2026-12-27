@@ -23,9 +23,9 @@ function withTimeout(promise, ms) {
 }
 
 /**
- * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[] }} deps
+ * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, limiter?: any, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[] }} deps
  */
-export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, hasher, store: injectedStore, csrfContentTypeExceptions = [] }) {
+export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, limiter, hasher, store: injectedStore, csrfContentTypeExceptions = [] }) {
   const app = new Hono();
   const store = injectedStore ?? createSessionStore({ sql, now, ttlHours: config.sessionTtlHours, rememberDays: config.sessionRememberDays });
   const cookie = createSessionCookie(config);
@@ -33,7 +33,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   app.deps = {
     sql, config, store, cookie, now,
     hasher: hasher ?? createPasswordHasher(),
-    limiter: createRateLimiter(),
+    limiter: limiter ?? createRateLimiter(),
     limits: { ...AUTH_LIMITS, ...limits },
     getIp: getIp ?? ((c) => getClientIp(c, { trustProxy: config.trustProxy })),
   };

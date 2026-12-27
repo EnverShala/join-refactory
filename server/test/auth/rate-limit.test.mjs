@@ -8,15 +8,14 @@ describe('rate limiter', () => {
   test('limitiert nach N Treffern, frei nach Fensterablauf, reset leert', () => {
     let t = 0;
     const rl = createRateLimiter({ now: () => t });
-    assert.equal(rl.hit('a', opts).limited, false);
-    assert.equal(rl.hit('a', opts).limited, false);
-    const r = rl.hit('a', opts);
+    for (let i = 0; i < 3; i++) assert.equal(rl.reserve('a', opts).limited, false);
+    const r = rl.reserve('a', opts);
     assert.equal(r.limited, true);
     assert.ok(r.retryAfter > 0);
     assert.equal(rl.check('a', opts).limited, true);
     t = 1500;
     assert.equal(rl.check('a', opts).limited, false);
-    rl.hit('b', opts); rl.hit('b', opts); rl.hit('b', opts);
+    rl.reserve('b', opts); rl.reserve('b', opts); rl.reserve('b', opts);
     rl.reset('b');
     assert.equal(rl.check('b', opts).limited, false);
   });
@@ -27,7 +26,13 @@ describe('rate limiter', () => {
   });
   test('Map überschreitet maxKeys nie', () => {
     const rl = createRateLimiter({ maxKeys: 10 });
-    for (let i = 0; i < 100; i++) { rl.hit(`k${i}`, opts); assert.ok(rl.size <= 10); }
+    for (let i = 0; i < 100; i++) { rl.reserve(`k${i}`, opts); assert.ok(rl.size <= 10); }
+  });
+  // IN-01 (Re-Review): Zählen nur noch atomar per reserve(), kein "check, dann hit"
+  test('kein hit() mehr: gezählt wird nur per reserve()', () => {
+    const rl = createRateLimiter();
+    assert.equal('hit' in rl, false);
+    assert.equal(typeof rl.reserve, 'function');
   });
   test('getClientIp', () => {
     const c = (xff) => ({ req: { header: (n) => (n === 'x-forwarded-for' ? xff : undefined) }, env: {} });
@@ -95,7 +100,7 @@ describe('rate limiter: Buckets und volle Map', () => {
   test('Flut einer Limit-Art verdrängt keine Zähler einer anderen', () => {
     const rl = createRateLimiter({ now: () => 0, maxKeys: 10 });
     const victim = 'login:email:opfer@x';
-    rl.hit(victim, five); rl.hit(victim, five);
+    rl.reserve(victim, five); rl.reserve(victim, five);
     for (let i = 0; i < 100; i++) rl.reserve(`signup-code:ip:${i}`, five);
     assert.equal(rl.size, 11);
     assert.equal(free(rl, victim, five), 3);
@@ -144,7 +149,7 @@ describe('rate limiter: Buckets und volle Map', () => {
     const r = rl.reserve('login:email:neu', five);
     assert.equal(r.limited, true);
     assert.equal(r.retryAfter, 1);
-    assert.equal(rl.hit('login:email:neu', five).limited, true);
+    assert.equal(rl.reserve('login:email:neu', five).limited, true);
     assert.equal(rl.size, 3);
     for (const key of keys) assert.equal(rl.check(key, five).limited, true);
   });

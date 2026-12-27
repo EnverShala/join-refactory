@@ -99,15 +99,12 @@ export function createRateLimiter({ now = Date.now, maxKeys = 10000 } = {}) {
   };
 
   return {
-    /** Zählt nicht. */
+    /**
+     * Nur lesen (Diagnose und Tests), zählt nicht. Gezählt wird ausschließlich atomar per reserve(),
+     * nie "check, dann zählen" (TOCTOU, CR-01).
+     */
     check(key, { limit, windowMs }) {
       return result(prune(bucketOf(key), key, windowMs), limit, windowMs);
-    },
-    /** Zählt einen Treffer und meldet den Zustand danach. */
-    hit(key, { limit, windowMs }) {
-      const map = bucketOf(key);
-      const { arr, full } = add(map, key, prune(map, key, windowMs), limit, windowMs);
-      return full ?? result(arr, limit, windowMs);
     },
     /**
      * Prüft und zählt atomar (synchron), bevor die teure Arbeit startet: genau limit Reservierungen

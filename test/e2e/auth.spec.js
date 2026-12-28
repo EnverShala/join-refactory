@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll, gotoReady } from './helpers.js';
+import { clearAll, gotoReady, waitReady } from './helpers.js';
 
 const USER = { name: 'Anna Beispiel', email: 'anna@example.de', password: 'geheim1234' };
 
@@ -22,6 +22,8 @@ async function signUp(page, user = USER) {
 }
 
 async function logOut(page) {
+  // signUp endet beim URL-Wechsel: der Abmelden-Knopf ist erst nach dem Boot verdrahtet.
+  await waitReady(page);
   await page.locator('[popovertarget="user-menu"]').click();
   await page.locator('button[data-action="logout"]').click();
   await expect(page).toHaveURL(/\/login$/);

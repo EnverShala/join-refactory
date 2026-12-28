@@ -21,6 +21,8 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/board');
   await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+  // Task-Dialog wird erst nach aria-busy verdrahtet.
+  await waitReady(page);
 });
 
 const dlg = (page) => page.locator('dialog.task-dialog');

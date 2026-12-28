@@ -1,5 +1,6 @@
 // @ts-check
 // Übersetzt Speicherfehler in verständliche Toasts (D-11). Kein Top-Level-Zugriff auf DOM-Globals.
+import { notify } from '../ui/notify.js';
 import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
 
@@ -26,10 +27,30 @@ function toastOnce(message, options) {
 }
 
 /**
+ * Servermodus (err.remote): Browser-Speicher-Texte sind dort falsch.
+ * @param {any} err
+ * @returns {string | null | undefined} i18n-Schlüssel; null = behandelt ohne Meldung (Sitzungsablauf);
+ *   undefined = hier nicht zuständig
+ */
+export function remoteMessageKey(err) {
+  if (!err?.remote) return undefined;
+  if (err.code === 'UNAUTHENTICATED') return null;
+  if (err.code === 'STORAGE_UNAVAILABLE') {
+    return err.reason === 'unavailable' ? 'server.error.unreachable' : 'error.generic';
+  }
+  return err.code === 'QUOTA' ? 'error.generic' : undefined;
+}
+
+/**
  * @param {any} err
  * @returns {boolean} true, wenn der Fehler behandelt wurde
  */
 export function reportStorageError(err) {
+  if (err?.remote) {
+    const key = remoteMessageKey(err);
+    if (key) notify(t(key));
+    return key !== undefined;
+  }
   if (err?.code === 'QUOTA') {
     toastOnce(`${t('storage.quota.message')} ${t('storage.quota.export')}`);
     return true;

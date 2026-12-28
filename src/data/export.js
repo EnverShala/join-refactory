@@ -57,8 +57,11 @@ export async function blobToDataUrl(blob) {
 
 const DATA_URL_RE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/;
 
-/** @param {Uint8Array} b @param {string} type */
-function magicMatches(b, type) {
+/**
+ * Prüft die Dateisignatur gegen den deklarierten Typ; der Server nutzt sie auch für Anhänge.
+ * @param {Uint8Array} b @param {string} type
+ */
+export function magicMatches(b, type) {
   const at = (/** @type {number[]} */ sig, off = 0) => sig.every((v, i) => b[off + i] === v);
   switch (type) {
     case 'image/png': return at([0x89, 0x50, 0x4e, 0x47]);

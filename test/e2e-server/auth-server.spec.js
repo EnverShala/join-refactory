@@ -255,8 +255,22 @@ for (const path of ['/login', '/signup']) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p = await c.newPage();
     await p.route('**/api/auth/config', (r) => r.abort());
+    // Screenreader sagen ein role=alert nur verlässlich an, wenn es beim Einfügen schon Text trägt.
+    await p.addInitScript(() => {
+      window.__alerts = [];
+      new MutationObserver((mutations) => {
+        for (const node of mutations.flatMap((m) => [...m.addedNodes])) {
+          if (node.nodeType !== 1) continue;
+          const found = node.matches('[role="alert"]') ? [node] : [...node.querySelectorAll('[role="alert"]')];
+          for (const el of found) window.__alerts.push(el.textContent);
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
     await p.goto(path);
     await expect(p.locator('.boot-error[role="alert"]')).toContainText(NETWORK_TEXT);
+    const alerts = await p.evaluate(() => window.__alerts);
+    expect(alerts.length).toBeGreaterThan(0);
+    for (const text of alerts) expect(text).toContain(NETWORK_TEXT);
     await expect(p.locator('html')).not.toHaveAttribute('data-guard', /.*/);
     await expect(p.locator('main form [type="submit"]')).toBeDisabled();
     expect(await markers(p)).toEqual([null, null]);
@@ -406,3 +420,37 @@ test('Signup: 429 sperrt wie beim Login', async ({ browser }) => {
   expect(calls.n).toBe(1);
   await c.close();
 });
+
+test('Passwortwechsel: Stärke-Hinweis höflich, neuer Text beim Tippen, kein Neuschreiben bei gleicher Stufe', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'strength');
+  await p.clock.install(); // steuert das Entprellen (600 ms)
+  await p.goto('/settings');
+  await booted(p);
+  await expect(p.locator('#password-section')).toBeVisible();
+  await assertStrengthHint(p, p.locator('#pw-new'), p.locator('#new-password-strength'));
+  await c.close();
+});
+
+// PW_MIN = 8, STRONG_LEN = 12 (strength.js): 3 und 4 zu kurz, 8 und 9 "ok", nicht in COMMON_PASSWORDS
+async function assertStrengthHint(p, input, out) {
+  await expect(out).toHaveAttribute('role', 'status');
+  await expect(out).toHaveAttribute('aria-live', 'polite');
+  const type = async (value) => {
+    await input.fill(value);
+    await p.clock.runFor(700);
+  };
+  await type('xqv');
+  await expect(out).toContainText('5');
+  await type('xqvz');
+  await expect(out).toContainText('4');
+  await type('xqvzkrwm');
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
+  await out.evaluate((el) => {
+    window.__mutationen = 0;
+    new MutationObserver((m) => { window.__mutationen += m.length; })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await type('xqvzkrwmt');
+  expect(await p.evaluate(() => window.__mutationen)).toBe(0);
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
+}

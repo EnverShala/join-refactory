@@ -168,3 +168,8 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Manuell prüfen: Nach Tastatur- und Drag-Verschieben mit Konflikt bleibt der Fokus auf derselben Karte.
 - [ ] Info (UI-Check): Kontakt-Dialog sendet die Version vom Öffnen; bei Konflikt bleibt er mit den Eingaben offen, erneutes Speichern überschreibt bewusst.
 - [ ] Entscheidung bestätigen (UI): Links auf /settings#daten in Hilfe und Datenschutz führen Server-Konten bis Phase 13 auf einen ausgeblendeten Abschnitt; Seiten bleiben vorerst unverändert. Vor einer Veröffentlichung nötig: Export/Löschen (DSGVO) aus Phase 13.
+- [ ] Info (Research 11): In der Contract-Suite gibt es keine `replaceAll`/`clearAll`-Fälle und keine handgebauten `restoreDeleted`-Snapshots; statt `caps`-Flags bekommt `createApp` injizierbare Bildprüfung und Meta-Allowlist (streng als Default), nur Tests lockern sie.
+- [ ] Info (Research 11): Für den Browser-Lauf der Contract-Suite startet der E2E-Server zusätzlich eine lockere Instanz auf Port 4175 mit eigener Wegwerf-DB; Port 4174 bleibt streng.
+- [ ] Info (Research 11): Server-Modus darf keine IndexedDB berühren: lokale Konto-Registry wird erst bei Bedarf geöffnet, der Brücken-Seed beim Server-Login entfällt, der Modus hängt am Konto-Objekt.
+- [ ] Info (Research 11): Standard-Labels bekommen feste IDs, damit zwei gleichzeitige Erststarts keine Doppel erzeugen; GIF bleibt serverseitig erlaubt (Parität zu `ATTACHMENT_TYPES`, CONTEXT nennt nur JPEG/PNG/WebP).
+- [ ] Entscheidung bestätigen (Research 11): Anhänge werden mit `private, immutable` ausgeliefert (CONTEXT); nach dem Abmelden kann derselbe Browser einen schon geladenen Anhang noch aus dem Cache zeigen.

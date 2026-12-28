@@ -4,8 +4,8 @@ milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: executing
 stopped_at: Phase 11 UI-SPEC approved
-last_updated: "2026-12-28T23:47:46.361Z"
-last_activity: 2026-12-28 -- Phase 11 planning complete
+last_updated: "2026-12-28T23:49:21.854Z"
+last_activity: 2026-12-28 -- Phase 11 execution started
 progress:
   total_phases: 7
   completed_phases: 3
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Phase 11 — rest api, httprepository und moduswechsel
+**Current focus:** Phase 11 — rest-api-httprepository-und-moduswechsel
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-28 -- Phase 11 planning complete
+Phase: 11 (rest-api-httprepository-und-moduswechsel) — EXECUTING
+Plan: 1 of 14
+Status: Executing Phase 11
+Last activity: 2026-12-28 -- Phase 11 execution started
 
 Progress: [██████████] 100%
 

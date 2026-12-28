@@ -176,9 +176,9 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 11-01-PLAN.md — Fehler-Wire-Format `src/data/wire.js`, Server-onError, `magicMatches` exportiert
-- [ ] 11-02-PLAN.md — `inTx`-Hook in PgEngine, Migration 0006_undo, Undo-Speicher mit TTL und Purge
-- [ ] 11-03-PLAN.md — i18n-Texte der UI-SPEC, Meldungskanal `notify`, Servermodus-Zweig in `reportStorageError`
+- [x] 11-01-PLAN.md — Fehler-Wire-Format `src/data/wire.js`, Server-onError, `magicMatches` exportiert
+- [x] 11-02-PLAN.md — `inTx`-Hook in PgEngine, Migration 0006_undo, Undo-Speicher mit TTL und Purge
+- [x] 11-03-PLAN.md — i18n-Texte der UI-SPEC, Meldungskanal `notify`, Servermodus-Zweig in `reportStorageError`
 
 **Wave 2**
 
@@ -282,7 +282,7 @@ Plans:
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
-| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 0/TBD | Not started | - |
+| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 3/14 | In Progress|  |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

@@ -268,3 +268,24 @@ for (const path of ['/login', '/signup']) {
     await c.close();
   });
 }
+
+// IN-04 (Re-Review): Passwortwechsel und Login teilen sich das Limit je E-Mail; die 429-Meldung sagt das.
+test('Passwortwechsel: 429-Meldung nennt die mitgesperrte Anmeldung', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'in04');
+  await p.goto('/settings');
+  await booted(p);
+  await p.route('**/api/auth/password', (r) => r.fulfill({
+    status: 429,
+    contentType: 'application/json',
+    headers: { 'retry-after': '600' },
+    body: JSON.stringify({ error: { code: 'RATE_LIMITED' } }),
+  }));
+  await p.locator('#pw-old').fill('falsches-passwort-99');
+  await p.locator('#pw-new').fill(PW2);
+  await p.locator('#pw-repeat').fill(PW2);
+  await p.locator('#password-form').getByRole('button', { name: 'Passwort ändern' }).click();
+  const alert = p.locator('#password-form .error-summary[role="alert"]');
+  await expect(alert).toContainText('etwa 10 Minuten');
+  await expect(alert).toContainText('auch die Anmeldung');
+  await c.close();
+});

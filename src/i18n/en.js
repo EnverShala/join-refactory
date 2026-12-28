@@ -539,5 +539,6 @@ export default Object.freeze({
   "settings.password.submit": "Change password",
   "settings.password.mismatch": "The two passwords do not match.",
   "settings.password.wrongCurrent": "The current password is not correct.",
+  "settings.password.rateLimitedLogin": "Signing in to this account is also paused for that time, because both count the same failed attempts.",
   "settings.password.done": "Password changed. Other devices have been signed out.",
 });

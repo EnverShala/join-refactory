@@ -42,9 +42,11 @@ export function initPasswordForm(gateway) {
       announce(t('settings.password.done'));
     } catch (err) {
       const code = /** @type {any} */ (err)?.code;
+      // Login und Passwortwechsel teilen sich das Limit je E-Mail (IN-04): das sagt die Meldung dazu.
+      // Text erst beim Zeichnen bilden, damit der Sprachwechsel (rerender) ihn mitübersetzt.
       const render = code === 'INVALID_CREDENTIALS'
         ? () => showErrors(form, [{ field: 'pw-old', code: 'invalid' }], { messages: { 'pw-old': t('settings.password.wrongCurrent') } })
-        : () => showSummaryOnly(form, commonAuthError(err) ?? t('error.generic'));
+        : () => showSummaryOnly(form, (commonAuthError(err) ?? t('error.generic')) + (code === 'RATE_LIMITED' ? ` ${t('settings.password.rateLimitedLogin')}` : ''));
       render();
       rerender = render;
     }

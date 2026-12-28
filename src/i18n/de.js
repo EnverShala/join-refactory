@@ -539,5 +539,6 @@ export default Object.freeze({
   "settings.password.submit": "Passwort ändern",
   "settings.password.mismatch": "Die beiden Passwörter stimmen nicht überein.",
   "settings.password.wrongCurrent": "Das aktuelle Passwort ist nicht korrekt.",
+  "settings.password.rateLimitedLogin": "Solange ist auch die Anmeldung mit diesem Konto gesperrt, weil beide dieselben Fehlversuche zählen.",
   "settings.password.done": "Passwort geändert. Andere Geräte wurden abgemeldet.",
 });

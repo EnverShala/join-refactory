@@ -64,6 +64,19 @@ export async function gotoClean(page, path) {
 }
 
 /**
+ * Wartet, bis bootPage die Seite verdrahtet hat. Buttons ohne Standardverhalten (Gast-Login,
+ * Passwortschalter, Popover-Auslöser der App) verschlucken sonst einen zu frühen Klick still.
+ */
+export async function waitReady(page) {
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' });
+}
+
+export async function gotoReady(page, path) {
+  await page.goto(path);
+  await waitReady(page);
+}
+
+/**
  * Dekodiert einen PNG-Puffer ohne Bibliothek in einer CSP-freien about:blank-Seite.
  * @param {import('@playwright/test').BrowserContext} context
  * @param {Buffer} pngBuffer
@@ -112,11 +125,13 @@ export async function clearAll(page) {
 
 /** Login als Gast, dann Board öffnen und warten, bis es geladen ist. */
 export async function guestBoard(page) {
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await page.waitForURL(/\/dashboard$/);
   await page.goto('/board');
   await page.locator('.board:not([aria-busy="true"])').waitFor();
+  // aria-busy endet vor dem Ende des Boots (Toolbar, Task-Dialog, Archiv folgen noch).
+  await waitReady(page);
 }
 
 /** columnId -> Task-IDs in DOM-Reihenfolge. */

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll, collectNetwork } from './helpers.js';
+import { clearAll, collectNetwork, waitReady } from './helpers.js';
 import { makeJpegWithExif } from '../fixtures/make-jpeg-exif.mjs';
 import { hasExif } from '../../src/task/image-pipeline.js';
 
@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login');
   await clearAll(page);
+  await waitReady(page);
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/board');

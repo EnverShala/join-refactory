@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { gotoClean } from './helpers.js';
+import { gotoClean, gotoReady, waitReady } from './helpers.js';
 
 // Hinweis: axe prueft Kontrast auf Glasflaechen nicht zuverlaessig (Pitfall 2).
 // Das Gate dafuer ist tools/contrast.mjs (npm run contrast).
@@ -64,7 +64,7 @@ async function prepare(page, { theme, lang, width, guest }) {
   }, [theme, lang]);
   if (guest) {
     // Echter Gast-Login, damit die Demo-Daten gesät sind (sonst nur Leerzustände).
-    await page.goto('/login');
+    await gotoReady(page, '/login');
     await page.getByRole('button', { name: /Gast|guest/i }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.waitForLoadState('networkidle');
@@ -150,10 +150,12 @@ for (const theme of ['dark', 'light']) {
           await page.goto('/login');
           await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
           await page.reload();
+          await waitReady(page);
           await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
           await page.waitForURL(/\/dashboard$/);
           await page.goto('/board');
           await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+          await waitReady(page);
           await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
         });
 
@@ -194,10 +196,12 @@ for (const theme of ['dark', 'light']) {
           await page.goto('/login');
           await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
           await page.reload();
+          await waitReady(page);
           await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
           await page.waitForURL(/\/dashboard$/);
           await page.goto('/board');
           await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+          await waitReady(page);
           await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
         });
 
@@ -233,6 +237,7 @@ for (const theme of ['dark', 'light']) {
         await page.goto('/login');
         await page.evaluate(([th, lg]) => { localStorage.setItem('join.theme', th); localStorage.setItem('join.lang', lg); }, [theme, lang]);
         await page.reload();
+        await waitReady(page);
         await page.locator('button:has-text("Als Gast"), button:has-text("as guest")').first().click();
         await page.waitForURL(/\/dashboard$/);
         await page.locator('[data-action="open-palette"]').waitFor();
@@ -241,6 +246,7 @@ for (const theme of ['dark', 'light']) {
       const toBoard = async (page, query = '') => {
         await page.goto(`/board${query}`);
         await expect(page.locator('.board')).not.toHaveAttribute('aria-busy', 'true');
+        await waitReady(page);
         await page.locator('[data-action="open-palette"]').waitFor();
         await settle(page);
       };

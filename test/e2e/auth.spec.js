@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll } from './helpers.js';
+import { clearAll, gotoReady } from './helpers.js';
 
 const USER = { name: 'Anna Beispiel', email: 'anna@example.de', password: 'geheim1234' };
 
@@ -116,7 +116,7 @@ test('?next wird über safeNext beachtet', async ({ page }) => {
 });
 
 test('Gast: Demo-Daten und Gast-Chip', async ({ page }) => {
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await expect(page.getByText('Demo-Daten, nur lokal in diesem Browser gespeichert.')).toBeVisible();
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -136,7 +136,7 @@ test('Gast: Demo-Daten und Gast-Chip', async ({ page }) => {
 });
 
 test('Passwortschalter wechselt type und Label', async ({ page }) => {
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   const toggle = page.getByRole('button', { name: 'Passwort anzeigen' });
   await toggle.click();
   await expect(page.locator('#password')).toHaveAttribute('type', 'text');
@@ -169,12 +169,16 @@ test('CR-02: gesperrte IndexedDB auf geschützter Seite zeigt Fehler statt weiß
 });
 
 test('WR-05: Kontowechsel in anderem Tab lädt den alten Tab neu', async ({ page, context }) => {
+  // Erst wenn /login fertig verdrahtet ist: ein noch laufender Boot läse sonst den neuen Marker,
+  // leitete nach /dashboard um und bräche das folgende goto ab (ERR_ABORTED).
+  await gotoReady(page, '/login');
   await page.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
   await page.goto('/settings');
   await expect(page.locator('html')).not.toHaveAttribute('data-guard', /.*/);
   await page.waitForLoadState('load');
   const other = await context.newPage();
-  await other.goto('/login');
+  // Seite ohne Guard: /login würde mit gesetztem Marker sofort weiterleiten.
+  await other.goto('/imprint.de');
   // anderes (hier unbekanntes) Konto übernimmt den Marker
   await other.evaluate(() => localStorage.setItem('join.session', JSON.stringify({ accountId: 'other-account' })));
   await expect(page).toHaveURL(/\/login/, { timeout: 15000 });

@@ -18,6 +18,8 @@ Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem 
 
 Phase 9 (PgEngine und Server-Repository) abgeschlossen am 2026-12-25: `PgEngine` führt das unveränderte `Repository` aus `src/data/` auf PostgreSQL aus (globaler Schreib-Lock, `join.by` pro Transaktion, Fehlerabbildung auf Repository-Fehler), Migrationen 0002–0004 (Entitäten, `change_log` mit Triggern, Invarianten als CHECK/Exclusion-Constraints); Contract-Suite, Parallelitäts- und change_log-Nachweise grün, `src/data` per Test DOM-frei (SRV-04).
 
+Phase 10 (Authentifizierung und Querschnitt-Schutz) abgeschlossen am 2026-12-28: echte Registrierung (Modi `open`/`code`/`closed`), Login/Logout mit serverseitiger Sitzung im `__Host-join_session`-Cookie (HttpOnly, SameSite=Lax, Secure in Produktion, Remember per `SESSION_REMEMBER_DAYS`), Argon2id/scrypt-Hashing, gleichförmige Login-Antworten, Drosselung pro IP und E-Mail mit Reservierung vor der Passwort-Ableitung und In-flight-Limit, CSRF-Schutz und Default-deny-Allowlist, Passwortwechsel beendet andere Sitzungen, Stärke-Hinweis ohne Fremddienst; Frontend erkennt den Servermodus per `/api/auth/config` und zeigt ursachengerechte Fehler samt 429-Sperre (AUTH-07 bis AUTH-13, AUTH-15). Offen: manuelle NVDA- und Deploy-Cookie-Prüfung (`10-HUMAN-UAT.md`); AUTH-14 folgt in Phase 11.
+
 ## Current Milestone: v2.0 Backend – gemeinsames Board
 
 **Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
@@ -63,7 +65,7 @@ Phase 9 (PgEngine und Server-Repository) abgeschlossen am 2026-12-25: `PgEngine`
 <!-- v2.0 Backend – gemeinsames Board (Details in REQUIREMENTS.md) -->
 
 - [ ] REST-API mit Hono und PostgreSQL ersetzt den lokalen IndexedDB-Adapter für angemeldete Nutzer (API-01)
-- [ ] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02)
+- [x] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02) — Validated in Phase 10: Authentifizierung und Querschnitt-Schutz (AUTH-14 Sitzungsablauf folgt in Phase 11)
 - [ ] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03)
 
 <!-- Spätere Milestones -->
@@ -144,4 +146,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-25 — Phase 9 PgEngine und Server-Repository abgeschlossen*
+*Last updated: 2026-12-29 — Phase 10 Authentifizierung und Querschnitt-Schutz abgeschlossen*

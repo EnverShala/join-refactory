@@ -14,7 +14,7 @@ const chip = (page, cat) => page.locator(`[popovertarget="filter-${cat}"]`);
 
 /** Legt Tasks direkt über das Repository an und wartet auf das Neurendern. */
 async function mk(page, spec) {
-  return page.evaluate(async (s) => {
+  const id = await page.evaluate(async (s) => {
     const b = window.joinBoard;
     const cols = await b.repo.columns.list();
     const labels = await b.repo.labels.list();
@@ -26,6 +26,9 @@ async function mk(page, spec) {
     await b.settled();
     return created.id;
   }, spec);
+  // settled() wartet nicht auf das Neurendern nach Task-Änderungen: erst die Karte im DOM zählt.
+  await page.locator(`li[data-task-id="${id}"]`).waitFor({ state: 'attached' });
+  return id;
 }
 
 const iso = (offset) => {

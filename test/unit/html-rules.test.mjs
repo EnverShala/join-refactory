@@ -84,3 +84,9 @@ each('WR-05: keine Template-Reste (<built-in …>, {platzhalter}) im statischen 
   const m = /\{[a-zA-Z_][\w.]*\}/.exec(text);
   assert.ok(!m, `${f}: Platzhalter-Rest ${m?.[0]}`);
 });
+
+// IN-02 (Re-Review): "Konto löschen" startet verborgen; settings.js blendet die Zeile erst ein,
+// wenn die Aktion verdrahtet ist und das Konto lokal ist (nie kurz sichtbar oder tot im Servermodus).
+test('settings.html liefert die Zeile "Konto löschen" mit hidden aus', () => {
+  assert.match(html['settings.html'], /<div\b[^>]*\bid="account-delete-row"[^>]*\bhidden\b[^>]*>/);
+});

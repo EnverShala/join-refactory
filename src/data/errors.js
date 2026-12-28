@@ -63,7 +63,7 @@ export class QuotaError extends RepositoryError {
 
 export class StorageUnavailableError extends RepositoryError {
   /**
-   * @param {'unavailable'|'closed'|'version-downgrade'|'blob-unsupported'} [reason]
+   * @param {'unavailable'|'closed'|'version-downgrade'|'blob-unsupported'|'internal'} [reason]
    * @param {{ cause?: unknown }} [options]
    */
   constructor(reason = 'unavailable', { cause } = {}) {

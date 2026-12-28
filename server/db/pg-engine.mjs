@@ -228,13 +228,17 @@ export class PgEngine {
   #sql;
   #by;
   #timeouts;
+  #inTx;
 
   /**
    * @param {any} sql postgres.js-Pool (gehört der App)
-   * @param {{ by?: string | null, lockTimeoutMs?: number, statementTimeoutMs?: number, idleInTxTimeoutMs?: number }} [opts]
+   * @param {{ by?: string | null, lockTimeoutMs?: number, statementTimeoutMs?: number, idleInTxTimeoutMs?: number,
+   *   inTx?: (tx: any, result: any, mode: 'readwrite'|'readonly') => Promise<void> }} [opts]
+   *   inTx läuft in derselben Transaktion nach fn und vor dem Commit; wirft er, wird zurückgerollt.
    */
-  constructor(sql, { by = null, lockTimeoutMs, statementTimeoutMs, idleInTxTimeoutMs } = {}) {
+  constructor(sql, { by = null, lockTimeoutMs, statementTimeoutMs, idleInTxTimeoutMs, inTx } = {}) {
     this.#sql = sql;
+    this.#inTx = inTx;
     this.#by = typeof by === 'string' ? by.slice(0, 64) : null;
     this.#timeouts = {
       lock: ms('lockTimeoutMs', lockTimeoutMs, WRITE_TIMEOUTS.lockMs),
@@ -266,12 +270,16 @@ export class PgEngine {
             set_config('idle_in_transaction_session_timeout', ${t.idle}, true),
             set_config('join.by', ${this.#by ?? ''}, true)`;
           await tx`select pg_advisory_xact_lock(${WRITE_LOCK}::bigint)`;
-          return fn(makeStores(tx, storeNames, true));
+          const result = await fn(makeStores(tx, storeNames, true));
+          await this.#inTx?.(tx, result, 'readwrite');
+          return result;
         });
       }
-      return await this.#sql.begin('isolation level repeatable read read only', (tx) =>
-        fn(makeStores(tx, storeNames, false)),
-      );
+      return await this.#sql.begin('isolation level repeatable read read only', async (tx) => {
+        const result = await fn(makeStores(tx, storeNames, false));
+        await this.#inTx?.(tx, result, 'readonly');
+        return result;
+      });
     } catch (e) {
       throw mapPgError(e);
     }

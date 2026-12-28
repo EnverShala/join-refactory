@@ -1,5 +1,21 @@
 export const BASE = 'http://127.0.0.1:4173';
 
+/**
+ * Die einzige erwartete Konsolenmeldung: Im statischen Betrieb ist die 404 der Modus-Probe das
+ * vertragliche Signal "kein Server" (server-mode.js, WR-03). Der Browser protokolliert sie selbst,
+ * das lässt sich aus der Seite nicht unterdrücken, und eine 200-Attrappe in serve.mjs würde nur den
+ * Testserver verbiegen (im echten Static Hosting bliebe die Meldung).
+ */
+const EXPECTED_STATIC_PROBE = { url: `${BASE}/api/auth/config`, status: /\b404\b/ };
+
+/** @param {import('@playwright/test').ConsoleMessage} msg */
+function isExpectedProbe404(msg) {
+  const { url } = msg.location();
+  if (!url) return false;
+  const { origin, pathname } = new URL(url);
+  return `${origin}${pathname}` === EXPECTED_STATIC_PROBE.url && EXPECTED_STATIC_PROBE.status.test(msg.text());
+}
+
 /** Muss VOR der Navigation aufgerufen werden. */
 export async function collectNetwork(page) {
   const foreign = [];
@@ -21,7 +37,7 @@ export async function collectNetwork(page) {
   });
   page.on('console', (msg) => {
     if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error' && !isExpectedProbe404(msg)) errors.push(msg.text());
   });
   page.on('pageerror', (err) => errors.push(String(err)));
   return {
@@ -45,6 +61,19 @@ export async function gotoClean(page, path) {
   const res = await page.goto(path);
   await page.waitForLoadState('networkidle');
   return res;
+}
+
+/**
+ * Wartet, bis bootPage die Seite verdrahtet hat. Buttons ohne Standardverhalten (Gast-Login,
+ * Passwortschalter, Popover-Auslöser der App) verschlucken sonst einen zu frühen Klick still.
+ */
+export async function waitReady(page) {
+  await page.locator('html[data-ready]').waitFor({ state: 'attached' });
+}
+
+export async function gotoReady(page, path) {
+  await page.goto(path);
+  await waitReady(page);
 }
 
 /**
@@ -96,11 +125,13 @@ export async function clearAll(page) {
 
 /** Login als Gast, dann Board öffnen und warten, bis es geladen ist. */
 export async function guestBoard(page) {
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await page.waitForURL(/\/dashboard$/);
   await page.goto('/board');
   await page.locator('.board:not([aria-busy="true"])').waitFor();
+  // aria-busy endet vor dem Ende des Boots (Toolbar, Task-Dialog, Archiv folgen noch).
+  await waitReady(page);
 }
 
 /** columnId -> Task-IDs in DOM-Reihenfolge. */

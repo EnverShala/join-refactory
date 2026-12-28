@@ -173,3 +173,17 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Info (Research 11): Server-Modus darf keine IndexedDB berühren: lokale Konto-Registry wird erst bei Bedarf geöffnet, der Brücken-Seed beim Server-Login entfällt, der Modus hängt am Konto-Objekt.
 - [ ] Info (Research 11): Standard-Labels bekommen feste IDs, damit zwei gleichzeitige Erststarts keine Doppel erzeugen; GIF bleibt serverseitig erlaubt (Parität zu `ATTACHMENT_TYPES`, CONTEXT nennt nur JPEG/PNG/WebP).
 - [ ] Entscheidung bestätigen (Research 11): Anhänge werden mit `private, immutable` ausgeliefert (CONTEXT); nach dem Abmelden kann derselbe Browser einen schon geladenen Anhang noch aus dem Cache zeigen.
+- [ ] Info (Planung 11): 14 Pläne in 9 Wellen; Server (wire, Engine-Hook, Undo, Routen, Anhänge) und Frontend-Fehlerpfade laufen ab Welle 1 parallel, HttpRepository erst nach den Anhangs-Routen, Moduswechsel und AUTH-14 danach, Server-E2E zuletzt.
+- [ ] Info (Planung 11): Undo-Speicher liegt in `server/db/undo-store.mjs` (statt `server/routes/undo.mjs`), weil er keine Routen enthält; Routen-Dateien `server/routes/entities.mjs` und `server/routes/attachments.mjs`.
+- [ ] Info (Planung 11): JSON-Body-Limit 256 KB für Entitäten-Routen unverändert übernommen; Client-Timeouts 20 s (Lesen/Schreiben) und 60 s (Upload), kein automatischer Retry bei Schreibzugriffen.
+- [ ] Info (Planung 11): Schreibantworten einheitlich Status 200 mit `{ data, events }` (auch bei Anlegen), damit Client und Contract-Suite nur einen Pfad kennen.
+- [ ] Info (Planung 11): Meta-Allowlist getrennt nach Lesen (`seeded`, `labelsSeeded`) und Schreiben (`labelsSeeded`); `selfContactId` und `demoSeeded` sind serverseitig nicht erreichbar.
+- [ ] Info (Planung 11): Seiten öffnen ihr Repository über einen gemeinsamen Helfer `src/app/page-repo.js` (Spaltentitel per i18n, 401-Handler), damit `src/data/` kein i18n und keinen DOM-Code importiert.
+- [ ] Info (Planung 11): SVG mit `Content-Type: image/svg+xml` lehnt bereits die CSRF-Middleware mit 415 ab (Ausnahme nur für Bildtypen der Allowlist); falsche Magic Bytes bei erlaubtem Typ ergeben 422.
+- [ ] Manuell prüfen (Phase 11): Task löschen und sofort auf eine andere Seite wechseln (DELETE mit keepalive); danach ist der Task auch beim zweiten Nutzer weg. Automatisiert nur in Edge, übrige Browser Phase 14.
+- [ ] Info (Planrevision 11): Lösch-Commit beim Tab-Wechsel (visibilitychange) meldet 404/409 wie der Toast-Pfad und lädt neu; nur der Commit beim Verlassen der Seite (pagehide) bleibt still.
+- [ ] Info (Planrevision 11): Nach einer 401 bleiben weitere Aufrufe des HttpRepository offen (kein Browser-Speicher-Text); ohne Handler (Tests) werfen sie UNAUTHENTICATED.
+- [ ] Info (Planrevision 11): Server-E2E "Konto löschen ist im Servermodus ausgeblendet" erwartet jetzt auch den Datenbereich samt "Alle Daten löschen" verborgen; Tab-Schleife startet an einem sichtbaren Element davor.
+- [ ] Info (Planrevision 11): Da `#daten` im HTML `hidden` startet, springt `/settings#daten` lokal per Skript nach dem Einblenden zur Überschrift (Fokus); per lokaler E2E belegt.
+- [ ] Info (Planrevision 11): Plan 11-05 läuft in Welle 3 (statt 2), weil er wie 11-04 `src/board/controller.js` ändert.
+- [ ] Info (Planrevision 11): Quick-Add in eine fremd gelöschte Spalte: das Eingabefeld verschwindet mit der Spalte, der Fokus geht auf die Überschrift der ersten verbliebenen Spalte (sonst auf die Board-Überschrift).

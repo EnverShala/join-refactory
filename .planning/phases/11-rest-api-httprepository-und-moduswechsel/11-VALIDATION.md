@@ -38,21 +38,21 @@ Achtung: Ohne Docker überspringt `npm run test:server` die Tests still. Im Phas
 
 ## Per-Task Verification Map
 
-Die Task-IDs trägt der Planner ein. Die Anforderungen sind den Testdateien so zugeordnet:
+Task-IDs im Format 11-NN-T<Task> (Plan, Task). Ergänzende Unit-Tests: 11-02-T1/T3 (pg-engine, undo-store), 11-03-T2 (notify, storage-notice), 11-04-T1 (task-queue), 11-05-T1 (delete-queue), 11-08-T1/T2 (http-repository), 11-10-T1 (session-expiry), 11-11-T1/T2 (mode-call-sites, settings-daten). Die Anforderungen sind den Testdateien so zugeordnet:
 
-| Requirement | Verhalten | Test Type | Automated Command / Datei | File Exists | Status |
-|-------------|-----------|-----------|---------------------------|-------------|--------|
-| SYNC-01 | Contract-Suite über HTTP | integration | `server/test/contract-http.db.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-01 | Hin- und Rückweg aller Fehlerklassen über das Wire-Format | unit | `test/unit/wire.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-01 | Browser-Lauf mit Cookie und Blob | e2e | `test/e2e-server/contract.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-01 | Zwei Nutzer, ein Board; bei gleicher Version gewinnt genau einer | e2e | `test/e2e-server/shared-board.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-03 | 409 rollt zurück, Ansage und Fokus auf der Karte; schnelle Folge ohne Schein-Konflikt | e2e | `test/e2e-server/move-conflict.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-07 | Undo samt Anhängen und Zuweisungen; fremder Nutzer erhält 404; TTL; zweiter Restore ergibt 409 | integration | `server/test/undo.db.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-07 | Meldung "bereits gelöscht" (Task, Kontakt) | e2e | `test/e2e-server/shared-board.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-08 | Magic Bytes, SVG, Größe, Anzahl; ohne Cookie 401; Header; Löschen entfernt Blobs | integration | `server/test/attachments.db.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-09 | Weiche in `openRepositoryFor`, kein IDB-Zugriff | unit | `test/unit/open-for-account.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-09 | Gast ohne `/api`, Konto ohne `join-*`, Wechsel ohne Datenänderung | e2e | `test/e2e-server/mode.spec.js` | ❌ W0 | ⬜ pending |
-| AUTH-14 | 401 führt zu Hinweis, Rückkehr und Entwurf; fremdes Konto verwirft den Entwurf; fremdes `next` wird abgelehnt | e2e | `test/e2e-server/session-expiry.spec.js` | ❌ W0 | ⬜ pending |
+| Task-ID | Requirement | Verhalten | Test Type | Automated Command / Datei | File Exists | Status |
+|---------|-------------|-----------|-----------|---------------------------|-------------|--------|
+| 11-08-T3 | SYNC-01 | Contract-Suite über HTTP | integration | `server/test/contract-http.db.test.mjs` | ❌ W0 | ⬜ pending |
+| 11-01-T1 | SYNC-01 | Hin- und Rückweg aller Fehlerklassen über das Wire-Format | unit | `test/unit/wire.test.mjs` | ❌ W0 | ⬜ pending |
+| 11-13-T2 | SYNC-01 | Browser-Lauf mit Cookie und Blob | e2e | `test/e2e-server/contract.spec.js` | ❌ W0 | ⬜ pending |
+| 11-13-T3 | SYNC-01 | Zwei Nutzer, ein Board; bei gleicher Version gewinnt genau einer | e2e | `test/e2e-server/shared-board.spec.js` | ❌ W0 | ⬜ pending |
+| 11-14-T2 | SYNC-03 | 409 rollt zurück, Ansage und Fokus auf der Karte; schnelle Folge ohne Schein-Konflikt | e2e | `test/e2e-server/move-conflict.spec.js` | ❌ W0 | ⬜ pending |
+| 11-06-T3 | SYNC-07 | Undo samt Anhängen und Zuweisungen; fremder Nutzer erhält 404; TTL; zweiter Restore ergibt 409 | integration | `server/test/undo.db.test.mjs` | ❌ W0 | ⬜ pending |
+| 11-13-T3 | SYNC-07 | Meldung "bereits gelöscht" (Task, Kontakt) | e2e | `test/e2e-server/shared-board.spec.js` | ❌ W0 | ⬜ pending |
+| 11-07-T2 | SYNC-08 | Magic Bytes, SVG, Größe, Anzahl; ohne Cookie 401; Header; Löschen entfernt Blobs | integration | `server/test/attachments.db.test.mjs` | ❌ W0 | ⬜ pending |
+| 11-09-T1 | SYNC-09 | Weiche in `openRepositoryFor`, kein IDB-Zugriff | unit | `test/unit/open-for-account.test.mjs` | ❌ W0 | ⬜ pending |
+| 11-14-T1 | SYNC-09 | Gast ohne `/api`, Konto ohne `join-*`, Wechsel ohne Datenänderung | e2e | `test/e2e-server/mode.spec.js` | ❌ W0 | ⬜ pending |
+| 11-14-T3 | AUTH-14 | 401 führt zu Hinweis, Rückkehr und Entwurf; fremdes Konto verwirft den Entwurf; fremdes `next` wird abgelehnt | e2e | `test/e2e-server/session-expiry.spec.js` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 

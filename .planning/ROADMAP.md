@@ -30,7 +30,8 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
 - [x] **Phase 8: Server-Fundament** - Server-Gerüst, Docker-Postgres, Migrationen, Konfiguration, Test-DB, same-origin (completed 2026-12-24)
 - [x] **Phase 9: PgEngine und Server-Repository** - Dieselbe Fachlogik auf Postgres, Contract-Suite grün gegen die Datenbank
  (completed 2026-12-25)
-- [x] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit (completed 2026-12-26)
+- [x] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
+ (completed 2026-12-26)
 - [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
 - [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
 - [ ] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte
@@ -171,7 +172,48 @@ Plans:
   5. Der Gast ruft nie `/api` auf, ein angemeldeter Nutzer berührt nie die lokale IndexedDB; ein Wechsel zwischen Gast und Konto verändert keine Daten, und es gibt keinen Rückfall auf IndexedDB im Server-Modus
   6. Läuft die Sitzung ab, landet der Nutzer mit Hinweis auf dem Login und danach wieder auf der vorigen Seite (nur same-origin-Ziele); der Inhalt eines offenen Dialogs geht dabei nicht verloren
 
-**Plans**: TBD
+**Plans**: 14 plans
+Plans:
+**Wave 1**
+
+- [ ] 11-01-PLAN.md — Fehler-Wire-Format `src/data/wire.js`, Server-onError, `magicMatches` exportiert
+- [ ] 11-02-PLAN.md — `inTx`-Hook in PgEngine, Migration 0006_undo, Undo-Speicher mit TTL und Purge
+- [ ] 11-03-PLAN.md — i18n-Texte der UI-SPEC, Meldungskanal `notify`, Servermodus-Zweig in `reportStorageError`
+
+**Wave 2**
+
+- [ ] 11-04-PLAN.md — Move mit `version`, Serialisierung je Karte, Konflikt-/404-Zweige für Karten, Spalten, Labels
+- [ ] 11-06-PLAN.md — Entitäten- und Sonderrouten mit Envelope, Snapshot-Cursor, Meta-Allowlist, Undo per `undoId`
+
+**Wave 3**
+
+- [ ] 11-05-PLAN.md — Fehlerpfade Löschen/Undo/Speichern in Task-Dialog, Archiv, Quick-Add, Anhängen, Kontakten
+- [ ] 11-07-PLAN.md — Anhangs-Routen: roher Upload, Body-Limit, Magic Bytes, Anzahl, geschützte Auslieferung
+
+**Wave 4**
+
+- [ ] 11-08-PLAN.md — `http-client` und `HttpRepository`, Contract-Suite über HTTP
+
+**Wave 5**
+
+- [ ] 11-09-PLAN.md — `openRepositoryFor`, Gateways ohne IndexedDB im Server-Login, Standard-Labels mit festen IDs
+
+**Wave 6**
+
+- [ ] 11-10-PLAN.md — Sitzungsablauf-Kern (`expireSession`, Entwurfs-Speicher), `openPageRepository`, Boot-Fehler sichtbar
+
+**Wave 7**
+
+- [ ] 11-11-PLAN.md — Alle Seiten auf `openPageRepository`, Datenbereich im Servermodus ausgeblendet
+
+**Wave 8**
+
+- [ ] 11-12-PLAN.md — Login-Hinweis, Entwurf sichern/wiederherstellen in Task- und Kontakt-Dialog
+- [ ] 11-13-PLAN.md — Contract-Server 4175, Contract-Suite im Browser, Zwei-Nutzer-E2E
+
+**Wave 9**
+
+- [ ] 11-14-PLAN.md — E2E Moduswechsel, Verschiebe-Konflikt, Sitzungsablauf mit axe; Phasen-Gate
 **UI hint**: yes
 
 ### Phase 12: Sync, Konflikte und Fehler-UX

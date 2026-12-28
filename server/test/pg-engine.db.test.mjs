@@ -522,3 +522,77 @@ test('Timeout-Optionen außerhalb 1..2147483647 ms ergeben RangeError im Konstru
   assert.doesNotThrow(() => new PgEngine({}, { lockTimeoutMs: 2_147_483_647, statementTimeoutMs: 1 }));
   assert.doesNotThrow(() => new PgEngine({}));
 });
+
+describe('PgEngine: inTx-Hook', { skip: await dbSkipReason() }, () => {
+  let db;
+  let sql;
+  before(async () => {
+    db = await createTestDb();
+    sql = db.sql;
+  });
+  after(async () => {
+    await db?.drop();
+  });
+  beforeEach(() => resetDb(sql));
+
+  const columnCount = async () => (await sql`select count(*)::int as n from columns`)[0].n;
+
+  test('wird in readwrite und readonly nach fn mit result und mode aufgerufen', async () => {
+    const calls = [];
+    const engine = new PgEngine(sql, { inTx: async (_tx, result, mode) => { calls.push([result, mode]); } });
+    const c = col();
+    const w = await engine.tx(['columns'], 'readwrite', async (s) => {
+      await s.columns.put(c);
+      calls.push('fn');
+      return 'geschrieben';
+    });
+    const r = await engine.tx(['columns'], 'readonly', async () => 'gelesen');
+    assert.equal(w, 'geschrieben');
+    assert.equal(r, 'gelesen');
+    assert.deepEqual(calls, ['fn', ['geschrieben', 'readwrite'], ['gelesen', 'readonly']]);
+  });
+
+  test('Fehler im Hook rollt die Schreib-Tx vollständig zurück', async () => {
+    const boom = new Error('hook kaputt');
+    const engine = new PgEngine(sql, { inTx: async () => { throw boom; } });
+    await assert.rejects(() => engine.tx(['columns'], 'readwrite', (s) => s.columns.put(col())), (e) => e === boom);
+    assert.equal(await columnCount(), 0);
+    assert.equal((await sql`select count(*)::int as n from change_log`)[0].n, 0);
+  });
+
+  test('SQL-Fehler im Hook läuft durch mapPgError und rollt zurück', async () => {
+    const engine = new PgEngine(sql, { inTx: async (tx) => { await tx`select ${'a\u0000b'}::text`; } });
+    await assert.rejects(() => engine.tx(['columns'], 'readwrite', (s) => s.columns.put(col())), isCode('VALIDATION'));
+    assert.equal(await columnCount(), 0);
+  });
+
+  test('Queries des Hooks laufen in derselben Tx', async () => {
+    let seen;
+    const engine = new PgEngine(sql, {
+      inTx: async (tx) => { [seen] = await tx`select count(*)::int as n from columns`; },
+    });
+    await engine.tx(['columns'], 'readwrite', (s) => s.columns.put(col()));
+    assert.equal(seen.n, 1);
+  });
+
+  test('readonly-Hook sieht denselben Snapshot wie fn', async () => {
+    const writer = new PgEngine(sql);
+    await writer.tx(['columns'], 'readwrite', (s) => s.columns.put(col()));
+    let seq;
+    let inHook;
+    const engine = new PgEngine(sql, {
+      inTx: async (tx) => {
+        [{ seq }] = await tx`select coalesce(max(seq), 0)::int as seq from change_log`;
+        [{ n: inHook }] = await tx`select count(*)::int as n from columns`;
+      },
+    });
+    await engine.tx(['columns'], 'readonly', async (s) => {
+      await s.columns.getAll();
+      await writer.tx(['columns'], 'readwrite', (w) => w.columns.put(col({ order: 'a1' })));
+    });
+    assert.equal(typeof seq, 'number');
+    assert.equal(seq, 1);
+    assert.equal(inHook, 1);
+    assert.equal(await columnCount(), 2);
+  });
+});

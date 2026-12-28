@@ -90,12 +90,13 @@ describe('Migrationsrunner gegen Postgres', { skip }, () => {
     const first = await runMigrations(db.sql);
     assert.ok(first.applied.includes('0001_init.sql'));
     assert.ok(first.applied.includes('0002_entities.sql'));
+    assert.ok(first.applied.includes('0006_undo.sql'));
     const second = await runMigrations(db.sql);
     assert.deepEqual(second.applied, []);
 
     const tables = await db.sql`select table_name from information_schema.tables where table_schema = current_schema()`;
     const names = tables.map((t) => t.table_name);
-    for (const t of ['columns', 'labels', 'contacts', 'tasks', 'attachments', 'attachment_blobs', 'change_log']) {
+    for (const t of ['columns', 'labels', 'contacts', 'tasks', 'attachments', 'attachment_blobs', 'change_log', 'undo_log', 'undo_blobs']) {
       assert.ok(names.includes(t), `Tabelle ${t} fehlt`);
     }
 

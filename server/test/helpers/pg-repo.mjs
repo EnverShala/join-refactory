@@ -12,7 +12,7 @@ export const assertAdapter = {
 
 /** Leert alle Datentabellen (nur im Test; die Engine nutzt nie Truncate). */
 export async function resetDb(sql) {
-  await sql`truncate columns, labels, contacts, tasks, attachments, attachment_blobs, change_log restart identity`;
+  await sql`truncate columns, labels, contacts, tasks, attachments, attachment_blobs, change_log, undo_log, undo_blobs restart identity`;
   await sql`delete from meta where key <> 'schema_origin'`;
 }
 

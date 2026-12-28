@@ -51,8 +51,8 @@ describe('Undo-Speicher', { skip: await dbSkipReason() }, () => {
   async function seedTask(repo) {
     const column = await repo.columns.create({ title: 'C' });
     const task = await repo.tasks.create({ title: 'T', columnId: column.id });
-    const a = await repo.attachments.create({ taskId: task.id, name: 'a.png', type: 'image/png', size: BYTES_A.length, blob: png(BYTES_A) });
-    const b = await repo.attachments.create({ taskId: task.id, name: 'b.png', type: 'image/png', size: BYTES_B.length, blob: png(BYTES_B) });
+    const a = await repo.attachments.create({ taskId: task.id, name: 'a.png', blob: png(BYTES_A) });
+    const b = await repo.attachments.create({ taskId: task.id, name: 'b.png', blob: png(BYTES_B) });
     return { task, a, b };
   }
 
@@ -65,7 +65,7 @@ describe('Undo-Speicher', { skip: await dbSkipReason() }, () => {
   }
 
   const byId = (list) => [...list].sort((x, y) => x.id.localeCompare(y.id));
-  const meta = (list) => byId(list).map(({ blob: _blob, ...rest }) => rest);
+  const meta = (list) => byId(list).map((x) => ({ ...x, blob: null }));
 
   test('TTL beträgt 24 Stunden', () => {
     assert.equal(UNDO_TTL_HOURS, 24);

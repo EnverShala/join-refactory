@@ -8,6 +8,7 @@ import { createApp } from './app.mjs';
 import { loadConfig, ConfigError, redactUrl } from './config.mjs';
 import { createSql } from './db/pool.mjs';
 import { runMigrations, MigrationError } from './db/migrate.mjs';
+import { purgeUndo } from './db/undo-store.mjs';
 
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -92,8 +93,11 @@ export async function start(env = process.env) {
     const { applied } = await runMigrations(sql);
     console.log(`migrate: ${applied.length} neu angewendet`);
     const app = createApp({ sql, config });
-    // Abgelaufene Sitzungen aufräumen: einmal beim Start, dann stündlich
-    const purge = () => app.deps.store.purgeExpired().catch(() => console.error('Sitzungs-Aufräumen fehlgeschlagen.'));
+    // Abgelaufene Sitzungen und Undo-Einträge aufräumen: einmal beim Start, dann stündlich
+    const purge = () => Promise.all([
+      app.deps.store.purgeExpired().catch(() => console.error('Sitzungs-Aufräumen fehlgeschlagen.')),
+      purgeUndo(sql).catch(() => console.error('Undo-Aufräumen fehlgeschlagen.')),
+    ]);
     await purge();
     purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
     purgeTimer.unref();

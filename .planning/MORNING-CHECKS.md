@@ -158,3 +158,13 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Entscheidung bestätigen (Modus): ein Modus pro Seitenstart, kein Rückfall auf IndexedDB; im Server-Modus „Ersetzen“-Import und „Alle Daten löschen“ ausgeblendet bis Phase 13; Standardspalten per `seedColumns`, kein Demo-Seed im Server-Modus.
 - [ ] Info: Lokale IndexedDBs, die Server-Konten über die Phase-10-Brücke angelegt haben, bleiben unangetastet (weder gelesen noch gelöscht); Aufräumen/Übernahme in Phase 13.
 - [ ] Entscheidung bestätigen (AUTH-14): Bei 401 Dialog-Entwurf in `sessionStorage` (nur Formularfelder, keine Anhangs-Bytes), Redirect `/login?next=…&reason=expired` mit Hinweis, nach Login Rückkehr per `safeNext` und Wiederherstellen samt Ansage. Noch nicht hochgeladene Bilder im offenen Dialog gehen dabei verloren.
+- [ ] Info: UI-SPEC Phase 11 ohne Rückfrage erstellt (11-UI-SPEC.md); keine neuen Farben, Abstände oder Komponenten.
+- [ ] Entscheidung bestätigen (UI): Bei offenem modalem Dialog erscheinen Meldungen als Hinweis im Dialog statt als Toast (laut Code liegt die Toast-Region außerhalb und ist dann inert; nicht im Browser geprüft). Betrifft evtl. auch den bestehenden Undo-Toast im Archiv-Dialog.
+- [ ] Entscheidung bestätigen (UI): Im Server-Modus ist der ganze Abschnitt „Daten“ ausgeblendet, also auch der Export (über die CONTEXT-Vorgabe „Ersetzen“/„Alle löschen“ hinaus, bis Phase 13).
+- [ ] Entscheidung bestätigen (UI): Wurde Task oder Kontakt während des Sitzungsablaufs gelöscht, öffnet sich der Anlegen-Dialog mit dem Entwurf.
+- [ ] Info (bis Phase 12): Nach einem Speicher-Konflikt im Task-Dialog überschreibt erneutes Speichern den fremden Stand; der Hinweistext sagt das ausdrücklich.
+- [ ] Manuell prüfen: NVDA und VoiceOver sagen Konflikt-, „bereits gelöscht“- und Undo-Meldungen genau einmal an, mit und ohne offenen Dialog.
+- [ ] Manuell prüfen: Sitzung ablaufen lassen (Task- und Kontakt-Dialog mit Eingaben): Hinweis auf dem Login wird angesagt, nach Anmeldung ist der Entwurf da, Ansage „Entwurf wiederhergestellt“, Fokus im Titel- bzw. Namensfeld.
+- [ ] Manuell prüfen: Nach Tastatur- und Drag-Verschieben mit Konflikt bleibt der Fokus auf derselben Karte.
+- [ ] Info (UI-Check): Kontakt-Dialog sendet die Version vom Öffnen; bei Konflikt bleibt er mit den Eingaben offen, erneutes Speichern überschreibt bewusst.
+- [ ] Entscheidung bestätigen (UI): Links auf /settings#daten in Hilfe und Datenschutz führen Server-Konten bis Phase 13 auf einen ausgeblendeten Abschnitt; Seiten bleiben vorerst unverändert. Vor einer Veröffentlichung nötig: Export/Löschen (DSGVO) aus Phase 13.

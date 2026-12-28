@@ -257,15 +257,30 @@ export async function initBoard({ repo, root }) {
     }
   });
   let pending = false;
-  async function load2() {
+  /** @type {Promise<void> | null} Laufende load2-Neurenderings, damit settled() darauf warten kann. */
+  let renderP = null;
+  function load2() {
     // Synchron prüfen: Events aus dem Commit-Tick, der das Laden ausgelöst hat, liest es ohnehin mit.
     if (loadP) { if (reading) rerenderAgain = true; return; }
     if (pending) return;
     pending = true;
+    const run = (async () => {
+      await Promise.resolve();
+      pending = false;
+      if (loadP) return; // Laden aus demselben Tick rendert alles ohnehin (genau ein Neurendern).
+      try { await rerender(); } catch (error) { console.error(error); }
+    })();
+    // Ein noch laufendes früheres Neurendern bleibt mit erfasst.
+    const all = renderP ? Promise.all([renderP, run]).then(() => {}) : run;
+    renderP = all;
+    all.finally(() => { if (renderP === all) renderP = null; });
+  }
+
+  /** Erfüllt, wenn Laden und Neurendern nach Repository-Änderungen abgeschlossen sind. */
+  async function settled() {
     await Promise.resolve();
-    pending = false;
-    if (loadP) return; // Laden aus demselben Tick rendert alles ohnehin (genau ein Neurendern).
-    try { await rerender(); } catch (error) { console.error(error); }
+    // Schleife: Während des Wartens kann ein weiteres Laden oder Neurendern beginnen.
+    while (loadP || renderP) await (loadP ?? renderP)?.catch(() => {});
   }
 
 
@@ -338,6 +353,6 @@ export async function initBoard({ repo, root }) {
 
   return {
     rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
-    getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled: async () => { await Promise.resolve(); if (loadP) await loadP; },
+    getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled,
   };
 }

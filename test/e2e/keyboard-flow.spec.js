@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll } from './helpers.js';
+import { clearAll, waitReady } from './helpers.js';
 
 /** Tab-Taste bis das aktive Element den Selektor trifft (max. 80 Schritte). */
 async function tabTo(page, selector, text) {
@@ -60,6 +60,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 800 
     await tabTo(page, 'button[type="submit"]');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/dashboard$/);
+    // Die Nav-Links stehen statisch im HTML; den Klick-Merker für den h1-Fokus gibt es erst nach dem Boot.
+    await waitReady(page);
 
     // Navigation zu Kontakte
     await tabTo(page, 'a[href="/contacts"]');

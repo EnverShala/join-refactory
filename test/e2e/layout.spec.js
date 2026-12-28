@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean, guestBoard, clearAll } from './helpers.js';
+import { gotoClean, guestBoard, clearAll, gotoReady } from './helpers.js';
 
 const TARGETS = 'button, a[href]:not(p a):not(dd a), input:not([type="radio"]), select, summary, [role="button"], .segmented-option';
 
@@ -80,7 +80,7 @@ test.describe('Phase 6 bei 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test('Dashboard, Einstellungen und Board-Toolbar ohne horizontalen Scroll, Palette passt', async ({ page }) => {
-    await page.goto('/login');
+    await gotoReady(page, '/login');
     await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     for (const p of ['/dashboard', '/settings', '/board']) {
@@ -194,7 +194,7 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
 
 test('Gastmodus-Hinweis mobil einzeilig, Langfassung bleibt zugänglich', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   for (const p of ['/dashboard', '/board']) {

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean } from './helpers.js';
+import { gotoClean, gotoReady } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
@@ -48,7 +48,7 @@ test('Tastaturfokus hat eine Kontur', async ({ page }) => {
 
 test.describe('Phase 6 Komponenten', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
+    await gotoReady(page, '/login');
     await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto('/board?priority=urgent');

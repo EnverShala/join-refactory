@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: executing
-stopped_at: Completed 10-06-PLAN.md
-last_updated: "2026-12-26T22:49:55.489Z"
+status: ready_to_plan
+stopped_at: Phase 10 complete (13/13) — ready to discuss Phase 11
+last_updated: 2026-12-28T23:06:00.000Z
 last_activity: 2026-12-26 -- Phase 10 execution started
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 23
-  completed_plans: 16
+  completed_plans: 23
   percent: 29
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Phase 10 — authentifizierung-und-querschnitt-schutz
+**Current focus:** Phase 11 — rest api, httprepository und moduswechsel
 
 ## Current Position
 
-Phase: 10 (authentifizierung-und-querschnitt-schutz) — EXECUTING
-Plan: 1 of 13
-Status: Executing Phase 10
-Last activity: 2026-12-28 -- Quick-Task 261228-lhb erledigt: Restpunkte Phase 10
+Phase: 11
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-28
 
 Progress: [██████████] 100%
 
@@ -36,7 +36,7 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total plans completed: 72 (153 Tasks)
+- Total plans completed: 85 (153 Tasks)
 - Zeitraum: 2026-12-22 → 2026-12-23
 
 **By Phase:**

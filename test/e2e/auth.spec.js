@@ -62,7 +62,7 @@ test('Logout, dann Login mit eingefügtem Passwort', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test('Falsches Passwort: allgemeine Meldung, Feld bleibt gefüllt', async ({ page }) => {
+test('Falsches Passwort: allgemeine Meldung, Passwortfeld geleert', async ({ page }) => {
   await signUp(page);
   await logOut(page);
   await page.locator('form[data-ready]').waitFor({ state: 'attached' });
@@ -70,7 +70,9 @@ test('Falsches Passwort: allgemeine Meldung, Feld bleibt gefüllt', async ({ pag
   await page.locator('#password').fill('falschfalsch');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(page.locator('.error-summary')).toContainText('E-Mail oder Passwort stimmt nicht');
-  await expect(page.locator('#password')).toHaveValue('falschfalsch');
+  await expect(page.locator('#password')).toHaveValue('');
+  await expect(page.getByLabel('E-Mail')).toHaveValue(USER.email);
+  await expect(page.locator('.error-summary')).toBeFocused();
   await expect(page.locator('[aria-invalid]')).toHaveCount(0);
 });
 

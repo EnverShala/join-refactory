@@ -9,7 +9,7 @@ Bei `failOnFlakyTests: true` lassen diese Tests `npm run test:e2e` fehlschlagen,
 ## Aus Plan 10-11
 
 - [erledigt, Quick-Task 261228-1to] Flaky (auch in 10-10 gemeldet): `auth.spec.js:171` "WR-05: Kontowechsel in anderem Tab" bricht gelegentlich mit `net::ERR_ABORTED` bei `page.goto('/settings')` ab, der Retry besteht.
-- `10-UI-SPEC.md`, "Login-Fehlerzustände", beschreibt Verhalten, das `login.js` nicht umsetzt (vorbestehend, nicht Teil von WR-03): Bei 429 keine zeitgesteuerte Sperre per `aria-disabled`; bei `INVALID_CREDENTIALS` wird das Passwortfeld nicht geleert. Entscheidung offen: Code oder Vertrag anpassen.
+- [erledigt, Quick-Task 261228-ivr] `10-UI-SPEC.md`, "Login-Fehlerzustände", beschreibt Verhalten, das `login.js` nicht umsetzt (vorbestehend, nicht Teil von WR-03): Bei 429 keine zeitgesteuerte Sperre per `aria-disabled`; bei `INVALID_CREDENTIALS` wird das Passwortfeld nicht geleert. Entscheidung: Code an den Vertrag angepasst (aria-disabled-Sperre mit Retry-After, Default 30 s; Passwort geleert bei INVALID_CREDENTIALS).
 
 ## Aus Plan 10-12: E2E-Fehlschläge außerhalb des Umfangs (erledigt, Quick-Task 261228-1to)
 

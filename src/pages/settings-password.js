@@ -6,7 +6,7 @@ import { toast } from '../ui/toast.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
 import { assessPassword } from '../app/auth/strength.js';
 import { isValidPassword } from '../app/auth/password.js';
-import { initPasswordToggles, initStrengthHint, commonAuthError } from './password-toggle.js';
+import { initPasswordToggles, initStrengthHint, commonAuthError, isLocked, lockSubmit } from './password-toggle.js';
 
 /** @param {any} gateway */
 export function initPasswordForm(gateway) {
@@ -20,6 +20,7 @@ export function initPasswordForm(gateway) {
   document.addEventListener('localechange', () => rerender?.());
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isLocked(submit)) return;
     clearErrors(form);
     rerender = null;
     const values = { 'pw-old': val('pw-old').value, 'pw-new': val('pw-new').value, 'pw-repeat': val('pw-repeat').value };
@@ -49,6 +50,7 @@ export function initPasswordForm(gateway) {
         : () => showSummaryOnly(form, (commonAuthError(err) ?? t('error.generic')) + (code === 'RATE_LIMITED' ? ` ${t('settings.password.rateLimitedLogin')}` : ''));
       render();
       rerender = render;
+      if (code === 'RATE_LIMITED') lockSubmit(submit, /** @type {any} */ (err));
     }
     submit.removeAttribute('aria-busy');
   });

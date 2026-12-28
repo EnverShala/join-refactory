@@ -139,6 +139,9 @@ test('WIP-Limit: Badge, Ansage, nie blockierend, entfernbar, Validierung', async
   const colTitle = await col(page, 0).locator('h2').innerText();
   await page.getByRole('menuitem', { name: colTitle }).first().click();
   await expect(col(page, 0).locator('li[data-task-id]')).toHaveCount(n + 1);
+  // Die Karte steht sofort am Ziel, das Abgleich-Neurendern folgt erst nach dem Paint (INP) und ersetzt
+  // die Spalte samt Menü: erst danach das Spaltenmenü öffnen.
+  await page.evaluate(() => window.joinBoard.settled());
   // Entfernen per leerem Feld.
   await act(page, 0, 'wip');
   await dlg(page).locator('input').fill('');

@@ -20,7 +20,7 @@
     "test:e2e:server": "playwright test -c playwright.server.config.js",
     "test:perf": "playwright test --project=perf --workers=1",
     "test:fast": "npm run lint && npm run contrast && npm run deps && npm run test:unit && npm run test:server",
-    "test": "npm run test:fast && npm run test:e2e && npm run test:perf",
+    "test": "npm run test:fast && npm run test:perf && npm run test:e2e",
     "lighthouse": "node tools/lighthouse-audit.mjs",
     "check:placeholders": "node tools/check-placeholders.mjs",
     "icons": "node scripts/build-icons.mjs",

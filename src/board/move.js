@@ -14,6 +14,20 @@ export function canAnimate() {
 }
 
 /**
+ * Erfüllt nach dem nächsten Paint (INP): Die Karte steht schon per placeCard am Ziel, das Abgleich-Neurendern
+ * der Spalten darf den Frame der Interaktion nicht verzögern. Verdeckte Seite: sofort (kein rAF im Hintergrund).
+ * @returns {Promise<void>}
+ */
+export function afterPaint() {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== 'function' || document.visibilityState === 'hidden') { resolve(); return; }
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+    // Sicherheitsnetz, falls die Seite zwischendurch verdeckt wird und rAF ausbleibt.
+    setTimeout(resolve, 200);
+  });
+}
+
+/**
  * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, reload?: () => Promise<void>, getColumns: () => any[] }} ctx
  */
 export function createMover({ repo, board, root, rerender, reload, getColumns }) {
@@ -95,13 +109,32 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
     return true;
   }
 
+  /** Laufende Verschiebungen (inkl. Abgleich-Rerender nach afterPaint), damit settled() sie mit abwartet. */
+  /** @type {Set<Promise<unknown>>} */
+  const inflight = new Set();
+
+  /** @type {typeof runMove} */
+  function applyMove(taskId, to, opts) {
+    const p = runMove(taskId, to, opts);
+    inflight.add(p);
+    p.finally(() => inflight.delete(p)).catch(() => {});
+    return p;
+  }
+
+  const moving = () => inflight.size > 0;
+
+  /** Erfüllt, sobald keine Verschiebung mehr läuft (Gesten ohne Schreibvorgang zählen nicht). */
+  async function idle() {
+    while (inflight.size) await Promise.allSettled([...inflight]);
+  }
+
   /**
    * @param {string} taskId
    * @param {{ columnId: string, index: number }} to
    * @param {{ origin: { taskId: string, columnId: string, index: number, prevId: string | null, nextId: string | null }, source: 'pointer' | 'keyboard' | 'menu' | 'undo', focus: 'link' | 'menu' | 'keep' }} opts
    * @returns {Promise<'moved' | 'unchanged' | 'failed'>}
    */
-  async function applyMove(taskId, to, { origin, source, focus }) {
+  async function runMove(taskId, to, { origin, source, focus }) {
     if (!ID_RE.test(String(taskId)) || !ID_RE.test(String(to?.columnId))) return 'failed';
     const li = cardOf(taskId);
     if (!li || !listOf(to.columnId)) return 'failed';
@@ -149,6 +182,7 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
       }
 
       await finishVt();
+      await afterPaint();
       await rerender([...new Set([origin.columnId, columnId])]);
       const fresh = cardOf(taskId);
       if (focus === 'link') /** @type {HTMLElement | null} */ (fresh?.querySelector('a'))?.focus();
@@ -181,5 +215,5 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
     }
   }
 
-  return { captureOrigin, placeCard, cardIds, applyMove, beginGesture, endGesture, isBusy, shouldDefer };
+  return { captureOrigin, placeCard, cardIds, applyMove, beginGesture, endGesture, isBusy, shouldDefer, moving, idle };
 }

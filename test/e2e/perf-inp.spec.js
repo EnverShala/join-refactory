@@ -4,9 +4,11 @@ import { makeExport } from '../fixtures/make-export.mjs';
 
 // QLT-02: harte INP-Prüfung (Event Timing, interactionId) bei 200 Tasks.
 //
-// Messrauschen: Auf dem Testrechner treten ohne jede Long Task (JS-Hauptthread frei, Verarbeitung
-// unter 5 ms) zufällig Präsentationsverzögerungen von 200 bis 500 ms auf, auch beim Filtern und ohne
-// backdrop-filter. Darum zwei harte Grenzen:
+// Messrauschen: Ist die Windows-Sitzung gesperrt oder der Bildschirm abgeschaltet, staut die
+// GPU-Präsentation (Hardware-Compositing) etwa jede Sekunde für 300 bis 600 ms, auch auf einer leeren
+// Seite und ohne jede Long Task (Debug perf-inp-erste-runden). Deshalb läuft test:perf in `npm test`
+// vor test:e2e: Die E2E-Suite dauert länger als der übliche Bildschirm-Timeout. Die Umgebungsprobe
+// unten macht den Zustand im Log sichtbar. Zwei harte Grenzen:
 //  1. Verarbeitungszeit der Handler (JS-Anteil der App) jeder Interaktion: Maximum < 200 ms.
 //  2. Volle Event-Dauer (inkl. Präsentation): 30. Perzentil der Stichprobe < 200 ms.
 //     Echte Regressionen (teures Rendern) verschieben alle Stichproben, Compositor-Ausreißer nicht.
@@ -27,6 +29,36 @@ async function measure(page, action) {
   await action();
   await frame(page, 300);
   return page.evaluate(() => Math.max(0, ...window.__inp.values()));
+}
+
+/**
+ * Umgebungsprobe: Tastendrücke auf einer fast leeren Seite. Langsame Interaktionen hier liegen an
+ * GPU bzw. Compositor (z. B. gesperrte Sitzung), nicht an Join. Nur Diagnose, kein Prüfkriterium.
+ */
+async function probeEnvironment(context) {
+  const probe = await context.newPage();
+  try {
+    await probe.setContent('<div id="x" style="inline-size:40px;block-size:40px;background:red"></div>');
+    await probe.evaluate(() => {
+      window.__probe = [];
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (e.interactionId && e.name === 'keydown') window.__probe.push(e.duration);
+      }).observe({ type: 'event', durationThreshold: 16 });
+      document.addEventListener('keydown', () => {
+        const x = /** @type {HTMLElement} */ (document.getElementById('x'));
+        x.style.background = x.style.background === 'blue' ? 'red' : 'blue';
+      });
+    });
+    for (let i = 0; i < 12; i++) {
+      await probe.keyboard.press('a');
+      await probe.waitForTimeout(150);
+    }
+    await probe.waitForTimeout(300);
+    const slow = await probe.evaluate((limit) => window.__probe.filter((d) => d >= limit).length, LIMIT);
+    return `${slow}/12 Tastendrücke >= ${LIMIT} ms auf leerer Seite`;
+  } finally {
+    await probe.close();
+  }
 }
 
 /** Eine Taste, dann Frame und Ruhe abwarten: Tasten nacheinander wie ein Mensch, nicht im Millisekundentakt. */
@@ -109,6 +141,10 @@ test('INP bei 200 Tasks: Verschieben, Dialog, Filtern unter 200 ms', async ({ pa
     console.log(`INP Runde ${attempt}: ${JSON.stringify(q)}`);
     if (Object.values(q).every((v) => v < LIMIT)) break;
   }
+
+  const env = await probeEnvironment(page.context());
+  test.info().annotations.push({ type: 'inp-env', description: env });
+  console.log(`INP Umgebungsprobe: ${env}`);
 
   const js = Math.round(await page.evaluate(() => window.__js));
   test.info().annotations.push({ type: 'inp-js-max', description: `${js} ms` });

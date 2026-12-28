@@ -18,6 +18,9 @@ const arch = (page) => page.locator('dialog.archive-dialog');
 async function archiveAll(page) {
   await done(page).locator('[data-column-menu]').click();
   await page.locator('[data-action="archive-done"]').click();
+  // archiveAllDone schreibt Task für Task: Erst mit leerer Erledigt-Spalte ist alles archiviert,
+  // sonst bricht eine sofortige Navigation die Schleife ab (Rennen im Test, nicht in der App).
+  await expect(done(page).locator('li[data-task-id]')).toHaveCount(0);
 }
 
 test('Alle Erledigten archivieren mit Undo', async ({ page }) => {

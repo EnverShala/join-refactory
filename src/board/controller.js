@@ -276,11 +276,15 @@ export async function initBoard({ repo, root }) {
     all.finally(() => { if (renderP === all) renderP = null; });
   }
 
-  /** Erfüllt, wenn Laden und Neurendern nach Repository-Änderungen abgeschlossen sind. */
+  /** Erfüllt, wenn Laden, Neurendern und laufende Verschiebungen (Abgleich nach dem Paint) abgeschlossen sind. */
   async function settled() {
     await Promise.resolve();
-    // Schleife: Während des Wartens kann ein weiteres Laden oder Neurendern beginnen.
-    while (loadP || renderP) await (loadP ?? renderP)?.catch(() => {});
+    // Schleife: Während des Wartens kann ein weiteres Laden, Neurendern oder Verschieben beginnen.
+    for (;;) {
+      if (loadP || renderP) await (loadP ?? renderP)?.catch(() => {});
+      else if (mover.moving()) await mover.idle();
+      else break;
+    }
   }
 
 

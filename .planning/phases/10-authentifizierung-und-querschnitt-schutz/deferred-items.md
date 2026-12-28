@@ -6,6 +6,8 @@ Bei `failOnFlakyTests: true` lassen diese Tests `npm run test:e2e` fehlschlagen,
 - Voller Lauf (532 bestanden, 2 flaky): `a11y.spec.js:262` (Palette mit aktiver Option), `data.spec.js:60` (Export)
 - Teillauf settings/a11y/data (215 bestanden, 2 flaky): `a11y.spec.js:253` (Filter-Popover), `a11y.spec.js:320` (Export-Erinnerung)
 
+Nachtrag Quick-Task 261228-ivr zu `data.spec.js` (Export): nicht reproduziert (40 Wiederholungen mit 6 Workern, 232 Tests aus data und a11y mit 3 Workern, ohne Fehlschlag; ein Lastlauf mit 6 Workern wurde nach 231 von 928 Tests ohne Fehlschlag vom System wegen Speichermangels beendet). Die Ursache ist nicht belegt. Vorbeugend gehärtet: Toast- und "Letzter Export"-Prüfung direkt nach dem Download, Gast-Klick erst nach dem Boot.
+
 ## Aus Plan 10-11
 
 - [erledigt, Quick-Task 261228-1to] Flaky (auch in 10-10 gemeldet): `auth.spec.js:171` "WR-05: Kontowechsel in anderem Tab" bricht gelegentlich mit `net::ERR_ABORTED` bei `page.goto('/settings')` ab, der Retry besteht.

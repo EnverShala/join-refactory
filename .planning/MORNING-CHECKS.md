@@ -148,3 +148,13 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Info: Brücke bis Phase 11: Server-Login schreibt den lokalen Sitzungsmarker, Boarddaten bleiben bis Phase 11 lokal; Gast bleibt lokal.
 - [ ] Info: `users.contact_id` schon jetzt als nullable Spalte angelegt (Nutzung in Phase 13). Argon2id m=19456/t=2/p=1 (OWASP-Minimum), scrypt-Fallback.
 - [ ] Info: Erkennbarkeit vorhandener E-Mails bei der Registrierung ist ohne Mailversand nicht vermeidbar (akzeptiert, Rate-Limit dagegen).
+
+### Phase 11 (REST-API, HttpRepository, Moduswechsel) – autonome Entscheidungen
+- [ ] Info: Kontext ohne Rückfrage aus `research/ARCHITECTURE.md` übernommen (11-CONTEXT.md, "Accept all" für 4 Grey Areas).
+- [ ] Info (REST): Routenschnitt nach ARCHITECTURE-Tabelle, Lesen nackt, Schreiben als Envelope `{ data, events }`; Fehler über geteiltes `src/data/wire.js` (404/409/422/413/401/503); Client-IDs bei `create` erlaubt, `version`/Zeitstempel nur vom Server; `/api` mit `no-store`, JSON-Limit 256 KB; `GET /api/snapshot` liefert schon einen `cursor` für Phase 12.
+- [ ] Entscheidung bestätigen (Move): `moveTask` immer mit `version`, Server berechnet die Position; bei 409 Rollback + Neuladen + Ansage über die Live-Region (volle Konflikt-UX erst Phase 12).
+- [ ] Entscheidung bestätigen (Undo): Hard Delete + `undo_log`/`undo_blobs` (Migration 0006), `undoId` statt Client-Snapshot, TTL 24 h, nur der löschende Nutzer darf wiederherstellen; "von anderen gelöscht" und "Undo abgelaufen" erhalten eigene Meldungen.
+- [ ] Info (Anhänge): roher Body (kein multipart), `UPLOAD_MAX_BYTES` vor dem Einlesen, Magic Bytes per `magicMatches`, nur JPEG/PNG/WebP, Auslieferung nur mit Sitzung, `nosniff` + `sandbox`-CSP; Server rechnet keine Bilder um (EXIF bleibt Client-Pipeline).
+- [ ] Entscheidung bestätigen (Modus): ein Modus pro Seitenstart, kein Rückfall auf IndexedDB; im Server-Modus „Ersetzen“-Import und „Alle Daten löschen“ ausgeblendet bis Phase 13; Standardspalten per `seedColumns`, kein Demo-Seed im Server-Modus.
+- [ ] Info: Lokale IndexedDBs, die Server-Konten über die Phase-10-Brücke angelegt haben, bleiben unangetastet (weder gelesen noch gelöscht); Aufräumen/Übernahme in Phase 13.
+- [ ] Entscheidung bestätigen (AUTH-14): Bei 401 Dialog-Entwurf in `sessionStorage` (nur Formularfelder, keine Anhangs-Bytes), Redirect `/login?next=…&reason=expired` mit Hinweis, nach Login Rückkehr per `safeNext` und Wiederherstellen samt Ansage. Noch nicht hochgeladene Bilder im offenen Dialog gehen dabei verloren.

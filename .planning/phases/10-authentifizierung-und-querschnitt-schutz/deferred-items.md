@@ -27,4 +27,4 @@ Ursachen und Grenzen des Nachweises stehen in `.planning/quick/261228-1to-e2e-su
 ## Aus Quick-Task 261228-ivr
 
 - [erledigt] Im Abschlusslauf flaky und im Test behoben: `board.spec.js:51` und `keyboard-flow.spec.js:46` (Bedienung vor dem Boot), `filter.spec.js:135` (Schnappschuss vor dem Neurendern).
-- Offen: `controller.settled()` in `src/board/controller.js` wartet nicht auf das Neurendern nach Task-Änderungen (`load2`). Weitere Test-Helfer, die sich darauf verlassen (`palette.spec.js`, `dashboard.spec.js`, `perf-inp.spec.js`), sind bisher nicht auffällig und unverändert.
+- [erledigt, Quick-Task 261228-lhb] `controller.settled()` in `src/board/controller.js` wartete nicht auf das Neurendern nach Task-Änderungen (`load2`). Lösung: `settled()` wartet jetzt auf Laden und `load2`-Neurendern; die Umgehung in `filter.spec.js` ist entfernt, `palette.spec.js`, `dashboard.spec.js` und `perf-inp.spec.js` brauchten keine Änderung.

@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 10 (authentifizierung-und-querschnitt-schutz) — EXECUTING
 Plan: 1 of 13
 Status: Executing Phase 10
-Last activity: 2026-12-26 -- Phase 10 execution started
+Last activity: 2026-12-28 -- Quick-Task 261228-1to erledigt: E2E-Suite grün nach Phase 10
 
 Progress: [██████████] 100%
 
@@ -128,6 +128,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
 | 261223-n7y | Glas-Design: schwebende Sidebar, Top-Bar, Bottom-Nav, Hintergrund-Farbflächen | 2026-12-23 | dc212f2 | [261223-n7y-glas-design-shell](./quick/261223-n7y-glas-design-shell/) |
 | 261223-p1c | Glas-Nachschliff: Board-Toolbar als Glasfläche, Nutzername mobil ausgeblendet | 2026-12-23 | 17a1ac7 | [261223-p1c-glas-nachschliff](./quick/261223-p1c-glas-nachschliff/) |
+| 261228-1to | E2E-Suite grün nach Phase 10: Auth-Karte eindeutig, Probe-404 ausgenommen, Interaktion erst nach Boot | 2026-12-28 | c7a206d | [261228-1to-e2e-suite-gruen-nach-phase-10](./quick/261228-1to-e2e-suite-gruen-nach-phase-10/) |
 
 ## Session Continuity
 

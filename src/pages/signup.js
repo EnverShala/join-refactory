@@ -3,7 +3,7 @@ import { bootPage } from '../app/boot-page.js';
 import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
 import { assessPassword } from '../app/auth/strength.js';
-import { t, plural } from '../app/i18n.js';
+import { t } from '../app/i18n.js';
 import { initPasswordToggles, initStrengthHint, commonAuthError } from './password-toggle.js';
 
 bootPage({
@@ -13,7 +13,7 @@ bootPage({
     const submit = /** @type {HTMLButtonElement} */ (form.querySelector('[type=submit]'));
     initPasswordToggles(form);
     const pw = /** @type {HTMLInputElement} */ (form.elements.namedItem('password'));
-    initStrengthHint(pw, /** @type {HTMLElement} */ (document.getElementById('password-strength')), { assess: assessPassword, plural });
+    initStrengthHint(pw, /** @type {HTMLElement} */ (document.getElementById('password-strength')), { assess: assessPassword });
     const codeInput = /** @type {HTMLInputElement} */ (document.getElementById('code'));
     const reg = serverMode?.server ? serverMode.registration : null;
     if (reg === 'closed') {

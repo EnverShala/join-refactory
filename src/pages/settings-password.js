@@ -1,6 +1,6 @@
 // @ts-check
 // Abschnitt Passwort ändern (nur Servermodus), lazy per import() aus settings.js geladen.
-import { t, plural } from '../app/i18n.js';
+import { t } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { toast } from '../ui/toast.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
@@ -13,7 +13,7 @@ export function initPasswordForm(gateway) {
   const form = /** @type {HTMLFormElement} */ (document.getElementById('password-form'));
   const submit = /** @type {HTMLButtonElement} */ (form.querySelector('[type=submit]'));
   initPasswordToggles(form);
-  initStrengthHint(/** @type {HTMLInputElement} */ (document.getElementById('pw-new')), /** @type {HTMLElement} */ (document.getElementById('new-password-strength')), { assess: assessPassword, plural });
+  initStrengthHint(/** @type {HTMLInputElement} */ (document.getElementById('pw-new')), /** @type {HTMLElement} */ (document.getElementById('new-password-strength')), { assess: assessPassword });
   const val = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   /** @type {null | (() => void)} */
   let rerender = null;

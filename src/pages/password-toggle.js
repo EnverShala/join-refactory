@@ -23,10 +23,10 @@ export function initPasswordToggles(root) {
 /**
  * Stärke-Hinweis (rein informativ): entprellt 600 ms, nur bei geändertem Text, per role=status höflich angesagt.
  * @param {HTMLInputElement} input @param {HTMLElement} out
- * @param {{ assess: (pw: string) => { level: string }, plural: (key: string, n: number) => string }} deps
+ * @param {{ assess: (pw: string) => { level: string } }} deps Plural kommt aus dem i18n-Import
  * @returns {() => void} Neuzeichnen (z. B. nach Sprachwechsel)
  */
-export function initStrengthHint(input, out, { assess, plural }) {
+export function initStrengthHint(input, out, { assess }) {
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   const text = () => {

@@ -1,3 +1,4 @@
+/* global window, document, MutationObserver */
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -81,7 +82,9 @@ test('Login: falsches Passwort generisch, richtiges Passwort angemeldet', async 
   await page.getByLabel('E-Mail').fill(EMAIL);
   await page.locator('#password').fill('falsches-passwort-99');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(page.locator('.error-summary')).toBeVisible();
+  await expect(page.locator('.error-summary')).toBeFocused();
+  await expect(page.locator('#password')).toHaveValue('');
+  await expect(page.getByLabel('E-Mail')).toHaveValue(EMAIL);
   await expect(page).toHaveURL(/\/login$/);
 
   await page.locator('#password').fill(PW);
@@ -252,8 +255,22 @@ for (const path of ['/login', '/signup']) {
     const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p = await c.newPage();
     await p.route('**/api/auth/config', (r) => r.abort());
+    // Screenreader sagen ein role=alert nur verlässlich an, wenn es beim Einfügen schon Text trägt.
+    await p.addInitScript(() => {
+      window.__alerts = [];
+      new MutationObserver((mutations) => {
+        for (const node of mutations.flatMap((m) => [...m.addedNodes])) {
+          if (node.nodeType !== 1) continue;
+          const found = node.matches('[role="alert"]') ? [node] : [...node.querySelectorAll('[role="alert"]')];
+          for (const el of found) window.__alerts.push(el.textContent);
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
     await p.goto(path);
     await expect(p.locator('.boot-error[role="alert"]')).toContainText(NETWORK_TEXT);
+    const alerts = await p.evaluate(() => window.__alerts);
+    expect(alerts.length).toBeGreaterThan(0);
+    for (const text of alerts) expect(text).toContain(NETWORK_TEXT);
     await expect(p.locator('html')).not.toHaveAttribute('data-guard', /.*/);
     await expect(p.locator('main form [type="submit"]')).toBeDisabled();
     expect(await markers(p)).toEqual([null, null]);
@@ -287,5 +304,153 @@ test('Passwortwechsel: 429-Meldung nennt die mitgesperrte Anmeldung', async ({ b
   const alert = p.locator('#password-form .error-summary[role="alert"]');
   await expect(alert).toContainText('etwa 10 Minuten');
   await expect(alert).toContainText('auch die Anmeldung');
+  await expectLocked(p.locator('#password-form [type="submit"]'));
   await c.close();
 });
+
+// 10-UI-SPEC "Login-Fehlerzustände": 429 sperrt den Submit per aria-disabled (Fokus bleibt möglich).
+// Playwright wertet aria-disabled als "disabled", deshalb wird die DOM-Eigenschaft geprüft und
+// der Klick mit force ausgeführt (sonst wartete click() bis zur Freigabe).
+async function expectLocked(button) {
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toHaveJSProperty('disabled', false);
+}
+
+/** 429 für eine Auth-Route mocken; liefert den Anfragezähler. */
+async function mock429(p, route, retryAfter) {
+  const calls = { n: 0 };
+  await p.route(route, (r) => {
+    calls.n += 1;
+    return r.fulfill({
+      status: 429,
+      contentType: 'application/json',
+      headers: retryAfter ? { 'retry-after': retryAfter } : {},
+      body: JSON.stringify({ error: { code: 'RATE_LIMITED' } }),
+    });
+  });
+  return calls;
+}
+
+/** Frischer Kontext auf einer Auth-Seite mit steuerbarer Uhr (vor der Navigation installiert). */
+async function anonPage(browser, path) {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.clock.install();
+  await p.goto(path);
+  await ready(p);
+  return { c, p };
+}
+const freezeClock = async (p) => p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
+
+async function submitLogin(p) {
+  await p.getByLabel('E-Mail').fill(EMAIL);
+  await p.locator('#password').fill('falsches-passwort-99');
+  await p.getByRole('button', { name: 'Anmelden', exact: true }).click();
+}
+
+test('Login: 429 sperrt per aria-disabled und gibt nach Retry-After still frei', async ({ browser }) => {
+  const { c, p } = await anonPage(browser, '/login');
+  const calls = await mock429(p, '**/api/auth/login', '2');
+  await freezeClock(p);
+  await submitLogin(p);
+  const summary = p.locator('#login-form .error-summary[role="alert"]');
+  const submit = p.locator('#login-form [type="submit"]');
+  await expect(summary).toContainText('etwa 1 Minute');
+  await expectLocked(submit);
+  await expect(summary).toBeFocused();
+
+  // Klick und Enter werden ignoriert: keine Anfrage, Meldung und Fokus bleiben.
+  await summary.evaluate((el) => { el.dataset.seit = 'erste'; });
+  await submit.click({ force: true });
+  await expect(submit).toBeFocused();
+  await p.keyboard.press('Enter');
+  await p.locator('#password').press('Enter');
+  await expect(p.locator('#password')).toBeFocused();
+  await expect(summary).toHaveAttribute('data-seit', 'erste');
+  expect(calls.n).toBe(1);
+
+  // Ansage-Timer auslaufen lassen, dann jede weitere Änderung am Announcer mitzählen.
+  await p.clock.runFor(200);
+  await p.evaluate(() => {
+    window.__ansagen = 0;
+    new MutationObserver((m) => { window.__ansagen += m.length; })
+      .observe(document.getElementById('announcer'), { childList: true, characterData: true, subtree: true });
+  });
+  await p.clock.runFor(1000);
+  await expectLocked(submit);
+  await p.clock.runFor(1500);
+  await expect(submit).not.toHaveAttribute('aria-disabled');
+  expect(await p.evaluate(() => window.__ansagen)).toBe(0);
+  await expect(summary).toHaveAttribute('data-seit', 'erste');
+  await expect(p.locator('#password')).toBeFocused();
+  expect(calls.n).toBe(1);
+  await c.close();
+});
+
+test('Login: 429 ohne Retry-After nennt keine Zeit, sperrt 30 s, axe ohne Verstöße', async ({ browser }) => {
+  const { c, p } = await anonPage(browser, '/login');
+  await mock429(p, '**/api/auth/login');
+  await submitLogin(p);
+  const submit = p.locator('#login-form [type="submit"]');
+  await expect(p.locator('#login-form .error-summary[role="alert"]')).toContainText('Bitte warte einen Moment');
+  await expectLocked(submit);
+  const axe = await new AxeBuilder({ page: p }).withTags(TAGS).analyze();
+  expect(axe.violations).toEqual([]);
+  await freezeClock(p);
+  await expectLocked(submit);
+  await p.clock.runFor(30_000);
+  await expect(submit).not.toHaveAttribute('aria-disabled');
+  await c.close();
+});
+
+test('Signup: 429 sperrt wie beim Login', async ({ browser }) => {
+  const { c, p } = await anonPage(browser, '/signup');
+  const calls = await mock429(p, '**/api/auth/signup', '120');
+  await expect(p.locator('#code')).toBeVisible();
+  await fillSignup(p, { code: CODE, password: PW });
+  const submit = p.locator('#signup-form [type="submit"]');
+  await submit.click();
+  const summary = p.locator('#signup-form .error-summary[role="alert"]');
+  await expect(summary).toContainText('etwa 2 Minuten');
+  await expectLocked(submit);
+  await expect(summary).toBeFocused();
+  await submit.click({ force: true });
+  await p.locator('#password').press('Enter');
+  await expect(p.locator('#password')).toBeFocused();
+  expect(calls.n).toBe(1);
+  await c.close();
+});
+
+test('Passwortwechsel: Stärke-Hinweis höflich, neuer Text beim Tippen, kein Neuschreiben bei gleicher Stufe', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'strength');
+  await p.clock.install(); // steuert das Entprellen (600 ms)
+  await p.goto('/settings');
+  await booted(p);
+  await expect(p.locator('#password-section')).toBeVisible();
+  await assertStrengthHint(p, p.locator('#pw-new'), p.locator('#new-password-strength'));
+  await c.close();
+});
+
+// PW_MIN = 8, STRONG_LEN = 12 (strength.js): 3 und 4 zu kurz, 8 und 9 "ok", nicht in COMMON_PASSWORDS
+async function assertStrengthHint(p, input, out) {
+  await expect(out).toHaveAttribute('role', 'status');
+  await expect(out).toHaveAttribute('aria-live', 'polite');
+  const type = async (value) => {
+    await input.fill(value);
+    await p.clock.runFor(700);
+  };
+  await type('xqv');
+  await expect(out).toContainText('5');
+  await type('xqvz');
+  await expect(out).toContainText('4');
+  await type('xqvzkrwm');
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
+  await out.evaluate((el) => {
+    window.__mutationen = 0;
+    new MutationObserver((m) => { window.__mutationen += m.length; })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await type('xqvzkrwmt');
+  expect(await p.evaluate(() => window.__mutationen)).toBe(0);
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
+}

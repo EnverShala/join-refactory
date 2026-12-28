@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean } from './helpers.js';
+import { gotoClean, gotoReady } from './helpers.js';
 
 const durations = (page, sel) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).transitionDuration.split(',').map((s) => s.trim()));
 
@@ -37,7 +37,7 @@ test('ohne Reduktion hat .btn eine Transition', async ({ page }) => {
 
 test('Phase 6: Palette und Dialoge ohne Transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.locator('[data-action="open-palette"]').waitFor();

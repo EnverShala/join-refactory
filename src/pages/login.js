@@ -4,7 +4,7 @@ import { safeNext } from '../app/auth/session.js';
 import { t } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
-import { initPasswordToggles, commonAuthError } from './password-toggle.js';
+import { initPasswordToggles, commonAuthError, isLocked, lockSubmit } from './password-toggle.js';
 
 bootPage({
   guard: 'public-only',
@@ -30,6 +30,8 @@ bootPage({
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // 429-Sperre: Enter und Klick bleiben wirkungslos, Meldung und Fokus stehen.
+      if (isLocked(submit)) return;
       clearErrors(form);
       rerender = null;
       const values = {
@@ -56,9 +58,11 @@ bootPage({
       } catch (err) {
         const code = /** @type {any} */ (err)?.code;
         const key = code === 'INVALID_CREDENTIALS' ? 'error.login' : 'error.generic';
+        if (code === 'INVALID_CREDENTIALS') /** @type {HTMLInputElement} */ (form.elements.namedItem('password')).value = '';
         const render = () => showSummaryOnly(form, commonAuthError(err) ?? t(key));
         render();
         rerender = render;
+        if (code === 'RATE_LIMITED') lockSubmit(submit, /** @type {any} */ (err));
       }
       busy(submit, false);
     });

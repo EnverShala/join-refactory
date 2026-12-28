@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { clearAll } from './helpers.js';
+import { clearAll, gotoReady } from './helpers.js';
 import { makeExport } from '../fixtures/make-export.mjs';
 
 const EXPORT_BTN = '#daten > .settings-sub [data-action="export"]';
@@ -12,8 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function guestLogin(page) {
-  await page.goto('/login');
-  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
@@ -63,6 +62,9 @@ test('Export: Dateiname, Inhalt ohne Zugangsdaten, Letzter Export, Toast', async
   await openSettings(page);
   await expect(page.locator('[data-last-export]')).toHaveText('Noch kein Export');
   const { download, path } = await downloadExport(page, testInfo);
+  // Sofort nach dem Download prüfen: der Toast läuft ab, Dateiarbeit darf nicht davor liegen.
+  await expect(page.locator('#toasts')).toContainText('Export bereit');
+  await expect(page.locator('[data-last-export]')).toContainText('Letzter Export:');
   expect(download.suggestedFilename()).toMatch(/^join-export-\d{4}-\d{2}-\d{2}\.json$/);
   const text = readFileSync(path, 'utf8');
   const doc = JSON.parse(text);
@@ -70,8 +72,6 @@ test('Export: Dateiname, Inhalt ohne Zugangsdaten, Letzter Export, Toast', async
   expect(doc.schemaVersion).toBe(1);
   expect(doc.data.tasks.length).toBe(state.tasks.length);
   expect(text).not.toMatch(/"(hash|salt|session)"/);
-  await expect(page.locator('[data-last-export]')).toContainText('Letzter Export:');
-  await expect(page.locator('#toasts')).toContainText('Export bereit');
 });
 
 test('Round-Trip: Export, Alle Daten löschen, Import ergibt denselben Stand', async ({ page }, testInfo) => {

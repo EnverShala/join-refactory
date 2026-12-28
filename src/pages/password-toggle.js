@@ -66,3 +66,24 @@ export function commonAuthError(err) {
   if (code === 'STORAGE') return t('error.storage');
   return null;
 }
+
+const LOCK_DEFAULT_S = 30;
+const LOCK_MAX_S = 24 * 60 * 60;
+/** @type {WeakMap<HTMLElement, ReturnType<typeof setTimeout>>} */
+const lockTimers = new WeakMap();
+
+/** @param {HTMLElement} btn */
+export const isLocked = (btn) => btn.getAttribute('aria-disabled') === 'true';
+
+/**
+ * 429-Sperre (10-UI-SPEC): aria-disabled statt disabled, damit der Fokus erhalten bleibt. Nach Ablauf
+ * still wieder frei (keine Ansage, keine Fokusänderung). Reiner Komfort, das Limit setzt der Server.
+ * @param {HTMLElement} btn @param {{ retryAfter?: number }} err retryAfter in Sekunden
+ */
+export function lockSubmit(btn, err) {
+  const ra = Number(err?.retryAfter);
+  const seconds = Number.isFinite(ra) && ra > 0 ? Math.min(ra, LOCK_MAX_S) : LOCK_DEFAULT_S;
+  clearTimeout(lockTimers.get(btn));
+  btn.setAttribute('aria-disabled', 'true');
+  lockTimers.set(btn, setTimeout(() => btn.removeAttribute('aria-disabled'), seconds * 1000));
+}

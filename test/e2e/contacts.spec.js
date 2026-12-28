@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll, collectNetwork } from './helpers.js';
+import { clearAll, collectNetwork, gotoReady } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function guest(page) {
-  await page.goto('/login');
+  await gotoReady(page, '/login');
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/contacts');

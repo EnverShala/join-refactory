@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearAll } from './helpers.js';
+import { clearAll, waitReady } from './helpers.js';
 
 const pal = (page) => page.locator('dialog.palette');
 const combo = (page) => page.locator('dialog.palette input[role="combobox"]');
@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login');
   await clearAll(page);
+  await waitReady(page);
   await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.locator('[data-action="open-palette"]').waitFor();

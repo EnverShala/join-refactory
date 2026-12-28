@@ -62,7 +62,7 @@ test('Logout, dann Login mit eingefügtem Passwort', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test('Falsches Passwort: allgemeine Meldung, Feld bleibt gefüllt', async ({ page }) => {
+test('Falsches Passwort: allgemeine Meldung, Passwortfeld geleert', async ({ page }) => {
   await signUp(page);
   await logOut(page);
   await page.locator('form[data-ready]').waitFor({ state: 'attached' });
@@ -70,7 +70,9 @@ test('Falsches Passwort: allgemeine Meldung, Feld bleibt gefüllt', async ({ pag
   await page.locator('#password').fill('falschfalsch');
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   await expect(page.locator('.error-summary')).toContainText('E-Mail oder Passwort stimmt nicht');
-  await expect(page.locator('#password')).toHaveValue('falschfalsch');
+  await expect(page.locator('#password')).toHaveValue('');
+  await expect(page.getByLabel('E-Mail')).toHaveValue(USER.email);
+  await expect(page.locator('.error-summary')).toBeFocused();
   await expect(page.locator('[aria-invalid]')).toHaveCount(0);
 });
 
@@ -192,4 +194,33 @@ test('Eingabegrenzen: E-Mail 254, Passwort 128 (Login und Signup)', async ({ pag
     await expect(page.locator('#email')).toHaveAttribute('maxlength', '254');
     await expect(page.locator('#password')).toHaveAttribute('maxlength', '128');
   }
+});
+
+test('Stärke-Hinweis: höfliche Live-Region, neuer Text beim Tippen, kein Neuschreiben bei gleicher Stufe', async ({ page }) => {
+  await page.clock.install(); // steuert das Entprellen (600 ms)
+  await gotoReady(page, '/signup');
+  await page.locator('form[data-ready]').waitFor({ state: 'attached' });
+  const out = page.locator('#password-strength');
+  await expect(out).toHaveAttribute('role', 'status');
+  await expect(out).toHaveAttribute('aria-live', 'polite');
+  const input = page.locator('#password');
+  const type = async (value) => {
+    await input.fill(value);
+    await page.clock.runFor(700);
+  };
+  // PW_MIN = 8, STRONG_LEN = 12 (strength.js): 3 und 4 zu kurz, 8 und 9 "ok", nicht in COMMON_PASSWORDS
+  await type('xqv');
+  await expect(out).toContainText('5');
+  await type('xqvz');
+  await expect(out).toContainText('4');
+  await type('xqvzkrwm');
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
+  await out.evaluate((el) => {
+    window.__mutationen = 0;
+    new MutationObserver((m) => { window.__mutationen += m.length; })
+      .observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await type('xqvzkrwmt');
+  expect(await page.evaluate(() => window.__mutationen)).toBe(0);
+  await expect(out).toHaveText('Das Passwort erfüllt die Mindestlänge.');
 });

@@ -4,7 +4,7 @@ import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
 import { assessPassword } from '../app/auth/strength.js';
 import { t } from '../app/i18n.js';
-import { initPasswordToggles, initStrengthHint, commonAuthError } from './password-toggle.js';
+import { initPasswordToggles, initStrengthHint, commonAuthError, isLocked, lockSubmit } from './password-toggle.js';
 
 bootPage({
   guard: 'public-only',
@@ -40,6 +40,7 @@ bootPage({
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isLocked(submit)) return;
       clearErrors(form);
       rerender = null;
       const values = { name: val('name').value, email: val('email').value, password: val('password').value, code: codeInput.disabled ? '' : codeInput.value, privacy: val('privacy').checked };
@@ -81,6 +82,7 @@ bootPage({
               : () => showErrors(form, [{ field: 'email', code: 'generic' }], { messages: { email: t(code === 'STORAGE' ? 'error.storage' : 'error.generic') } });
         render();
         rerender = render;
+        if (code === 'RATE_LIMITED') lockSubmit(submit, /** @type {any} */ (err));
       }
       submit.disabled = false;
       submit.removeAttribute('aria-busy');

@@ -26,8 +26,6 @@ async function mk(page, spec) {
     await b.settled();
     return created.id;
   }, spec);
-  // settled() wartet nicht auf das Neurendern nach Task-Änderungen: erst die Karte im DOM zählt.
-  await page.locator(`li[data-task-id="${id}"]`).waitFor({ state: 'attached' });
   return id;
 }
 

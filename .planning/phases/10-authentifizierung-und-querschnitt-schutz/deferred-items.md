@@ -23,3 +23,8 @@ Voller Lauf von `npm run test:e2e` nach 10-12: 554 bestanden, 4 fehlgeschlagen, 
 
 Stand nach Quick-Task 261228-1to: voller statischer Lauf mit 3 Workern 565 bestanden, 0 flaky, 0 fehlgeschlagen; Server-E2E 15 von 15.
 Ursachen und Grenzen des Nachweises stehen in `.planning/quick/261228-1to-e2e-suite-gruen-nach-phase-10/261228-1to-SUMMARY.md`.
+
+## Aus Quick-Task 261228-ivr
+
+- [erledigt] Im Abschlusslauf flaky und im Test behoben: `board.spec.js:51` und `keyboard-flow.spec.js:46` (Bedienung vor dem Boot), `filter.spec.js:135` (Schnappschuss vor dem Neurendern).
+- Offen: `controller.settled()` in `src/board/controller.js` wartet nicht auf das Neurendern nach Task-Änderungen (`load2`). Weitere Test-Helfer, die sich darauf verlassen (`palette.spec.js`, `dashboard.spec.js`, `perf-inp.spec.js`), sind bisher nicht auffällig und unverändert.

@@ -1,5 +1,21 @@
 export const BASE = 'http://127.0.0.1:4173';
 
+/**
+ * Die einzige erwartete Konsolenmeldung: Im statischen Betrieb ist die 404 der Modus-Probe das
+ * vertragliche Signal "kein Server" (server-mode.js, WR-03). Der Browser protokolliert sie selbst,
+ * das lässt sich aus der Seite nicht unterdrücken, und eine 200-Attrappe in serve.mjs würde nur den
+ * Testserver verbiegen (im echten Static Hosting bliebe die Meldung).
+ */
+const EXPECTED_STATIC_PROBE = { url: `${BASE}/api/auth/config`, status: /\b404\b/ };
+
+/** @param {import('@playwright/test').ConsoleMessage} msg */
+function isExpectedProbe404(msg) {
+  const { url } = msg.location();
+  if (!url) return false;
+  const { origin, pathname } = new URL(url);
+  return `${origin}${pathname}` === EXPECTED_STATIC_PROBE.url && EXPECTED_STATIC_PROBE.status.test(msg.text());
+}
+
 /** Muss VOR der Navigation aufgerufen werden. */
 export async function collectNetwork(page) {
   const foreign = [];
@@ -21,7 +37,7 @@ export async function collectNetwork(page) {
   });
   page.on('console', (msg) => {
     if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
-    if (msg.type() === 'error') errors.push(msg.text());
+    if (msg.type() === 'error' && !isExpectedProbe404(msg)) errors.push(msg.text());
   });
   page.on('pageerror', (err) => errors.push(String(err)));
   return {

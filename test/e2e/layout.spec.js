@@ -177,7 +177,10 @@ for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
     for (const p of ['/login', '/signup']) {
       await gotoClean(page, p);
-      const card = await page.locator('.auth-card').boundingBox();
+      // signup.html enthält zusätzlich die versteckte #closed-card.
+      const visibleCard = page.locator('.auth-card:not([hidden])');
+      await expect(visibleCard).toHaveCount(1);
+      const card = await visibleCard.boundingBox();
       const boxes = await page.locator('.auth-foot li').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, y: Math.round(b.top) }; }));
       const rows = new Map();
       for (const b of boxes) rows.set(b.y, [...(rows.get(b.y) ?? []), b]);

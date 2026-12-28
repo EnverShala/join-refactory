@@ -58,6 +58,14 @@ test('Selbsttest des Detektors schlaegt bei Fremd-Request an', async ({ page }) 
   expect(net.foreign.length + net.violations.length).toBeGreaterThan(0);
 });
 
+test('Detektor meldet andere 404 weiterhin', async ({ page }) => {
+  const net = await collectNetwork(page);
+  await gotoClean(page, '/styleguide');
+  await page.evaluate(() => fetch('/gibt-es-nicht'));
+  await expect.poll(() => net.errors.length).toBeGreaterThan(0);
+  expect(net.errors.join(' ')).toContain('404');
+});
+
 test('Resource-Timing enthaelt nur eigenen Origin', async ({ page }) => {
   for (const p of PAGES) {
     await gotoClean(page, p);
@@ -70,9 +78,12 @@ test('Resource-Timing enthaelt nur eigenen Origin', async ({ page }) => {
 
 test('Phase-3-Seiten: keine Fremd-Origins, keine CSP-Verletzungen', async ({ page }) => {
   const net = await collectNetwork(page);
+  // Die Ausnahme für die Probe darf nicht ins Leere greifen: sie muss wirklich mit 404 antworten.
+  const probe = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/auth/config');
   for (const p of ['/login', '/signup', '/imprint.de', '/imprint.en', '/privacy.de', '/privacy.en', '/accessibility.de', '/accessibility.en', '/help.de', '/help.en']) await gotoClean(page, p);
   await page.evaluate(() => sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
   for (const p of ['/dashboard', '/board', '/contacts', '/settings']) await gotoClean(page, p);
+  expect((await probe).status()).toBe(404);
   await net.finish();
   expect(net.foreign).toEqual([]);
   expect(net.violations).toEqual([]);

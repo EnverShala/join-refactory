@@ -155,3 +155,22 @@ test('Fremd gelöschter Kontakt: Speichern meldet im Dialog, Löschen meldet per
   await expect(page.locator('#toasts')).toContainText('Dieser Kontakt wurde bereits von jemand anderem gelöscht.');
   await expect(page.locator(`a.contact-row[data-id="${other}"]`)).toHaveCount(0);
 });
+
+test('Archiv: Wiederherstellen und endgültiges Löschen melden Fremdlöschung, Fokus bleibt im Dialog', async ({ page }) => {
+  const ids = await page.evaluate(async () => {
+    const { repo } = window.joinBoard;
+    const tasks = (await repo.tasks.list()).slice(0, 2);
+    for (const t of tasks) await repo.tasks.update(t.id, { version: t.version, archived: true });
+    return tasks.map((t) => t.id);
+  });
+  await page.locator('[data-action="open-archive"]').first().click();
+  const rows = page.locator('#archive-dialog .archive-row');
+  await expect(rows).toHaveCount(2);
+  for (const [n, action] of ['restore', 'delete-forever'].entries()) {
+    await tamper(page, 'tasks', ids[n]);
+    await page.locator(`#archive-dialog [data-task-id="${ids[n]}"] [data-action="${action}"]`).click();
+    await expect(rows).toHaveCount(1 - n);
+    await expect(page.locator('#archive-dialog [data-notice="server"]')).toContainText('bereits von jemand anderem gelöscht');
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#archive-dialog'))).toBe(true);
+  }
+});

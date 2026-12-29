@@ -301,7 +301,7 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
-- [ ] 13-10-PLAN.md — Dialog-CSS klein (statischer Hinweis, kompakter Fuß, Icon-Löschbutton) und E2E dialog-small
+- [x] 13-10-PLAN.md — Dialog-CSS klein (statischer Hinweis, kompakter Fuß, Icon-Löschbutton) und E2E dialog-small
 
 **Wave 5** *(blocked on Wave 4 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 9/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 10/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

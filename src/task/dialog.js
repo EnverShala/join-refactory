@@ -165,9 +165,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     return true;
   }
 
-  async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger, /** @type {any} */ values = task) {
+  /** live: wie bei renderView; nach Ablösung der aufrufenden Sitzung weder rendern noch wieder öffnen. */
+  async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger, /** @type {any} */ values = task, live = () => true) {
     const { labels, contacts } = await lookups();
-    const form = renderTaskForm(values, { labels, contacts, selfId: await selfId(), edit: !!task });
+    const self = await selfId();
+    if (!live()) return;
+    const form = renderTaskForm(values, { labels, contacts, selfId: self, edit: !!task });
     state.task = task;
     state.stored = null;
     state.base = task?.version ?? null;
@@ -304,9 +307,11 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
 
   /** Verwerfen im Bearbeiten-Modus: zurück zur Ansicht des gespeicherten Stands. */
   async function backToView() {
+    const s = bindSession();
     // Nach Konflikt oder fremder Änderung ist der Stand im Dialog veraltet.
     const fresh = repo.remote ? await repo.tasks.get(state.task.id).catch(() => null) : null;
-    await renderView(fresh ?? state.stored ?? state.task, undefined, '[data-action="edit-task"]');
+    if (!s.alive()) return;
+    await renderView(fresh ?? state.stored ?? state.task, undefined, '[data-action="edit-task"]', s.alive);
   }
 
   function askDiscard() {
@@ -358,30 +363,35 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     else reportFailure(error);
   }
 
+  /** Gebunden an die Sitzung der Konfliktwahl: Nach dem Lesen nie ein altes Formular auf eine andere Aufgabe speichern (WR-05). */
   async function reapply() {
+    const s = bindSession();
     const form = /** @type {HTMLFormElement | null} */ (dialog.querySelector('form.task-form'));
     const id = openId();
     const submit = submitButton();
     if (!form || !id || !submit || isBusy(submit) || !validateTaskForm(form)) return;
     let target = state.conflictVersion;
     if (typeof target !== 'number') {
-      try { target = (await repo.tasks.get(id)).version; } catch (error) { reportReadFailure(error); return; }
+      try { target = (await repo.tasks.get(id)).version; } catch (error) { if (s.alive()) reportReadFailure(error); return; }
     }
+    if (!s.alive() || !form.isConnected || openId() !== id) return;
     state.base = target;
     await save(form);
   }
 
   async function loadCurrent() {
+    const s = bindSession();
     const id = openId();
     if (!id) return;
     let current;
-    try { current = await repo.tasks.get(id); } catch (error) { reportReadFailure(error); return; }
-    if (!dialog.open || openId() !== id) return;
+    try { current = await repo.tasks.get(id); } catch (error) { if (s.alive()) reportReadFailure(error); return; }
+    if (!s.alive() || openId() !== id) return;
     if (state.mode === 'view') {
-      await renderView(current, undefined);
+      if (!await renderView(current, undefined, undefined, s.alive)) return;
     } else {
       setUrl(`?task=${id}`, true);
-      await renderEdit(current, current.columnId, undefined);
+      await renderEdit(current, current.columnId, undefined, current, s.alive);
+      if (state.task !== current) return;
     }
     notify(t('conflict.loaded'), { role: 'status' });
   }
@@ -622,12 +632,14 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     else if (action === 'discard') { if (dirty()) askDiscard(); else if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'confirm-discard') { if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice:not([data-notice])')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
-    else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined);
+    else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined, state.task, bindSession().alive);
     else if (action === 'delete-task') await deleteTask(btn);
     else if (action === 'move-task') {
-      board.moveMenu.open(state.task.id, /** @type {HTMLElement} */ (btn), { container: dialog, onDone: async () => {
-        const fresh = await repo.tasks.get(state.task.id).catch(() => null);
-        if (fresh && dialog.open) await renderView(fresh, undefined, '[data-action="move-task"]');
+      const s = bindSession();
+      const id = state.task.id;
+      board.moveMenu.open(id, /** @type {HTMLElement} */ (btn), { container: dialog, onDone: async () => {
+        const fresh = await repo.tasks.get(id).catch(() => null);
+        if (fresh && s.alive()) await renderView(fresh, undefined, '[data-action="move-task"]', s.alive);
       } });
     }
   });
@@ -645,10 +657,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action="manage-labels"]'));
     const form = /** @type {HTMLFormElement | null} */ (dialog.querySelector('form.task-form'));
     if (!btn || !labelsDialog || !form) return;
+    const s = bindSession();
     try {
       await labelsDialog.open(btn);
-      await adoptLabelOnlyVersion();
+      await adoptLabelOnlyVersion(s.alive);
       const labels = await repo.labels.list();
+      if (!s.alive() || !form.isConnected) return;
       const chosen = new Set([...form.querySelectorAll('[name="labelIds"]:checked')].map((i) => /** @type {HTMLInputElement} */ (i).value));
       const next = renderLabelFieldset(labels, new Set([...chosen].filter((id) => labels.some((/** @type {any} */ l) => l.id === id))));
       form.querySelector('[data-labels-set]')?.replaceWith(next);
@@ -660,10 +674,10 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
    * entfernt, Version und labelIds übernehmen, damit Speichern keinen Schein-Konflikt meldet (WR-05).
    * Echte Fremdänderungen an anderen Feldern bleiben ein Konflikt.
    */
-  async function adoptLabelOnlyVersion() {
+  async function adoptLabelOnlyVersion(live = () => true) {
     if (state.mode !== 'edit' || !state.task) return;
     const fresh = await repo.tasks.get(state.task.id).catch(() => null);
-    if (!fresh || fresh.version === state.task.version) return;
+    if (!live() || !fresh || fresh.version === state.task.version) return;
     const rest = (/** @type {any} */ x) => JSON.stringify({ ...x, version: 0, labelIds: 0, updatedAt: 0 });
     // Bei einem Entwurf trägt state.task die Eingaben; verglichen wird mit dem gespeicherten Stand.
     const base = state.stored?.version === state.task.version ? state.stored : state.task;

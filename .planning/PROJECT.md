@@ -22,6 +22,8 @@ Phase 10 (Authentifizierung und Querschnitt-Schutz) abgeschlossen am 2026-12-28:
 
 Phase 11 (REST-API, HttpRepository und Moduswechsel) abgeschlossen am 2026-12-29: REST-Routen unter `/api` führen je Request das unveränderte `Repository` über `PgEngine` aus (Lesen nackt, Schreiben als `{ data, events }`, Fehler über das geteilte `src/data/wire.js`), `HttpRepository` ersetzt im Servermodus die IndexedDB-Engine und die Contract-Suite läuft auch über HTTP grün; Verschieben mit Versionsprüfung und serverseitiger Position, bei Konflikt Rollback samt Ansage; Server-Undo per `undo_log`/`undo_blobs` (24 h, einmalig einlösbar); Bildanhänge mit Magic-Byte- und Größenprüfung, Auslieferung nur mit Sitzung und `private, no-store`; genau ein Modus pro Seitenstart ohne Rückfall (Gast nie `/api`, Konto nie IndexedDB); bei Sitzungsablauf Login mit Hinweis, Rückkehr per `safeNext` und Entwurfserhalt für Task- und Kontakt-Dialog (SYNC-01, SYNC-03, SYNC-07, SYNC-08, SYNC-09, AUTH-14). Einschränkung des Entwurfserhalts auf Task- und Kontakt-Dialog per Override angenommen (Bestätigung in MORNING-CHECKS offen). Offen: manuelle Prüfungen zu Bediengefühl, Screenreader, echtem Netzabbruch und keepalive-Löschen in Firefox/Safari (`11-HUMAN-UAT.md`).
 
+Phase 12 (Sync, Konflikte und Fehler-UX) abgeschlossen am 2026-12-29: `GET /api/changes` liefert fremde Änderungen ab einem Cursor (Echo-Filter je Instanz, Reset-Regeln, Poll ohne Sitzungsverlängerung), ein DOM-freier Poller fragt alle 5 s (±1 s) ab, pausiert im verborgenen Tab und holt bei Rückkehr, Fokus und `online` sofort nach; Board, Kontakte und Übersicht übernehmen fremde Änderungen erst, wenn weder Drag, offener Dialog noch Texteingabe laufen, mit 2 s Hervorhebung (reduced-motion- und Forced-Colors-konform) und höchstens einer höflichen Sammelansage je 15 s; alle Updates verlangen eine `version`, ein Konflikt zeigt in Aufgaben-, Kontakt-, Labels- und Spalten-Dialog einen sticky Hinweis mit „Neu laden“ und „Erneut anwenden“, die Eingabe bleibt bis zur bewussten Wahl; Offline, Timeout und 5xx erscheinen als angesagtes Banner mit „Jetzt aktualisieren“, die automatische Aktualisierung ist im Popover und in den Einstellungen abschaltbar (`join.autoRefresh`, WCAG 2.2.2); dazu Busy-Guard gegen Doppel-Submit, Toasts im obersten Dialog und gestylter Boot-Fehler (SYNC-02, SYNC-04, SYNC-05, SYNC-06). Code-Review in drei Iterationen behoben, Verifikation 5/5 mit `human_needed`, UI-Review 18/24 (Blocker: Konflikt-Hinweis und Dialogfuß verdecken mobil die Felder, Kandidat Phase 13). Bewusste Abweichung: Kontakt-Löschen sendet noch keine `version` (Behebung empfohlen in Phase 13). Offen: Screenreader-, Tastatur-, Sicht- und Zwei-Browser-Prüfungen (`12-HUMAN-UAT.md`).
+
 ## Current Milestone: v2.0 Backend – gemeinsames Board
 
 **Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
@@ -68,7 +70,7 @@ Phase 11 (REST-API, HttpRepository und Moduswechsel) abgeschlossen am 2026-12-29
 
 - [x] REST-API mit Hono und PostgreSQL ersetzt den lokalen IndexedDB-Adapter für angemeldete Nutzer (API-01) — Validated in Phase 11: REST-API, HttpRepository und Moduswechsel (SYNC-01, SYNC-07, SYNC-08, SYNC-09)
 - [x] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02) — Validated in Phase 10: Authentifizierung und Querschnitt-Schutz; AUTH-14 Sitzungsablauf validated in Phase 11
-- [ ] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03) — teilweise in Phase 11 (gemeinsames Board, Versionsprüfung beim Verschieben, SYNC-03); Hintergrund-Abgleich und Konflikt-UX folgen in Phase 12
+- [x] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03) — Validated in Phase 12: Sync, Konflikte und Fehler-UX (SYNC-02, SYNC-04, SYNC-05, SYNC-06; Grundlage SYNC-03 aus Phase 11); Kontakt-Löschen ohne `version` offen für Phase 13
 
 <!-- Spätere Milestones -->
 
@@ -148,4 +150,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-29 — Phase 11 REST-API, HttpRepository und Moduswechsel abgeschlossen*
+*Last updated: 2026-12-29 — Phase 12 Sync, Konflikte und Fehler-UX abgeschlossen*

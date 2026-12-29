@@ -44,6 +44,7 @@
       <li><a href="#cookies">Cookies</a></li>
       <li><a href="#drittanbieter">Drittanbieter</a></li>
       <li><a href="#server-logs">Server-Logs</a></li>
+      <li><a href="#team-server">Team-Version mit Server</a></li>
       <li><a href="#rechtsgrundlagen">Rechtsgrundlagen</a></li>
       <li><a href="#speicherdauer">Speicherdauer</a></li>
       <li><a href="#rechte">Deine Rechte</a></li>
@@ -55,10 +56,11 @@
     <h2 id="verantwortlicher">Verantwortlicher</h2>
     <p>Verantwortlich im Sinne der DSGVO ist der Anbieter dieser Anwendung. Name und Kontakt stehen im <a href="/imprint.de">Impressum</a> und unter <a href="https://enver-shala.de/legalnotice">enver-shala.de/legalnotice</a>.</p>
     <h2 id="ueberblick">Überblick</h2>
-    <p>Deine Inhalte bleiben in deinem Browser. Join setzt keine Cookies und lädt nichts von Drittanbietern.</p>
-    <p>Join ist ein Lern- und Portfolioprojekt und läuft derzeit ausschließlich als lokale Version im Browser. Deine Inhalte verlassen dein Gerät nicht, es gibt keinen Server, der sie entgegennimmt. Beim Aufruf der Seiten fallen beim Hoster nur <a href="#server-logs">Server-Logs</a> an.</p>
-    <p>Eine Server-Version gibt es aktuell nicht. Bevor sie eingeführt wird, wird diese Erklärung angepasst.</p>
+    <p>In der lokalen Version bleiben deine Inhalte in deinem Browser, und Join setzt keine Cookies. Join lädt nichts von Drittanbietern.</p>
+    <p>Join ist ein Lern- und Portfolioprojekt. In der lokalen Version verlassen deine Inhalte dein Gerät nicht, es gibt keinen Server, der sie entgegennimmt. Beim Aufruf der Seiten fallen beim Hoster nur <a href="#server-logs">Server-Logs</a> an.</p>
+    <p>Join kann auch mit einem Team-Server betrieben werden; dann gilt zusätzlich der Abschnitt <a href="#team-server">Team-Version mit Server</a>.</p>
     <h2 id="daten">Welche Daten verarbeitet werden</h2>
+    <p>Gilt für die lokale Version.</p>
     <ul>
       <li>Konto: Name, E-Mail-Adresse und ein Passwort-Hash, nur lokal in deinem Browser.</li>
       <li>Inhalte: Aufgaben, Kontakte, Labels und Anhänge, nur lokal in deinem Browser.</li>
@@ -66,6 +68,7 @@
       <li>Zugriffsdaten: Sie entstehen technisch beim Hoster, siehe <a href="#server-logs">Server-Logs</a>.</li>
     </ul>
     <h2 id="speicherorte">Wo die Daten liegen</h2>
+    <p>Gilt für die lokale Version.</p>
     <p>Alle Daten liegen im Speicher deines Browsers auf deinem Gerät:</p>
     <dl>
       <dt>IndexedDB</dt>
@@ -76,10 +79,12 @@
       <dd><code>join.session</code>, <code>join.nav</code> und <code>join.flash</code> (Sitzung, endet mit dem Tab)</dd>
     </dl>
     <h2 id="cookies">Cookies</h2>
+    <p>Gilt für die lokale Version.</p>
     <p>Join setzt keine Cookies.</p>
     <h2 id="drittanbieter">Drittanbieter</h2>
     <p>Es gibt keine Drittanbieter. Schriften und Icons werden selbst gehostet, Join stellt keine externen Anfragen und gibt keine Daten weiter.</p>
     <h2 id="server-logs">Server-Logs</h2>
+    <p>Gilt für die lokale Version.</p>
     <p>Join wird bei ALL-INKL.COM - Neue Medien Münnich, Hauptstraße 68, 02742 Friedersdorf, Deutschland, gehostet. Der Hoster arbeitet als Auftragsverarbeiter (Art. 28 DSGVO).</p>
     <p>Beim Aufruf verarbeitet der Webserver technisch notwendig:</p>
     <ul>
@@ -91,16 +96,58 @@
       <li>User-Agent, also Angaben zu Browser und Betriebssystem</li>
     </ul>
     <p>Zweck ist die Auslieferung der Seiten, ein stabiler Betrieb, die Sicherheit und die Abwehr von Missbrauch. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Wie lange die Logs gespeichert werden, richtet sich nach den Vorgaben des Hosters, in der Regel nur kurzzeitig. Die Logs werden nicht mit anderen Daten zusammengeführt.</p>
+    <h2 id="team-server">Team-Version mit Server</h2>
+    <p>Dieser Abschnitt gilt, wenn Join mit einem Team-Server betrieben wird und du dich dort mit einem Konto anmeldest. Der Gast-Zugang bleibt auch dann lokal in deinem Browser. Wer die Installation betreibt und dafür verantwortlich ist, steht im <a href="/imprint.de">Impressum</a>.</p>
+    <h3 id="team-daten">Welche Daten der Server speichert</h3>
+    <ul>
+      <li>Konto: Name, E-Mail-Adresse und ein Passwort-Hash (Argon2id, ersatzweise scrypt). Das Passwort selbst wird nicht gespeichert.</li>
+      <li>Sitzung: ein Hash des Sitzungstokens, Zeitpunkte (Anmeldung, letzte Nutzung, Ablauf) und deine Wahl „Angemeldet bleiben“.</li>
+      <li>Board-Inhalte: Aufgaben, Spalten, Labels, Kontakte (Name, E-Mail-Adresse, optional Rufnummer) und Anhänge.</li>
+      <li>Eigener Kontakt: Bei der Registrierung entsteht aus Name und E-Mail-Adresse ein Kontakt, der mit deinem Konto verknüpft ist.</li>
+      <li>Änderungsprotokoll: Art und Kennung des geänderten Eintrags, Zeitpunkt und eine zufällige Instanz-Kennung, ohne Inhalte. Es wird derzeit nicht automatisch gelöscht.</li>
+      <li>Importe: eine zufällige Import-Kennung mit Zeitpunkt, damit derselbe Import nicht doppelt ausgeführt wird.</li>
+    </ul>
+    <p>Daten aus dem Gast-Modus werden nie automatisch auf den Server übertragen. Sie gelangen nur dorthin, wenn du sie selbst exportierst und im Konto importierst.</p>
+    <h3 id="team-sichtbarkeit">Wer die Daten sieht</h3>
+    <p>Es gibt ein gemeinsames Board. Alle Konten dieser Installation sehen dieselben Aufgaben, Kontakte, Labels und Anhänge und können sie bearbeiten, also auch deinen eigenen Kontakt mit Name und E-Mail-Adresse.</p>
+    <p>Wer ein Konto anlegen kann, legt der Betreiber über den Registrierungsmodus fest:</p>
+    <ul>
+      <li>offen: Jede Person, die die Seite erreicht, kann sich registrieren und sieht dann das gesamte Board.</li>
+      <li>Team-Code: Nur wer den Code kennt, kann sich registrieren.</li>
+      <li>geschlossen: Es können keine neuen Konten angelegt werden.</li>
+    </ul>
+    <h3 id="team-cookie">Sitzungs-Cookie und Speicher im Browser</h3>
+    <p>Nach der Anmeldung setzt der Server ein Cookie. Es heißt <code>__Host-join_session</code> bei Betrieb über HTTPS mit sicherem Cookie, sonst <code>join_session</code>. Es dient allein dazu, dich angemeldet zu halten, und trägt die Attribute HttpOnly, SameSite=Lax und Path=/, bei Betrieb über HTTPS zusätzlich Secure.</p>
+    <p>Ohne „Angemeldet bleiben“ ist es ein Sitzungs-Cookie, das mit dem Schließen des Browsers endet; der Server beendet die Sitzung außerdem nach 12 Stunden ohne Nutzung. Mit „Angemeldet bleiben“ gilt es 30 Tage. Beide Dauern sind Standardwerte, die der Betreiber ändern kann.</p>
+    <p>Das Cookie ist für den von dir gewünschten Dienst unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG), deshalb ist keine Einwilligung nötig. Tracking-Cookies gibt es nicht.</p>
+    <p>Daneben speichert Join in deinem Browser die Einstellungen (Farbschema, Sprache, Dichte, Tastenkürzel, automatische Aktualisierung), einen Anmeldevermerk mit der Kontokennung, den Zeitpunkt des letzten Exports und, falls die Sitzung abläuft, vorübergehend den Entwurf eines offenen Formulars.</p>
+    <h3 id="team-logs">Protokolle und IP-Adresse</h3>
+    <p>Join selbst protokolliert nur Start- und Fehlermeldungen, ohne IP-Adresse, ohne E-Mail-Adresse und ohne Inhalte.</p>
+    <p>Um Fehlversuche und Missbrauch zu begrenzen, verwendet der Server deine IP-Adresse und bei der Anmeldung die eingegebene E-Mail-Adresse flüchtig im Arbeitsspeicher. Versuche zählen höchstens eine Stunde; nichts davon wird in die Datenbank oder in Protokolle geschrieben.</p>
+    <p>Ein vorgeschalteter Webserver oder der Hoster der Installation kann eigene Zugriffsprotokolle führen. Dafür gelten die Vorgaben des Betreibers.</p>
+    <h3 id="team-loeschung">Löschung</h3>
+    <p>Du kannst dein Konto unter <a href="/settings#daten">Einstellungen, Daten</a> löschen und bestätigst das mit deinem Passwort. Gelöscht werden dein Konto, deine Sitzungen auf allen Geräten, dein eigener Kontakt und deine Zuweisungen. Aufgaben, Kontakte und Anhänge im Team-Board bleiben für das Team erhalten, ohne Angabe, wer sie angelegt hat. Die Löschung des Kontos lässt sich nicht rückgängig machen.</p>
+    <p>Gelöschte Aufgaben, Spalten, Labels, Kontakte und Anhänge hält der Server 24 Stunden lang vor, damit sich die Löschung rückgängig machen lässt, und entfernt sie danach.</p>
+    <p>Sicherungen des Betreibers können gelöschte Daten noch enthalten. Sie rotieren nach den Vorgaben des Betreibers.</p>
+    <h3 id="team-export">Export (Datenübertragbarkeit)</h3>
+    <p>Unter <a href="/settings#daten">Einstellungen, Daten</a> lädst du das Team-Board samt Anhängen und deinem eigenen Kontakt als JSON-Datei herunter (Art. 20 DSGVO). Die Datei ist unverschlüsselt und enthält keinen Passwort-Hash. Sie enthält auch Daten anderer Personen aus dem Board, bewahre sie deshalb sicher auf.</p>
+    <h3 id="team-rechtsgrundlagen">Rechtsgrundlagen der Team-Version</h3>
+    <ul>
+      <li>Konto, Sitzung und Board-Inhalte: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung des von dir genutzten Dienstes).</li>
+      <li>Protokolle und Begrenzung von Fehlversuchen: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).</li>
+    </ul>
     <h2 id="rechtsgrundlagen">Rechtsgrundlagen</h2>
     <ul>
       <li>Server-Logs: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).</li>
       <li>Speichern auf deinem Gerät: § 25 Abs. 2 Nr. 2 TDDDG. Es ist für den von dir gewünschten Dienst unbedingt erforderlich, deshalb ist keine Einwilligung nötig. Die lokal gespeicherten Inhalte erhält der Anbieter nicht.</li>
     </ul>
     <h2 id="speicherdauer">Speicherdauer</h2>
+    <p>Gilt für die lokale Version.</p>
     <p>Die lokalen Daten bleiben gespeichert, bis du sie löschst. Browser können Daten eigenständig entfernen, zum Beispiel Safari nach längerer Inaktivität. Exportiere deshalb regelmäßig eine Sicherung.</p>
     <p>Für die Speicherdauer der Server-Logs siehe <a href="#server-logs">Server-Logs</a>.</p>
     <h2 id="rechte">Deine Rechte</h2>
-    <p>Du hast nach der DSGVO folgende Rechte:</p>
+    <p>Gilt für die lokale Version.</p>
+    <p>Du hast nach der DSGVO in jeder Version folgende Rechte:</p>
     <ul>
       <li>Auskunft (Art. 15)</li>
       <li>Berichtigung (Art. 16)</li>
@@ -110,14 +157,15 @@
       <li>Datenübertragbarkeit (Art. 20)</li>
       <li>Widerspruch gegen eine Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. f (Art. 21)</li>
     </ul>
-    <p>Deine lokalen Daten erhältst du über den Export. Löschen kannst du sie über „Alle Daten löschen“ bzw. „Konto löschen“.</p>
+    <p>Deine lokalen Daten erhältst du über den Export. Löschen kannst du sie über „Alle Daten löschen“ bzw. „Konto löschen“. „Alle Daten löschen“ gibt es nur in der lokalen Version; in der <a href="#team-server">Team-Version</a> gilt „Konto löschen“.</p>
     <p><a href="/settings#daten">Daten exportieren oder löschen</a></p>
     <p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), insbesondere an deinem Wohnort. Für den Anbieter zuständig ist:</p>
     <p>Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg<br>Heilbronner Straße 35, 70191 Stuttgart<br>Postanschrift: Postfach 10 29 32, 70025 Stuttgart<br><a href="https://www.baden-wuerttemberg.datenschutz.de">www.baden-wuerttemberg.datenschutz.de</a></p>
     <h2 id="sicherheit">Sicherheit</h2>
-    <p>Die Seiten werden verschlüsselt über HTTPS übertragen. Die Daten liegen unverschlüsselt im Browser. Die Exportdatei ist ebenfalls unverschlüsselt, enthält aber keine Passwörter. Bewahre sie sicher auf.</p>
+    <p>Die Seiten werden verschlüsselt über HTTPS übertragen. In der lokalen Version liegen die Daten unverschlüsselt im Browser. Die Exportdatei ist ebenfalls unverschlüsselt, enthält aber keine Passwörter. Bewahre sie sicher auf.</p>
     <h2 id="aenderungen">Änderungen</h2>
-    <p>Diese Erklärung wird angepasst, wenn sich die Verarbeitung ändert, zum Beispiel vor der Einführung einer Server-Version. Das Datum oben nennt den aktuellen Stand.</p>
+    <p>Gilt für die lokale Version.</p>
+    <p>Diese Erklärung wird angepasst, wenn sich die Verarbeitung ändert. Das Datum oben nennt den aktuellen Stand.</p>
   </article>
 </main>
 <footer class="legal-foot">

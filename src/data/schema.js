@@ -94,10 +94,10 @@ function isPlainObject(x) {
   return p === Object.prototype || p === null;
 }
 
-/** @param {unknown} s */
 /** Ganzzahlige version im zulässigen Bereich. @param {unknown} v */
 const isVersion = (v) => Number.isInteger(v) && /** @type {number} */ (v) >= 1 && /** @type {number} */ (v) <= LIMITS.version;
 
+/** @param {unknown} s */
 function isIso(s) {
   if (typeof s !== 'string') return false;
   const d = new Date(s);

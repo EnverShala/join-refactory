@@ -21,6 +21,40 @@ test('Platzhalter je Schluessel gleich', () => {
   for (const k of Object.keys(de)) assert.equal(placeholders(de[k]), placeholders(en[k]), k);
 });
 
+// In beiden Sprachen gleichlautende Wörter und Eigennamen. Neue Einträge nur, wenn der EN-Text wirklich so lautet.
+const SAME_IN_BOTH = new Set([
+  'app.name',
+  'theme.system',
+  'column.default.todo',
+  'nav.board',
+  'board.title',
+  'page.board.title',
+  'field.name',
+  'contacts.optional',
+  'task.field.labels',
+  'label.default.feature',
+  'label.default.bug',
+  'label.default.design',
+  'label.color.cyan',
+  'label.color.orange',
+  'move.positionGroup',
+  'dashboard.column',
+  'filter.label',
+  'filter.activeCount',
+  'palette.group.navigation',
+  'data.server.preview.labels',
+]);
+// lang.*: Sprachen heißen immer in ihrer eigenen Sprache. sg.*: Beispieltexte des Styleguides (Entwicklerseite).
+const SAME_PREFIXES = ['lang.', 'sg.'];
+
+test('EN traegt keinen unveraenderten DE-Text (Ausnahmeliste)', () => {
+  const exempt = (k) => SAME_IN_BOTH.has(k) || SAME_PREFIXES.some((p) => k.startsWith(p));
+  const untranslated = Object.keys(de).filter((k) => de[k] === en[k] && !exempt(k));
+  assert.deepEqual(untranslated, [], `nicht uebersetzt: ${untranslated.join(', ')}`);
+  const stale = [...SAME_IN_BOTH].filter((k) => !(k in de) || de[k] !== en[k]);
+  assert.deepEqual(stale, [], `tote Ausnahmen: ${stale.join(', ')}`);
+});
+
 test('.one und .other kommen paarweise', () => {
   for (const d of [de, en]) {
     for (const k of Object.keys(d)) {

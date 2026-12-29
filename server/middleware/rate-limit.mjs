@@ -12,6 +12,8 @@ export const AUTH_LIMITS = Object.freeze({
   // Teams hinter gemeinsamem NAT gleichzeitig anmelden können; zwei Quellen belegen so höchstens
   // 8 der 34 Hasher-Plätze.
   inflightIp: 4,
+  // Importe je Konto (Phase 13, D-07); zusätzlich läuft serverweit höchstens einer gleichzeitig.
+  importUser: { limit: 10, windowMs: 15 * 60 * 1000 },
 });
 
 // Bucket je Limit-Art: Schlüssel bis zum zweiten Doppelpunkt ('login:email', 'signup-code:ip', ...),

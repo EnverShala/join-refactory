@@ -93,10 +93,12 @@ export async function start(env = process.env) {
     const { applied } = await runMigrations(sql);
     console.log(`migrate: ${applied.length} neu angewendet`);
     const app = createApp({ sql, config });
-    // Abgelaufene Sitzungen und Undo-Einträge aufräumen: einmal beim Start, dann stündlich
+    // Abgelaufene Sitzungen, Undo-Einträge und Import-Merker (24 h) aufräumen: einmal beim Start, dann stündlich
     const purge = () => Promise.all([
       app.deps.store.purgeExpired().catch(() => console.error('Sitzungs-Aufräumen fehlgeschlagen.')),
       purgeUndo(sql).catch(() => console.error('Undo-Aufräumen fehlgeschlagen.')),
+      sql`delete from imports where created_at < now() - interval '24 hours'`
+        .catch(() => console.error('Import-Aufräumen fehlgeschlagen.')),
     ]);
     await purge();
     purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

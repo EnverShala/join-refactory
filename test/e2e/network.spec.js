@@ -116,3 +116,24 @@ test('Board mit Archiv: keine Fremd-Requests, keine CSP-Verletzung', async ({ pa
   expect(net.violations).toEqual([]);
   expect(net.errors).toEqual([]);
 });
+
+test('Gast pollt nicht: kein /api/changes und keine Sync-UI', async ({ page }) => {
+  const feed = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/changes') feed.push(r.url()); });
+  await page.goto('/login');
+  await page.locator('button:has-text("Als Gast")').first().click();
+  await page.waitForURL(/\/dashboard$/);
+  for (const p of ['/board', '/contacts', '/dashboard']) {
+    await page.goto(p);
+    await page.locator('html[data-ready]').waitFor({ state: 'attached' });
+    // Länger als ein Takt, dazu der Anlass, der sonst sofort abfragt.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(6000);
+    for (const selector of ['[data-sync-line]', '[data-sync-banner]']) {
+      await expect(page.locator(selector), `${p} ${selector}`).toHaveCount(1);
+      await expect(page.locator(selector), `${p} ${selector}`).toBeHidden();
+    }
+    await expect(page.locator('#sync-button'), p).toBeHidden();
+  }
+  expect(feed).toEqual([]);
+});

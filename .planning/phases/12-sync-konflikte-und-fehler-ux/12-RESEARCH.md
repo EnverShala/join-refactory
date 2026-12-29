@@ -336,11 +336,14 @@ WCAG 2.2.2 verlangt für automatisch startende, parallel dargestellte Aktualisie
 | A3 | `context.setOffline(true)` in Edge löst `offline` aus und blockt Requests | E2E auf `route.abort()` plus `dispatchEvent` umstellen |
 | A4 | Scroll-Snap springt beim atomaren Tausch nicht | zusätzliche Korrektur unter 640 px |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Sitzungsverlängerung durch Nachladen.** Bekannt: `/api/changes` lässt sich leicht ausnehmen. Offen: Die Folge-Reads nach fremden Änderungen verlängern weiter. Empfehlung: nur `/api/changes` ausnehmen, Rest in MORNING-CHECKS vermerken (30 Tage harte Grenze bleibt).
+   **RESOLVED:** Nur `GET /api/changes` wird vom `store.touch` ausgenommen (`UNTOUCHED_PATHS`, Plan 12-01 Task 2). Folge-Reads verlängern weiterhin; die absolute 30-Tage-Grenze bleibt. Vermerk als Info in MORNING-CHECKS (Plan 12-13 Task 2), Threat T-12-37 `accept`.
 2. **Stumme `announce()` in Dialogen (Altbestand).** Empfehlung: nur die in dieser Phase berührten Pfade über Toast/Hinweis lösen; generelle Lösung in Phase 14.
+   **RESOLVED:** In dieser Phase nur die berührten Pfade umgestellt (Task-, Kontakt-, Labels-, Spalten- und Archiv-Dialog über Toast-Region im Dialog bzw. Dialog-Hinweis; Pläne 12-03, 12-07, 12-08, 12-09). Generelle Lösung in Phase 14; Vermerk in MORNING-CHECKS (Plan 12-13).
 3. **Zweiter Tab desselben Nutzers** wird als "von anderen" gezählt. Empfehlung: so lassen.
+   **RESOLVED:** Bleibt so (Echo-Filter je Instanz-ID, D-01); Sammelansage zählt Änderungen aus einem zweiten eigenen Tab mit. Vermerk als Info in MORNING-CHECKS (Plan 12-13).
 
 ## Environment Availability
 

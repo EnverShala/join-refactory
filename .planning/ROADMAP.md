@@ -230,7 +230,38 @@ Plans:
   4. Fremde Änderungen zeigen einen dezenten Hinweis und eine kurze Hervorhebung der betroffenen Karten (bei `prefers-reduced-motion` ohne Animation) und werden gebündelt höchstens einmal höflich angesagt
   5. Offline, Timeout und 5xx erscheinen als sichtbarer, angesagter Hinweis mit manuellem Neuladen; die automatische Aktualisierung lässt sich abschalten und wieder einschalten
 
-**Plans**: TBD
+**Plans**: 13 plans
+Plans:
+**Wave 1**
+
+- [ ] 12-01-PLAN.md — Server: Migration 0008, GET /api/changes (Echo-Filter, Reset), Poll ohne Session-Touch, IN-02/IN-03
+- [ ] 12-02-PLAN.md — DOM-freier Poller, http-client-Signal/Fehlermerkmale, HttpRepository.changes(), sync-logic
+- [ ] 12-03-PLAN.md — notify mit Titel/Aktionen, Busy-Guard, Toast-Region im Dialog, Lesefehlertext
+- [ ] 12-04-PLAN.md — i18n DE/EN, Token --tint-remote, sync.css, sticky Dialog-Hinweis, Kontrast, CSS-Budget
+- [ ] 12-05-PLAN.md — IN-11 (gone), IN-08 (pendingId), IN-05 (fremder Entwurf)
+
+**Wave 2**
+
+- [ ] 12-06-PLAN.md — Board atomar und fokus-erhaltend neu rendern, Übernahme-Schnittstellen, moveidle, Undo einreihen
+- [ ] 12-07-PLAN.md — Task-Dialog: Konflikt-UX mit zwei Aktionen, fremde Änderung, Busy, eine Ausgabe
+- [ ] 12-08-PLAN.md — Kontakte: Konflikt-UX, fokus-erhaltende Übernahme, Hervorhebung, IN-10
+- [ ] 12-09-PLAN.md — Spalten-, Labels- und Archiv-Dialoge: Hinweis im Dialog, Busy-Guard, Toast im Dialog
+
+**Wave 3**
+
+- [ ] 12-10-PLAN.md — sync.js (Gate, Puffer, Übernahme, Ansage), Seitenverdrahtung, E2E sync und sync-busy
+
+**Wave 4**
+
+- [ ] 12-11-PLAN.md — Banner, Statuszeile, Sync-Popover, Einstellung Automatisch aktualisieren, E2E sync-errors
+
+**Wave 5**
+
+- [ ] 12-12-PLAN.md — E2E Konflikte (Task, Kontakt, Label, Spalte, Viewport, Archiv-Undo), Gast ohne Polling
+
+**Wave 6**
+
+- [ ] 12-13-PLAN.md — axe auf allen neuen Zuständen, End-Budget, MORNING-CHECKS, VALIDATION, volle Suite
 **UI hint**: yes
 
 ### Phase 13: Konto, Team-Identität und Datenhoheit

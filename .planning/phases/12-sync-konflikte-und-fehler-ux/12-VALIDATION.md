@@ -31,6 +31,7 @@ Achtung: Playwright-Läufe dauern länger als 60 s und der Arbeitsspeicher ist k
 
 - **After every task commit:** betroffene Unit- oder Server-Testdatei; bei UI-Tasks zusätzlich genau eine gezielte Spec (`npm run test:e2e:server -- <spec>` bzw. `npm run test:e2e -- <spec> --workers=1`).
 - **After every plan wave:** `npm run lint && npm run test:unit && npm run test:server:full`
+  - Ausnahme Welle 1 und 2: `test/unit/budget.test.mjs` darf in den JS-Fällen `login.html`/`signup.html` rot sein (Plan 03 vergrößert `boot-page.js`-Importe); Anhebung mit Messwert in Plan 10 Task 2. Alle übrigen Unit-Tests müssen grün sein.
 - **Before `/gsd:verify-work`:** Full suite muss grün sein.
 - **Max feedback latency:** 60 s (Quick run); E2E-Einzelspec bis 120 s.
 

@@ -291,8 +291,8 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 13-06-PLAN.md — Signup-Tx mit eigenem Kontakt, contactId, Namensabgleich bei PATCH me (genau eine Versionserhöhung)
-- [ ] 13-07-PLAN.md — Client-Verträge: Wire-Codes linked/duplicate, selfContactId, contactId, deleteServerAccount, gemeinsames Budget mit 13-03
+- [x] 13-06-PLAN.md — Signup-Tx mit eigenem Kontakt, contactId, Namensabgleich bei PATCH me (genau eine Versionserhöhung)
+- [x] 13-07-PLAN.md — Client-Verträge: Wire-Codes linked/duplicate, selfContactId, contactId, deleteServerAccount, gemeinsames Budget mit 13-03
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 5/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 7/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

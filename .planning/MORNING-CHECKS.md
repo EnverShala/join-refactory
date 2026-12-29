@@ -365,3 +365,6 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Info (13-03): JS-Budgets mit Messwert angehoben (gzip, CRLF-Checkout): board 138 KB, contacts 76 KB, dashboard 64 KB, login 64 KB. CSS zu `--notice-shift`/`--dialog-foot-h` folgt in 13-10; bis dahin gleicht nur `scrollTop` aus.
 - [ ] Info (13-02): Collator aus D-08 ignoriert auch Umlaute – „Ärger“ und „Arger“ gelten beim Import als derselbe Spalten-/Labelname. Option `now` entfällt (Zeitstempel stammen aus der Datei).
 - [ ] Info (13-04): 409 `IMPORT_DUPLICATE` kommt bis 13-07 als `ConflictError` mit Grund `version` an; `POST /api/import` und `GET /api/contacts/linked` bisher nur gegen den Fake getestet.
+- [ ] Info (Ausführung 13, Welle 2): 13-06/13-07 gemergt (cleanup-wave, Trailer umgeschrieben). Gate: Unit 755/755, Server 423/423, Server-E2E 181/181.
+- [ ] Info (13-06): Kontonamen werden zusätzlich auf die Längengrenze des Kontaktnamens geprüft; Umbenennen vergleicht bei gleichzeitiger Kontaktänderung bis zu dreimal neu (Zweig ohne eigenen Test). Stub in `signup-limits.test.mjs` an die Signup-Transaktion angepasst.
+- [ ] Achtung (13-07): `settings.html` hat nur noch 10 B JS-Budget-Reserve (61430/61440 B gzip); neuer Settings-Code in 13-11/13-14 lazy laden oder mit Messwert anheben. Reserven: board 1342 B, signup 402 B.

@@ -41,6 +41,17 @@ test('computeNoticeShift: beim Entfernen ohne Scrollweg zurück gleicht der Vers
   assert.deepEqual(computeNoticeShift({ ...shiftCase, before: 440, after: 300, scrollTop: 40 }), { scrollTop: 0, shift: 100 });
 });
 
+test('computeNoticeShift: der Versatz schiebt den Dialog nie über den Viewport-Rand', () => {
+  // Viewport 800: Nach oben bleibt der Dialog mindestens 8 px unter dem Rand, steht er schon dort, kein Versatz.
+  const grown = { before: 300, after: 360, scrollTop: 0, maxScroll: 0, noticeBottom: 0, viewport: 800 };
+  assert.deepEqual(computeNoticeShift({ ...grown, top: 0, bottom: 770 }), { scrollTop: 0, shift: 0 });
+  assert.deepEqual(computeNoticeShift({ ...grown, top: 30, bottom: 770 }), { scrollTop: 0, shift: -22 });
+  assert.deepEqual(computeNoticeShift({ ...grown, top: 200, bottom: 600 }), { scrollTop: 0, shift: -60 });
+  // Nach unten: Unterkante höchstens 8 px vor dem Rand.
+  const removed = { before: 440, after: 300, scrollTop: 0, maxScroll: 0, noticeBottom: 0, viewport: 800, top: 100 };
+  assert.deepEqual(computeNoticeShift({ ...removed, bottom: 750 }), { scrollTop: 0, shift: 42 });
+});
+
 test('computeNoticeShift: ein sticky Hinweis darf das Feld nicht verdecken (Sichtbarkeit vor Positionstreue)', () => {
   const got = computeNoticeShift({ before: 100, after: 240, scrollTop: 50, maxScroll: 500, noticeBottom: 180 });
   assert.deepEqual(got, { scrollTop: 110, shift: 0 });

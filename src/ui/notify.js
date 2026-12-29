@@ -31,15 +31,19 @@ export function pickChannel(openDialogs) {
 
 /**
  * Gleicht die Verschiebung eines fokussierten Feldes durch den Hinweis aus (D-22): zuerst über scrollTop,
- * den Rest als Versatz. Sichtbarkeit unter einem sticky Hinweis geht vor Positionstreue.
- * @param {{ before: number, after: number, scrollTop: number, maxScroll: number, noticeBottom: number }} m
- *   before/after: Oberkante des Feldes am Bildschirm; noticeBottom: Unterkante eines sticky Hinweises, sonst 0
+ * den Rest als Versatz. Sichtbarkeit unter einem sticky Hinweis geht vor Positionstreue, und der Versatz
+ * schiebt den Dialog nie über den Viewport-Rand (Kopf und Schließen-Button bleiben sichtbar, WCAG 2.4.11).
+ * @param {{ before: number, after: number, scrollTop: number, maxScroll: number, noticeBottom: number,
+ *   top?: number, bottom?: number, viewport?: number }} m
+ *   before/after: Oberkante des Feldes am Bildschirm; noticeBottom: Unterkante eines sticky Hinweises, sonst 0;
+ *   top/bottom: Dialogkanten ohne Versatz, viewport: Viewport-Höhe (ohne Angabe keine Begrenzung)
  * @returns {{ scrollTop: number, shift: number }}
  */
-export function computeNoticeShift({ before, after, scrollTop, maxScroll, noticeBottom }) {
+export function computeNoticeShift({ before, after, scrollTop, maxScroll, noticeBottom, top = Infinity, bottom = 0, viewport = Infinity }) {
   const delta = after - (noticeBottom > 0 ? Math.max(before, noticeBottom) : before);
   const next = Math.min(Math.max(scrollTop + delta, 0), maxScroll);
-  return { scrollTop: next, shift: next - scrollTop - delta || 0 };
+  const shift = Math.min(Math.max(next - scrollTop - delta, Math.min(0, 8 - top)), Math.max(0, viewport - 8 - bottom));
+  return { scrollTop: next, shift: shift || 0 };
 }
 
 /**
@@ -57,7 +61,11 @@ function keepInPlace(dialog, el, before, box) {
   if (box && css?.position === 'sticky') {
     noticeBottom = dialog.getBoundingClientRect().top + dialog.clientTop + (parseFloat(css.top) || 0) + box.offsetHeight;
   }
-  const next = computeNoticeShift({ before, after: el.getBoundingClientRect().top, scrollTop: dialog.scrollTop, maxScroll, noticeBottom });
+  const { top, bottom } = dialog.getBoundingClientRect();
+  const next = computeNoticeShift({
+    before, after: el.getBoundingClientRect().top, scrollTop: dialog.scrollTop, maxScroll, noticeBottom,
+    top, bottom, viewport: dialog.ownerDocument.documentElement.clientHeight,
+  });
   dialog.scrollTop = next.scrollTop;
   if (next.shift) dialog.style.setProperty('--notice-shift', `${next.shift}px`);
 }

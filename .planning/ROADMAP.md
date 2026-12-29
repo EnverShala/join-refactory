@@ -322,7 +322,7 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
-- [ ] 13-16-PLAN.md — axe (data-a11y), End-Budget, MORNING-CHECKS, VALIDATION, volle Suite und Release
+- [x] 13-16-PLAN.md — axe (data-a11y), End-Budget, MORNING-CHECKS, VALIDATION, volle Suite und Release
 **UI hint**: yes
 
 ### Phase 14: Härtung und Abnahme
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 15/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

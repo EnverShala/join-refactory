@@ -426,3 +426,9 @@ Automatisiert belegt (13-16): volle Suite und `npm run release`, axe auf allen n
 - [ ] Wellen-Schnitt: 16 Pläne in 9 Wellen, höchstens ein Playwright-Plan je Welle; volle Gesamtsuite nur in 13-16.
 - [ ] Budgetanhebungen (13-03, gemessen 2026-12-29, B gzip CRLF): board 136 auf 138 KB (139912), contacts 74 auf 76 KB (75992), dashboard 62 auf 64 KB (63710), login 62 auf 64 KB (63660). Endstand (13-16): board 140373/141312, contacts 77525/77824, dashboard 63739/65536, login 63718/65536, settings 61299/61440 (CSS 25340/25600), signup 66158/66560, index 16956/17408. Knappe Reserven: settings JS 141 B, settings CSS 260 B, contacts JS 299 B.
 - [ ] Dateinamen abweichend vom Entwurf der Validierungs-Map: Konto-löschen-E2E in `account-delete.spec.js`, Feldversatz ≤ 4 px in `dialog-small.spec.js`, Verknüpft-Server-Test in `contact-linked.db.test.mjs`, resetDb-Test in `reset-db.db.test.mjs`.
+
+### Phase 13 Ausführung, Abschluss der Wellen (2026-12-29)
+- [ ] Info (Ausführung 13, Welle 9): 13-16 gemergt. Im Worktree volle Suite nacheinander grün: Unit 759/759, Server 456/456, Kontrast 734 AA, Perf 1/1, statische E2E 593/593, Server-E2E 226/226, `npm run release` (170 Dateien, 1008,1 kB). Nach Merge test:fast grün. axe (`data-a11y.spec.js`, 13 Fälle) ohne Verstöße.
+- [ ] Info (Tracking 13): `roadmap.update-plan-progress` markierte Phase 13 nach 16/16 automatisch als „Complete“; laut Vorgabe zurückgesetzt auf `[ ]` / „In Progress“ (Abschluss erfolgt separat per `phase.complete`). Zeilenenden der ROADMAP (im Repo CRLF gespeichert) erhalten.
+- [ ] Info (13-16): SUMMARY führt ACC-07 als erledigt, obwohl die Phase laut Roadmap ACC-01..06 abdeckt und der manuelle Teil (Screenreader, Mobilgerät, Forced Colors, 320 px, 200 % Zoom, Zwei-Nutzer-Probe, juristische Prüfung) offen ist – bei der Abnahme prüfen.
+- [ ] Achtung (Budget nach Phase 13): settings.html JS 141 B / CSS 260 B Reserve, contacts.html JS 299 B – Phase 14 muss lazy laden oder mit Messwert anheben.

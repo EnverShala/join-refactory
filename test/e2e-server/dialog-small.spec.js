@@ -195,8 +195,13 @@ test('320×568: Fuß im Kontakt-Dialog (bearbeiten und neu) ist kompakt', async 
   await expectCompactFooter(contactDialog());
 });
 
-/** Fremde Änderung bei fokussiertem Feld: Position bleibt (höchstens 4 px), ein Hinweis mit beiden Sätzen. */
-async function expectNoJump(dialog, field, textKey, change) {
+/**
+ * Fremde Änderung bei fokussiertem Feld: Position bleibt (höchstens 4 px), ein Hinweis mit beiden Sätzen.
+ * Ausnahme (Review WR-04): Reicht der Platz über dem Dialog nicht, liegt seine Oberkante genau 8 px unter dem
+ * Viewport-Rand an; Kopf und Schließen-Button bleiben sichtbar, ein Restversatz ist dann zulässig.
+ * @param {{ clampAllowed?: boolean }} [opts] clampAllowed: false verlangt den vollen Ausgleich ohne Begrenzung
+ */
+async function expectNoJump(dialog, field, textKey, change, { clampAllowed = true } = {}) {
   await field.focus();
   await b.page.keyboard.press('End');
   await b.page.keyboard.type(' x');
@@ -210,8 +215,25 @@ async function expectNoJump(dialog, field, textKey, change) {
   await expect(box).toHaveCount(1);
   await expect(field).toBeFocused();
   const after = (await field.boundingBox()).y;
+  const top = (await dialog.boundingBox()).y;
+  expect(top, 'Dialogkopf bleibt im Viewport').toBeGreaterThanOrEqual(0);
+  if (clampAllowed && Math.abs(after - before) > 4) {
+    expect(top, `Versatz ${before} -> ${after} nur an der 8-px-Grenze zulässig`).toBeGreaterThanOrEqual(7.5);
+    expect(top, `Versatz ${before} -> ${after} nur an der 8-px-Grenze zulässig`).toBeLessThanOrEqual(8.5);
+    return;
+  }
   expect(Math.abs(after - before), `Versatz ${before} -> ${after}`).toBeLessThanOrEqual(4);
 }
+
+// Genug Platz über dem Dialog: der Ausgleich über --notice-shift muss voll greifen, ohne Begrenzung (D-22).
+test('1280×900: Fremd-Hinweis im Kontakt-Dialog verschiebt das Telefonfeld nicht (voller Ausgleich)', async () => {
+  await b.page.setViewportSize({ width: 1280, height: 900 });
+  const contact = await createContact('versatz-900');
+  await editContact(contact.id);
+  await expectNoJump(contactDialog(), contactDialog().locator('#c-phone'), 'sync.dialog.changedContact',
+    () => apiAs(a, 'PATCH', `/api/contacts/${contact.id}`, { name: `Versatz fremd 900 ${RUN}`, version: contact.version }),
+    { clampAllowed: false });
+});
 
 for (const viewport of [DESKTOP, SMALL[1]]) {
   const label = `${viewport.width}×${viewport.height}`;

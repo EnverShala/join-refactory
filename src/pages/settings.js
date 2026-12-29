@@ -1,6 +1,6 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
-import { openRepository } from '../data/index.js';
+import { openPageRepository } from '../app/page-repo.js';
 import { initDataSettings } from '../app/data-settings.js';
 import { announce } from '../ui/announcer.js';
 import { t } from '../app/i18n.js';
@@ -31,7 +31,7 @@ async function init({ account, gateway, serverMode }) {
     paintState(box);
     announce(t('settings.saved', { name: t(box.checked ? 'settings.shortcuts.on' : 'settings.shortcuts.off').replace(/\.$/, '') }));
   });
-  const repo = await openRepository(account.id);
+  const repo = await openPageRepository(account);
   initDataSettings({ repo, account, gateway, root: document });
   // Serverseitige Kontolöschung (DELETE /api/auth/me, ACC-04) folgt in Phase 13. Bis dahin wäre
   // die Aktion irreführend (DSGVO Art. 17). Die Zeile ist im HTML hidden und erscheint erst hier,

@@ -1,6 +1,6 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
-import { openRepository } from '../data/index.js';
+import { openPageRepository } from '../app/page-repo.js';
 import { computeStats, greetingKey } from '../app/dashboard-stats.js';
 import { t, plural, fmtDate, fmtNumber } from '../app/i18n.js';
 import { h, icon } from '../ui/dom.js';
@@ -71,7 +71,7 @@ function buildTiles(tasks, columns) {
 bootPage({
   guard: 'protected',
   async onReady({ account }) {
-    const repo = await openRepository(account.id);
+    const repo = await openPageRepository(account);
     const name = account.isGuest ? t('shell.guest') : account.name;
     const heading = /** @type {HTMLElement} */ (document.getElementById('greeting'));
     const subtitle = /** @type {HTMLElement} */ (document.querySelector('.dashboard-subtitle'));

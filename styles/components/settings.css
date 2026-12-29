@@ -59,6 +59,14 @@
 
   #import-dialog { inline-size: min(480px, calc(100vw - 32px)); }
 
+  #delete-dialog ul {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding-inline-start: var(--space-lg);
+    list-style: disc;
+  }
+
   #import-file {
     min-block-size: var(--target);
     max-inline-size: 100%;

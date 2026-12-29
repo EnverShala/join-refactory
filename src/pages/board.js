@@ -30,7 +30,7 @@ bootPage({
     const headBtn = document.querySelector('.board-toolbar [data-action="manage-labels"]');
     headBtn?.addEventListener('click', () => { labelsDialog.open(/** @type {HTMLElement} */ (headBtn)).catch((e) => console.error(e)); });
     await initToolbar({ repo, controller: window.joinBoard }).ready;
-    const taskDialog = initTaskDialog({ repo, board: window.joinBoard, labelsDialog });
+    const taskDialog = initTaskDialog({ repo, board: window.joinBoard, account, labelsDialog });
     const archive = initArchive({ repo, board: window.joinBoard });
     if (sync) {
       const view = window.joinBoard;

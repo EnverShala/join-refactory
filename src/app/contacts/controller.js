@@ -14,14 +14,15 @@ import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { guard, isBusy } from '../../ui/busy.js';
 import { reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
+import { selfContactId } from '../self-contact.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
 import { deleteContact, undoDelete, updateContact } from './actions.js';
 
 const mobile = () => window.matchMedia('(max-width: 860px)').matches;
 
-/** @param {{ repo: any, gateway: any, root: Document }} ctx */
-export async function initContacts({ repo, gateway, root }) {
+/** @param {{ repo: any, gateway: any, account?: any, root: Document }} ctx */
+export async function initContacts({ repo, gateway, account, root }) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (root.getElementById(id));
   const wrap = /** @type {HTMLElement} */ (root.querySelector('.contacts'));
   const listEl = /** @type {HTMLElement} */ (root.querySelector('.contact-list'));
@@ -32,6 +33,8 @@ export async function initContacts({ repo, gateway, root }) {
   let contacts = [];
   /** @type {string | null} */
   let selfId = null;
+  /** Kontakte, die zu einem Konto gehören (nur Server-Modus, D-05). */
+  let linked = new Set();
   /** @type {string | null} */
   let selectedId = null;
   /** @type {string | null} */
@@ -74,9 +77,20 @@ export async function initContacts({ repo, gateway, root }) {
   const rowFor = (/** @type {string | null} */ id) =>
     id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${CSS.escape(id)}"]`)) : null;
 
+  /** Ohne Antwort bleibt die Liste nutzbar; der Server verweigert das Löschen ohnehin. */
+  const loadLinked = async () => {
+    try {
+      return new Set(await repo.linkedContactIds?.());
+    } catch (err) {
+      console.warn('linkedContactIds', err);
+      return new Set();
+    }
+  };
+
+  const fetchAll = () => Promise.all([repo.contacts.list(), selfContactId(repo, account), loadLinked()]);
+
   async function load() {
-    contacts = await repo.contacts.list();
-    selfId = (await repo.meta.get('selfContactId')) ?? null;
+    [contacts, selfId, linked] = await fetchAll();
   }
 
   function renderList() {
@@ -122,8 +136,14 @@ export async function initContacts({ repo, gateway, root }) {
     const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'edit' }, icon('pencil'), h('span', {}, t('contacts.edit')));
     edit.addEventListener('click', () => openForm(c, edit));
     const actions = h('div', { class: 'contact-actions' }, edit);
+    // Konto-Kontakte verschwinden nur mit ihrem Konto: kein Löschen-Button (D-05).
+    const server = account?.mode === 'server';
     if (c.id === selfId) {
-      actions.append(h('p', { class: 'field-hint' }, t('contacts.selfNote')));
+      actions.append(server
+        ? h('p', { class: 'field-hint' }, `${t('contacts.selfNoteServer')} `, h('a', { href: '/settings#daten' }, t('contacts.selfNoteLink')))
+        : h('p', { class: 'field-hint' }, t('contacts.selfNote')));
+    } else if (server && linked.has(c.id)) {
+      actions.append(h('p', { class: 'field-hint' }, t('contacts.linkedNote', { name: c.name })));
     } else {
       const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
       del.addEventListener('click', () => remove(c.id));
@@ -298,7 +318,7 @@ export async function initContacts({ repo, gateway, root }) {
     try {
       let saved;
       if (target) {
-        saved = await updateContact(repo, target, { ...data, version: baseVersion });
+        saved = await updateContact(repo, target, { ...data, version: baseVersion }, { account });
         if (self) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
@@ -432,7 +452,7 @@ export async function initContacts({ repo, gateway, root }) {
     const neighbourId = neighbour?.getAttribute('data-id') ?? null;
     let snap;
     try {
-      snap = await deleteContact(repo, id);
+      snap = await deleteContact(repo, id, { account });
     } catch (err) {
       if (/** @type {any} */ (err)?.code !== 'NOT_FOUND') { reportFailure(err); return; }
       await showWithout(neighbourId).catch(reportFailure);
@@ -479,9 +499,9 @@ export async function initContacts({ repo, gateway, root }) {
   }
   /**
    * Liste und Detail synchron tauschen; Fokus und Scroll bleiben (D-06).
-   * @param {any[]} list @param {string | null} self
+   * @param {any[]} list @param {string | null} self @param {Set<string>} accounts
    */
-  function swapContacts(list, self) {
+  function swapContacts(list, self, accounts) {
     const active = /** @type {HTMLElement | null} */ (document.activeElement);
     const activeRow = active && listEl.contains(active) ? active.closest('a.contact-row') : null;
     const rowId = activeRow?.getAttribute('data-id') ?? null;
@@ -495,6 +515,7 @@ export async function initContacts({ repo, gateway, root }) {
 
     contacts = list;
     selfId = self;
+    linked = accounts;
     if (selectedGone) {
       selectedId = null;
       history.replaceState(null, '', location.pathname);
@@ -526,9 +547,9 @@ export async function initContacts({ repo, gateway, root }) {
   function applyRemote(gated) {
     const round = ++applyRound;
     applying = (async () => {
-      let list, self;
+      let list, self, accounts;
       try {
-        [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+        [list, self, accounts] = await fetchAll();
       } catch (error) {
         // Der Feed ist schon weitergerückt: retryPending() holt den Stand im nächsten Abruf nach (WR-02).
         if (gated && round === applyRound) deferred = true;
@@ -537,7 +558,7 @@ export async function initContacts({ repo, gateway, root }) {
       // Eine neuere Runde hat den frischeren Stand. Ein laufender eigener Schreibvorgang sperrt mit (D-05).
       if (round !== applyRound) return;
       deferred = gated && (isBusy(submitBtn) || !applyGate());
-      if (!deferred) swapContacts(list, self ?? null);
+      if (!deferred) swapContacts(list, self, accounts);
     })();
     return applying;
   }

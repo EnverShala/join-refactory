@@ -37,6 +37,8 @@ export async function initContacts({ repo, gateway, root }) {
   let editingId = null;
   /** id des neuen Kontakts, einmal je Dialogsitzung (Wiederholung legt kein Duplikat an). */
   let pendingId = '';
+  /** Basis für das Nachziehen einer schon angekommenen Anlage: 1 (eigene Anlage), nach Konflikt der geladene Stand. */
+  let pendingBase = 1;
   /** version beim Öffnen des Dialogs, nie die der inzwischen neu geladenen Liste (kein stilles Überschreiben). */
   /** @type {number | undefined} */
   let baseVersion;
@@ -152,6 +154,7 @@ export async function initContacts({ repo, gateway, root }) {
   function openForm(c, trigger) {
     editingId = c?.id ?? null;
     pendingId = c ? '' : createId();
+    pendingBase = 1;
     baseVersion = c?.version;
     lostTrigger = false;
     const self = !!c && c.id === selfId;
@@ -265,7 +268,8 @@ export async function initContacts({ repo, gateway, root }) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
       } else {
-        saved = await createOnce(repo.contacts, data, pendingId || createId());
+        // Kam die Anlage schon an, überschreibt das Nachziehen keine fremden Änderungen (Review WR-01).
+        saved = await createOnce(repo.contacts, data, pendingId || createId(), { baseVersion: pendingBase });
       }
       // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
       snapshot = JSON.stringify(formFields());
@@ -302,7 +306,10 @@ export async function initContacts({ repo, gateway, root }) {
         await reloadBehindDialog();
         // Neue Basis: Erneutes Speichern überschreibt bewusst, der Hinweis sagt es.
         baseVersion = contacts.find((c) => c.id === editingId)?.version ?? baseVersion;
-        notify(t(editingId && err.reason === 'version' ? 'server.conflict.contact' : 'server.conflict.generic'));
+        // Schon angelegter neuer Kontakt: wie im Bearbeiten-Modus überschreibt erneutes Speichern bewusst.
+        const pending = !editingId && pendingId ? contacts.find((c) => c.id === pendingId) : undefined;
+        if (pending) pendingBase = pending.version;
+        notify(t((editingId || pending) && err.reason === 'version' ? 'server.conflict.contact' : 'server.conflict.generic'));
       } else if (err?.code === 'NOT_FOUND') {
         await reloadBehindDialog();
         notify(t('server.gone.contact'));

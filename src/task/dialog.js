@@ -297,8 +297,11 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       if (state.mode === 'create') {
         // Kam der erste Versuch an, zieht createOnce die aktuellen Eingaben als Update nach (Review WR-01).
         // state.task trägt dann den gespeicherten Stand, damit ein Versionskonflikt den Konfliktpfad nimmt.
+        // Basis vor onExists festhalten: ohne bekannten Stand die eigene Anlage (1), nach einer
+        // Konfliktmeldung der dort geladene Stand, sonst überschriebe das Update fremde Änderungen (Review WR-01).
+        const baseVersion = state.task?.version ?? 1;
         const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId(), {
-          immutable: ['columnId'],
+          immutable: ['columnId'], baseVersion,
           onExists: (stored) => { state.task = stored; },
         });
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.

@@ -56,7 +56,7 @@ test('createOnce: Timeout, Formular geändert, erneut speichern, neue Werte gesp
   assert.equal(list[0].name, 'Kim Neu');
 });
 
-test('createOnce: immutable Felder fehlen im Update, Version kommt vom gespeicherten Stand', async () => {
+test('createOnce: immutable Felder fehlen im Update, Version kommt von der Basis, nicht vom gespeicherten Stand', async () => {
   /** @type {any[]} */
   const calls = [];
   const api = {
@@ -64,8 +64,34 @@ test('createOnce: immutable Felder fehlen im Update, Version kommt vom gespeiche
     get: async () => ({ id: ID, version: 7, title: 'alt', columnId: 'c1' }),
     update: async (/** @type {string} */ id, /** @type {any} */ patch) => { calls.push([id, patch]); return { id, ...patch }; },
   };
-  await createOnce(api, { title: 'neu', columnId: 'c2', version: 1, id: 'x' }, ID, { immutable: ['columnId'] });
-  assert.deepEqual(calls, [[ID, { title: 'neu', version: 7 }]]);
+  await createOnce(api, { title: 'neu', columnId: 'c2', version: 9, id: 'x' }, ID, { immutable: ['columnId'] });
+  await createOnce(api, { title: 'neu', columnId: 'c2' }, ID, { immutable: ['columnId'], baseVersion: 7 });
+  assert.deepEqual(calls, [[ID, { title: 'neu', version: 1 }], [ID, { title: 'neu', version: 7 }]]);
+});
+
+test('createOnce: fremde Änderung nach der Anlage ergibt Konflikt statt stillem Überschreiben (Review-Iteration 3, WR-01)', async () => {
+  const repo = new Repository(new MemoryEngine());
+  const timeout = Object.assign(new Error('timeout'), { code: 'NETWORK' });
+  let lost = true;
+  const api = {
+    create: async (/** @type {any} */ input) => {
+      const rec = await repo.contacts.create(input);
+      if (lost) { lost = false; throw timeout; }
+      return rec;
+    },
+    get: (/** @type {string} */ id) => repo.contacts.get(id),
+    update: (/** @type {string} */ id, /** @type {any} */ patch) => repo.contacts.update(id, patch),
+  };
+  await assert.rejects(() => createOnce(api, { name: 'Kim' }, ID), (e) => e === timeout);
+  // Jemand anderes ändert den angekommenen Datensatz (version 2).
+  await repo.contacts.update(ID, { name: 'Kim (B)', version: 1 });
+  await assert.rejects(() => createOnce(api, { name: 'Kim' }, ID), (e) => /** @type {any} */ (e)?.code === 'CONFLICT' && /** @type {any} */ (e)?.reason === 'version');
+  assert.equal((await repo.contacts.get(ID)).name, 'Kim (B)');
+  // Nach der Konfliktmeldung kennt der Aufrufer version 2: Erneutes Speichern überschreibt bewusst.
+  const saved = await createOnce(api, { name: 'Kim' }, ID, { baseVersion: 2 });
+  assert.equal(saved.name, 'Kim');
+  assert.equal(saved.version, 3);
+  assert.equal((await repo.contacts.list()).length, 1);
 });
 
 test('createOnce: Versionskonflikt beim Nachziehen wird weitergereicht', async () => {

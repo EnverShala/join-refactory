@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { buildExport, EXPORT_LIMITS } from '../../src/data/export.js';
 import { keysBetween } from '../../src/data/fractional-index.js';
+import { WRITE_TIMEOUTS } from '../db/pg-engine.mjs';
 import { AUTH_LIMITS } from '../middleware/rate-limit.mjs';
 import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
 import { resetDb } from './helpers/pg-repo.mjs';
@@ -215,5 +216,106 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     slot.release();
     assert.equal((await post(await exportText(board()), { user: limited })).status, 200);
     assert.equal(limitedApp.deps.limiter.inflightSize, 0);
+  });
+
+  /** Server-Snapshot samt Anhangs-Bytes, wie ihn der Export im Server-Modus zusammensetzt. */
+  async function fullSnapshot() {
+    const now = await snapshot();
+    const attachments = [];
+    for (const a of now.attachments) {
+      const res = await ada(`/api/attachments/${a.id}/content`);
+      attachments.push({ ...a, blob: new Blob([await res.arrayBuffer()], { type: a.type }) });
+    }
+    return { ...now, attachments };
+  }
+
+  /** Inhalt ohne IDs: Verweise werden durch Namen bzw. Bytes ersetzt. */
+  function contentOf(s) {
+    const nameOf = (list, field) => new Map(list.map((r) => [r.id, r[field]]));
+    const columns = nameOf(s.columns, 'title');
+    const labels = nameOf(s.labels, 'name');
+    const contacts = nameOf(s.contacts, 'name');
+    return Promise.all(s.tasks.map(async (t) => JSON.stringify({
+      title: t.title,
+      description: t.description,
+      priority: t.priority,
+      dueDate: t.dueDate,
+      archived: t.archived,
+      subtasks: t.subtasks.map((x) => [x.title, x.done]),
+      column: columns.get(t.columnId),
+      labels: t.labelIds.map((id) => labels.get(id)).sort(),
+      assignees: t.assigneeIds.map((id) => contacts.get(id)).sort(),
+      attachments: await Promise.all(s.attachments.filter((a) => a.taskId === t.id)
+        .map(async (a) => [a.name, a.type, Buffer.from(await a.blob.arrayBuffer()).toString('base64')])),
+    })));
+  }
+
+  test('Roundtrip: Snapshot exportieren und erneut importieren ergibt dieselben Inhalte mit neuen IDs', async () => {
+    const file = board();
+    Object.assign(file.tasks[0], {
+      description: 'Umlaute: ä ö ü ß', priority: 'urgent', dueDate: '2026-03-04',
+      subtasks: [{ id: randomUUID(), title: 'Teil', done: true }],
+      assigneeIds: [file.contacts[0].id],
+    });
+    assert.equal((await post(await exportText(file))).status, 200);
+    const original = await fullSnapshot();
+
+    const res = await post(await exportText(original));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.tasks, original.tasks.length);
+    assert.equal(res.body.data.columns, 0);
+    assert.equal(res.body.data.labels, 0);
+
+    const doubled = await fullSnapshot();
+    assert.deepEqual(doubled.columns.map((x) => x.id), original.columns.map((x) => x.id));
+    assert.equal(doubled.attachments.length, 2 * original.attachments.length);
+    const expected = await contentOf(original);
+    assert.deepEqual((await contentOf(doubled)).sort(), [...expected, ...expected].sort());
+    assert.equal(new Set(doubled.tasks.map((t) => t.id)).size, 2 * original.tasks.length);
+  });
+
+  test('Lastfall: 2000 Tasks bleiben unter der Lock-Wartezeit', async (t) => {
+    const file = board();
+    file.attachments = [];
+    file.tasks = keysBetween(null, null, 2000).map((order, i) => task(file.columns[i % 2].id, order, {
+      title: `Last ${i}`, labelIds: [file.labels[0].id], assigneeIds: [file.contacts[0].id],
+    }));
+    const text = await exportText(file);
+    const start = performance.now();
+    const res = await post(text);
+    const duration = performance.now() - start;
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.tasks, 2000);
+    t.diagnostic(`Import von 2000 Tasks: ${Math.round(duration)} ms`);
+    // Länger gehaltener Schreib-Lock ließe parallele Schreiber am lock_timeout scheitern
+    assert.ok(duration < WRITE_TIMEOUTS.lockMs, `Import dauerte ${Math.round(duration)} ms`);
+  });
+});
+
+describe('REST: kein Ersetzen und kein Massenlöschen (ACC-05)', { skip: await dbSkipReason() }, () => {
+  let db;
+  let ada;
+  before(async () => {
+    db = await createTestDb();
+    const app = makeApiApp({ sql: db.sql });
+    ada = apiFetch(app, await loginAs(app, { name: 'Ada', email: 'ada@example.org' }));
+  });
+  after(async () => {
+    await db?.drop();
+  });
+
+  const del = async (path) => (await ada(path, { method: 'DELETE', headers: { 'content-type': 'application/json' } })).status;
+
+  test('DELETE auf Gesamtstand oder ganze Sammlungen gibt es nicht', async () => {
+    for (const path of ['/api/snapshot', '/api/tasks', '/api/columns', '/api/labels', '/api/contacts', '/api/import']) {
+      assert.equal(await del(path), 404, path);
+    }
+  });
+
+  test('POST /api/import mit mode=replace wird abgelehnt', async () => {
+    const res = await ada(`/api/import?importId=${randomUUID()}&mode=replace`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: await exportText(board()),
+    });
+    assert.equal(res.status, 422);
   });
 });

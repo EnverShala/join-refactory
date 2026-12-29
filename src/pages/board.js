@@ -30,9 +30,10 @@ bootPage({
     await initToolbar({ repo, controller: window.joinBoard }).ready;
     const taskDialog = initTaskDialog({ repo, board: window.joinBoard, labelsDialog });
     const archive = initArchive({ repo, board: window.joinBoard });
-    await taskDialog.syncFromUrl();
     const draft = takeDraft({ accountId: account.id, path: location.pathname });
+    // Der Entwurf ersetzt den URL-Abgleich: Sonst meldet openTask eine gelöschte Aufgabe ein zweites Mal.
     if (draft?.kind === 'task') await taskDialog.restoreDraft(draft);
+    else await taskDialog.syncFromUrl();
     await archive.syncFromUrl();
   },
 }).catch((err) => console.error(err));

@@ -6,12 +6,17 @@ import { createSessionStore } from './auth/sessions.mjs';
 import { createSessionCookie } from './auth/cookie.mjs';
 import { createPasswordHasher } from './auth/password.mjs';
 import { registerAuthRoutes } from './routes/auth.mjs';
+import { DEFAULT_META_KEYS, registerEntityRoutes } from './routes/entities.mjs';
+import { magicMatches } from '../src/data/export.js';
 import { apiError, notFound, onError } from './middleware/errors.mjs';
 import { createCsrf } from './middleware/csrf.mjs';
 import { AUTH_LIMITS, createRateLimiter, getClientIp } from './middleware/rate-limit.mjs';
 import { createSessionMiddleware, createDefaultDeny } from './middleware/session.mjs';
 
 export const HEALTH_TIMEOUT_MS = 2000;
+export const ENTITY_BODY_LIMIT = 256 * 1024;
+// '/*' trifft in Hono auch den Basispfad. Anhänge bekommen ein eigenes Limit.
+const ENTITY_PATHS = ['/api/tasks/*', '/api/columns/*', '/api/labels/*', '/api/contacts/*', '/api/meta/*'];
 
 /** Lehnt nach ms Millisekunden ab; der Timer wird in jedem Fall aufgeräumt. */
 function withTimeout(promise, ms) {
@@ -23,15 +28,15 @@ function withTimeout(promise, ms) {
 }
 
 /**
- * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, limiter?: any, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[] }} deps
+ * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, limiter?: any, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[], verifyImage?: (bytes: Uint8Array, type: string) => boolean, metaKeys?: { read: readonly string[], write: readonly string[] } }} deps
  */
-export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, limiter, hasher, store: injectedStore, csrfContentTypeExceptions = [] }) {
+export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, limiter, hasher, store: injectedStore, csrfContentTypeExceptions = [], verifyImage = magicMatches, metaKeys = DEFAULT_META_KEYS }) {
   const app = new Hono();
   const store = injectedStore ?? createSessionStore({ sql, now, ttlHours: config.sessionTtlHours, rememberDays: config.sessionRememberDays });
   const cookie = createSessionCookie(config);
   // Abhängigkeiten für registerAuthRoutes(app, deps) in Plan 03
   app.deps = {
-    sql, config, store, cookie, now,
+    sql, config, store, cookie, now, verifyImage, metaKeys,
     hasher: hasher ?? createPasswordHasher(),
     limiter: limiter ?? createRateLimiter(),
     limits: { ...AUTH_LIMITS, ...limits },
@@ -39,7 +44,8 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   };
 
   const withHeaders = (res) => {
-    for (const [k, v] of Object.entries(HEADERS)) res.headers.set(k, v);
+    // Von der Route gesetzte Header (z. B. Cache-Control für Anhänge) bleiben erhalten
+    for (const [k, v] of Object.entries(HEADERS)) if (!res.headers.has(k)) res.headers.set(k, v);
     return res;
   };
 
@@ -51,6 +57,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   app.use('/api/*', createCsrf({ trustProxy: config.trustProxy, contentTypeExceptions: csrfContentTypeExceptions }));
   // Kleines Limit nur für Auth-Routen; spätere Upload-Routen setzen eigene Limits
   app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
+  for (const path of ENTITY_PATHS) app.use(path, bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/*', createSessionMiddleware({ store, cookie }));
   app.use('/api/*', createDefaultDeny());
 
@@ -65,6 +72,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   });
 
   registerAuthRoutes(app, app.deps);
+  registerEntityRoutes(app, app.deps);
 
   app.notFound((c) => withHeaders(notFound(c)));
   app.onError((err, c) => withHeaders(onError(err, c)));

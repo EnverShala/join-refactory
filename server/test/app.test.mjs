@@ -95,3 +95,25 @@ test('API-500 generisch ohne Fehlertext', async () => {
   assert.ok(!text.includes('geheim-123'));
   assertHeaders(res);
 });
+
+test('von der Route gesetzte Header bleiben erhalten, die übrigen werden ergänzt', async () => {
+  const app = createApp({ sql: okSql, config });
+  app.get('/probe', () => new Response('x', { headers: { 'cache-control': 'private, max-age=60', 'content-security-policy': "default-src 'none'" } }));
+  const res = await app.request('/probe');
+  assert.equal(res.headers.get('cache-control'), 'private, max-age=60');
+  assert.equal(res.headers.get('content-security-policy'), "default-src 'none'");
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+});
+
+test('Entitäten-Pfad: Body über 256 KB ergibt 413 QUOTA, Anhangs-Pfad nicht', async () => {
+  const app = createApp({ sql: okSql, config });
+  const init = { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' }, body: JSON.stringify({ x: 'a'.repeat(257 * 1024) }) };
+  for (const path of ['/api/tasks', '/api/columns/x/move', '/api/labels', '/api/contacts', '/api/meta/x']) {
+    const res = await app.request(path, init);
+    assert.equal(res.status, 413, path);
+    assert.deepEqual(await res.json(), { error: { code: 'QUOTA' } });
+    assertHeaders(res);
+  }
+  assert.equal((await app.request('/api/attachments', init)).status, 401);
+});

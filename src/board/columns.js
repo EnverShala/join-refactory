@@ -40,6 +40,13 @@ export function initColumns({ board, controller, repo, root = document }) {
 
   /** Fokus auf das Spaltenmenü; ist die Spalte fremd gelöscht, auf das der ersten. @param {string} id */
   const refocus = (id) => controller.focusColumnMenu(colOf(id) ? id : controller.getColumns()[0]?.id);
+  /**
+   * Spätes Ergebnis nach dem Schließen: Fokus nur zurückholen, wenn er verloren ist, sonst arbeitet
+   * der Nutzer schon woanders weiter (WCAG 3.2.2, WR-04). @param {string | undefined} id
+   */
+  const refocusIfLost = (id) => {
+    if (id && (!root.activeElement || root.activeElement === root.body)) refocus(id);
+  };
 
   /** Dialog-Gerüst: Titel, Inhalt, Fußzeile mit Abbrechen und Bestätigen. */
   /** @param {string} id */
@@ -109,15 +116,17 @@ export function initColumns({ board, controller, repo, root = document }) {
         await controller.settled();
       } catch (error) {
         const e = /** @type {any} */ (error);
-        if (!alive()) { await fail(e); refocus(id); }
+        if (!alive()) { await fail(e); refocusIfLost(id); }
         else if (e?.code === 'NOT_FOUND') await columnGone(dialog, id);
         else if (isVersionConflict(e)) conflict(e.currentVersion);
         else report(e);
         return;
       }
-      if (alive()) dialog.close();
+      const wasAlive = alive();
+      if (wasAlive) dialog.close();
       done?.(patch);
-      refocus(id);
+      if (wasAlive) refocus(id);
+      else refocusIfLost(id);
     }
 
     /** @param {number | undefined} currentVersion */
@@ -309,14 +318,17 @@ export function initColumns({ board, controller, repo, root = document }) {
       await controller.settled();
     } catch (error) {
       if (alive()) await deleteFailed(error, id, target);
-      else { await fail(error); refocus(id); }
+      else { await fail(error); refocusIfLost(id); }
       return;
     }
-    if (alive()) deleteDlg.close();
+    const wasAlive = alive();
+    if (wasAlive) deleteDlg.close();
     toast(count
       ? plural('column.toast.deleted', count, { name: col.title, target: targetCol?.title ?? '' })
       : t('column.toast.deletedEmpty', { name: col.title }));
-    refocus(target ?? controller.getColumns()[0]?.id);
+    const next = target ?? controller.getColumns()[0]?.id;
+    if (wasAlive) refocus(next);
+    else refocusIfLost(next);
   }
 
   /** Lösch-Konflikt (UI-SPEC 7c). @param {any} e @param {string} id @param {string} [target] */

@@ -106,6 +106,14 @@ describe('http-client', () => {
     await assert.rejects(at(500, { error: { code: 'INTERNAL' } }), { code: 'STORAGE_UNAVAILABLE', reason: 'internal' });
   });
 
+  test('timeoutMs je Request hat Vorrang vor dem Upload-Timeout', async () => {
+    const f = fake(hang);
+    const c = client(f, { timeoutMs: 60000, uploadTimeoutMs: 60000 });
+    const p = c.request('POST', '/x', { raw: '{}', contentType: 'application/json', timeoutMs: 20 });
+    assert.equal(await settled(p.catch((e) => e.reason), 500), 'unavailable');
+    assert.equal(f.calls[0].init.signal.aborted, true);
+  });
+
   test('401 mit Handler: genau ein Aufruf, Promises bleiben offen', async () => {
     let handled = 0;
     const closed = [];
@@ -251,9 +259,58 @@ describe('HttpRepository', () => {
     assert.deepEqual(body(f.calls[1]), { value: 1 });
   });
 
-  test('replaceAll, clearAll, exportSnapshot, attachments.restore: unsupported', async () => {
+  const snapshotOf = (count) => ({
+    tasks: [{ id: ID }], columns: [], labels: [], contacts: [], meta: { seeded: 1 }, cursor: 7,
+    attachments: Array.from({ length: count }, (_, i) => ({ id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, '0')}`, type: 'image/png', size: 2 })),
+  });
+
+  test('snapshot: genau ein GET /api/snapshot ohne Anhangs-Bytes', async () => {
+    const snap = snapshotOf(2);
+    const { f, repo } = setup([reply(200, snap)]);
+    assert.deepEqual(await repo.snapshot(), snap);
+    assert.deepEqual(f.calls.map((c) => c.url), ['/api/snapshot']);
+  });
+
+  test('exportSnapshot: alle Bytes, höchstens 4 parallel, Typ aus dem Datensatz', async () => {
+    const snap = snapshotOf(6);
+    let running = 0;
+    let peak = 0;
+    const route = async (url) => {
+      if (url === '/api/snapshot') return reply(200, snap);
+      peak = Math.max(peak, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      return reply(200, new Blob([new Uint8Array([1, 2])]));
+    };
+    const { f, repo } = setup([route]);
+    const result = await repo.exportSnapshot();
+    assert.equal(f.calls.filter((c) => c.url.endsWith('/content')).length, 6);
+    assert.equal(peak, 4);
+    assert.deepEqual(result.attachments.map((a) => a.id), snap.attachments.map((a) => a.id));
+    assert.ok(result.attachments.every((a) => a.blob.type === 'image/png' && a.blob.size === 2));
+    assert.deepEqual(result.meta, { seeded: 1 });
+    assert.deepEqual(result.tasks, snap.tasks);
+  });
+
+  test('exportSnapshot: 404 eines Anhangs bricht ab, kein Teil-Export', async () => {
+    const snap = snapshotOf(12);
+    const missing = snap.attachments[1].id;
+    const route = async (url) => {
+      if (url === '/api/snapshot') return reply(200, snap);
+      if (url.includes(missing)) return reply(404, { error: { code: 'NOT_FOUND' } });
+      await new Promise((r) => setTimeout(r, 5));
+      return reply(200, png());
+    };
+    const { f, repo } = setup([route]);
+    await assert.rejects(repo.exportSnapshot(), { code: 'NOT_FOUND' });
+    await new Promise((r) => setTimeout(r, 40));
+    // Nach dem Fehler wird nichts Neues mehr angefragt.
+    assert.ok(f.calls.length < 1 + snap.attachments.length);
+  });
+
+  test('replaceAll, clearAll, attachments.restore: unsupported', async () => {
     const { f, repo } = setup([reply(200, {})]);
-    for (const fn of [() => repo.replaceAll({}), () => repo.clearAll(), () => repo.exportSnapshot(), () => repo.attachments.restore({})]) {
+    for (const fn of [() => repo.replaceAll({}), () => repo.clearAll(), () => repo.attachments.restore({})]) {
       await assert.rejects(fn(), { code: 'VALIDATION', reason: 'unsupported' });
     }
     assert.equal(f.calls.length, 0);

@@ -310,7 +310,7 @@ Plans:
 
 **Wave 6** *(blocked on Wave 5 completion)*
 
-- [ ] 13-13-PLAN.md — Kontakt-Löschen mit Version und Konfliktdialog
+- [x] 13-13-PLAN.md — Kontakt-Löschen mit Version und Konfliktdialog
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 12/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 13/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

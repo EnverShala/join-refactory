@@ -27,7 +27,7 @@ describe('sessions (DB)', { skip: await dbSkipReason() }, () => {
     assert.ok(Buffer.isBuffer(rows[0].token_hash) && rows[0].token_hash.length === 32);
     const s = await store.lookup(token);
     assert.equal(s.userId, uid);
-    assert.deepEqual(s.user, { id: uid, name: 'Max', email: 'Max@x.de' });
+    assert.deepEqual(s.user, { id: uid, name: 'Max', email: 'Max@x.de', contactId: null });
     assert.equal(s.remember, false);
     assert.equal(await store.lookup('x'.repeat(43)), null);
     assert.equal(await store.lookup('kurz'), null);

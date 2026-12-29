@@ -39,13 +39,13 @@ export function createSessionStore({ sql, now = () => new Date(), ttlHours = 12,
       if (typeof token !== 'string' || !TOKEN_RE.test(token)) return null;
       const h = hashToken(token);
       const t = now();
-      const [r] = await sql`select s.user_id, s.remember, s.last_seen, u.name, u.email
+      const [r] = await sql`select s.user_id, s.remember, s.last_seen, u.name, u.email, u.contact_id
         from sessions s join users u on u.id = s.user_id
         where s.token_hash = ${h} and s.expires_at > ${t} and s.absolute_expires_at > ${t}`;
       if (!r) return null;
       return {
         userId: r.user_id,
-        user: { id: r.user_id, name: r.name, email: r.email },
+        user: { id: r.user_id, name: r.name, email: r.email, contactId: r.contact_id },
         remember: r.remember,
         lastSeen: r.last_seen,
         tokenHash: h,

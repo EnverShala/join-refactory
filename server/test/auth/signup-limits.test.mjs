@@ -9,10 +9,15 @@ import { createCountingHasher, signup } from '../helpers/auth.mjs';
 const CODE = 'ein-langer-testcode-123';
 const OK = { name: 'Max', email: 'max@example.de', password: 'geheim123' };
 
-/** sql-Stub: insert liefert eine Zeile, fail() erzwingt einen DB-Fehler. */
+/**
+ * sql-Stub: der Insert in users liefert eine Zeile, alle anderen Abfragen der Signup-Tx (Lock,
+ * Kontakt) nichts; fail() erzwingt einen DB-Fehler.
+ */
 function stubSql({ fail = () => false } = {}) {
-  const sql = async () => {
+  const sql = async (strings) => {
+    if (!strings?.raw) return {}; // postgres.js-Helfer wie tx(spalten), keine Abfrage
     if (fail()) throw new Error('db weg');
+    if (!strings.join('?').includes('insert into users')) return [];
     return [{ id: '00000000-0000-4000-8000-000000000001', name: 'Max', email: 'max@example.de' }];
   };
   sql.begin = async (fn) => fn(sql);

@@ -24,7 +24,7 @@ describe('signup (DB)', { skip: await dbSkipReason() }, () => {
     const r = await signup(app, OK);
     assert.equal(r.status, 201);
     const body = await r.json();
-    assert.deepEqual(Object.keys(body.user).sort(), ['email', 'id', 'name']);
+    assert.deepEqual(Object.keys(body.user).sort(), ['contactId', 'email', 'id', 'name']);
     assert.ok(cookieFrom(r));
     const [u] = await sql`select * from users`;
     assert.equal(u.email, 'Max@Example.de');

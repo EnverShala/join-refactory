@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: ready_to_plan
-stopped_at: Phase 11 complete (14/14) — ready to discuss Phase 12
-last_updated: 2026-12-29T03:18:33.110Z
-last_activity: 2026-12-28 -- Phase 11 execution started
+status: planning
+stopped_at: Phase 12 UI-SPEC approved
+last_updated: "2026-12-29T03:31:26.932Z"
+last_activity: 2026-12-29
 progress:
   total_phases: 7
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 37
   completed_plans: 37
-  percent: 43
+  percent: 57
 ---
 
 # Project State
@@ -134,9 +134,9 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-28T23:15:23.528Z
-Stopped at: Phase 11 UI-SPEC approved
-Resume file: .planning/phases/11-rest-api-httprepository-und-moduswechsel/11-UI-SPEC.md
+Last session: 2026-12-29T03:31:26.915Z
+Stopped at: Phase 12 UI-SPEC approved
+Resume file: .planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-SPEC.md
 
 ## Operator Next Steps
 

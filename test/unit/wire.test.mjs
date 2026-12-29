@@ -28,6 +28,16 @@ const CASES = [
     status: 409,
     error: { code: 'CONFLICT', entity: 'columns', id: ID, reason: 'not_empty' },
   },
+  {
+    make: () => new ConflictError('contacts', ID, { reason: 'linked' }),
+    status: 409,
+    error: { code: 'CONTACT_LINKED', entity: 'contacts', id: ID, reason: 'linked' },
+  },
+  {
+    make: () => new ConflictError('imports', ID, { reason: 'duplicate' }),
+    status: 409,
+    error: { code: 'IMPORT_DUPLICATE', entity: 'imports', id: ID, reason: 'duplicate' },
+  },
   { make: () => new ValidationError(FIELDS), status: 422, error: { code: 'VALIDATION', fields: FIELDS } },
   { make: () => new QuotaError(), status: 413, error: { code: 'QUOTA' } },
   { make: () => new UnauthenticatedError(), status: 401, error: { code: 'UNAUTHENTICATED' } },
@@ -154,6 +164,15 @@ test('wireToError: reason-Allowlist und Integer-Prüfung für currentVersion', (
   assert.equal(e.id, '');
   for (const reason of ['version', 'exists', 'not_empty', 'neighbor', 'constraint']) {
     assert.equal(wireToError(409, { error: { code: 'CONFLICT', reason } }).reason, reason);
+  }
+});
+
+test('wireToError: CONTACT_LINKED und IMPORT_DUPLICATE werden nie zum Versionskonflikt', () => {
+  for (const [code, reason] of [['CONTACT_LINKED', 'linked'], ['IMPORT_DUPLICATE', 'duplicate']]) {
+    const e = wireToError(409, { error: { code } });
+    assert.ok(e instanceof ConflictError, code);
+    assert.equal(e.reason, reason);
+    assert.equal(e.remote, true);
   }
 });
 

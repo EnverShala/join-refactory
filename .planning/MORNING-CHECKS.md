@@ -161,19 +161,19 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Entscheidung bestätigen (Move): `moveTask` immer mit `version`, Server berechnet die Position; bei 409 Rollback + Neuladen + Ansage über die Live-Region (volle Konflikt-UX erst Phase 12).
 - [ ] Entscheidung bestätigen (Undo): Hard Delete + `undo_log`/`undo_blobs` (Migration 0006), `undoId` statt Client-Snapshot, TTL 24 h, nur der löschende Nutzer darf wiederherstellen; "von anderen gelöscht" und "Undo abgelaufen" erhalten eigene Meldungen.
 - [ ] Info (Anhänge): roher Body (kein multipart), `UPLOAD_MAX_BYTES` vor dem Einlesen, Magic Bytes per `magicMatches`, nur JPEG/PNG/WebP, Auslieferung nur mit Sitzung, `nosniff` + `sandbox`-CSP; Server rechnet keine Bilder um (EXIF bleibt Client-Pipeline).
-- [ ] Entscheidung bestätigen (Modus): ein Modus pro Seitenstart, kein Rückfall auf IndexedDB; im Server-Modus „Ersetzen“-Import und „Alle Daten löschen“ ausgeblendet bis Phase 13; Standardspalten per `seedColumns`, kein Demo-Seed im Server-Modus.
+- [ ] Entscheidung bestätigen (Modus): ein Modus pro Seitenstart, kein Rückfall auf IndexedDB; im Server-Modus „Ersetzen“-Import und „Alle Daten löschen“ ausgeblendet bis Phase 13; Standardspalten per `seedColumns`, kein Demo-Seed im Server-Modus. — abgelöst durch Phase 13 (D-12)
 - [ ] Info: Lokale IndexedDBs, die Server-Konten über die Phase-10-Brücke angelegt haben, bleiben unangetastet (weder gelesen noch gelöscht); Aufräumen/Übernahme in Phase 13.
 - [ ] Entscheidung bestätigen (AUTH-14): Bei 401 Dialog-Entwurf in `sessionStorage` (nur Formularfelder, keine Anhangs-Bytes), Redirect `/login?next=…&reason=expired` mit Hinweis, nach Login Rückkehr per `safeNext` und Wiederherstellen samt Ansage. Noch nicht hochgeladene Bilder im offenen Dialog gehen dabei verloren.
 - [ ] Info: UI-SPEC Phase 11 ohne Rückfrage erstellt (11-UI-SPEC.md); keine neuen Farben, Abstände oder Komponenten.
 - [ ] Entscheidung bestätigen (UI): Bei offenem modalem Dialog erscheinen Meldungen als Hinweis im Dialog statt als Toast (laut Code liegt die Toast-Region außerhalb und ist dann inert; nicht im Browser geprüft). Betrifft evtl. auch den bestehenden Undo-Toast im Archiv-Dialog.
-- [ ] Entscheidung bestätigen (UI): Im Server-Modus ist der ganze Abschnitt „Daten“ ausgeblendet, also auch der Export (über die CONTEXT-Vorgabe „Ersetzen“/„Alle löschen“ hinaus, bis Phase 13).
+- [ ] Entscheidung bestätigen (UI): Im Server-Modus ist der ganze Abschnitt „Daten“ ausgeblendet, also auch der Export (über die CONTEXT-Vorgabe „Ersetzen“/„Alle löschen“ hinaus, bis Phase 13). — abgelöst durch Phase 13 (D-12)
 - [ ] Entscheidung bestätigen (UI): Wurde Task oder Kontakt während des Sitzungsablaufs gelöscht, öffnet sich der Anlegen-Dialog mit dem Entwurf.
 - [ ] Info (bis Phase 12): Nach einem Speicher-Konflikt im Task-Dialog überschreibt erneutes Speichern den fremden Stand; der Hinweistext sagt das ausdrücklich. **(abgelöst durch Phase 12: Konflikt-UX mit zwei Aktionen; erneutes Speichern überschreibt nicht mehr)**
 - [ ] Manuell prüfen: NVDA und VoiceOver sagen Konflikt-, „bereits gelöscht“- und Undo-Meldungen genau einmal an, mit und ohne offenen Dialog.
 - [ ] Manuell prüfen: Sitzung ablaufen lassen (Task- und Kontakt-Dialog mit Eingaben): Hinweis auf dem Login wird angesagt, nach Anmeldung ist der Entwurf da, Ansage „Entwurf wiederhergestellt“, Fokus im Titel- bzw. Namensfeld.
 - [ ] Manuell prüfen: Nach Tastatur- und Drag-Verschieben mit Konflikt bleibt der Fokus auf derselben Karte.
 - [ ] Info (UI-Check): Kontakt-Dialog sendet die Version vom Öffnen; bei Konflikt bleibt er mit den Eingaben offen, erneutes Speichern überschreibt bewusst. **(abgelöst durch Phase 12: Konflikt-UX mit zwei Aktionen; erneutes Speichern überschreibt nicht mehr)**
-- [ ] Entscheidung bestätigen (UI): Links auf /settings#daten in Hilfe und Datenschutz führen Server-Konten bis Phase 13 auf einen ausgeblendeten Abschnitt; Seiten bleiben vorerst unverändert. Vor einer Veröffentlichung nötig: Export/Löschen (DSGVO) aus Phase 13.
+- [ ] Entscheidung bestätigen (UI): Links auf /settings#daten in Hilfe und Datenschutz führen Server-Konten bis Phase 13 auf einen ausgeblendeten Abschnitt; Seiten bleiben vorerst unverändert. Vor einer Veröffentlichung nötig: Export/Löschen (DSGVO) aus Phase 13. — abgelöst durch Phase 13 (D-12)
 - [ ] Info (Research 11): In der Contract-Suite gibt es keine `replaceAll`/`clearAll`-Fälle und keine handgebauten `restoreDeleted`-Snapshots; statt `caps`-Flags bekommt `createApp` injizierbare Bildprüfung und Meta-Allowlist (streng als Default), nur Tests lockern sie.
 - [ ] Info (Research 11): Für den Browser-Lauf der Contract-Suite startet der E2E-Server zusätzlich eine lockere Instanz auf Port 4175 mit eigener Wegwerf-DB; Port 4174 bleibt streng.
 - [ ] Info (Research 11): Server-Modus darf keine IndexedDB berühren: lokale Konto-Registry wird erst bei Bedarf geöffnet, der Brücken-Seed beim Server-Login entfällt, der Modus hängt am Konto-Objekt.
@@ -189,7 +189,7 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Manuell prüfen (Phase 11): Task löschen und sofort auf eine andere Seite wechseln (DELETE mit keepalive); danach ist der Task auch beim zweiten Nutzer weg. Automatisiert nur in Edge, übrige Browser Phase 14.
 - [ ] Info (Planrevision 11): Lösch-Commit beim Tab-Wechsel (visibilitychange) meldet 404/409 wie der Toast-Pfad und lädt neu; nur der Commit beim Verlassen der Seite (pagehide) bleibt still.
 - [ ] Info (Planrevision 11): Nach einer 401 bleiben weitere Aufrufe des HttpRepository offen (kein Browser-Speicher-Text); ohne Handler (Tests) werfen sie UNAUTHENTICATED.
-- [ ] Info (Planrevision 11): Server-E2E "Konto löschen ist im Servermodus ausgeblendet" erwartet jetzt auch den Datenbereich samt "Alle Daten löschen" verborgen; Tab-Schleife startet an einem sichtbaren Element davor.
+- [ ] Info (Planrevision 11): Server-E2E "Konto löschen ist im Servermodus ausgeblendet" erwartet jetzt auch den Datenbereich samt "Alle Daten löschen" verborgen; Tab-Schleife startet an einem sichtbaren Element davor. — abgelöst durch Phase 13 (D-12)
 - [ ] Info (Planrevision 11): Da `#daten` im HTML `hidden` startet, springt `/settings#daten` lokal per Skript nach dem Einblenden zur Überschrift (Fokus); per lokaler E2E belegt.
 - [ ] Info (Planrevision 11): Plan 11-05 läuft in Welle 3 (statt 2), weil er wie 11-04 `src/board/controller.js` ändert.
 - [ ] Info (Planrevision 11): Quick-Add in eine fremd gelöschte Spalte: das Eingabefeld verschwindet mit der Spalte, der Fokus geht auf die Überschrift der ersten verbliebenen Spalte (sonst auf die Board-Überschrift).
@@ -383,3 +383,46 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Info (Ausführung 13, Welle 7): 13-14 gemergt. Gate: Unit 759/759, Server 456/456, statisch settings/daten/dashboard 32/32, Server-E2E 203/203.
 - [ ] Info (13-14): Kontolöschung im Server-Modus: Dialog mit fünf Folgen und Passwort, danach lokales Aufräumen und Weiterleitung zur Anmeldung. settings.html CSS 25340/25600 B (260 B Reserve), JS 61299/61440 B. axe/Sichtprüfung des Dialogs folgt in 13-16.
 - [ ] Info (Ausführung 13, Welle 8): 13-15 (nur Testdateien) gemergt. Im Worktree volle Server-E2E 213/213; nach Merge test:fast grün (Unit 759, Server 456). Kein Produktfehler gefunden; Task-Anlage antwortet 200 statt 201 (Spec prüft nur Erfolg). „Inzwischen verknüpfter Kontakt“ per `page.route` nachgestellt.
+
+## Phase 13 Abnahme (Konto, Team-Identität, Datenhoheit)
+
+Automatisiert belegt (13-16): volle Suite und `npm run release`, axe auf allen neuen Zuständen (`test/e2e-server/data-a11y.spec.js`, keine Verstöße, keine Ausnahmen), Kontrastprüfung. Gesamtlauf 2026-12-29: lint ohne Befund, Unit 759/759, Server 456/456 ohne Skips, Perf 1/1, statische E2E 593/593, Server-E2E 226/226, Release Exit 0. Offen sind die folgenden Handprüfungen.
+
+### Screenreader
+- [ ] NVDA + Firefox: Import-Vorschau-Status, Importergebnis, Passwortfehler beim Konto löschen und Kontakt-Konflikt je genau einmal angesagt. Bei Doppelansage (`role="alert"` plus Fokus) Rückfall laut 12-UI-SPEC in `src/ui/notify.js`.
+- [ ] VoiceOver + Safari: dieselben vier Ansagen je genau einmal.
+
+### Mobilgerät
+- [ ] Echtes iOS- und Android-Gerät mit Bildschirmtastatur: Task- und Kontakt-Dialog mit Konflikt-Hinweis, fokussiertes Feld sichtbar, Fuß deckend (Safe-Area), kein Sprung beim Hinweis.
+
+### Sichtprüfung
+- [ ] Hell und Dunkel, Forced Colors, 320 px und 200 % Zoom: Folgenliste beim Konto löschen, Import-Vorschau, Dialogfüße (Task, Kontakt, Import, Konto löschen, Kontakt-Konflikt).
+
+### Zwei Nutzer
+- [ ] Nutzer A importiert eine Datei: Nutzer B sieht die Daten nach dem Poll. Nutzer A löscht sein Konto: Seine Zuweisung und sein Kontakt verschwinden bei B, die Aufgaben bleiben.
+
+### Infos
+- [ ] Info (Pitfall 6): Geht nach der Kontolöschung die Antwort verloren (Netzfehler), führt der zweite Versuch zum Login, ohne die lokalen Reste dieses Browsers aufzuräumen.
+- [ ] Info (Pitfall 5): Ein Export über 50 MiB lässt sich nicht wieder importieren.
+- [ ] Info: Die neuen Rechtstexte sind erst nach `npm run release` und Upload live.
+- [ ] Info: Die Phase-11-Entscheidung „Daten-Abschnitt im Server-Modus ausgeblendet“ ist abgelöst durch Phase 13 (D-12): sichtbar sind Export, Import (Hinzufügen) und Konto löschen; Ersetzen und Alles-Löschen bleiben nicht im DOM.
+
+### Autonome Entscheidungen der Phase (zur Bestätigung)
+- [ ] UI-SPEC 1: Kontakt-Löschen ohne Rückfrage, Dialog nur beim Versionskonflikt.
+- [ ] UI-SPEC 2: Konflikt-Dialog zeigt aktuellen Namen und E-Mail.
+- [ ] UI-SPEC 3: Kompakter Dialogfuß in einer Zeile; „Aufgabe löschen“ unter 400 px als Icon-Button (in der Erledigt-Spalte auch „Archivieren“).
+- [ ] UI-SPEC 4: Alle Dialogfüße sind mobil deckend.
+- [ ] UI-SPEC 5: Abstand nach dem Hinweis im `.dialog-body` auf 16 px.
+- [ ] UI-SPEC 6: Layout-Ausgleich über `scrollTop`, Rest über `translate`; Sichtbarkeit des Feldes geht vor Positionstreue.
+- [ ] UI-SPEC 7: Konflikttexte aus Phase 12 nicht gekürzt.
+- [ ] UI-SPEC 8: Kein Fortschrittsbalken beim Export.
+- [ ] UI-SPEC 9: Vorschau nennt Kontakte mit vorhandener E-Mail als Hinweis; Namenslisten höchstens 10 Einträge.
+- [ ] UI-SPEC 10: Esc und Schließen sind während Import und Kontolöschung gesperrt.
+- [ ] UI-SPEC 11: Importergebnis als Toast, ohne Neuladen.
+- [ ] UI-SPEC 12: Konto löschen ohne Bestätigungswort, Button auch bei leerem Feld aktiv (Feldfehler).
+- [ ] UI-SPEC 13: Kein „Mir zuweisen“, kein neues Abzeichen; „(Du)“ genügt.
+- [ ] UI-SPEC 14: Datenschutzabschnitt nach „Server-Logs“; vier neue Hilfe-Themen.
+- [ ] UI-SPEC 15: Keine neuen Farben, Abstände, Schriftgrößen oder Icons.
+- [ ] Wellen-Schnitt: 16 Pläne in 9 Wellen, höchstens ein Playwright-Plan je Welle; volle Gesamtsuite nur in 13-16.
+- [ ] Budgetanhebungen (13-03, gemessen 2026-12-29, B gzip CRLF): board 136 auf 138 KB (139912), contacts 74 auf 76 KB (75992), dashboard 62 auf 64 KB (63710), login 62 auf 64 KB (63660). Endstand (13-16): board 140373/141312, contacts 77525/77824, dashboard 63739/65536, login 63718/65536, settings 61299/61440 (CSS 25340/25600), signup 66158/66560, index 16956/17408. Knappe Reserven: settings JS 141 B, settings CSS 260 B, contacts JS 299 B.
+- [ ] Dateinamen abweichend vom Entwurf der Validierungs-Map: Konto-löschen-E2E in `account-delete.spec.js`, Feldversatz ≤ 4 px in `dialog-small.spec.js`, Verknüpft-Server-Test in `contact-linked.db.test.mjs`, resetDb-Test in `reset-db.db.test.mjs`.

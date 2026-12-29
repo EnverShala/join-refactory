@@ -4,6 +4,7 @@ import { PW_MAX, isValidPassword, pwLen } from '../../src/app/auth/password.js';
 import { ConflictError, NotFoundError } from '../../src/data/errors.js';
 import { LIMITS } from '../../src/data/schema.js';
 import { normEmail } from '../auth/email.mjs';
+import { PgEngine } from '../db/pg-engine.mjs';
 import { apiError, readJson } from '../middleware/errors.mjs';
 import { makeRequestRepo } from './entities.mjs';
 
@@ -44,6 +45,39 @@ async function renameOwnContact(c, deps, userId, contactId, name) {
       if (!(err instanceof ConflictError) || attempt >= 3) throw err;
     }
   }
+}
+
+/**
+ * Löscht Konto und eigenen Kontakt in EINER Transaktion (D-14). Der Kontakt läuft über das Repository
+ * (Advisory-Lock, change_log, Zuweisungen aus allen Tasks), bewusst ohne Undo-Sicherung. Sitzungen,
+ * eigene undo_log-Einträge und imports folgen der users-Zeile per Kaskade.
+ * @param {any} c @param {any} deps @param {string} userId
+ */
+async function removeAccount(c, deps, userId) {
+  const deleteUser = (tx) => tx`delete from users where id = ${userId}`;
+  const [me] = await deps.sql`select contact_id from users where id = ${userId}`;
+  const contactId = me?.contact_id;
+  if (contactId) {
+    const inTx = async (tx, result, mode) => {
+      if (mode !== 'readwrite') return;
+      // Personenbezug aus dem Undo-Speicher entfernen. Fremde Task-Snapshots behalten die übrigen
+      // Zuweisungen, sonst scheitert deren "Rückgängig" am fehlenden Kontakt. undo_blobs kaskadieren.
+      await tx`delete from undo_log where entity = 'contacts' and record_id = ${contactId}`;
+      await tx`update undo_log
+        set snapshot = jsonb_set(snapshot, '{record,assigneeIds}', (snapshot #> '{record,assigneeIds}') - ${contactId}::text)
+        where entity = 'tasks' and (snapshot #> '{record,assigneeIds}') ? ${contactId}::text`;
+      await deleteUser(tx);
+    };
+    const { repo } = makeRequestRepo(c, deps, { inTx });
+    try {
+      await repo.contacts.delete(contactId);
+      return;
+    } catch (err) {
+      if (!(err instanceof NotFoundError)) throw err; // eine parallele Löschung war schneller
+    }
+  }
+  // Ohne Kontakt genügt die users-Zeile, unter demselben Schreib-Lock
+  await new PgEngine(deps.sql, { inTx: deleteUser }).tx(['contacts'], 'readwrite', async () => {});
 }
 
 /** @param {any} app @param {any} deps */
@@ -220,6 +254,37 @@ export function registerAuthRoutes(app, deps) {
         });
         const token = await store.rotate(cookie.read(c), user.id, { remember: session.remember });
         cookie.set(c, token, { remember: session.remember });
+        return c.body(null, 204);
+      } catch (err) {
+        return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });
+      }
+    });
+  });
+  app.post('/api/auth/delete-account', async (c) => {
+    const body = await readJson(c);
+    if (!isObj(body) || typeof body.password !== 'string') return apiError(c, 400, 'INVALID_INPUT');
+    // Ziel ausschließlich aus der Sitzung, nie aus dem Body
+    const user = c.get('user');
+    const ip = getIp(c);
+    return withSlot(c, ip, async () => {
+      // Dieselben Limits wie Login und Passwortwechsel, sonst wäre hier Raten möglich
+      const ipRes = limiter.reserve(`login:ip:${ip}`, limits.loginIp);
+      if (ipRes.limited) return limited(c, ipRes);
+      const mailRes = limiter.reserve(`login:email:${normEmail(user.email)}`, limits.loginEmail);
+      if (mailRes.limited) {
+        ipRes.release();
+        return limited(c, mailRes);
+      }
+      try {
+        const [u] = await sql`select password_hash from users where id = ${user.id}`;
+        const ok = u && pwLen(body.password) <= PW_MAX && await hasher.verifyPassword(body.password, u.password_hash);
+        // 403 statt 401: ein Tippfehler darf den Client nicht in den Sitzungsablauf schicken
+        if (!ok) return apiError(c, 403, 'INVALID_PASSWORD');
+        ipRes.release();
+        mailRes.release();
+        await removeAccount(c, deps, user.id);
+        cookie.clear(c);
+        c.header('clear-site-data', '"cache"');
         return c.body(null, 204);
       } catch (err) {
         return failed(c, err, { onBusy: [mailRes], onError: [ipRes, mailRes] });

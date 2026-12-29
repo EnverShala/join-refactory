@@ -33,7 +33,10 @@ const CODE_BY_STATUS = Object.freeze({
   504: ERROR_CODES.STORAGE_UNAVAILABLE,
 });
 
-const REASONS = Object.freeze(/** @type {const} */ (['version', 'exists', 'not_empty', 'neighbor', 'constraint']));
+const REASONS = Object.freeze(/** @type {const} */ (['version', 'exists', 'not_empty', 'neighbor', 'constraint', 'linked', 'duplicate']));
+
+/** Eigene Wire-Codes für Konflikte, die kein Versionskonflikt sind (D-05, D-09): Code -> reason. */
+const CONFLICT_CODES = Object.freeze({ CONTACT_LINKED: 'linked', IMPORT_DUPLICATE: 'duplicate' });
 
 /** Keine oder abgelaufene Sitzung (HTTP 401). */
 export class UnauthenticatedError extends RepositoryError {
@@ -74,6 +77,9 @@ export function errorToWire(err) {
   if (isString(e.reason)) error.reason = e.reason;
   if (Number.isInteger(e.currentVersion)) error.currentVersion = e.currentVersion;
   if (Array.isArray(e.fields)) error.fields = cleanFields(e.fields);
+  if (e.code === ERROR_CODES.CONFLICT) {
+    error.code = Object.entries(CONFLICT_CODES).find(([, reason]) => reason === e.reason)?.[0] ?? e.code;
+  }
   return { status: WIRE_STATUS[e.code], body: { error } };
 }
 
@@ -117,6 +123,10 @@ const remote = (err) => Object.assign(err, { remote: /** @type {const} */ (true)
  */
 export function wireToError(status, body) {
   const error = /** @type {any} */ (body)?.error ?? {};
+  if (isString(error.code) && Object.hasOwn(CONFLICT_CODES, error.code)) {
+    const reason = /** @type {Record<string, string>} */ (CONFLICT_CODES)[error.code];
+    return remote(build(ERROR_CODES.CONFLICT, { ...error, reason }));
+  }
   const known = isString(error.code) && Object.hasOwn(WIRE_STATUS, error.code);
   const byStatus = /** @type {Record<number, string>} */ (CODE_BY_STATUS)[status];
   return remote(build(known ? error.code : byStatus, error));

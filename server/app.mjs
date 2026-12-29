@@ -8,6 +8,7 @@ import { createPasswordHasher } from './auth/password.mjs';
 import { registerAuthRoutes } from './routes/auth.mjs';
 import { DEFAULT_META_KEYS, registerEntityRoutes } from './routes/entities.mjs';
 import { registerAttachmentRoutes, uploadLimit } from './routes/attachments.mjs';
+import { registerChangesRoute } from './routes/changes.mjs';
 import { magicMatches } from '../src/data/export.js';
 import { ATTACHMENT_TYPES } from '../src/data/schema.js';
 import { apiError, notFound, onError } from './middleware/errors.mjs';
@@ -87,6 +88,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
 
   registerAuthRoutes(app, app.deps);
   registerEntityRoutes(app, app.deps);
+  registerChangesRoute(app, app.deps);
   registerAttachmentRoutes(app, app.deps);
 
   app.notFound((c) => withHeaders(notFound(c)));

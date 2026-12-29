@@ -1,7 +1,7 @@
 // Meldungen im Servermodus (SYNC-07, SYNC-08), lokal nachgestellt: repo.remote wird gesetzt und
 // IndexedDB an der Repository-Schicht vorbei geändert.
 import { test, expect } from '@playwright/test';
-import { clearAll, guestBoard, cardOrder, columnIds } from './helpers.js';
+import { clearAll, guestBoard, cardOrder, columnIds, waitReady } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -111,4 +111,47 @@ test('Lösch-Commit mit Konflikt: Karte erscheint wieder und wird gemeldet', asy
   await page.locator('#toasts .toast [data-variant="ghost"]').click();
   await expect(page.locator(`li[data-task-id="${id}"]`)).toContainText('Doch noch gebraucht');
   await expect(page.locator('#toasts')).toContainText('Die Aufgabe wurde nicht gelöscht');
+});
+
+async function openContactEdit(page) {
+  await page.goto('/contacts');
+  await waitReady(page);
+  const row = page.locator('a.contact-row').filter({ hasNotText: '(Du)' }).first();
+  const id = await row.getAttribute('data-id');
+  await row.click();
+  await page.locator('.contact-actions').getByRole('button', { name: 'Bearbeiten' }).click();
+  await page.locator('#contact-form [name="name"]').fill('Meine Eingabe');
+  return id;
+}
+
+const contactNotice = (page) => page.locator('#contact-dialog [data-notice="server"]');
+const contactSave = (page) => page.locator('#contact-form [type="submit"]').click();
+
+test('Kontakt mit Konflikt: Dialog bleibt offen, kein stilles Überschreiben, zweites Speichern gelingt', async ({ page }) => {
+  const id = await openContactEdit(page);
+  await tamper(page, 'contacts', id, { phone: '+49 30 111' });
+  await contactSave(page);
+  await expect(contactNotice(page)).toContainText('Jemand anderes hat diesen Kontakt inzwischen geändert.');
+  await expect(page.locator('#contact-form [name="name"]')).toHaveValue('Meine Eingabe');
+  await contactSave(page);
+  await expect(page.locator('#contact-dialog')).toBeHidden();
+  await expect(page.locator('#contact-detail-title')).toContainText('Meine Eingabe');
+});
+
+test('Fremd gelöschter Kontakt: Speichern meldet im Dialog, Löschen meldet per Toast', async ({ page }) => {
+  const id = await openContactEdit(page);
+  await tamper(page, 'contacts', id);
+  await contactSave(page);
+  await expect(contactNotice(page)).toContainText('Dieser Kontakt wurde bereits von jemand anderem gelöscht.');
+  await expect(page.locator('#contact-form [name="name"]')).toHaveValue('Meine Eingabe');
+
+  await page.goto('/contacts');
+  await waitReady(page);
+  const row = page.locator('a.contact-row').filter({ hasNotText: '(Du)' }).first();
+  const other = await row.getAttribute('data-id');
+  await row.click();
+  await tamper(page, 'contacts', other);
+  await page.locator('.contact-actions [data-variant="danger"]').click();
+  await expect(page.locator('#toasts')).toContainText('Dieser Kontakt wurde bereits von jemand anderem gelöscht.');
+  await expect(page.locator(`a.contact-row[data-id="${other}"]`)).toHaveCount(0);
 });

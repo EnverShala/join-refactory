@@ -210,28 +210,26 @@ describe('REST: Anhänge', { skip: await dbSkipReason() }, () => {
     assert.equal(res.headers.get('content-type'), 'image/webp');
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(res.headers.get('content-security-policy'), "default-src 'none'; sandbox");
-    assert.equal(res.headers.get('cache-control'), 'private, no-cache');
-    assert.equal(res.headers.get('etag'), `"${body.data.id}"`);
+    assert.equal(res.headers.get('cache-control'), 'private, no-store');
+    assert.equal(res.headers.get('etag'), null);
     assert.equal(res.headers.get('content-length'), String(bytes.length));
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), bytes);
   });
 
-  test('Content: If-None-Match ergibt 304, nach Löschen 404, ohne Sitzung 401', async () => {
+  test('Content: kein 304 auf If-None-Match, nach Löschen 404, ohne Sitzung 401', async () => {
     const { body } = await upload(ada, png());
     const path = `/api/attachments/${body.data.id}/content`;
     const anon = (p, init = {}) => app.request(p, { ...init, headers: { ...init.headers, 'sec-fetch-site': 'same-origin' } });
-    const etag = (await ada(path)).headers.get('etag');
-    for (const header of [etag, `W/${etag}`, `"x", ${etag}`]) {
+    // no-store: Es gibt keinen Validator, jede Anfrage liefert die Bytes neu.
+    for (const header of [`"${body.data.id}"`, '*']) {
       const res = await ada(path, { headers: { 'if-none-match': header } });
-      assert.equal(res.status, 304, header);
-      assert.equal(res.headers.get('etag'), etag);
-      assert.equal(res.headers.get('cache-control'), 'private, no-cache');
+      assert.equal(res.status, 200, header);
+      assert.equal(res.headers.get('cache-control'), 'private, no-store');
     }
-    assert.equal((await ada(path, { headers: { 'if-none-match': '"anders"' } })).status, 200);
-    assert.equal((await anon(path, { headers: { 'if-none-match': etag } })).status, 401);
+    assert.equal((await anon(path)).status, 401);
     const del = await ada(`/api/attachments/${body.data.id}`, { method: 'DELETE', headers: { 'content-type': 'application/json' } });
     assert.equal(del.status, 200);
-    assert.equal((await ada(path, { headers: { 'if-none-match': etag } })).status, 404);
+    assert.equal((await ada(path)).status, 404);
   });
 
   test('Liste und Metadaten liefern keine Bytes, sortiert nach id', async () => {

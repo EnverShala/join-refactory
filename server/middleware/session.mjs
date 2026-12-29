@@ -8,6 +8,9 @@ export const PUBLIC_ROUTES = Object.freeze([
   'GET /api/auth/config',
   'POST /api/auth/signup',
   'POST /api/auth/login',
+  // Abmelden auch mit abgelaufener oder ungültiger Sitzung: Cookie löschen und Clear-Site-Data senden.
+  // Der Handler kommt ohne Sitzung aus (store.delete liefert dann 0), CSRF greift weiterhin.
+  'POST /api/auth/logout',
 ]);
 
 // Ohne Cookie-Auswertung (nur GET/HEAD): /api/health darf nicht von DB-Lookups ohne Zeitlimit abhängen.

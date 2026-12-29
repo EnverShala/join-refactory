@@ -124,6 +124,7 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
     });
   });
 
+  // Öffentlich (PUBLIC_ROUTES): antwortet auch ohne gültige Sitzung mit 204 und Clear-Site-Data.
   app.post('/api/auth/logout', async (c) => {
     await store.delete(cookie.read(c));
     cookie.clear(c);

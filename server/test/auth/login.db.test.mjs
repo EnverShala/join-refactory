@@ -61,6 +61,19 @@ describe('login, logout, me (DB)', { skip: await dbSkipReason() }, () => {
     assert.equal((await ctx.app.request('/api/auth/me', { headers: asUser(c) })).status, 401);
   });
 
+  test('Logout mit abgelaufener oder fehlender Sitzung: 204 mit Clear-Site-Data (Review WR-02)', async () => {
+    const c = cookieFrom(await login({ email: OK.email, password: OK.password }));
+    assert.equal((await post(ctx.app, '/api/auth/logout', {}, { cookie: c })).status, 204);
+    // Alter, serverseitig schon beendeter Cookie
+    const stale = await post(ctx.app, '/api/auth/logout', {}, { cookie: c });
+    assert.equal(stale.status, 204);
+    assert.equal(stale.headers.get('clear-site-data'), '"cache"');
+    // Ganz ohne Cookie
+    const none = await post(ctx.app, '/api/auth/logout', {});
+    assert.equal(none.status, 204);
+    assert.equal(none.headers.get('clear-site-data'), '"cache"');
+  });
+
   test('me GET und PATCH', async () => {
     const c = cookieFrom(await login({ email: OK.email, password: OK.password }));
     const me = await (await ctx.app.request('/api/auth/me', { headers: asUser(c) })).json();

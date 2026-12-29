@@ -11,6 +11,7 @@ import { isUuid, PHONE_RE } from '../../data/schema.js';
 import { ConflictError } from '../../data/errors.js';
 import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { reportStorageError } from '../storage-notice.js';
+import { registerDraftProvider, saveDraft } from '../session-expiry.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
 import { deleteContact, undoDelete, updateContact } from './actions.js';
@@ -36,6 +37,8 @@ export async function initContacts({ repo, gateway, root }) {
   /** version beim Öffnen des Dialogs, nie die der inzwischen neu geladenen Liste (kein stilles Überschreiben). */
   /** @type {number | undefined} */
   let baseVersion;
+  /** Formularwerte beim Öffnen; '' gilt immer als ungespeichert (wiederhergestellter Entwurf). */
+  let snapshot = '';
   let busy = false;
   /** Die Liste wurde bei offenem Dialog neu gerendert: Der Auslöser des Dialogs ist nicht mehr im DOM. */
   let lostTrigger = false;
@@ -137,6 +140,11 @@ export async function initContacts({ repo, gateway, root }) {
   });
   window.addEventListener('popstate', () => applyUrl({ focus: true }));
 
+  function formFields() {
+    const f = /** @type {any} */ (form.elements);
+    return { name: String(f.name.value), email: String(f.email.value), phone: String(f.phone.value) };
+  }
+
   /** @param {any | null} c @param {HTMLElement} trigger */
   function openForm(c, trigger) {
     editingId = c?.id ?? null;
@@ -155,8 +163,40 @@ export async function initContacts({ repo, gateway, root }) {
     $('c-email-note').hidden = !self;
     $('contact-dialog-title').textContent = t(c ? 'contacts.dialog.edit' : 'contacts.dialog.new');
     $('c-submit-label').textContent = t(c ? 'contacts.save' : 'contacts.create');
+    snapshot = JSON.stringify(formFields());
     openDialog(dialog, trigger);
     f.name.focus();
+  }
+
+  registerDraftProvider(() => {
+    if (!dialog.open || JSON.stringify(formFields()) === snapshot) return null;
+    return { kind: 'contact', id: editingId, columnId: null, baseVersion: baseVersion ?? null, fields: formFields(), hadNewImages: false };
+  });
+
+  /** Nach der Rückkehr von der Anmeldung (AUTH-14). Speichern prüft gegen die Basis-Version. */
+  async function restoreDraft(/** @type {import('../session-expiry.js').Draft} */ draft) {
+    let current = null;
+    if (draft.id) {
+      try {
+        current = await repo.contacts.get(draft.id);
+      } catch (err) {
+        if (/** @type {any} */ (err)?.code !== 'NOT_FOUND') {
+          // Nicht erreichbar heißt nicht gelöscht: Entwurf für das nächste Laden behalten.
+          saveDraft(draft);
+          reportFailure(err);
+          return;
+        }
+      }
+    }
+    openForm(current, rowFor(current?.id ?? null) ?? $('contact-new'));
+    const f = /** @type {any} */ (form.elements);
+    f.name.value = String(draft.fields.name ?? '');
+    // Beim eigenen Kontakt bleibt die Konto-E-Mail.
+    if (!f.email.readOnly) f.email.value = String(draft.fields.email ?? '');
+    f.phone.value = String(draft.fields.phone ?? '');
+    if (current) baseVersion = draft.baseVersion ?? undefined;
+    snapshot = '';
+    notify(t(draft.id && !current ? 'draft.contactGone' : 'draft.restored'));
   }
 
   $('contact-new').addEventListener('click', (e) => openForm(null, /** @type {HTMLElement} */ (e.currentTarget)));
@@ -223,6 +263,8 @@ export async function initContacts({ repo, gateway, root }) {
       } else {
         saved = await repo.contacts.create(data);
       }
+      // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
+      snapshot = JSON.stringify(formFields());
       await load();
       if (editingId) {
         selectedId = saved.id;
@@ -260,7 +302,7 @@ export async function initContacts({ repo, gateway, root }) {
       } else if (err?.code === 'NOT_FOUND') {
         await reloadBehindDialog();
         notify(t('server.gone.contact'));
-      } else if (!reportStorageError(err)) notify(t('error.generic'));
+      } else if (!reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') notify(t('error.generic'));
     } catch (error) { reportFailure(error); }
   }
 
@@ -332,4 +374,5 @@ export async function initContacts({ repo, gateway, root }) {
 
   await refresh();
   history.scrollRestoration = 'auto';
+  return { restoreDraft };
 }

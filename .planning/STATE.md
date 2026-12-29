@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: ready_to_plan
-stopped_at: Phase 13 complete (16/16) — ready to discuss Phase 14
-last_updated: 2026-12-29T22:11:19.624Z
-last_activity: 2026-12-29 -- Phase 13 abgeschlossen (6 von 7 Phasen)
+status: planning
+stopped_at: Phase 14 context gathered
+last_updated: "2026-12-29T22:16:54.262Z"
+last_activity: 2026-12-29
 progress:
   total_phases: 7
   completed_phases: 6
@@ -137,9 +137,9 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-29T14:59:30.303Z
-Stopped at: Phase 13 UI-SPEC approved
-Resume file: .planning/phases/13-konto-team-identit-t-und-datenhoheit/13-UI-SPEC.md
+Last session: 2026-12-29T22:16:54.230Z
+Stopped at: Phase 14 context gathered
+Resume file: .planning/phases/14-h-rtung-und-abnahme/14-CONTEXT.md
 
 ## Operator Next Steps
 

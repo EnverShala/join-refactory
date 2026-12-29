@@ -73,8 +73,10 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
         return new Promise(() => {});
       }
       if (!res.ok) {
-        const error = wireToError(res.status, await res.json().catch(() => null));
-        throw Object.assign(error, { status: res.status, retryAfter: res.headers?.get?.('retry-after') ?? null, read: method === 'GET' });
+        const body = await res.json().catch(() => null);
+        const error = wireToError(res.status, body);
+        // wire: Server-Code für Fälle ohne eigene Fehlerklasse, z. B. BUSY (Review WR-01).
+        throw Object.assign(error, { status: res.status, wire: body?.error?.code, retryAfter: res.headers?.get?.('retry-after') ?? null, read: method === 'GET' });
       }
       if (res.status === 204) return null;
       try {

@@ -427,6 +427,14 @@ describe('Feed: Abbruch-Signal, Fehlermerkmale und changes()', () => {
     await assert.rejects(client(f).request('GET', '/api/changes'), { status: 429, retryAfter: '30', read: true, remote: true });
   });
 
+  test('503 trägt den Server-Code als wire, ohne Body bleibt wire leer (Review WR-01)', async () => {
+    const timeout = fake(replyWith(503, { error: { code: 'READ_TIMEOUT' } }, {}));
+    await assert.rejects(client(timeout).request('POST', '/api/import'), { status: 503, wire: 'READ_TIMEOUT', code: 'STORAGE_UNAVAILABLE' });
+    const proxy = fake(replyWith(503, null, {}));
+    const err = await client(proxy).request('POST', '/api/import').catch((e) => e);
+    assert.equal(err.wire, undefined);
+  });
+
   test('Netzfehler: ohne status, read nur bei GET', async () => {
     const f = fake(new TypeError('fetch failed'));
     const get = await client(f).request('GET', '/api/tasks').catch((e) => e);

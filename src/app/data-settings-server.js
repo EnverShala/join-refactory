@@ -44,8 +44,11 @@ const FILE_ERRORS = {
 };
 
 /** Fehler nach dem Absenden -> Meldung. @param {any} err */
-function submitErrorKey(err) {
+export function submitErrorKey(err) {
   if (err?.status === 429) return 'data.server.import.error.rate';
+  // Belegte Lese- bzw. Verarbeitungs-Slots und zu langsamer Upload (Review WR-01).
+  if (err?.wire === 'BUSY') return 'data.server.import.error.busy';
+  if (err?.wire === 'READ_TIMEOUT') return 'data.server.import.error.slow';
   if (err?.code === 'CONFLICT' && err.reason === 'duplicate') return 'data.server.import.error.duplicate';
   if (err?.code === 'QUOTA') return 'data.import.error.size';
   if (err?.code === 'VALIDATION') return 'data.server.import.error.invalid';

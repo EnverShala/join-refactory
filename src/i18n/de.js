@@ -642,6 +642,8 @@ export default Object.freeze({
   "data.server.import.error.unknown": "Der Server hat nicht geantwortet. Versuche es noch einmal; bereits hinzugefügte Daten werden nicht doppelt angelegt.",
   "data.server.import.error.rate": "Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.",
   "data.server.import.error.duplicate": "Dieser Import wurde bereits ausgeführt. Prüfe das Board.",
+  "data.server.import.error.busy": "Der Server ist gerade ausgelastet. Es wurde nichts hinzugefügt. Versuche es in einem Moment noch einmal.",
+  "data.server.import.error.slow": "Das Hochladen hat zu lange gedauert, es wurde nichts hinzugefügt. Nutze eine schnellere Verbindung oder eine kleinere Datei.",
   "data.server.delete.intro": "Wenn du dein Konto löschst, passiert Folgendes:",
   "data.server.delete.sessions": "Du wirst auf allen Geräten abgemeldet.",
   "data.server.delete.account": "Dein Konto und dein Kontakt werden gelöscht.",

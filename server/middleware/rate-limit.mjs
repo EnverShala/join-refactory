@@ -17,8 +17,9 @@ export const AUTH_LIMITS = Object.freeze({
   // Gleichzeitig eingelesene Import-Bodys (bis 50 MiB, als String bis rund 100 MB) serverweit; je Konto
   // läuft höchstens einer. Mit dem Verarbeitungs-Slot liegen so höchstens drei Bodys im Speicher (Review WR-02).
   importReads: 2,
-  // Lese-Zeitlimit je Import-Body: 50 MiB brauchen bei 4 Mbit/s Upstream rund 105 s.
-  importReadMs: 120 * 1000,
+  // Lese-Zeitlimit je Import-Body: 50 MiB schaffen so noch rund 1,8 Mbit/s Upstream. Bleibt unter der
+  // Client-Wartezeit von 300 s (IMPORT_TIMEOUT_MS), damit die Verarbeitung noch Zeit hat (Review WR-01).
+  importReadMs: 240 * 1000,
 });
 
 // Bucket je Limit-Art: Schlüssel bis zum zweiten Doppelpunkt ('login:email', 'signup-code:ip', ...),

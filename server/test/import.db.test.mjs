@@ -305,7 +305,7 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal((await post(await exportText(board()), { user: bea })).status, 200);
   });
 
-  test('ein hängender Upload scheitert nach importReadMs mit 503 und gibt alles frei (WR-02)', async () => {
+  test('ein hängender Upload scheitert nach importReadMs mit 503 READ_TIMEOUT und gibt alles frei (WR-02, WR-01)', async () => {
     const limitedApp = makeApiApp({ sql: db.sql, limits: { importReadMs: 100 } });
     const limited = apiFetch(limitedApp, cookie);
     const bytes = new TextEncoder().encode(await exportText(board()));
@@ -314,7 +314,9 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
       const stalled = stalledUpload(limited, bytes, { length });
       const res = await stalled.pending;
       assert.equal(res.status, 503);
-      assert.equal((await res.json()).error.code, 'BUSY');
+      // Eigener Code ohne Retry-After: Ein sofortiger neuer Versuch hilft bei langsamer Leitung nicht.
+      assert.equal(res.headers.get('retry-after'), null);
+      assert.equal((await res.json()).error.code, 'READ_TIMEOUT');
       assert.equal(limitedApp.deps.limiter.inflightSize, 0);
       assert.deepEqual(await counts(), beforeCounts);
       stalled.finish();

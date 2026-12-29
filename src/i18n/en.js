@@ -642,6 +642,8 @@ export default Object.freeze({
   "data.server.import.error.unknown": "The server did not respond. Try again; data that was already added will not be added twice.",
   "data.server.import.error.rate": "Too many attempts. Wait a moment and try again.",
   "data.server.import.error.duplicate": "This import has already been applied. Check the board.",
+  "data.server.import.error.busy": "The server is busy right now. Nothing was added. Try again in a moment.",
+  "data.server.import.error.slow": "The upload took too long, nothing was added. Use a faster connection or a smaller file.",
   "data.server.delete.intro": "When you delete your account, this happens:",
   "data.server.delete.sessions": "You are signed out on all devices.",
   "data.server.delete.account": "Your account and your contact are deleted.",

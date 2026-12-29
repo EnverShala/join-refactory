@@ -84,8 +84,10 @@ async function apply(c, { sql }, file, importId) {
 const busy = (c) => apiError(c, 503, 'BUSY', { 'Retry-After': '1' });
 
 /**
- * Leitet den Body weiter und lässt ihn nach ms mit 503 BUSY scheitern. Der Abbruch beendet auch das
+ * Leitet den Body weiter und lässt ihn nach ms mit 503 READ_TIMEOUT scheitern. Der Abbruch beendet auch das
  * Lesen der Quelle, ein Slow-Upload hält so weder Lese-Slot noch Puffer länger. Liefert das Aufräumen.
+ * Ohne Retry-After: Ein sofortiger neuer Versuch über dieselbe Leitung scheitert genauso. Kein 408,
+ * den Chromium auf wiederverwendeten Verbindungen selbst erneut sendet, samt Upload (Review WR-01).
  * @param {any} c @param {number} ms
  */
 function readDeadline(c, ms) {
@@ -96,7 +98,7 @@ function readDeadline(c, ms) {
   const body = new ReadableStream({
     start(controller) {
       timer = setTimeout(() => {
-        controller.error(new HTTPException(503, { res: busy(c) }));
+        controller.error(new HTTPException(503, { res: apiError(c, 503, 'READ_TIMEOUT') }));
         reader.cancel().catch(() => {});
       }, ms);
     },

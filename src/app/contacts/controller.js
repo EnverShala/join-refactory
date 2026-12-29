@@ -316,7 +316,9 @@ export async function initContacts({ repo, gateway, account, root }) {
     const mail = values['c-email'].toLowerCase();
     // Die eigene Anlage (auch nach Timeout angekommen) ist nie "vergeben" (IN-10).
     const own = [target, pendingId, previousPendingId];
-    const other = mail && !errors.some((x) => x.field === 'c-email')
+    // Gesperrte oder unveränderte E-Mail: Dubletten erlaubt (D-02, Review CR-01).
+    const was = contacts.find((c) => c.id === target);
+    const other = !lock && mail !== String(was?.email ?? '').trim().toLowerCase() && mail && !errors.some((x) => x.field === 'c-email')
       ? contacts.find((c) => !own.includes(c.id) && String(c.email).trim().toLowerCase() === mail) : null;
     if (other) errors.push({ field: 'c-email', code: 'emailTaken' });
     if (errors.length) {

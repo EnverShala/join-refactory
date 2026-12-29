@@ -136,6 +136,23 @@ test('Umbenennen des eigenen Kontakts gleicht den Kontonamen ohne zweiten Aufruf
   expect((await apiAs(b, 'GET', '/api/auth/me')).user.name).toBe(name);
 });
 
+test('Eigener Kontakt bleibt speicherbar, wenn ein älterer Kontakt dieselbe E-Mail trägt (Review CR-01)', async () => {
+  const own = await contactId(c);
+  const name = `Cora Neu ${RUN}`.slice(0, 60);
+  await openContact(c.page, own);
+  await detail(c.page).locator('[data-action="edit"]').click();
+  const dialog = c.page.locator('#contact-dialog');
+  await expect(dialog.locator('#c-email')).toHaveValue(userC.email);
+  await dialog.locator('#c-name').fill(name);
+  const saved = c.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/contacts/${own}`));
+  await dialog.locator('[type="submit"]').click();
+  expect((await saved).ok()).toBe(true);
+  await expect(dialog).toBeHidden();
+  await expect(c.page.locator('#toasts .toast p')).toHaveText(de['toast.contactSaved']);
+  expect((await apiAs(c, 'GET', '/api/auth/me')).user.name).toBe(name);
+  await expect(c.page.locator('.contact-list a.contact-row', { hasText: userC.email })).toHaveCount(2);
+});
+
 test('Der Server verweigert das Löschen eines Konto-Kontakts mit CONTACT_LINKED (D-05)', async () => {
   const ownB = await contactId(b);
   const before = (await list('/api/contacts')).find((x) => x.id === ownB);

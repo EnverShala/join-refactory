@@ -162,11 +162,11 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Entscheidung bestätigen (UI): Bei offenem modalem Dialog erscheinen Meldungen als Hinweis im Dialog statt als Toast (laut Code liegt die Toast-Region außerhalb und ist dann inert; nicht im Browser geprüft). Betrifft evtl. auch den bestehenden Undo-Toast im Archiv-Dialog.
 - [ ] Entscheidung bestätigen (UI): Im Server-Modus ist der ganze Abschnitt „Daten“ ausgeblendet, also auch der Export (über die CONTEXT-Vorgabe „Ersetzen“/„Alle löschen“ hinaus, bis Phase 13).
 - [ ] Entscheidung bestätigen (UI): Wurde Task oder Kontakt während des Sitzungsablaufs gelöscht, öffnet sich der Anlegen-Dialog mit dem Entwurf.
-- [ ] Info (bis Phase 12): Nach einem Speicher-Konflikt im Task-Dialog überschreibt erneutes Speichern den fremden Stand; der Hinweistext sagt das ausdrücklich.
+- [ ] Info (bis Phase 12): Nach einem Speicher-Konflikt im Task-Dialog überschreibt erneutes Speichern den fremden Stand; der Hinweistext sagt das ausdrücklich. **(abgelöst durch Phase 12: Konflikt-UX mit zwei Aktionen; erneutes Speichern überschreibt nicht mehr)**
 - [ ] Manuell prüfen: NVDA und VoiceOver sagen Konflikt-, „bereits gelöscht“- und Undo-Meldungen genau einmal an, mit und ohne offenen Dialog.
 - [ ] Manuell prüfen: Sitzung ablaufen lassen (Task- und Kontakt-Dialog mit Eingaben): Hinweis auf dem Login wird angesagt, nach Anmeldung ist der Entwurf da, Ansage „Entwurf wiederhergestellt“, Fokus im Titel- bzw. Namensfeld.
 - [ ] Manuell prüfen: Nach Tastatur- und Drag-Verschieben mit Konflikt bleibt der Fokus auf derselben Karte.
-- [ ] Info (UI-Check): Kontakt-Dialog sendet die Version vom Öffnen; bei Konflikt bleibt er mit den Eingaben offen, erneutes Speichern überschreibt bewusst.
+- [ ] Info (UI-Check): Kontakt-Dialog sendet die Version vom Öffnen; bei Konflikt bleibt er mit den Eingaben offen, erneutes Speichern überschreibt bewusst. **(abgelöst durch Phase 12: Konflikt-UX mit zwei Aktionen; erneutes Speichern überschreibt nicht mehr)**
 - [ ] Entscheidung bestätigen (UI): Links auf /settings#daten in Hilfe und Datenschutz führen Server-Konten bis Phase 13 auf einen ausgeblendeten Abschnitt; Seiten bleiben vorerst unverändert. Vor einer Veröffentlichung nötig: Export/Löschen (DSGVO) aus Phase 13.
 - [ ] Info (Research 11): In der Contract-Suite gibt es keine `replaceAll`/`clearAll`-Fälle und keine handgebauten `restoreDeleted`-Snapshots; statt `caps`-Flags bekommt `createApp` injizierbare Bildprüfung und Meta-Allowlist (streng als Default), nur Tests lockern sie.
 - [ ] Info (Research 11): Für den Browser-Lauf der Contract-Suite startet der E2E-Server zusätzlich eine lockere Instanz auf Port 4175 mit eigener Wegwerf-DB; Port 4174 bleibt streng.
@@ -272,3 +272,41 @@ Hosting entschieden: Subdomain `join.enver-shala.de` (kein Basispfad). DNS/Serve
 - [ ] Manuell prüfen (12-11): Banner-Zurückstellen während Drag, Ende der `Retry-After`-Sperre, dunkles Theme/Forced Colors/Screenreader für Banner, Statuszeile und Popover.
 - [ ] Info (Ausführung 12, Welle 5): 12-12 nur Testdateien (`conflict.spec.js` 18 Tests, `network.spec.js`); Gate reduziert auf Lint, `network.spec` 10/10 und volle Server-E2E 133/133 – volle Suite folgt in 12-13 und im Regression-Gate. `conflict.spec.js` räumt seine Daten im `afterAll` auf (geteiltes Test-Board, sonst `move-conflict`-Drag rot); Plan nannte `PUT`, Code nutzt `PATCH`.
 - [ ] Offen/nicht automatisiert (12-12): Konflikt im WIP-Dialog, Dialog-Hinweis bei Feed-Reset, Konflikte bei Archiv-Zeilenaktionen, spätes Speicherergebnis aus 12-07 – manuell prüfen.
+
+## Phase 12 Abnahme (Sync, Konflikte, Fehler-UX)
+
+Automatisiert belegt (2026-12-29): Feed, Poller, Übernahme, Konflikt-UX, Banner und Schalter per Unit-, Server- und E2E-Tests; axe (wcag2a bis wcag22aa) auf allen neuen Zuständen (`test/e2e-server/sync-a11y.spec.js`). Offen sind nur die folgenden Handprüfungen.
+
+### Screenreader
+- [ ] NVDA + Firefox: Sammelansage, Konflikt-Hinweis, Banner und „Verbindung wiederhergestellt“ werden je genau einmal angesagt, mit und ohne offenen Dialog (zwei Sitzungen, in A ändern, in B zählen).
+- [ ] VoiceOver + Safari: dieselben vier Ansagen, je genau einmal.
+- [ ] Wird der Konflikt-Hinweis doppelt angesagt (`role="alert"` plus Fokuswechsel): Rückfall laut UI-SPEC, also `role="alert"` entfernen und den Titel per `aria-describedby` mit dem Text verbinden (Stelle `src/ui/notify.js`).
+
+### Tastatur
+- [ ] Konflikt in jedem Dialog (Aufgabe, Kontakt, Labels, Spalte umbenennen/löschen) nur per Tastatur lösen.
+- [ ] „Rückgängig“ im Archiv-Dialog per Tastatur erreichen und auslösen.
+- [ ] Sync-Popover öffnen, Schalter umlegen, „Jetzt aktualisieren“, mit Esc schließen.
+
+### Sichtprüfung (Hervorhebung, Banner, sticky Hinweis, Toast im Dialog)
+- [ ] Hell und dunkel.
+- [ ] Forced Colors.
+- [ ] Reduced motion.
+- [ ] 320 px Breite.
+- [ ] 200 % Zoom.
+
+### Zwei Browser
+- [ ] Während Drag, Tippen und offenem Dialog in B springt nichts, wenn A ändert.
+
+### Infos
+- [ ] Info: Folge-Reads nach fremden Änderungen verlängern die Sitzung weiterhin; ausgenommen ist nur `/api/changes`, die 30-Tage-Grenze bleibt (RESEARCH Open Question 1).
+- [ ] Info: Ein zweiter Tab desselben Nutzers zählt als „von anderen“ (RESEARCH Open Question 3).
+- [ ] Info: Stumme `announce()` in Dialogen sind nur in den berührten Pfaden gelöst, der Rest folgt in Phase 14 (RESEARCH Open Question 2).
+
+### Autonome Entscheidungen der Phase (Details oben unter „Phase 12“)
+- [ ] D-01 bis D-03 (Feed, Poller): `/api/changes` mit Reset-Regeln, 5 s ±1 s, Pause im verborgenen Tab; Start-Cursor wird auch verborgen einmal geholt.
+- [ ] D-04 bis D-09 (Übernahme, Hinweis, Ansage): Puffern bei Drag/Dialog/Eingabe, 2 s Hervorhebung, höchstens eine Sammelansage je 15 s.
+- [ ] D-10 bis D-13 (Konflikt, Dialoge): nur „erneut anwenden“ überschreibt; Hinweis sticky mit Fokus; Spalten-Dialoge bleiben bis zur Antwort offen.
+- [ ] D-14 bis D-20 (Fehler-UX, Schalter, Review-Befunde): Banner ohne Rot, `join.autoRefresh`; Zuordnung je Nummer in `12-01-PLAN.md`.
+- [ ] Wellen: 13 Pläne in 6 Wellen (01–05, 06–09, 10, 11, 12, 13).
+- [ ] Budgetanhebungen (JS, gzip): board 134 KB, contacts 74 KB, index 17 KB, login 62 KB, settings 60 KB, signup 65 KB (Welle 3); CSS der App-Seiten 25 KB (12-04). In der Abnahme keine weitere Anhebung.
+- [ ] Info (12-13): Konflikt-Dialoge per axe nur in DE+hell und EN+dunkel, alle anderen Zustände in allen vier Kombinationen; axe fand keine Verstöße.

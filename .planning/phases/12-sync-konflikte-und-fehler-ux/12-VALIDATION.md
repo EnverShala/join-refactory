@@ -1,9 +1,9 @@
 ---
 phase: 12
 slug: sync-konflikte-und-fehler-ux
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-12-29
 ---
 
@@ -39,22 +39,22 @@ Achtung: Playwright-Läufe dauern länger als 60 s und der Arbeitsspeicher ist k
 
 ## Per-Task Verification Map
 
-Die Task-IDs werden nach der Planung eingetragen. Zuordnung von Anforderung zu Test:
+Zuordnung von Task-ID und Anforderung zu Test (Stand: Phasenabnahme 2026-12-29, 12-13):
 
-| Requirement | Verhalten | Test Type | Automated Command | File Exists | Status |
-|-------------|-----------|-----------|-------------------|-------------|--------|
-| SYNC-04 | Feed: Dedupe, Echo (inkl. `by` null), Reset-Grenzen, >500, 401, Anhang → Task, kein Session-Touch | server | `node --test server/test/changes.db.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-04 | Takt, Jitter, Pause, Wake, ein Request, veraltete Antwort, Backoff, Retry-After | unit | `node --test test/unit/poller.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-04 | B sieht Änderung von A ohne Reload; verborgen kein Request; Rückkehr holt sofort nach | e2e | `npm run test:e2e:server -- sync.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-04 | Drag, Dialog, Tippen: nichts springt, Fokus und Scroll bleiben (auch bei verzögerter Antwort) | e2e | `npm run test:e2e:server -- sync-busy.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-05 | Merge, Zählung, 15-s-Drossel, Sammelansage in einem Text | unit | `node --test test/unit/sync-logic.test.mjs` | ❌ W0 | ⬜ pending |
-| SYNC-05 | Hervorhebung 2 s, genau eine Ansage, reduced motion statisch | e2e | `npm run test:e2e:server -- sync.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-02 | 409 in Task-/Kontakt-/Label-/Spalten-Dialog: Eingaben bleiben, zweites Speichern überschreibt nicht still, beide Aktionen, Hinweis im Viewport (1440x900, 375x812) | e2e | `npm run test:e2e:server -- conflict.spec.js` | ❌ W0 | ⬜ pending |
-| SYNC-02 | IN-02/IN-03 (Version-Pflicht, Server-Konflikte) | server | `node --test server/test/entities.db.test.mjs` | ✅ erweitern | ⬜ pending |
-| SYNC-02 | IN-11/IN-08 (Doppel-Submit, Sitzungsablauf) | unit | `node --test test/unit/create-once.test.mjs test/unit/session-expiry.test.mjs` | ✅ erweitern | ⬜ pending |
-| SYNC-06 | Banner offline/server/rate (per `page.route`), Wiederherstellung, Schalter, Tab-Sync | e2e | `npm run test:e2e:server -- sync-errors.spec.js` | ❌ W0 | ⬜ pending |
-| ACC-07 (Anteil) | axe für alle neuen Zustände, 2 Themes, DE/EN; i18n-Schlüsselgleichheit; Kontrast; Budget | e2e/unit | `npm run test:e2e:server -- sync-a11y.spec.js`; `node --test test/unit/i18n.test.mjs test/unit/budget.test.mjs`; `npm run contrast` | ❌ W0 / ✅ | ⬜ pending |
-| Gast unverändert | keine Sync-UI, kein `/api/changes` | e2e | `npm run test:e2e -- network.spec.js --workers=1` | ✅ erweitern | ⬜ pending |
+| Task-ID | Requirement | Verhalten | Test Type | Automated Command | File Exists | Status |
+|---------|-------------|-----------|-----------|-------------------|-------------|--------|
+| 12-01-T1 | SYNC-04 | Feed: Dedupe, Echo (inkl. `by` null), Reset-Grenzen, >500, 401, Anhang → Task, kein Session-Touch | server | `node --test server/test/changes.db.test.mjs` | ✅ | ✅ green |
+| 12-02-T2 | SYNC-04 | Takt, Jitter, Pause, Wake, ein Request, veraltete Antwort, Backoff, Retry-After | unit | `node --test test/unit/poller.test.mjs` | ✅ | ✅ green |
+| 12-10-T3 | SYNC-04 | B sieht Änderung von A ohne Reload; verborgen kein Request; Rückkehr holt sofort nach | e2e | `npm run test:e2e:server -- sync.spec.js` | ✅ | ✅ green |
+| 12-10-T3 | SYNC-04 | Drag, Dialog, Tippen: nichts springt, Fokus und Scroll bleiben (auch bei verzögerter Antwort) | e2e | `npm run test:e2e:server -- sync-busy.spec.js` | ✅ | ✅ green |
+| 12-02-T3 | SYNC-05 | Merge, Zählung, 15-s-Drossel, Sammelansage in einem Text | unit | `node --test test/unit/sync-logic.test.mjs` | ✅ | ✅ green |
+| 12-10-T3 | SYNC-05 | Hervorhebung 2 s, genau eine Ansage, reduced motion statisch | e2e | `npm run test:e2e:server -- sync.spec.js` | ✅ | ✅ green |
+| 12-12-T1, 12-12-T2 | SYNC-02 | 409 in Task-/Kontakt-/Label-/Spalten-Dialog: Eingaben bleiben, zweites Speichern überschreibt nicht still, beide Aktionen, Hinweis im Viewport (1440x900, 375x812) | e2e | `npm run test:e2e:server -- conflict.spec.js` | ✅ | ✅ green |
+| 12-01-T2 | SYNC-02 | IN-02/IN-03 (Version-Pflicht, Server-Konflikte) | server | `node --test server/test/entities.db.test.mjs` | ✅ | ✅ green |
+| 12-05-T1, 12-05-T2 | SYNC-02 | IN-11/IN-08 (Doppel-Submit, Sitzungsablauf) | unit | `node --test test/unit/create-once.test.mjs test/unit/session-expiry.test.mjs` | ✅ | ✅ green |
+| 12-11-T3 | SYNC-06 | Banner offline/server/rate (per `page.route`), Wiederherstellung, Schalter, Tab-Sync | e2e | `npm run test:e2e:server -- sync-errors.spec.js` | ✅ | ✅ green |
+| 12-13-T1 | ACC-07 (Anteil) | axe für alle neuen Zustände, 2 Themes, DE/EN; i18n-Schlüsselgleichheit; Kontrast; Budget | e2e/unit | `npm run test:e2e:server -- sync-a11y.spec.js`; `node --test test/unit/i18n.test.mjs test/unit/budget.test.mjs`; `npm run contrast` | ✅ | ✅ green |
+| 12-12-T2 | Gast unverändert | keine Sync-UI, kein `/api/changes` | e2e | `npm run test:e2e -- network.spec.js --workers=1` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -62,11 +62,11 @@ Die Task-IDs werden nach der Planung eingetragen. Zuordnung von Anforderung zu T
 
 ## Wave 0 Requirements
 
-- [ ] `test/unit/poller.test.mjs`: Takt, Pause, Backoff mit injizierter Uhr
-- [ ] `test/unit/sync-logic.test.mjs`: Merge, Zählung, Ansage-Drossel
-- [ ] `server/test/changes.db.test.mjs`: Feed-Route und Reset-/Echo-Regeln
-- [ ] `test/e2e-server/{sync,sync-busy,conflict,sync-errors,sync-a11y}.spec.js`
-- [ ] Helfer in `test/e2e-server/helpers.js`: Abruf anstoßen (`focus`-Event), Sichtbarkeit setzen (`visibilityState` plus `visibilitychange`)
+- [x] `test/unit/poller.test.mjs`: Takt, Pause, Backoff mit injizierter Uhr
+- [x] `test/unit/sync-logic.test.mjs`: Merge, Zählung, Ansage-Drossel
+- [x] `server/test/changes.db.test.mjs`: Feed-Route und Reset-/Echo-Regeln
+- [x] `test/e2e-server/{sync,sync-busy,conflict,sync-errors,sync-a11y}.spec.js`
+- [x] Helfer in `test/e2e-server/helpers.js`: Abruf anstoßen (`focus`-Event), Sichtbarkeit setzen (`visibilityState` plus `visibilitychange`)
 
 ---
 
@@ -83,11 +83,11 @@ Die Task-IDs werden nach der Planung eingetragen. Zuordnung von Anforderung zu T
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s (Quick run)
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s (Quick run)
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** automatisiert abgenommen (2026-12-29); Handprüfungen offen in `.planning/MORNING-CHECKS.md`, Abschnitt "Phase 12 Abnahme"

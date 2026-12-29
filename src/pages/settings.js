@@ -36,18 +36,19 @@ function jumpToData() {
   heading.focus({ preventScroll: true });
 }
 
-/**
- * Export, Import und Löschen wirken nur auf den Browser-Speicher. Im Servermodus bleibt der Abschnitt
- * hidden und wird nicht verdrahtet (SYNC-09, UI-SPEC §6).
- */
-async function initLocalData({ account, gateway, serverMode }) {
-  const [repo, { initDataSettings }] = await Promise.all([openPageRepository(account), import('../app/data-settings.js')]);
-  initDataSettings({ repo, account, gateway, root: document });
-  // Serverseitige Kontolöschung (DELETE /api/auth/me, ACC-04) folgt in Phase 13. Bis dahin wäre
-  // die Aktion irreführend (DSGVO Art. 17). Die Zeile ist im HTML hidden und erscheint erst hier,
-  // verdrahtet und nur für lokale Konten und Gäste (IN-02).
-  if (!serverMode?.server || account?.isGuest) {
-    /** @type {HTMLElement} */ (document.getElementById('account-delete-row')).hidden = false;
+/** Abschnitt „Daten“: Server-Konten ohne Ersetzen und Alles-Löschen (D-12). */
+async function initData({ account, gateway, serverMode }) {
+  const remote = account.mode === 'server';
+  const [repo, m] = await Promise.all([openPageRepository(account), remote
+    ? import('../app/data-settings-server.js') : import('../app/data-settings.js')]);
+  const ctx = { repo, account, gateway, root: document };
+  if (remote) m.initServerDataSettings(ctx);
+  else {
+    m.initDataSettings(ctx);
+    // Die Zeile ist im HTML hidden und erscheint erst verdrahtet (IN-02).
+    if (!serverMode?.server || account?.isGuest) {
+      /** @type {HTMLElement} */ (document.getElementById('account-delete-row')).hidden = false;
+    }
   }
   /** @type {HTMLElement} */ (document.getElementById('daten')).hidden = false;
   window.addEventListener('hashchange', jumpToData);
@@ -74,7 +75,7 @@ async function init({ account, gateway, serverMode }) {
     paintState(box);
     announce(t('settings.saved', { name: t(box.checked ? 'settings.shortcuts.on' : 'settings.shortcuts.off').replace(/\.$/, '') }));
   });
-  if (account.mode !== 'server') await initLocalData({ account, gateway, serverMode });
+  await initData({ account, gateway, serverMode });
 }
 
 bootPage({ guard: 'protected', onReady: init }).catch((err) => console.error(err));

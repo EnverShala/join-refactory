@@ -5,7 +5,7 @@ import { t, fmtDate } from './i18n.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { FLASH_KEY } from './auth/session.js';
-import { readLastExport, writeLastExport } from './backup-prefs.js';
+import { paintLastExport, runExport } from './export-download.js';
 import { resetAccountData } from './data-actions.js';
 
 const DATA_FLASH = 'data.flash';
@@ -48,62 +48,14 @@ export function initDataSettings({ repo, account, gateway, root = document }) {
     }
   }
 
-  // --- Anzeige "Letzter Export" ---
-  function paintLastExport() {
-    const iso = readLastExport(localStorage, account.id);
-    lastExportEl.textContent = iso ? t('data.lastExport', { date: fmtDate(new Date(iso)) }) : t('data.noExport');
-  }
-  paintLastExport();
+  // --- Export und "Letzter Export" ---
+  const repaintLastExport = () => paintLastExport(lastExportEl, account);
+  repaintLastExport();
   document.addEventListener('localechange', () => {
-    paintLastExport();
+    repaintLastExport();
     if (deleteDialog.open) paintDeleteLabel();
     if (parsedSummary) paintSummary();
   });
-
-  // --- Export ---
-  let exporting = false;
-  async function doExport() {
-    if (exporting) return;
-    exporting = true;
-    const buttons = [...root.querySelectorAll('[data-action="export"]')];
-    for (const b of buttons) b.setAttribute('aria-busy', 'true');
-    const timer = setTimeout(() => {
-      for (const b of buttons) {
-        const label = b.querySelector('span');
-        if (label) label.textContent = t('data.export.busy');
-      }
-    }, 200);
-    try {
-      const { buildExport, exportFileName } = await import('../data/export.js');
-      const snapshot = await repo.exportSnapshot();
-      const doc = await buildExport(snapshot);
-      const file = exportFileName(new Date());
-      const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = root.createElement('a');
-      a.href = url;
-      a.download = file;
-      a.hidden = true;
-      root.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      writeLastExport(localStorage, account.id, new Date().toISOString());
-      paintLastExport();
-      toast(t('data.export.ready', { file }));
-    } catch (err) {
-      console.error(err);
-      toast(t('data.export.error'));
-    } finally {
-      clearTimeout(timer);
-      for (const b of buttons) {
-        b.removeAttribute('aria-busy');
-        const label = b.querySelector('span');
-        if (label) label.textContent = t('data.export.button');
-      }
-      exporting = false;
-    }
-  }
 
   // --- Import ---
   const fileInput = /** @type {HTMLInputElement} */ (importDialog.querySelector('#import-file'));
@@ -242,7 +194,7 @@ export function initDataSettings({ repo, account, gateway, root = document }) {
     if (!btn) return;
     switch (btn.dataset.action) {
       case 'export':
-        doExport();
+        runExport({ repo, account, root, onExported: repaintLastExport });
         break;
       case 'import':
         openDialog(importDialog, btn);

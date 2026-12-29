@@ -167,6 +167,20 @@ describe('GET /api/changes', { skip: await dbSkipReason() }, () => {
     }
   });
 
+  test('Poll verlängert die Sitzung nicht, andere Anfragen schon', async () => {
+    const session = async () => (await db.sql`select last_seen, expires_at from sessions`)[0];
+    // touch greift erst, wenn last_seen älter als 5 Minuten ist
+    await db.sql`update sessions set last_seen = now() - interval '1 hour', expires_at = now() + interval '1 hour'`;
+    const before = await session();
+    await feed();
+    await feed(0);
+    assert.deepEqual(await session(), before);
+    assert.equal((await fetchApi('/api/tasks')).status, 200);
+    const afterwards = await session();
+    assert.ok(afterwards.expires_at > before.expires_at);
+    assert.ok(afterwards.last_seen > before.last_seen);
+  });
+
   test('ohne Sitzung: 401', async () => {
     const res = await app.request('/api/changes?since=0', { headers: { 'sec-fetch-site': 'same-origin' } });
     assert.equal(res.status, 401);

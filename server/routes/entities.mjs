@@ -153,6 +153,7 @@ export function registerEntityRoutes(app, deps) {
 
   app.put('/api/columns/done-column', async (c) => {
     const { id } = await readObject(c);
+    if (id !== null && !isUuid(id)) throw invalid('id');
     return write(c, deps, (repo) => repo.setDoneColumn(id));
   });
 
@@ -164,11 +165,14 @@ export function registerEntityRoutes(app, deps) {
 
   app.post('/api/tasks/:id/move', async (c) => {
     const { columnId, beforeId, afterId, version } = await readObject(c);
+    // Ohne Version gäbe es keine Konfliktprüfung; nur die Contract-Suite darf darauf verzichten.
+    if (!deps.contractRoutes && !Number.isInteger(version)) throw invalid('version', 'required');
     return write(c, deps, (repo) => repo.moveTask(c.req.param('id'), { columnId, beforeId, afterId, version }));
   });
 
   app.post('/api/columns/:id/move', async (c) => {
     const { beforeId, afterId, version } = await readObject(c);
+    if (!deps.contractRoutes && !Number.isInteger(version)) throw invalid('version', 'required');
     return write(c, deps, (repo) => repo.moveColumn(c.req.param('id'), { beforeId, afterId, version }));
   });
 

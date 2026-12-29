@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DRAFT_KEY, clearDraft, expireSession, loginUrlFor, registerDraftProvider, resetSessionExpiryForTests, saveDraft, takeDraft,
+  DRAFT_KEY, clearDraft, expireSession, holdSessionExpiry, loginUrlFor, registerDraftProvider, resetSessionExpiryForTests, saveDraft, takeDraft,
 } from '../../src/app/session-expiry.js';
 
 const fakeStorage = () => {
@@ -155,5 +155,30 @@ test('gesperrter Storage führt zu keiner Ausnahme, die Weiterleitung läuft', (
   assert.doesNotThrow(() => clearDraft({ storage }));
   const f = fakes();
   assert.doesNotThrow(() => expireSession({ ...f, storage }));
+  assert.equal(f.log.at(-1), 'replace /login?next=%2Fboard%3Ftask%3Dabc&reason=expired');
+});
+
+test('während des Abmeldens löst eine 401 weder Umleitung noch Entwurf aus', () => {
+  const f = fakes();
+  holdSessionExpiry();
+  expireSession(f);
+  expireSession(f);
+  assert.deepEqual(f.log, []);
+});
+
+test('scheitert das Abmelden, wird die zurückgehaltene 401 genau einmal nachgeholt', () => {
+  const f = fakes();
+  const release = holdSessionExpiry();
+  expireSession(f);
+  release();
+  release();
+  assert.deepEqual(f.log, ['provider 0', 'save', 'clear', 'replace /login?next=%2Fboard%3Ftask%3Dabc&reason=expired']);
+});
+
+test('Freigabe ohne zurückgehaltene 401 bleibt folgenlos, die nächste 401 wirkt wieder', () => {
+  const f = fakes();
+  holdSessionExpiry()();
+  assert.deepEqual(f.log, []);
+  expireSession(f);
   assert.equal(f.log.at(-1), 'replace /login?next=%2Fboard%3Ftask%3Dabc&reason=expired');
 });

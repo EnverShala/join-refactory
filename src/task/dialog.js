@@ -651,10 +651,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     else if (action === 'confirm-discard') { if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice:not([data-notice])')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
     else if (action === 'edit-task') {
-      // Erst das laufende Umschalten abwarten, sonst baut das Formular auf dem Stand davor auf (WR-03).
-      const live = bindSession().alive;
-      await pendingToggle;
-      await renderEdit(state.task, state.columnId, undefined, state.task, live);
+      // Erst das laufende Umschalten derselben Aufgabe abwarten, sonst baut das Formular auf dem
+      // Stand davor auf (WR-03). Danach nur, wenn der Dialog weiter diese Aufgabe in der Ansicht zeigt.
+      const id = state.task?.id;
+      if (pendingToggle?.id === id) await pendingToggle.done;
+      if (!dialog.open || state.mode !== 'view' || state.task?.id !== id) return;
+      await renderEdit(state.task, state.columnId, undefined, state.task, bindSession().alive);
     }
     else if (action === 'delete-task') await deleteTask(btn);
     else if (action === 'move-task') {
@@ -667,7 +669,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     }
   });
   /** Laufendes Unteraufgaben-Umschalten; "Bearbeiten" wartet darauf (WR-03). */
-  /** @type {Promise<unknown> | null} */
+  /** @type {{ id: string, done: Promise<unknown> } | null} */
   let pendingToggle = null;
   // Kein zweites Umschalten derselben Unteraufgabe, solange die erste Anfrage läuft (CR-01).
   dialog.addEventListener('click', (e) => {
@@ -679,9 +681,11 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const id = box.getAttribute?.('data-subtask-toggle');
     const p = id ? guard(box, () => toggleSubtask(id, box.checked)) : undefined;
     if (p) {
-      // Mehrere Unteraufgaben gleichzeitig: "Bearbeiten" wartet auf alle.
-      const tracked = Promise.all([pendingToggle, p.catch((err) => console.error(err))])
-        .finally(() => { if (pendingToggle === tracked) pendingToggle = null; });
+      // Mehrere Unteraufgaben derselben Aufgabe gleichzeitig: "Bearbeiten" wartet auf alle.
+      const taskId = state.task.id;
+      const prev = pendingToggle?.id === taskId ? pendingToggle.done : null;
+      const tracked = { id: taskId, done: Promise.all([prev, p.catch((err) => console.error(err))]) };
+      tracked.done.finally(() => { if (pendingToggle === tracked) pendingToggle = null; });
       pendingToggle = tracked;
     }
   });

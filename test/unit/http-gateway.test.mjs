@@ -300,3 +300,54 @@ test('onUnauthenticated: nicht bei GET /me, Logout und falschem Passwort', async
   await assert.rejects(gw.changePassword('falsch', 'neu12345'), (e) => e.code === AUTH_CODES.INVALID_CREDENTIALS);
   assert.equal(calls, 0);
 });
+
+test('contactId: aus Signup-, Login- und me-Antwort, ohne Feld null', async () => {
+  const withContact = { ...user, contactId: 'c1' };
+  for (const [u, expected] of [[withContact, 'c1'], [user, null]]) {
+    let { gw } = setup([reply(201, { user: u })]);
+    assert.equal((await gw.signUp({})).contactId, expected);
+    ({ gw } = setup([reply(200, { user: u })]));
+    assert.equal((await gw.logIn({ email: 'a', password: 'b' })).contactId, expected);
+    let marks;
+    ({ gw, marks } = setup([reply(200, { user: u })]));
+    marks.marker = { accountId: ID };
+    assert.equal((await gw.currentAccount()).contactId, expected);
+  }
+});
+
+test('deleteServerAccount: POST mit Passwort im Body, bei 204 ist die Sitzung weg', async () => {
+  const { gw, calls, marks } = setup([reply(204, null)]);
+  marks.marker = { accountId: ID };
+  assert.equal(await gw.deleteServerAccount('geheim1234'), undefined);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/api/auth/delete-account');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.credentials, 'same-origin');
+  assert.equal(calls[0].init.headers['content-type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { password: 'geheim1234' });
+  assert.equal(marks.cleared, 1);
+  assert.equal(marks.marker, null);
+});
+
+test('deleteServerAccount: 403 INVALID_PASSWORD ohne Sitzungsablauf', async () => {
+  let expired = 0;
+  const { gw, marks } = setup([reply(403, { error: { code: 'INVALID_PASSWORD' } })], { onUnauthenticated: () => { expired++; } });
+  marks.marker = { accountId: ID };
+  await assert.rejects(gw.deleteServerAccount('falsch'), (e) => e instanceof AuthError && e.code === AUTH_CODES.INVALID_PASSWORD);
+  assert.equal(expired, 0);
+  assert.equal(marks.cleared, 0);
+  assert.deepEqual(marks.marker, { accountId: ID });
+});
+
+test('deleteServerAccount: 429 und Netzfehler lassen die Sitzung bestehen', async () => {
+  const cases = [
+    [reply(429, { error: { code: 'RATE_LIMITED' } }, { 'retry-after': '30' }), 'RATE_LIMITED'],
+    [new TypeError('net'), 'NETWORK'],
+  ];
+  for (const [response, code] of cases) {
+    const { gw, marks } = setup([response]);
+    marks.marker = { accountId: ID };
+    await assert.rejects(gw.deleteServerAccount('pw'), (e) => e.code === AUTH_CODES[code]);
+    assert.deepEqual(marks.marker, { accountId: ID });
+  }
+});

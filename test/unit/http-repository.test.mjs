@@ -331,6 +331,11 @@ describe('HttpRepository', () => {
     }
   });
 
+  test('importMerge: 409 IMPORT_DUPLICATE hat den Grund duplicate', async () => {
+    const { repo } = setup([reply(409, { error: { code: 'IMPORT_DUPLICATE' } })]);
+    await assert.rejects(repo.importMerge('{}', 'u-1'), { code: 'CONFLICT', reason: 'duplicate', status: 409 });
+  });
+
   test('linkedContactIds: GET /api/contacts/linked liefert ids, Fehler werden weitergereicht', async () => {
     const { f, repo } = setup([reply(200, { ids: [ID, OTHER] }), reply(503, null)]);
     assert.deepEqual(await repo.linkedContactIds(), [ID, OTHER]);

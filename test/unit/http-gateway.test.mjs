@@ -14,7 +14,7 @@ const reply = (status, body, headers = {}) => ({
   json: async () => body,
 });
 
-function setup(responses) {
+function setup(responses, options = {}) {
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, init });
@@ -22,14 +22,14 @@ function setup(responses) {
     if (r instanceof Error) throw r;
     return r;
   };
-  const marks = { seeded: [], written: [], cleared: 0, marker: null, deleted: [] };
+  const marks = { written: [], cleared: 0, marker: null, deleted: [] };
   const session = {
     writeSession: (m) => { marks.written.push(m); marks.marker = m; return true; },
     clearSession: () => { marks.cleared++; marks.marker = null; },
     readSession: () => marks.marker,
   };
   const local = { logInGuest: async () => 'guest-called', currentAccount: async () => 'local-acc', renameCurrent: async () => 'local-rename', deleteAccount: async (o) => { marks.deleted.push(o); } };
-  const gw = new ServerAuthGateway({ fetchImpl, local, seed: async (a) => { marks.seeded.push(a.id); }, session });
+  const gw = new ServerAuthGateway({ fetchImpl, local, session, ...options });
   return { gw, calls, marks };
 }
 
@@ -108,7 +108,7 @@ test('detectServerMode: verwirft den ungelesenen Body', async () => {
   resetServerModeCache();
 });
 
-test('logIn: JSON-Request, Marker und Seed', async () => {
+test('logIn: JSON-Request, Marker und Konto mit mode server', async () => {
   const { gw, calls, marks } = setup([reply(200, { user })]);
   const acc = await gw.logIn({ email: 'ada@example.org', password: 'geheim1234' });
   assert.equal(calls[0].url, '/api/auth/login');
@@ -117,8 +117,8 @@ test('logIn: JSON-Request, Marker und Seed', async () => {
   assert.equal(calls[0].init.headers['content-type'], 'application/json');
   assert.equal(JSON.parse(calls[0].init.body).email, 'ada@example.org');
   assert.deepEqual(marks.written, [{ accountId: ID, mode: 'server' }]);
-  assert.deepEqual(marks.seeded, [ID]);
   assert.equal(acc.isGuest, false);
+  assert.equal(acc.mode, 'server');
 });
 
 test('Fehlerabbildung', async () => {
@@ -180,7 +180,9 @@ test('currentAccount: Gast lokal, 401 löscht Marker, Erfolg', async () => {
   assert.equal(marks.cleared, 1);
   ({ gw, marks } = setup([reply(200, { user })]));
   marks.marker = { accountId: ID };
-  assert.equal((await gw.currentAccount()).id, ID);
+  const current = await gw.currentAccount();
+  assert.equal(current.id, ID);
+  assert.equal(current.mode, 'server');
   ({ gw } = setup([]));
   assert.equal(await gw.currentAccount(), null);
 });
@@ -251,4 +253,50 @@ test('Gast, rename und changePassword', async () => {
   assert.deepEqual(JSON.parse(calls[0].init.body), { oldPassword: 'alt12345', newPassword: 'neu12345' });
   ({ gw } = setup([reply(401, { error: { code: 'INVALID_CREDENTIALS' } })]));
   await assert.rejects(gw.changePassword('x', 'y'), (e) => e.code === AUTH_CODES.INVALID_CREDENTIALS);
+});
+
+test('signUp: Konto mit mode server und Marker', async () => {
+  const { gw, marks } = setup([reply(201, { user })]);
+  const acc = await gw.signUp({});
+  assert.equal(acc.mode, 'server');
+  assert.deepEqual(marks.written, [{ accountId: ID, mode: 'server' }]);
+});
+
+const unauthenticated = () => reply(401, { error: { code: 'UNAUTHENTICATED' } });
+const settled = (promise) => Promise.race([
+  promise.then(() => true, () => true),
+  new Promise((res) => setTimeout(() => res(false), 20)),
+]);
+
+test('onUnauthenticated: einmal aufgerufen, Aufrufe bleiben offen, Marker bleibt für den Handler', async () => {
+  let calls = 0;
+  const { gw, marks } = setup([unauthenticated(), unauthenticated()], { onUnauthenticated: () => { calls++; } });
+  marks.marker = { accountId: ID };
+  assert.equal(await settled(gw.renameCurrent('Neu')), false);
+  assert.equal(await settled(gw.changePassword('alt12345', 'neu12345')), false);
+  assert.equal(calls, 1);
+  assert.equal(marks.cleared, 0);
+});
+
+test('onUnauthenticated: nachträglich setzbar', async () => {
+  let calls = 0;
+  const { gw } = setup([unauthenticated()]);
+  gw.onUnauthenticated = () => { calls++; };
+  assert.equal(await settled(gw.renameCurrent('Neu')), false);
+  assert.equal(calls, 1);
+});
+
+test('onUnauthenticated: nicht bei GET /me, Logout und falschem Passwort', async () => {
+  let calls = 0;
+  const options = { onUnauthenticated: () => { calls++; } };
+  let { gw, marks } = setup([unauthenticated()], options);
+  marks.marker = { accountId: ID };
+  assert.equal(await gw.currentAccount(), null);
+  ({ gw, marks } = setup([unauthenticated()], options));
+  marks.marker = { accountId: ID };
+  await gw.logOut();
+  assert.equal(marks.marker, null);
+  ({ gw } = setup([reply(401, { error: { code: 'INVALID_CREDENTIALS' } })], options));
+  await assert.rejects(gw.changePassword('falsch', 'neu12345'), (e) => e.code === AUTH_CODES.INVALID_CREDENTIALS);
+  assert.equal(calls, 0);
 });

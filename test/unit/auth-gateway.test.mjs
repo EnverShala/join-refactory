@@ -305,3 +305,43 @@ test('deleteDatabaseWait: onerror lehnt ab', async () => {
   const idb = { deleteDatabase: () => { const r = { error: new Error('boom') }; setTimeout(() => r.onerror(), 1); return r; } };
   await assert.rejects(deleteDatabaseWait('x', { idb, timeout: 500 }), /boom/);
 });
+
+test('Registry öffnet erst bei Bedarf und nur einmal', async () => {
+  let opened = 0;
+  const registry = createMemoryRegistry();
+  const gw = new LocalAuthGateway({
+    openRegistry: async () => { opened++; return registry; },
+    storage: { local: fakeStore(), session: fakeStore() },
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    openRepo: async () => createMemoryRepository(),
+  });
+  assert.equal(await gw.currentAccount(), null);
+  await gw.logInGuest();
+  await gw.currentAccount();
+  await gw.logOut();
+  assert.equal(opened, 0);
+  await assert.rejects(gw.logIn(user), { code: 'INVALID_CREDENTIALS' });
+  assert.equal(opened, 1);
+  await gw.signUp(user);
+  await gw.logIn(user);
+  assert.equal(opened, 1);
+});
+
+test('Registry: fehlgeschlagenes Öffnen wird beim nächsten Aufruf wiederholt', async () => {
+  let fail = true;
+  const registry = createMemoryRegistry();
+  const gw = new LocalAuthGateway({
+    openRegistry: async () => {
+      if (fail) throw new Error('blocked');
+      return registry;
+    },
+    storage: { local: fakeStore(), session: fakeStore() },
+    iterations: 1000,
+    titles: () => ['A', 'B', 'C', 'D'],
+    openRepo: async () => createMemoryRepository(),
+  });
+  await assert.rejects(gw.logIn(user), /blocked/);
+  fail = false;
+  await assert.rejects(gw.logIn(user), { code: 'INVALID_CREDENTIALS' });
+});

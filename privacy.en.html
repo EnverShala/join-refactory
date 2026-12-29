@@ -44,6 +44,7 @@
       <li><a href="#cookies">Cookies</a></li>
       <li><a href="#drittanbieter">Third parties</a></li>
       <li><a href="#server-logs">Server logs</a></li>
+      <li><a href="#team-server">Team version with a server</a></li>
       <li><a href="#rechtsgrundlagen">Legal bases</a></li>
       <li><a href="#speicherdauer">Retention</a></li>
       <li><a href="#rechte">Your rights</a></li>
@@ -55,10 +56,11 @@
     <h2 id="verantwortlicher">Controller</h2>
     <p>The controller within the meaning of the GDPR is the provider of this application. Name and contact details are given in the <a href="/imprint.en">legal notice</a> and at <a href="https://enver-shala.de/legalnotice">enver-shala.de/legalnotice</a>.</p>
     <h2 id="ueberblick">Overview</h2>
-    <p>Your content stays in your browser. Join sets no cookies and loads nothing from third parties.</p>
-    <p>Join is a learning and portfolio project and currently runs exclusively as a local version in your browser. Your content does not leave your device, and no server receives it. When you open the pages, the host only records <a href="#server-logs">server logs</a>.</p>
-    <p>There is currently no server version. This policy will be updated before one is introduced.</p>
+    <p>In the local version your content stays in your browser and Join sets no cookies. Join loads nothing from third parties.</p>
+    <p>Join is a learning and portfolio project. In the local version your content does not leave your device, and no server receives it. When you open the pages, the host only records <a href="#server-logs">server logs</a>.</p>
+    <p>Join can also run with a team server; the section <a href="#team-server">Team version with a server</a> then applies in addition.</p>
     <h2 id="daten">What data is processed</h2>
+    <p>Applies to the local version.</p>
     <ul>
       <li>Account: name, email address and a password hash, stored locally in your browser only.</li>
       <li>Content: tasks, contacts, labels and attachments, stored locally in your browser only.</li>
@@ -66,6 +68,7 @@
       <li>Access data: created by the host for technical reasons, see <a href="#server-logs">server logs</a>.</li>
     </ul>
     <h2 id="speicherorte">Where the data is stored</h2>
+    <p>Applies to the local version.</p>
     <p>All data is kept in your browser storage on your device:</p>
     <dl>
       <dt>IndexedDB</dt>
@@ -76,10 +79,12 @@
       <dd><code>join.session</code>, <code>join.nav</code> and <code>join.flash</code> (session, ends with the tab)</dd>
     </dl>
     <h2 id="cookies">Cookies</h2>
+    <p>Applies to the local version.</p>
     <p>Join sets no cookies.</p>
     <h2 id="drittanbieter">Third parties</h2>
     <p>There are no third parties. Fonts and icons are self-hosted, Join makes no external requests and shares no data.</p>
     <h2 id="server-logs">Server logs</h2>
+    <p>Applies to the local version.</p>
     <p>Join is hosted by ALL-INKL.COM - Neue Medien Münnich, Hauptstraße 68, 02742 Friedersdorf, Germany. The host acts as a processor (Art. 28 GDPR).</p>
     <p>When you open a page, the web server processes the following as technically necessary:</p>
     <ul>
@@ -91,16 +96,58 @@
       <li>user agent, meaning details about browser and operating system</li>
     </ul>
     <p>The purpose is delivering the pages, stable operation, security and preventing abuse. The legal basis is Art. 6(1)(f) GDPR. How long the logs are kept follows the rules of the host, usually only for a short time. The logs are not combined with other data.</p>
+    <h2 id="team-server">Team version with a server</h2>
+    <p>This section applies when Join runs with a team server and you sign in there with an account. Guest access stays local in your browser even then. Who operates the installation and is responsible for it is stated in the <a href="/imprint.en">legal notice</a>.</p>
+    <h3 id="team-daten">What the server stores</h3>
+    <ul>
+      <li>Account: name, email address and a password hash (Argon2id, scrypt as fallback). The password itself is not stored.</li>
+      <li>Session: a hash of the session token, timestamps (sign-in, last use, expiry) and your “Stay signed in” choice.</li>
+      <li>Board content: tasks, columns, labels, contacts (name, email address, optional phone number) and attachments.</li>
+      <li>Your own contact: registering creates a contact from your name and email address that is linked to your account.</li>
+      <li>Change log: type and ID of the changed entry, time and a random instance ID, without content. It is currently not deleted automatically.</li>
+      <li>Imports: a random import ID with a timestamp, so that the same import is not applied twice.</li>
+    </ul>
+    <p>Data from guest mode is never transferred to the server automatically. It only gets there if you export it yourself and import it into your account.</p>
+    <h3 id="team-sichtbarkeit">Who sees the data</h3>
+    <p>There is one shared board. All accounts of this installation see the same tasks, contacts, labels and attachments and can edit them, including your own contact with your name and email address.</p>
+    <p>The operator decides who can create an account through the registration mode:</p>
+    <ul>
+      <li>open: anyone who can reach the page can register and then sees the whole board.</li>
+      <li>team code: only people who know the code can register.</li>
+      <li>closed: no new accounts can be created.</li>
+    </ul>
+    <h3 id="team-cookie">Session cookie and browser storage</h3>
+    <p>After you sign in, the server sets a cookie. It is called <code>__Host-join_session</code> when running over HTTPS with a secure cookie, otherwise <code>join_session</code>. Its only purpose is to keep you signed in, and it has the attributes HttpOnly, SameSite=Lax and Path=/, plus Secure when running over HTTPS.</p>
+    <p>Without “Stay signed in” it is a session cookie that ends when you close the browser; the server also ends the session after 12 hours without use. With “Stay signed in” it is valid for 30 days. Both durations are default values that the operator can change.</p>
+    <p>The cookie is strictly necessary for the service you requested (Section 25(2) no. 2 TDDDG), so no consent is needed. There are no tracking cookies.</p>
+    <p>Join also stores the following in your browser: the settings (colour scheme, language, density, keyboard shortcuts, automatic refresh), a sign-in marker with the account ID, the time of the last export and, if the session expires, temporarily the draft of an open form.</p>
+    <h3 id="team-logs">Logs and IP address</h3>
+    <p>Join itself only logs startup and error messages, without IP address, email address or content.</p>
+    <p>To limit failed attempts and abuse, the server uses your IP address and, when you sign in, the email address you enter transiently in memory. Attempts count for one hour at most; none of this is written to the database or to logs.</p>
+    <p>A web server in front of Join or the host of the installation may keep its own access logs. The operator’s rules apply to them.</p>
+    <h3 id="team-loeschung">Deletion</h3>
+    <p>You can delete your account under <a href="/settings#daten">Settings, Data</a> and confirm this with your password. This deletes your account, your sessions on all devices, your own contact and your assignments. Tasks, contacts and attachments on the team board stay for the team, without showing who created them. Deleting the account cannot be undone.</p>
+    <p>The server keeps deleted tasks, columns, labels, contacts and attachments for 24 hours so that the deletion can be undone, and removes them afterwards.</p>
+    <p>The operator’s backups may still contain deleted data. They rotate according to the operator’s rules.</p>
+    <h3 id="team-export">Export (data portability)</h3>
+    <p>Under <a href="/settings#daten">Settings, Data</a> you download the team board including attachments and your own contact as a JSON file (Art. 20 GDPR). The file is not encrypted and contains no password hash. It also contains data about other people from the board, so keep it safe.</p>
+    <h3 id="team-rechtsgrundlagen">Legal bases of the team version</h3>
+    <ul>
+      <li>Account, session and board content: Art. 6(1)(b) GDPR (providing the service you use).</li>
+      <li>Logs and limiting failed attempts: Art. 6(1)(f) GDPR (legitimate interest in secure and stable operation).</li>
+    </ul>
     <h2 id="rechtsgrundlagen">Legal bases</h2>
     <ul>
       <li>Server logs: Art. 6(1)(f) GDPR (legitimate interest in secure and stable operation).</li>
       <li>Storage on your device: Section 25(2) no. 2 TDDDG. It is strictly necessary for the service you requested, so no consent is needed. The provider does not receive the locally stored content.</li>
     </ul>
     <h2 id="speicherdauer">Retention</h2>
+    <p>Applies to the local version.</p>
     <p>The local data stays stored until you delete it. Browsers may remove data on their own, for example Safari after a longer period of inactivity. Export a backup regularly.</p>
     <p>For the retention of server logs see <a href="#server-logs">server logs</a>.</p>
     <h2 id="rechte">Your rights</h2>
-    <p>Under the GDPR you have the following rights:</p>
+    <p>Applies to the local version.</p>
+    <p>Under the GDPR you have the following rights in every version:</p>
     <ul>
       <li>access (Art. 15)</li>
       <li>rectification (Art. 16)</li>
@@ -110,14 +157,15 @@
       <li>data portability (Art. 20)</li>
       <li>objection to processing based on Art. 6(1)(f) (Art. 21)</li>
     </ul>
-    <p>You get your local data through the export. You can delete it through “Delete all data” or “Delete account”.</p>
+    <p>You get your local data through the export. You can delete it through “Delete all data” or “Delete account”. “Delete all data” only exists in the local version; in the <a href="#team-server">team version</a> “Delete account” applies.</p>
     <p><a href="/settings#daten">Export or delete your data</a></p>
     <p>You may lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), in particular where you live. The authority responsible for the provider is:</p>
     <p>The State Commissioner for Data Protection and Freedom of Information Baden-Württemberg (<span lang="de">Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg</span>)<br><span lang="de">Heilbronner Straße 35</span>, 70191 Stuttgart, Germany<br>Postal address: <span lang="de">Postfach</span> 10 29 32, 70025 Stuttgart<br><a href="https://www.baden-wuerttemberg.datenschutz.de">www.baden-wuerttemberg.datenschutz.de</a></p>
     <h2 id="sicherheit">Security</h2>
-    <p>The pages are transmitted encrypted via HTTPS. The data is stored unencrypted in the browser. The export file is also unencrypted but contains no passwords. Keep it safe.</p>
+    <p>The pages are transmitted encrypted via HTTPS. In the local version the data is stored unencrypted in the browser. The export file is also unencrypted but contains no passwords. Keep it safe.</p>
     <h2 id="aenderungen">Changes</h2>
-    <p>This policy will be updated when processing changes, for example before a server version is introduced. The date above shows the current version.</p>
+    <p>Applies to the local version.</p>
+    <p>This policy will be updated when processing changes. The date above shows the current version.</p>
   </article>
 </main>
 <footer class="legal-foot">

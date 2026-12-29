@@ -416,6 +416,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const { alive } = bindSession();
     const ed = editor;
     const data = readTaskForm(form);
+    // Ab dem erfolgreichen Schreiben sind Fehler Folgefehler und kein gescheitertes Speichern (WR-02).
+    let wrote = false;
     try {
       if (state.mode === 'create') {
         // Kam der erste Versuch an, zieht createOnce die aktuellen Eingaben als Update nach (Review WR-01).
@@ -438,6 +440,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
           immutable: ['columnId'], baseVersion,
           onExists: (stored) => { if (alive()) state.created = stored; },
         });
+        wrote = true;
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
         if (alive()) {
           state.task = created;
@@ -452,7 +455,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         }
         clearDialogNotice(dialog);
         closeUi();
-        await board.rerender();
+        await board.rerender().catch(reportStorageError);
         if (board.isHiddenByFilter?.(created.id)) {
           /** @type {HTMLElement | null} */ (root.querySelector('[data-action="new-task"]'))?.focus();
           toast(t('board.hiddenByFilter'));
@@ -464,11 +467,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } else {
         const id = state.task.id;
         const updated = await repo.tasks.update(id, { ...data, version: state.base });
+        wrote = true;
         // Scheitert ein späterer Schritt, darf erneutes Speichern keinen Schein-Konflikt melden.
         if (updated && alive()) { state.task = updated; state.base = updated.version; state.stored = null; }
         const failed = ed ? await ed.commit(id) : [];
-        const shown = updated ?? await repo.tasks.get(id);
-        await board.rerender();
+        const shown = updated ?? await repo.tasks.get(id).catch(() => null);
+        await board.rerender().catch(reportStorageError);
         if (!alive()) {
           await adoptLate(shown).catch((e) => console.error(e));
           toast(t('task.saved'));
@@ -476,14 +480,19 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
           return;
         }
         clearDialogNotice(dialog);
-        const rendered = await renderView(shown, undefined, '[data-action="edit-task"]', alive);
+        const rendered = await renderView(shown ?? state.task, undefined, '[data-action="edit-task"]', alive);
         // Der Dialog bleibt offen: Der Toast landet in seiner Region und wird dort angesagt (D-15).
         toast(t('task.saved'));
         reportAttachments(failed, !rendered);
       }
     } catch (error) {
       const err = /** @type {any} */ (error);
-      if (!alive()) {
+      if (wrote) {
+        // Der Server hat gespeichert: melden, was stimmt, und nicht zum erneuten Anlegen auffordern.
+        board.rerender().catch(reportStorageError);
+        toast(t('task.saved'));
+        if (!reportStorageError(error)) console.error(error);
+      } else if (!alive()) {
         reportLate(error, data.title);
       } else if (isName(error, 'NotFoundError') && state.mode === 'create' && err.entity === 'columns') {
         // Spalte fremd gelöscht: Eingaben bleiben, erneutes Speichern legt in der ersten Spalte an.

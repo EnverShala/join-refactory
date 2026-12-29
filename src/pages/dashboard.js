@@ -1,6 +1,6 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
-import { openPageRepository } from '../app/page-repo.js';
+import { openPageRepository, primeSync } from '../app/page-repo.js';
 import { computeStats, greetingKey } from '../app/dashboard-stats.js';
 import { t, plural, fmtDate, fmtNumber } from '../app/i18n.js';
 import { h, icon } from '../ui/dom.js';
@@ -72,6 +72,7 @@ bootPage({
   guard: 'protected',
   async onReady({ account }) {
     const repo = await openPageRepository(account);
+    const sync = await primeSync(repo, 'dashboard');
     const name = account.isGuest ? t('shell.guest') : account.name;
     const heading = /** @type {HTMLElement} */ (document.getElementById('greeting'));
     const subtitle = /** @type {HTMLElement} */ (document.querySelector('.dashboard-subtitle'));
@@ -122,5 +123,10 @@ bootPage({
       queueMicrotask(() => { queued = false; render().catch((e) => console.error(e)); });
     });
     await render();
+    if (sync) {
+      // Nur die Zahlen: keine Hervorhebung (D-08).
+      sync.attach({ reloadAll: () => render(), settled: () => Promise.resolve() });
+      window.joinSync = sync;
+    }
   },
 }).catch((err) => console.error(err));

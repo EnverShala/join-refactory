@@ -1,6 +1,6 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
-import { openPageRepository } from '../app/page-repo.js';
+import { openPageRepository, primeSync } from '../app/page-repo.js';
 import { takeDraft } from '../app/session-expiry.js';
 import { ensureDefaultLabels } from '../app/default-labels.js';
 import { t } from '../app/i18n.js';
@@ -18,6 +18,8 @@ bootPage({
   guard: 'protected',
   async onReady({ account }) {
     const repo = await openPageRepository(account);
+    // Start-Cursor vor dem ersten Laden, damit dazwischen nichts verloren geht (D-03).
+    const sync = await primeSync(repo, 'board');
     await ensureDefaultLabels(repo, ['feature', 'bug', 'technical', 'design'].map((k) => t(`label.default.${k}`)));
     window.joinBoard = await initBoard({ repo, root: document });
     initKeyboardMove({ board: /** @type {HTMLElement} */ (document.querySelector('.board')), controller: window.joinBoard });
@@ -30,6 +32,15 @@ bootPage({
     await initToolbar({ repo, controller: window.joinBoard }).ready;
     const taskDialog = initTaskDialog({ repo, board: window.joinBoard, labelsDialog });
     const archive = initArchive({ repo, board: window.joinBoard });
+    if (sync) {
+      const view = window.joinBoard;
+      sync.attach({
+        reloadAll: view.reloadAll, highlightRemote: view.highlightRemote, takeFocusMessage: view.takeFocusMessage,
+        setApplyGate: view.setApplyGate, retryPending: view.retryPending, settled: view.settled,
+        isBusy: () => view.mover.isBusy(),
+      });
+      window.joinSync = sync;
+    }
     const draft = takeDraft({ accountId: account.id, path: location.pathname });
     // Der Entwurf ersetzt den URL-Abgleich: Sonst meldet openTask eine gelöschte Aufgabe ein zweites Mal.
     if (draft?.kind === 'task') await taskDialog.restoreDraft(draft);

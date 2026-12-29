@@ -348,3 +348,14 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Entscheidung bestätigen (UI-Spec 13): Kontakt-Löschen behält den Ablauf ohne Bestätigungsdialog; nur bei Versionskonflikt öffnet sich ein kleiner Dialog `#contact-delete-dialog` mit „Aktuellen Stand laden“/„Trotzdem löschen“. Sticky Dialogfüße werden mobil deckend; Rest des Layout-Sprungs per `translate` ausgeglichen, wenn der Dialog nicht scrollt. Import-Abbrechen heißt „Nichts hinzufügen“. Datenschutz: eingegrenzte lokale Abschnitte beginnen mit „Gilt für die lokale Version.“ (keine neue Gliederungsebene).
 - [ ] Info (Planung 13): 16 Pläne in 9 Wellen (W1: 01–05, W2: 06–07, W3: 08–09, W4: 10, W5: 11–12, W6: 13, W7: 14, W8: 15, W9: 16 mit voller Suite und `npm run release`). Höchstens ein Playwright-Plan je Welle. Plan-Check: Iteration 1 sechs Warnungen (u. a. doppelte Versionserhöhung bei Namensänderung, Budget-Reserve board 394 B, Wellen-Konflikte), Iteration 2 ein Blocker (Export-Erinnerung im Dashboard für Server-Konten, D-06), Iteration 3 bestanden.
 - [ ] Info (Research 13): Neuer FK `users.contact_id` bricht das `truncate` in `server/test/helpers/pg-repo.mjs` (wird in 13-01 behoben). Exporte mit vielen Anhängen können die Import-Grenze von 50 MiB überschreiten. `legal-pages.test.mjs` verbietet `\bTel` (auch „Telefon“) in Rechtstexten. Die Export-Erinnerung auf dem Dashboard gilt künftig auch für Server-Konten (löst die Phase-11-Regel ab).
+
+### Juristisch prüfen (Phase 13)
+- [ ] Rechtsgrundlagen der Team-Version (A1): Art. 6 Abs. 1 lit. b für Konto, Sitzung und Board; lit. f für Protokolle und Drosselung. Für Kontaktdaten dritter Personen im Team-Board passt lit. b vermutlich nicht (lit. f prüfen).
+- [ ] Sitzungs-Cookie ohne Einwilligung nach § 25 Abs. 2 Nr. 2 TDDDG bestätigen.
+- [ ] Sicherungs-Rotation und Log-Fristen beim künftigen Server-Hoster festlegen (A2); der Text verweist nur auf die Vorgaben des Betreibers.
+- [ ] AV-Vertrag mit dem künftigen Server-Hoster schließen und dort im Datenschutztext nennen.
+- [ ] Hinweis auf die flüchtige Verarbeitung von IP-Adresse und E-Mail zur Drosselung prüfen. Der Text sagt „Versuche zählen höchstens eine Stunde“: Alte Einträge werden nicht aktiv geleert und können bis zum Neustart im Arbeitsspeicher liegen (server/middleware/rate-limit.mjs).
+- [ ] Änderungsprotokoll (change_log) hat noch keine Löschfrist (Text: „derzeit nicht automatisch gelöscht“); Frist in Phase 14 festlegen und Text nachziehen.
+- [ ] Info: Ein Export über 50 MiB lässt sich nicht wieder importieren (Pitfall 5, gilt auch lokal).
+- [ ] Info: Die neuen Texte sind erst nach erneutem `npm run release` und Upload live.
+- [ ] Info (13-05): Datenschutz und Hilfe beschreiben Import, Export, Kontolöschung und Kontaktverknüpfung, die erst mit den späteren Plänen der Phase 13 gebaut werden; vor der Veröffentlichung Text und Verhalten abgleichen.

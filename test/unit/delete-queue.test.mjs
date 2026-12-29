@@ -75,3 +75,49 @@ test("fehlgeschlagener Commit verhindert neue Löschung nicht (WR-01)", async ()
     assert.equal(q.isHidden(b.id), true);
   } finally { await repo.close(); }
 });
+
+/** @param {{ remote?: boolean, code?: string }} [o] */
+function fakeRepo({ remote, code } = {}) {
+  const calls = [];
+  return {
+    calls,
+    ...(remote ? { remote: true } : {}),
+    tasks: {
+      delete: (id) => {
+        calls.push(id);
+        return code ? Promise.reject(Object.assign(new Error(code), { code })) : Promise.resolve();
+      },
+    },
+  };
+}
+const task = { id: 't1', version: 1 };
+
+test('lokal: NOT_FOUND beim Commit wird verschluckt', async () => {
+  const q = createDeleteQueue(fakeRepo({ code: 'NOT_FOUND' }));
+  await q.schedule(task);
+  await q.commit();
+  assert.equal(q.isHidden(task.id), false);
+});
+
+test('Servermodus: NOT_FOUND beim Commit wird gemeldet, Karte nicht mehr ausgeblendet', async () => {
+  const q = createDeleteQueue(fakeRepo({ remote: true, code: 'NOT_FOUND' }));
+  await q.schedule(task);
+  await assert.rejects(q.commit(), { code: 'NOT_FOUND' });
+  assert.equal(q.isHidden(task.id), false);
+});
+
+test('Servermodus: CONFLICT beim Commit lehnt ab und blendet die Karte wieder ein', async () => {
+  const q = createDeleteQueue(fakeRepo({ remote: true, code: 'CONFLICT' }));
+  await q.schedule(task);
+  await assert.rejects(q.commit(), { code: 'CONFLICT' });
+  assert.equal(q.isHidden(task.id), false);
+});
+
+test('commit startet delete synchron (pagehide)', async () => {
+  const repo = fakeRepo({ remote: true });
+  const q = createDeleteQueue(repo);
+  await q.schedule(task);
+  const done = q.commit();
+  assert.equal(repo.calls.length, 1);
+  await done;
+});

@@ -7,6 +7,7 @@ import { announce, announceQueued } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { notify } from '../ui/notify.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
 import { wipState, wipCrossed } from './wip-logic.js';
@@ -105,6 +106,16 @@ export async function initBoard({ repo, root }) {
     (target ?? /** @type {HTMLElement | null} */ (colEl(columnId)?.querySelector('[data-quick-open]')))?.focus();
   }
 
+  /** Abgelehnter Lösch-Commit: gleiche Meldung für Toast-Pfad und visibilitychange (UI-SPEC §3). */
+  async function handleCommitError(/** @type {any} */ error) {
+    const code = error?.code;
+    if (code === 'UNAUTHENTICATED') return;
+    await rerender().catch((e) => console.error(e));
+    if (code === 'NOT_FOUND') notify(t('server.gone.task'));
+    else if (code === 'CONFLICT') notify(t('server.delete.conflict'));
+    else reportStorageError(error);
+  }
+
   function closeQuick({ refocus = true } = {}) {
     if (!quickColumn) return;
     const col = colEl(quickColumn);
@@ -160,7 +171,9 @@ export async function initBoard({ repo, root }) {
           announce(t('quick.created', { title, column: column?.title ?? '' }));
         }
       } catch (error) {
-        reportStorageError(error);
+        const err = /** @type {any} */ (error);
+        if (err?.code === 'NOT_FOUND' && err.entity === 'columns') await columnGone();
+        else reportStorageError(error);
       } finally {
         quickBusy.delete(columnId);
         colEl(columnId)?.querySelector('.quick-add')?.removeAttribute('aria-busy');
@@ -172,6 +185,15 @@ export async function initBoard({ repo, root }) {
     col.querySelector('.quick-slot')?.replaceChildren(form);
     col.querySelector('.column-head [data-quick-open]')?.setAttribute('aria-expanded', 'true');
     if (focus) input.focus();
+  }
+
+  /** Quick-Add in eine fremd gelöschte Spalte: Das Feld verschwindet, der Fokus darf nicht auf body landen. */
+  async function columnGone() {
+    quickColumn = null;
+    await load();
+    const heading = /** @type {HTMLElement | null} */ (board.querySelector('.column-head h2') ?? root.querySelector('h1'));
+    heading?.focus();
+    notify(t('server.gone.column'));
   }
 
   function ensureAdd() {
@@ -254,7 +276,7 @@ export async function initBoard({ repo, root }) {
     }));
   setDensity(readDensity());
 
-  root.addEventListener('visibilitychange', () => { if (root.visibilityState === 'hidden') deleteQueue.commit().catch(() => {}); });
+  root.addEventListener('visibilitychange', () => { if (root.visibilityState === 'hidden') deleteQueue.commit().catch(handleCommitError); });
   window.addEventListener('pagehide', () => { deleteQueue.commit().catch(() => {}); });
 
   repo.addEventListener('change', (/** @type {any} */ e) => {
@@ -367,7 +389,7 @@ export async function initBoard({ repo, root }) {
   }
 
   return {
-    rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
+    rerender, deleteQueue, handleCommitError, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
     getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled,
   };
 }

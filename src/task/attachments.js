@@ -6,6 +6,22 @@ import { announce } from '../ui/announcer.js';
 import { processImage, ImageError, MAX_IMAGES } from './image-pipeline.js';
 import { openLightbox } from './lightbox.js';
 
+/** @typedef {{ name: string, code: 'size' | 'type' | 'limit' | 'save' }} AttachmentFailure */
+
+/**
+ * Abgelehntes Speichern -> Endung von attach.error.* (SYNC-08). Nur Serverfehler werden aufgeschlüsselt:
+ * lokal heißt QUOTA "Speicher voll", nicht "Datei zu groß".
+ * @param {any} error @returns {AttachmentFailure['code']}
+ */
+function failureCode(error) {
+  if (!error?.remote) return 'save';
+  if (error.code === 'QUOTA') return 'size';
+  const codes = (error.fields ?? []).map((/** @type {{ code: string }} */ f) => f.code);
+  if (codes.some((/** @type {string} */ c) => c === 'too_long' || c === 'too_large' || c === 'size')) return 'size';
+  if (codes.some((/** @type {string} */ c) => c === 'enum' || c === 'type' || c === 'invalid_type')) return 'type';
+  return codes.includes('too_many') ? 'limit' : 'save';
+}
+
 /**
  * @param {{ repo: any, taskId: string | null, mode: 'view' | 'form', scope: import('./object-url-scope.js').ObjectUrlScope, host: HTMLElement }} o
  */
@@ -114,17 +130,26 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
     isDirty: () => removed.length > 0 || items.some((i) => !i.id),
     isBusy: () => pending > 0,
     max: MAX_IMAGES,
-    /** @param {string} id @returns {Promise<string[]>} Namen fehlgeschlagener Dateien */
+    /** @param {string} id @returns {Promise<AttachmentFailure[]>} fehlgeschlagene Dateien */
     async commit(id) {
+      /** @type {AttachmentFailure[]} */
       const failed = [];
+      const fail = (/** @type {string} */ name, /** @type {any} */ error) => {
+        // Sitzungsablauf meldet die Anmeldung selbst (AUTH-14).
+        if (error?.code !== 'UNAUTHENTICATED') failed.push({ name, code: failureCode(error) });
+      };
       for (const r of [...removed]) {
         try {
           await repo.attachments.delete(r.id);
           removed.splice(removed.indexOf(r), 1);
-        } catch { failed.push(r.name); }
+        } catch (error) {
+          // Schon fremd gelöscht: Ziel erreicht.
+          if (repo.remote && /** @type {any} */ (error)?.code === 'NOT_FOUND') removed.splice(removed.indexOf(r), 1);
+          else fail(r.name, error);
+        }
       }
       for (const it of items.filter((x) => !x.id)) {
-        try { await repo.attachments.create({ taskId: id, name: it.name, blob: it.blob }); } catch { failed.push(it.name); }
+        try { await repo.attachments.create({ taskId: id, name: it.name, blob: it.blob }); } catch (error) { fail(it.name, error); }
       }
       return failed;
     },

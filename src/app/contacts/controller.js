@@ -9,6 +9,7 @@ import { attachInputFilter } from '../../ui/input-filter.js';
 import { validate, showErrors, clearErrors, fromValidationError } from '../../ui/form-errors.js';
 import { isUuid, PHONE_RE } from '../../data/schema.js';
 import { ConflictError } from '../../data/errors.js';
+import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { reportStorageError } from '../storage-notice.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
@@ -32,6 +33,12 @@ export async function initContacts({ repo, gateway, root }) {
   let selectedId = null;
   /** @type {string | null} */
   let editingId = null;
+  /** version beim Öffnen des Dialogs, nie die der inzwischen neu geladenen Liste (kein stilles Überschreiben). */
+  /** @type {number | undefined} */
+  let baseVersion;
+  let busy = false;
+  /** Die Liste wurde bei offenem Dialog neu gerendert: Der Auslöser des Dialogs ist nicht mehr im DOM. */
+  let lostTrigger = false;
   const phoneFilter = attachInputFilter(/** @type {HTMLInputElement} */ (form.elements.namedItem('phone')), { rule: 'phone', hintKey: 'input.filter.phone' });
 
   const rowFor = (/** @type {string | null} */ id) =>
@@ -133,6 +140,8 @@ export async function initContacts({ repo, gateway, root }) {
   /** @param {any | null} c @param {HTMLElement} trigger */
   function openForm(c, trigger) {
     editingId = c?.id ?? null;
+    baseVersion = c?.version;
+    lostTrigger = false;
     const self = !!c && c.id === selfId;
     clearErrors(form);
     form.reset();
@@ -152,6 +161,30 @@ export async function initContacts({ repo, gateway, root }) {
 
   $('contact-new').addEventListener('click', (e) => openForm(null, /** @type {HTMLElement} */ (e.currentTarget)));
 
+  /** aria statt disabled, damit der Fokus bleibt; Doppelklicks fängt das busy-Flag ab. */
+  function setBusy(/** @type {boolean} */ on) {
+    busy = on;
+    for (const btn of [form.querySelector('[type="submit"]'), detailEl.querySelector('.btn[data-variant="danger"]')]) {
+      for (const name of ['aria-busy', 'aria-disabled']) {
+        if (on) btn?.setAttribute(name, 'true'); else btn?.removeAttribute(name);
+      }
+    }
+  }
+
+  dialog.addEventListener('close', () => {
+    if (!lostTrigger) return;
+    lostTrigger = false;
+    setTimeout(() => (rowFor(editingId) ?? $('contact-new')).focus(), 0);
+  });
+
+  /** Liste hinter dem offenen Dialog neu laden. Vor der Meldung aufrufen. */
+  async function reloadBehindDialog() {
+    await load();
+    renderList();
+    applyUrl();
+    lostTrigger = true;
+  }
+
   async function refocusRow(/** @type {string} */ id) {
     await new Promise((r) => setTimeout(r, 0));
     const target = !mobile() || wrap.dataset.view === 'list' ? rowFor(id) : /** @type {HTMLElement | null} */ (detailEl.querySelector('h2'));
@@ -160,6 +193,7 @@ export async function initContacts({ repo, gateway, root }) {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (busy) return;
     clearErrors(form);
     const f = /** @type {any} */ (form.elements);
     const self = editingId !== null && editingId === selfId;
@@ -178,11 +212,11 @@ export async function initContacts({ repo, gateway, root }) {
       return;
     }
     const data = { name: values['c-name'], email: values['c-email'], phone: values['c-phone'] };
+    setBusy(true);
     try {
       let saved;
       if (editingId) {
-        const cur = contacts.find((c) => c.id === editingId);
-        saved = await updateContact(repo, editingId, { ...data, version: cur?.version });
+        saved = await updateContact(repo, editingId, { ...data, version: baseVersion });
         if (self) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
@@ -199,6 +233,8 @@ export async function initContacts({ repo, gateway, root }) {
       renderList();
       renderDetail();
       wrap.dataset.view = selectedId && mobile() ? 'detail' : 'list';
+      clearDialogNotice(dialog);
+      lostTrigger = false;
       await new Promise((r) => {
         dialog.addEventListener('close', () => setTimeout(r, 0), { once: true });
         dialog.close();
@@ -209,33 +245,46 @@ export async function initContacts({ repo, gateway, root }) {
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
       if (anyErr?.code === 'VALIDATION') showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
-      else if (err instanceof ConflictError) {
-        await load(); renderList(); applyUrl();
-        dialog.close();
-        toast(t('error.generic'));
-      } else if (!reportStorageError(err)) toast(t('error.generic'));
-    }
+      else await saveFailed(err);
+    } finally { setBusy(false); }
   });
 
+  /** Dialog und Eingaben bleiben; erst neu laden, dann melden (UI-SPEC §4). */
+  async function saveFailed(/** @type {any} */ err) {
+    try {
+      if (err instanceof ConflictError) {
+        await reloadBehindDialog();
+        // Neue Basis: Erneutes Speichern überschreibt bewusst, der Hinweis sagt es.
+        baseVersion = contacts.find((c) => c.id === editingId)?.version ?? baseVersion;
+        notify(t(editingId && err.reason === 'version' ? 'server.conflict.contact' : 'server.conflict.generic'));
+      } else if (err?.code === 'NOT_FOUND') {
+        await reloadBehindDialog();
+        notify(t('server.gone.contact'));
+      } else if (!reportStorageError(err)) notify(t('error.generic'));
+    } catch (error) { reportFailure(error); }
+  }
+
+  function reportFailure(/** @type {any} */ err) {
+    if (!reportStorageError(err)) toast(t('error.generic'));
+  }
+
   async function remove(/** @type {string} */ id) {
+    if (busy) return;
     const order = [...listEl.querySelectorAll('a.contact-row')];
     const idx = order.findIndex((a) => a.getAttribute('data-id') === id);
     const neighbour = /** @type {HTMLElement | undefined} */ (order[idx + 1] ?? order[idx - 1]);
     const neighbourId = neighbour?.getAttribute('data-id') ?? null;
     let snap;
+    setBusy(true);
     try {
       snap = await deleteContact(repo, id);
     } catch (err) {
-      if (!reportStorageError(err)) toast(t('error.generic'));
+      if (/** @type {any} */ (err)?.code !== 'NOT_FOUND') { reportFailure(err); return; }
+      await showWithout(neighbourId).catch(reportFailure);
+      notify(t('server.gone.contact'));
       return;
-    }
-    await load();
-    selectedId = null;
-    history.replaceState(null, '', location.pathname);
-    renderList();
-    renderDetail();
-    wrap.dataset.view = 'list';
-    (rowFor(neighbourId) ?? $('contact-new')).focus();
+    } finally { setBusy(false); }
+    await showWithout(neighbourId);
     toast(t('toast.contactDeleted'), {
       actionLabel: t('action.undo'),
       async onAction() {
@@ -246,10 +295,26 @@ export async function initContacts({ repo, gateway, root }) {
           rowFor(id)?.focus();
           announce(t('toast.contactRestored'));
         } catch (err) {
-          if (!reportStorageError(err)) toast(t('error.generic'));
+          const code = /** @type {any} */ (err)?.code;
+          if (code === 'NOT_FOUND') notify(t('undo.error.expired'));
+          else if (code === 'CONFLICT') {
+            await load().then(renderList).catch(reportFailure);
+            notify(t('undo.error.conflict'));
+          } else if (code !== 'UNAUTHENTICATED') reportFailure(err);
         }
       },
     });
+  }
+
+  /** Liste ohne den gelöschten Kontakt, Fokus auf der Nachbarzeile. */
+  async function showWithout(/** @type {string | null} */ neighbourId) {
+    await load();
+    selectedId = null;
+    history.replaceState(null, '', location.pathname);
+    renderList();
+    renderDetail();
+    wrap.dataset.view = 'list';
+    (rowFor(neighbourId) ?? $('contact-new')).focus();
   }
 
   async function refresh() {

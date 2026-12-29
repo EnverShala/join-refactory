@@ -33,10 +33,12 @@ export function createDeleteQueue(repo) {
       const { id, version } = pending;
       pending = null;
       try {
+        // Kein await davor: Beim Commit auf pagehide muss DELETE noch synchron starten.
         await repo.tasks.delete(id, { version });
       } catch (e) {
         const err = /** @type {any} */ (e);
-        if (err?.code !== 'NOT_FOUND' && err?.name !== 'NotFoundError') throw e;
+        // Im Servermodus heißt NOT_FOUND "von jemand anderem gelöscht" und wird gemeldet (SYNC-07).
+        if (repo.remote || (err?.code !== 'NOT_FOUND' && err?.name !== 'NotFoundError')) throw e;
       } finally {
         hidden.delete(id);
       }

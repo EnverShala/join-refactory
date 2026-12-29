@@ -31,16 +31,22 @@ export async function archiveAllDone(repo, doneColumnId) {
   return { ok, failed };
 }
 
-/** Undo: archived=false mit frisch gelesener version. @param {any} repo @param {string[]} ids */
+/**
+ * Undo: archived=false mit frisch gelesener version.
+ * @param {any} repo @param {string[]} ids @returns {Promise<number>} Anzahl inzwischen gelöschter Tasks
+ */
 export async function unarchive(repo, ids) {
+  let gone = 0;
   for (const id of ids) {
     try {
       const cur = await repo.tasks.get(id);
       await repo.tasks.update(id, { version: cur.version, archived: false });
     } catch (e) {
       if (e?.name !== 'NotFoundError' && e?.code !== 'NOT_FOUND') throw e;
+      gone += 1;
     }
   }
+  return gone;
 }
 
 /** Wiederherstellen ans Ende der Erledigt-Spalte. @param {any} repo @param {{ id: string }} task @param {string} doneColumnId */

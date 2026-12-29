@@ -10,6 +10,7 @@ export const AUTH_CODES = Object.freeze({
   REGISTRATION_CODE_INVALID: 'REGISTRATION_CODE_INVALID',
   REGISTRATION_CLOSED: 'REGISTRATION_CLOSED',
   BUSY: 'BUSY',
+  INVALID_PASSWORD: 'INVALID_PASSWORD',
   UNAUTHENTICATED: 'UNAUTHENTICATED',
   // NETWORK: Server nicht erreichbar oder Gateway-Fehler. SERVER: unerwartete Serverantwort.
   NETWORK: 'NETWORK',
@@ -27,7 +28,7 @@ export class AuthError extends Error {
 }
 
 /**
- * @typedef {{ id: string, name: string, email: string, isGuest: boolean }} Account
+ * @typedef {{ id: string, name: string, email: string, isGuest: boolean, mode?: string, contactId?: string | null }} Account
  * @typedef {{
  *   signUp(input: { name: string, email: string, password: string }): Promise<Account>,
  *   logIn(input: { email: string, password: string, remember?: boolean }): Promise<Account>,

@@ -17,7 +17,7 @@ function errorCode(raw, status) {
 }
 
 /** @param {any} u */
-const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false, mode: 'server' });
+const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false, mode: 'server', contactId: u.contactId ?? null });
 
 export class ServerAuthGateway {
   #expired = false;
@@ -150,8 +150,14 @@ export class ServerAuthGateway {
     await this.request('POST', '/api/auth/password', { oldPassword, newPassword });
   }
 
+  /** @param {string} password */
+  async deleteServerAccount(password) {
+    await this.request('POST', '/api/auth/delete-account', { password });
+    this.session.clearSession();
+  }
+
   /**
-   * Nur für den Gast. Server-Konten werden nie scheinbar gelöscht (DELETE /api/auth/me folgt in Phase 13).
+   * Nur für den Gast. Server-Konten: deleteServerAccount.
    * @param {any} [opts]
    */
   async deleteAccount(opts) {

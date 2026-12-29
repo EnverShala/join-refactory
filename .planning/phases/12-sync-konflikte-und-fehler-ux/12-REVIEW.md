@@ -2,7 +2,7 @@
 phase: 12-sync-konflikte-und-fehler-ux
 reviewed: 2026-12-29T00:00:00Z
 depth: standard
-files_reviewed: 49
+files_reviewed: 51
 files_reviewed_list:
   - board.html
   - contacts.html
@@ -53,11 +53,13 @@ files_reviewed_list:
   - styles/components/toast.css
   - styles/index.css
   - tools/contrast-pairs.mjs
+  - test/e2e-server/conflict.spec.js
+  - test/unit/busy.test.mjs
 findings:
-  critical: 1
-  warning: 4
-  info: 8
-  total: 13
+  critical: 0
+  warning: 3
+  info: 14
+  total: 17
 status: issues_found
 ---
 
@@ -65,148 +67,167 @@ status: issues_found
 
 **Reviewed:** 2026-12-29T00:00:00Z
 **Depth:** standard
-**Files Reviewed:** 49 Quelldateien, dazu Stichproben aus `test/` und `server/test/`
+**Files Reviewed:** 51
 **Status:** issues_found
 
 ## Summary
 
-Geprüft wurden der neue Änderungs-Feed (`/api/changes`, Migration 0008, Sitzungs-Middleware), Poller, Sync-Schicht und Statusanzeige, die Konfliktpfade in Task-Dialog, Kontakten, Spalten und Labels, Busy-Guard, Dialog-Hinweise und die Toast-Region im Dialog. Dazu kamen die i18n-Wörterbücher (594/594 Schlüssel, gleiche Platzhalter, alle verwendeten `sync.*`-Schlüssel vorhanden) und die HTML/CSS-Änderungen.
+Dritte Iteration. Seit der Vorfassung haben sich nur `src/task/dialog.js`, `src/board/columns.js`, `src/app/contacts/controller.js`, `test/e2e-server/conflict.spec.js` und `test/unit/budget.test.mjs` geändert (`git diff --stat cd699cb..HEAD`). Alle anderen Dateien sind unverändert, ihre Info-Befunde gelten weiter.
 
-Die Feed-Logik ist auf der Serverseite solide. Alle Entitäts-Schreibvorgänge laufen über `PgEngine.tx` unter `pg_advisory_xact_lock(WRITE_LOCK)`, deshalb entspricht die `seq`-Reihenfolge der Commit-Reihenfolge, und der Cursor überspringt keine laufenden Transaktionen. Der Echo-Filter (Hinweis aus 12-01) verhält sich konsistent: Ohne gültigen Header filtert der Lesepfad nichts, und der Schreibpfad vergibt eine zufällige UUID als `by`. Der Client sendet immer eine `crypto.randomUUID()`-Instanz. Die Gate-Lücke beim Mover (Hinweis aus 12-06) ist wirksam geschlossen: `pages/board.js` gibt `isBusy: () => view.mover.isBusy()` an `sync.attach` weiter, und während Geste oder Schreibvorgang erreicht kein fremdes `change`-Ereignis den Mover.
-
-Offen und als BLOCKER eingestuft ist der in 12-07 und 12-12 dokumentierte Fall im Task-Dialog. Ein spätes Speicherergebnis schreibt in den gemeinsamen Dialogzustand, lädt Anhänge mit dem Editor eines anderen Dialogs hoch, schließt fremde Dialoge oder öffnet einen bereits verworfenen Dialog wieder. Damit gehen Eingaben verloren, und Daten landen an der falschen Aufgabe.
+Stand der Fixes aus Iteration 2:
+- **CR-01 (`toggleSubtask`):** behoben. Ein spätes Ergebnis zieht nur das Board nach, und der Fehlerpfad meldet nur, wenn `renderView(..., s.alive)` tatsächlich gerendert hat. Die Checkbox ist per `guard` gesperrt, und der Klick-Handler mit `preventDefault` greift auch bei Label-Klick und Leertaste, weil dabei ein synthetischer Klick auf das `input` ausgelöst wird. Neuer Fehlerfall bei gleichzeitigem „Bearbeiten“ derselben Aufgabe siehe WR-03.
+- **WR-01 (`adoptLate`):** Der geprüfte Ablauf (verwerfen, Ansicht steht, dann freigeben) funktioniert. Es bleibt aber ein Wettlauf im **aktiven** Zweig, in dem `adoptLate` nicht aufgerufen wird (WR-01 neu). Außerdem setzt `adoptLate` den Fokus um und verwirft stehende Hinweise (WR-02).
+- **WR-02 (`wrote`):** korrekt. `ed.commit` wirft nicht (`attachments.js:143-172`), Folgefehler landen im `wrote`-Zweig. Es gibt keinen doppelten Erfolgs-Toast, weil `toast(t('task.saved'))` in allen Erfolgszweigen der letzte Schritt vor `reportAttachments` ist. Ein kleiner Rest steht in IN-11.
+- **WR-03 (Kontakte `retryPending`):** behoben.
+- **WR-04 (Spalten `fail(e, { late })`):** behoben. Späte Fehler kommen per Toast, `notify()` wird im späten Pfad nicht mehr aufgerufen.
+- **WR-05 (`reapply` und weitere Pfade):** behoben für `reapply`, `loadCurrent`, `backToView`, „Bearbeiten“, `onDone` des Verschiebemenüs und den Labels-Abgleich. `openTask`, `openCreate` und `restoreDraft` sind weiterhin nicht gebunden, die Folgen sind aber gering (IN-12).
+- Budget: 138177 B entsprechen 134,9 KB. Aufgerundet plus 1 KB ergibt 136 KB, die Anhebung folgt also der Projektregel.
 
 ## Narrative Findings (AI reviewer)
 
-## Critical Issues
-
-### CR-01: Spätes Speicherergebnis im Task-Dialog überschreibt fremden Dialogzustand, lädt Anhänge an die falsche Aufgabe und öffnet verworfene Dialoge wieder
-
-**File:** `src/task/dialog.js:374-419` (zusammen mit `:50-52`, `:100-103`, `:270-281`, `:532-534`)
-**Issue:** Seit 12-07 gilt die Sperre nur noch je Button (`guard(buttons, ...)`), und D-13 erlaubt das Schließen während der Anfrage. `persist()` prüft nach keinem `await`, ob es noch dieselbe Dialogsitzung bedient. Der Weg zum Fehler sieht so aus:
-1. Aufgabe A wird bearbeitet, „Speichern“ läuft. Danach Schließen, Verwerfen bestätigen (`confirm-discard` → `closeUi()`). Das `close`-Ereignis ruft `teardown()` auf, `editor = null`.
-2. Der Nutzer öffnet Aufgabe B im Bearbeiten-Modus und fügt ein Bild hinzu. Der neue `editor` gehört jetzt zu B.
-3. Die Antwort für A kommt an:
-   - Bearbeiten-Zweig: `state.task = updated` (A) überschreibt den Zustand von B. `commitAttachments(state.task.id)` lädt **Bs neue Bilder an A** hoch (`editor.commit(A.id)`). `renderView(updated)` ersetzt das Formular von B ohne Rückfrage durch die Ansicht von A, und Bs ungespeicherte Eingaben sind verloren.
-   - Anlege-Zweig: `state.task = created`, gleicher Fehler bei `commitAttachments`, danach schließt `closeUi()` den Dialog von B.
-4. Auch ohne zweite Aufgabe öffnet `renderView()` → `show()` → `openDialog()` den Dialog wieder, den der Nutzer gerade verworfen hat (`if (!dialog.open) openDialog(...)`), und das ohne passende URL.
-
-Weil der Zustand jetzt A trägt, speichert ein anschließendes „Speichern“ im Dialog von B außerdem Bs Formularwerte mit `state.task.id` von A. Das ist stiller Datenverlust bei einer fremden Aufgabe. Ein Test dafür fehlt (12-12, „Offene Punkte“).
-**Fix:** Sitzungszähler wie im Kontakt-Controller (`formSession`) einführen und Editor und Ziel beim Start festhalten:
-```js
-let dialogSession = 0;               // in frame() bzw. beim close-Ereignis erhöhen
-// in frame():  dialogSession++;
-
-async function persist(form, retry = true) {
-  const session = dialogSession;
-  const ed = editor;                 // Editor dieser Sitzung
-  const alive = () => session === dialogSession && dialog.open;
-  // ...
-  const created = await createOnce(/* ... */);
-  const failed = ed ? await ed.commit(created.id) : [];
-  if (!alive()) { await board.rerender(); toast(t('task.saved')); return; }
-  state.task = created; state.base = created.version;
-  // ...
-  // Bearbeiten-Zweig analog: nach jedem await `if (!alive())` -> nur Board nachziehen, nie renderView/closeUi.
-}
-```
-Im `catch` gilt dasselbe: `reportConflict`, `reportGoneCreate` usw. nur bei `alive()` aufrufen, sonst eine neutrale Meldung per `notify` ohne Konfliktaktionen ausgeben, so wie in `columns.js` (12-09, Abweichung 6).
-
 ## Warnings
 
-### WR-01: Kontakte: Fehler aus einer alten Dialogsitzung erscheinen als Hinweis im neu geöffneten Dialog
+### WR-01: Der WR-01-Fix ist unvollständig. Läuft `backToView` gleichzeitig, rendert es nach dem Speichern den alten Stand, und `adoptLate` greift nicht
 
-**File:** `src/app/contacts/controller.js:346-357, 384-394`
-**Issue:** `runSave` prüft `session !== formSession` nur im Erfolgsfall. Im Fehlerfall ruft `saveFailed(err, session)` bei `reason === 'gone'` (Zeile 357) und im `else`-Zweig (`server.conflict.generic`) `notify(...)` ohne Sitzungsprüfung auf, ebenso im `NOT_FOUND`-Zweig. `notify` schreibt in den obersten offenen Dialog. Ist inzwischen ein anderer Kontakt geöffnet, steht dort „Kontakt wurde gelöscht“ oder „Daten wurden geändert“, obwohl der angezeigte Kontakt nicht betroffen ist. Zusätzlich wird das Ziel des Hinweises angesagt (role=status/alert).
-**Fix:** In `saveFailed` mit `const current = session === formSession && dialog.open;` beginnen. Wenn `!current`, nur `reloadBehindDialog()` ausführen und eine Meldung über den Toast-Kanal geben, zum Beispiel `toast(t('server.gone.contact'))`, solange kein Dialog offen ist. Sonst die Meldung nicht im fremden Dialog zeigen.
+**File:** `src/task/dialog.js:309-315, 482-496`
+**Issue:** `adoptLate` läuft nur im Zweig `!alive()` (Zeile 486). Es gibt aber eine Reihenfolge, in der `persist` die Prüfung in Zeile 486 noch als aktiv besteht und trotzdem vom alten Stand überholt wird:
+1. Bearbeiten, Speichern (PATCH läuft), dann „Schließen“ → „Verwerfen“. `backToView` liest per GET. Der Server hat das PATCH noch nicht festgeschrieben, also kommt der alte Stand zurück, und `backToView` steckt danach in `renderView` → `Promise.all([columns(), lookups()])`. Das sind drei echte Netzabrufe, `http-repository.js:210-214` cacht nichts und serialisiert nichts (`#run`, Zeile 105).
+2. Die PATCH-Antwort kommt. `persist` setzt `state.task = updated` (Zeile 482), wartet auf `board.rerender()`, und `alive()` ist noch true, weil `backToView` noch nicht `frame()` aufgerufen hat. Danach startet `renderView(shown, ..., alive)` und wartet seinerseits auf die Lookups.
+3. Die Lookups von `backToView` kommen zuerst zurück, weil sie früher gestartet wurden. `renderView` setzt `state.task`/`state.base` auf den **alten** Stand und ruft `frame()` auf. Damit ist die Sitzung gewechselt.
+4. Die Lookups von `persist` kommen zurück, `live()` ist false, und es gilt `rendered === false`. Es folgt nur `toast(t('task.saved'))`, ohne `adoptLate`.
 
-### WR-02: Kontakte: Scheitert das Nachladen einer fremden Änderung, geht sie bis zur nächsten Änderung verloren
-
-**File:** `src/app/contacts/controller.js:529-539` (`applyRemote`), `src/app/sync.js:141-157`
-**Issue:** Wirft `applyRemote` bei `repo.contacts.list()` einen Fehler (z. B. kurzzeitig offline), bleibt `deferred === false`, und `retryPending()` holt nichts nach. Die Sync-Schicht hat den Puffer zu diesem Zeitpunkt schon geleert (`buffer.take()`), und der Cursor ist weitergerückt. Die Liste bleibt veraltet, bis zufällig eine weitere fremde Kontaktänderung kommt. Das Board setzt in diesem Fall `deferredRemote = true` (`controller.js:422, 500`), die Kontaktseite nicht. Das ist inkonsistent und widerspricht dem Ziel, dass der Feed den Stand lückenlos fortschreibt (12-10, „Offene Punkte“).
-**Fix:**
+Ergebnis: Das ist genau das Symptom des alten WR-01. Die Ansicht zeigt den alten Titel und gleichzeitig „Aufgabe gespeichert.“. Den eigenen Schreibvorgang filtert der Echo-Filter weg, und nach „Bearbeiten“ meldet das nächste Speichern einen 409 gegen den eigenen Schreibvorgang. Der E2E-Test `WR-01: spätes Speicherergebnis nach "Verwerfen" …` deckt diese Reihenfolge nicht ab, weil er wartet, bis `backToView` fertig gerendert hat (`toBeFocused`), bevor er freigibt.
+**Fix:** Auch im aktiven Zweig übernehmen, wenn das eigene Rendern abgelöst wurde:
 ```js
-applying = (async () => {
-  try {
-    const [list, self] = await Promise.all([...]);
-    // ...
-  } catch (error) {
-    if (gated) deferred = true;   // retryPending() holt es im nächsten check() nach
-    throw error;
-  }
-})();
+const rendered = await renderView(shown ?? state.task, undefined, '[data-action="edit-task"]', alive);
+if (!rendered) await adoptLate(shown).catch((e) => console.error(e));
+toast(t('task.saved'));
+reportAttachments(failed, !rendered);
 ```
+`adoptLate` prüft Modus, id und Version selbst, ein Doppelrendern ist deshalb ausgeschlossen.
 
-### WR-03: Labels-Dialog setzt `aria-disabled`/`aria-busy` auf das Namens-Textfeld
+### WR-02: `adoptLate` verschiebt den Fokus ohne Nutzeraktion auf „Bearbeiten“ und verwirft stehende Hinweise
 
-**File:** `src/board/labels-dialog.js:140, 162` (`guard(nameOf(row), ...)`), `src/ui/busy.js:23-25`
-**Issue:** `guard` ist für Buttons gebaut und setzt `aria-busy="true"` und `aria-disabled="true"`. Hier dient ein `<input type="text">` als Sperrobjekt. Während der Anfrage kündigen Screenreader das Feld als „nicht verfügbar“ an, obwohl Tippen weiter möglich ist und auch gewollt ist (die Schleife in `commit` vergleicht danach neu). Name, Rolle und Zustand stimmen damit nicht mehr mit dem Verhalten überein (WCAG 4.1.2). Da der Guard beim Blur greift, liegt der Fokus oft schon auf dem nächsten Feld derselben Zeile (Farbwahl). Wer zurückspringt, hört „deaktiviert“.
-**Fix:** Die Sperre nicht am DOM-Attribut festmachen, sondern an einem Zustand je Label:
+**File:** `src/task/dialog.js:415-421, 566`
+**Issue:** `adoptLate` rendert die Ansicht komplett neu (`frame()` → `replaceChildren`) und bewahrt den Fokus nur, wenn das fokussierte Element ein `data-action` trägt. Sonst landet er auf `[data-action="edit-task"]`. Häufige Ausgangslagen haben aber kein `data-action`:
+- Den Dialog wieder öffnen: A abhaken (PATCH läuft), Esc, A wieder öffnen. `renderView` fokussiert `#task-dialog-title` (`h2`, ohne `data-action`). Kommt die Antwort, springt der Fokus ohne Zutun auf „Bearbeiten“, und der Screenreader sagt einen Schalter an, während der Nutzer liest.
+- Fokus auf einer Unteraufgaben-Checkbox (`data-subtask-toggle`, ohne `data-action`): Der Nutzer verliert seine Position in der Liste.
+
+Zusätzlich entfernt das Neurendern einen stehenden Hinweis im Dialog, etwa „Aufgabe wurde geändert“ mit der Aktion „Aktuellen Stand laden“ aus `onRemote` oder einen `notify`-Fehler, und zwar ohne Ersatz. Das widerspricht WCAG 3.2.2 und 2.4.3 (Kontextwechsel ohne Nutzeraktion, Fokusreihenfolge), die laut CLAUDE.md verbindlich sind.
+**Fix:** Den Fokus anhand eines stabilen Selektors wiederherstellen und, wo das nicht geht, dort lassen, wo er war:
 ```js
-const inflight = new Set();
-function commit(label, row) {
-  if (inflight.has(label.id)) return;
-  inflight.add(label.id);
-  (async () => { /* Schleife wie bisher */ })().finally(() => inflight.delete(label.id));
-}
+const el = dialog.contains(document.activeElement) ? document.activeElement : null;
+const sel = el?.getAttribute('data-action') ? `[data-action="${el.getAttribute('data-action')}"]`
+  : el?.getAttribute('data-subtask-toggle') ? `[data-subtask-toggle="${el.getAttribute('data-subtask-toggle')}"]`
+  : el?.id ? `#${CSS.escape(el.id)}` : '#task-dialog-title';
 ```
-Alternativ `guard` nur Buttons übergeben, oder in `busy.js` `aria-disabled` nur bei `button`-Elementen setzen.
+Steht ein `[data-notice]` im Dialog, die Übernahme auslassen (der Nutzer entscheidet dort selbst) oder den Hinweis nach dem Rendern erneut melden.
 
-### WR-04: Spalten-Dialoge: Spätes Ergebnis nach dem Schließen setzt den Fokus um
+### WR-03: „Bearbeiten“ während eines laufenden Unteraufgaben-Umschaltens öffnet ein Formular mit veraltetem Stand. Das Speichern meldet einen fremden Konflikt, und „Erneut anwenden“ nimmt das eigene Abhaken zurück
 
-**File:** `src/board/columns.js:107-121` (`bindSave.save`), `:305-320` (`removeColumn`)
-**Issue:** Wird der Umbenennen-, WIP- oder Lösch-Dialog während der Anfrage geschlossen (D-13 erlaubt das), ruft der Erfolgs- und der Fehlerpfad trotzdem `refocus(id)` bzw. `refocus(target ?? ...)` auf. Der Nutzer arbeitet dann vielleicht schon an anderer Stelle, etwa im Quick-Add-Feld oder in der Suche, und der Fokus springt ohne sein Zutun auf das Spaltenmenü (WCAG 3.2.2, keine unerwartete Kontextänderung). `keepFocus` stellt den Fokus beim Schließen schon korrekt wieder her, wenn er auf `body` fällt. Das spätere `refocus` braucht es nur bei offenem Dialog.
-**Fix:** `refocus` nur aufrufen, wenn der Dialog bis zur Antwort offen war (`const wasAlive = alive();` vor `dialog.close()`), oder wenn `root.activeElement` noch `body` oder das Spaltenmenü ist.
+**File:** `src/task/dialog.js:566, 635`
+**Issue:** Bei A eine Unteraufgabe abhaken und sofort „Bearbeiten“ wählen, solange das PATCH läuft. `renderEdit(state.task, …)` baut das Formular aus dem Stand **vor** dem Umschalten (Unteraufgabe nicht erledigt, Version v). Die Antwort trifft dann eine abgelöste Sitzung, und weil `state.mode === 'edit'` ist, übernimmt `adoptLate` bewusst nichts (Zeile 416). Danach:
+- Beim Speichern geht das PATCH mit Version v an den Server, der auf v+1 steht. Es kommt ein 409, und `reportConflict` meldet `server.conflict.task` („von jemand anderem geändert“). Die Änderung stammt aber vom Nutzer selbst, der Echo-Filter unterdrückt außerdem jede Fremdmeldung.
+- Wählt der Nutzer „Erneut anwenden“, speichert `reapply` das Formular, das die Unteraufgabe noch als offen enthält (`readTaskForm` liest `[data-subtask-done]`). Das **gerade abgehakte Erledigt wird damit still zurückgesetzt**.
+
+Der Fix-Bericht nennt das Nicht-Übernehmen als bewusste Entscheidung. Diese Entscheidung ist richtig, weil eine übernommene Basis den Rückschritt sogar ohne Rückfrage speichern würde. Die Ursache liegt aber darin, dass „Bearbeiten“ nicht auf das laufende Umschalten wartet.
+**Fix:** Das laufende Umschalten festhalten und vor dem Wechsel in den Bearbeiten-Modus abwarten:
+```js
+/** @type {Promise<unknown> | null} */ let pendingToggle = null;
+// change-Handler:
+if (id) { const p = guard(box, () => toggleSubtask(id, box.checked)); if (p) pendingToggle = p.finally(() => { if (pendingToggle === p) pendingToggle = null; }); }
+// edit-task:
+const live = bindSession().alive;
+await pendingToggle;
+await renderEdit(state.task, state.columnId, undefined, state.task, live);
+```
+`state.task` ist nach erfolgreichem Umschalten aktuell. Dazu einen E2E-Fall: PATCH halten, „Bearbeiten“, freigeben, speichern, dann prüfen, dass kein Konflikthinweis erscheint und die Unteraufgabe erledigt bleibt.
 
 ## Info
 
 ### IN-01: Bei Reset und „Jetzt aktualisieren“ lädt das Board zweimal komplett
 
 **File:** `src/app/sync.js:154, 249`, `src/board/controller.js:473-475`
-**Issue:** Nach `view.reloadAll()` sendet `emitChanges(lookupEntities())` noch `change`-Ereignisse für `labels` und `contacts`. Der Board-Controller beantwortet beide mit `load({ gated: true })`, also einem zweiten vollständigen Laden. Auf der Kontaktseite löst das ebenso ein zweites `applyRemote` aus. Das ist funktional harmlos, verdoppelt aber Last und Tauschvorgänge (mit Fokus- und Scroll-Wiederherstellung).
-**Fix:** Für die Nachschlage-Ereignisse ein Detail-Flag wie `lookupOnly: true` mitgeben, das die Controller ignorieren und nur Toolbar und Filter beachten. Oder die Ereignisse vor `reloadAll` senden, damit sie in denselben `loadP` fallen.
+**Issue:** Gilt unverändert. Nach `view.reloadAll()` sendet `emitChanges(lookupEntities())` noch `change` für `labels` und `contacts`. Das löst ein zweites `load({ gated: true })` bzw. `applyRemote` aus.
+**Fix:** Ein Detail-Flag `lookupOnly: true` mitgeben, das die Controller ignorieren, oder die Ereignisse vor `reloadAll` senden.
 
 ### IN-02: „Jetzt aktualisieren“ endet still, wenn ein `wake()` den Abruf ablöst
 
 **File:** `src/data/poller.js:173, 180`, `src/app/sync.js:231-236`, `src/app/sync-status.js:173`
-**Issue:** Kommt während `pollNow()` ein `wake()` (Tab sichtbar, `online`, `pageshow`), liefert `run()` `false` mit `lastError === null`. `refreshNow` beendet sich dann ohne Neuladen und ohne Ansage, `sync-status` sagt bei `shown === 'ok'` nichts. Der Klick bleibt ohne Rückmeldung.
-**Fix:** In `refreshNow` bei `false` und `lastError === null` einmal erneut `pollNow()` aufrufen.
+**Issue:** Gilt unverändert. `pollNow()` liefert `false` mit `lastError === null`, und `refreshNow` endet ohne Neuladen und ohne Ansage.
+**Fix:** Bei `false` und `lastError === null` einmal erneut `pollNow()` aufrufen.
 
 ### IN-03: Neue Retry-After-Zeit bei unverändertem Zustand `rate` erreicht Banner und Sperre nicht
 
 **File:** `src/app/sync.js:62-67`
-**Issue:** `setState` sendet nur bei einem Zustandswechsel ein Ereignis. Ein zweiter 429 mit längerer Wartezeit aktualisiert `retryAfterMs` nicht. Banner und `block()` zeigen bzw. sperren nach der alten Zeit, und der Button wird zu früh wieder freigegeben.
-**Fix:** In `setState` auch dann ein Ereignis senden, wenn `next === state` gilt und sich `wait` geändert hat.
+**Issue:** Gilt unverändert. `if (next === state) return;` verwirft eine neue `wait`.
+**Fix:** Auch bei gleichem Zustand ein Ereignis senden, wenn sich `wait` geändert hat.
 
 ### IN-04: Backoff ohne Jitter
 
 **File:** `src/data/poller.js:26-28, 151`
-**Issue:** Nach einem Serverausfall wiederholen alle Clients exakt im gleichen Raster (5, 10, 20, 40, 60 s). Das erzeugt synchrone Lastspitzen beim Wiederanlauf.
+**Issue:** Gilt unverändert. Jitter gibt es nur in der Priming-Phase. Der Backoff nach Fehlern läuft bei allen Clients im gleichen Raster.
 **Fix:** `backoffDelay(...) + (random() * 2 - 1) * jitterMs`.
 
-### IN-05: Lückenloser Feed hängt implizit am globalen Schreib-Lock
+### IN-05: Lückenloser Feed hängt implizit am globalen Schreib-Lock, Cursor auf weniger als 10^9 begrenzt
 
-**File:** `server/routes/changes.mjs:36-51`, `server/db/pg-engine.mjs:272`
-**Issue:** Der Cursor `max(seq)` überspringt nur deshalb keine noch nicht committeten Zeilen, weil alle Entitäts-Schreibvorgänge unter `pg_advisory_xact_lock(WRITE_LOCK)` laufen. Ein künftiger Schreibpfad außerhalb von `PgEngine.tx`, etwa ein direktes `sql\`update tasks ...\`` in einer Route oder Migration, würde ohne jede Warnung Feed-Lücken erzeugen. Dazu kommt: `::int` und `SINCE_RE = /^\d{1,9}$/` begrenzen den Cursor auf weniger als 10^9. Danach liefert jeder Abruf 422 und der Client bleibt dauerhaft im Zustand `server`.
-**Fix:** Die Abhängigkeit im Kommentar von `readFeed` festhalten und mit einem Server-Test prüfen. `::bigint` verwenden und bis zu 15 Ziffern zulassen.
+**File:** `server/routes/changes.mjs:9, 40, 57`, `server/db/pg-engine.mjs:272`
+**Issue:** Gilt unverändert (`::int`, `SINCE_RE = /^\d{1,9}$/`).
+**Fix:** Die Abhängigkeit dokumentieren und testen, außerdem `::bigint` mit bis zu 15 Ziffern.
 
 ### IN-06: Eine Sammelansage verdrängt eine eingereihte WIP-Ansage
 
-**File:** `src/app/sync.js:179`, `src/board/controller.js:36-38`, `src/ui/announcer.js:23-27`
-**Issue:** `announceQueued` hat nur einen Platz. Eine Sync-Sammelansage, die kurz nach einem eigenen Verschieben mit WIP-Flanke eintrifft, überschreibt die WIP-Warnung, und umgekehrt.
-**Fix:** Die Warteschlange in `announcer.js` als kleine FIFO führen oder die Texte zusammenführen.
+**File:** `src/ui/announcer.js:23-27`, `src/app/sync.js:179`
+**Issue:** Gilt unverändert. `announceQueued` hat nur einen Platz.
+**Fix:** Eine kleine FIFO verwenden oder die Texte zusammenführen.
 
 ### IN-07: `pendingId` aus dem Task-Entwurf wird nicht validiert
 
-**File:** `src/task/dialog.js:246-249`
-**Issue:** Die Kontaktseite prüft `isUuid(draft.pendingId)` (`contacts/controller.js:235`), der Task-Dialog übernimmt den Wert ungeprüft aus `sessionStorage`. Der Server lehnt eine ungültige id zwar ab, der Nutzer bekommt dann aber nur einen generischen Fehler und kein frisches `createId()`.
+**File:** `src/task/dialog.js:265`
+**Issue:** Gilt unverändert: `state.pendingId = draft.pendingId ?? state.pendingId;` ohne `isUuid`.
 **Fix:** `state.pendingId = isUuid(draft.pendingId) ? draft.pendingId : state.pendingId;`
 
 ### IN-08: E2E-Specs belegen negative Aussagen mit festen Wartezeiten
 
-**File:** `test/e2e-server/sync.spec.js:60, 68, 87, 131`, `test/e2e-server/sync-busy.spec.js:76, 91, 106, 127`, `test/e2e-server/sync-errors.spec.js:70-286`
-**Issue:** Aussagen wie „kein Abruf“ oder „kein Tausch“ stützen sich auf `waitForTimeout(1000 bis 7000)`. Auf langsamen CI-Runnern (WebKit) kann der Takt (5 s ± 1 s) knapp außerhalb des Fensters liegen. Die Tests sind dann grün, ohne etwas zu belegen, und die Suite wird spürbar langsamer. In `sync-busy.spec.js` reicht 1 s nach `triggerPoll` womöglich nicht bis zum `setTimeout(0)`-Check samt Abruf.
-**Fix:** Vor der negativen Aussage auf ein positives Signal warten, etwa den Abschluss des ausgelösten Feed-Abrufs per `page.waitForResponse(FEED)` oder ein Ereignis `success` an `window.joinSync`. Erst danach den unveränderten Zustand prüfen.
+**File:** `test/e2e-server/sync.spec.js`, `test/e2e-server/sync-busy.spec.js`, `test/e2e-server/sync-errors.spec.js`
+**Issue:** Gilt unverändert. Die Aussagen „kein Abruf“ und „kein Tausch“ stützen sich auf `waitForTimeout`.
+**Fix:** Vorher auf ein positives Signal warten (`waitForResponse(FEED)`).
+
+### IN-09: Später Erfolgs-Toast nennt die Aufgabe nicht und wirkt im Dialog von B wie Bs Speicherung
+
+**File:** `src/task/dialog.js:462, 488, 503`, `src/app/contacts/controller.js:316`
+**Issue:** Gilt weiter und betrifft jetzt auch den neuen `wrote`-Zweig (Zeile 503). Der späte Erfolg sagt nur „Aufgabe gespeichert.“, und zwar in der Toast-Region eines womöglich anderen Dialogs. Die Frage aus dem Fix-Bericht ist weiter offen.
+**Fix:** Einen eigenen Schlüssel einführen, etwa `task.savedLate`: „„{title}“ wurde gespeichert.“, und für Kontakte entsprechend.
+
+### IN-10: Kontakte: Restliche Meldungen ohne Sitzungsprüfung
+
+**File:** `src/app/contacts/controller.js:383, 409-411`
+**Issue:** Gilt unverändert. `loadCurrent` meldet `NOT_FOUND` per `notify(...)` vor der Prüfung `session !== formSession`, und der `catch` in `saveFailed` ruft `reportFailure` → `notify(t('error.generic'))` ohne Sitzungsbezug auf.
+**Fix:** In `loadCurrent` vor der Meldung `if (session !== formSession || !dialog.open) return;` prüfen. In `saveFailed` im `catch` `say()` statt `reportFailure` verwenden.
+
+### IN-11: `wrote`-Zweig bei aktiver Sitzung: Scheitert `renderView`, bleibt das Formular stehen und gilt als ungespeichert
+
+**File:** `src/task/dialog.js:493, 500-504`
+**Issue:** Wirft `renderView` im aktiven Bearbeitenzweig, etwa weil die Lookups offline scheitern, meldet der `wrote`-Zweig „Aufgabe gespeichert.“, das Bearbeiten-Formular bleibt aber offen. `state.snapshot` ist noch der Stand vor dem Speichern, `dirty()` ist also true. Beim Schließen fragt der Dialog deshalb „Ungespeicherte Änderungen verwerfen?“, obwohl gespeichert wurde. Die Basis stimmt (Zeile 482), es kommt also nicht zu Datenverlust.
+**Fix:** Im `wrote`-Zweig bei `alive()` `state.snapshot = JSON.stringify(readTaskForm(form))` setzen oder auf `renderView(state.task)` zurückfallen.
+
+### IN-12: `openTask`, `openCreate` und `restoreDraft` sind nicht an die Sitzung gebunden
+
+**File:** `src/task/dialog.js:195-214, 216-223, 241-273`
+**Issue:** Der Fix-Bericht nennt die Regel „jeder Pfad nach einem `await` prüft `alive()`“, diese drei Pfade halten sie aber nicht ein. Zwei schnelle Klicks auf Karte A und Karte B, bevor der Dialog offen ist: Beide `renderView` laufen, und es gewinnt die zuletzt eintreffende Antwort. Die URL steht dann womöglich auf `?task=B`, während A angezeigt wird. Bearbeiten und Speichern treffen konsistent die angezeigte Aufgabe, Datenverlust gibt es deshalb nicht.
+**Fix:** Ein Öffnungs-Token: `const s = bindSession();` vor dem `await`, danach `renderView(task, trigger, undefined, s.alive)`. Für den noch geschlossenen Dialog einen eigenen Zähler `openSeq` verwenden, weil `alive()` `dialog.open` verlangt.
+
+### IN-13: Gesperrte Unteraufgaben-Checkbox gibt keine Rückmeldung
+
+**File:** `src/ui/busy.js:13-14`, `src/task/dialog.js:647-655`
+**Issue:** `isTextField` zählt jedes `input` außer `button`, `submit` und `reset` als Textfeld, also auch `checkbox`. Die gesperrte Checkbox erhält deshalb weder `aria-busy` noch `aria-disabled`. Ein Klick wird per `preventDefault` still verworfen, und ein Screenreader-Nutzer erfährt nicht, warum nichts passiert. Der Name `isTextField` passt außerdem nicht mehr zum Verhalten.
+**Fix:** `checkbox` und `radio` aus `isTextField` ausnehmen, damit `aria-disabled="true"` gesetzt wird, und die Funktion z. B. in `isTypingField` umbenennen.
+
+### IN-14: Später Fehler einer gelöschten Aufgabe fordert zum erneuten Öffnen auf
+
+**File:** `src/task/dialog.js:403-407, 574, 587`
+**Issue:** `reportLate` toastet für jeden Fehlercode `task.error.late` („Öffne die Aufgabe und versuche es noch einmal.“), auch bei `NOT_FOUND`. Dann ist die Aufgabe gelöscht und lässt sich nicht mehr öffnen.
+**Fix:** `if (error?.code === 'NOT_FOUND') { toast(t('server.gone.task')); return; }` vor dem generischen Toast.
 
 ---
 

@@ -1,4 +1,4 @@
-/* global document, window, MutationObserver, getComputedStyle, StorageEvent, sessionStorage */
+/* global document, window, MutationObserver, getComputedStyle, StorageEvent */
 // Sync- und Fehler-UX (SYNC-06): Banner, Statuszeile, Jetzt aktualisieren, Automatik-Schalter, Lese- und Boot-Fehler.
 import { test, expect } from '@playwright/test';
 import de from '../../src/i18n/de.js';

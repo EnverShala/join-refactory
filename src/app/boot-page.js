@@ -80,6 +80,8 @@ export async function bootPage({ guard, onReady }) {
   initLegalLinks(document);
   initDialogs(document);
   installDialogToastRegions(document);
+  // Lazy: Fuß- und Hinweishöhe zählen so nicht ins Seitenbudget.
+  import('../ui/dialog-metrics.js').then((m) => m.installDialogMetrics(document)).catch(() => {});
   initMenus(document);
   document.addEventListener('themechange', (e) => {
     announce(t('announce.theme', { name: t('theme.' + /** @type {CustomEvent} */ (e).detail.theme) }));

@@ -14,7 +14,7 @@ const watched = new WeakSet();
 /**
  * @typedef {object} NoticeOptions
  * @property {string} [title] Überschrift eines Konflikthinweises
- * @property {Array<{ label: string, onSelect: () => (void | Promise<void>) }>} [actions]
+ * @property {Array<{ label: string, onSelect: () => (void | Promise<void>), tone?: 'danger' }>} [actions]
  * @property {'alert' | 'status'} [role] Standard: 'alert' mit Titel, sonst 'status'
  * @property {boolean} [focus] Fokus auf den Titel; Standard: true mit Titel
  */
@@ -29,23 +29,66 @@ export function pickChannel(openDialogs) {
   return dialog === undefined ? { kind: 'toast' } : { kind: 'dialog', dialog };
 }
 
-/** @param {Element} dialog */
-export function clearDialogNotice(dialog) {
-  dialog.querySelector(NOTICE)?.remove();
-  /** @type {HTMLElement} */ (dialog).style?.removeProperty('--notice-h');
+/**
+ * Gleicht die Verschiebung eines fokussierten Feldes durch den Hinweis aus (D-22): zuerst über scrollTop,
+ * den Rest als Versatz. Sichtbarkeit unter einem sticky Hinweis geht vor Positionstreue.
+ * @param {{ before: number, after: number, scrollTop: number, maxScroll: number, noticeBottom: number }} m
+ *   before/after: Oberkante des Feldes am Bildschirm; noticeBottom: Unterkante eines sticky Hinweises, sonst 0
+ * @returns {{ scrollTop: number, shift: number }}
+ */
+export function computeNoticeShift({ before, after, scrollTop, maxScroll, noticeBottom }) {
+  const delta = after - (noticeBottom > 0 ? Math.max(before, noticeBottom) : before);
+  const next = Math.min(Math.max(scrollTop + delta, 0), maxScroll);
+  return { scrollTop: next, shift: next - scrollTop - delta || 0 };
 }
 
 /**
- * Ergänzt einen stehenden Hinweis einmalig um einen Satz, ohne ihn neu einzusetzen.
- * @param {Element} notice
- * @param {string} text
+ * @param {HTMLElement} dialog
+ * @param {Element} el fokussiertes Feld
+ * @param {number} before
+ * @param {HTMLElement | null} box stehender Hinweis
  */
-export function appendNoticeText(notice, text) {
-  if (notice.querySelector('[data-extra]')) return;
-  const extra = h('p', { 'data-extra': true }, text);
-  const actions = notice.querySelector('.notice-actions');
-  if (actions) actions.before(extra);
-  else notice.append(extra);
+function keepInPlace(dialog, el, before, box) {
+  dialog.style.removeProperty('--notice-shift');
+  const maxScroll = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+  let noticeBottom = 0;
+  // Ohne Scrollweg kann ein sticky Hinweis nichts verdecken.
+  const css = box && maxScroll ? getComputedStyle(box) : null;
+  if (box && css?.position === 'sticky') {
+    noticeBottom = dialog.getBoundingClientRect().top + dialog.clientTop + (parseFloat(css.top) || 0) + box.offsetHeight;
+  }
+  const next = computeNoticeShift({ before, after: el.getBoundingClientRect().top, scrollTop: dialog.scrollTop, maxScroll, noticeBottom });
+  dialog.scrollTop = next.scrollTop;
+  if (next.shift) dialog.style.setProperty('--notice-shift', `${next.shift}px`);
+}
+
+/**
+ * Führt eine Änderung am Hinweis aus und hält ein fokussiertes Feld darunter an seiner Position.
+ * @param {HTMLElement} dialog
+ * @param {HTMLElement} box
+ * @param {() => void} change
+ * @returns {boolean} false, wenn kein fokussiertes Feld unter dem Hinweis steht
+ */
+function holdPosition(dialog, box, change) {
+  const el = dialog.ownerDocument.activeElement;
+  if (!el || !dialog.contains(el)) { change(); return false; }
+  const before = el.getBoundingClientRect().top;
+  const below = () => box.isConnected && !box.contains(el) && Boolean(box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const wasBelow = below();
+  change();
+  if (!el.isConnected || !(wasBelow || below())) return false;
+  keepInPlace(dialog, el, before, box.isConnected ? box : null);
+  return true;
+}
+
+/** @param {Element} dialog */
+export function clearDialogNotice(dialog) {
+  const target = /** @type {HTMLDialogElement} */ (dialog);
+  const box = /** @type {HTMLElement | null} */ (target.querySelector(NOTICE));
+  target.style?.removeProperty('--notice-h');
+  const kept = box && target.open ? holdPosition(target, box, () => box.remove()) : false;
+  box?.remove();
+  if (!kept && (box || !target.open)) target.style?.removeProperty('--notice-shift');
 }
 
 /** Der Hinweis steht direkt unter dem Dialogkopf, nie vor Titel und Schließen-Button (D-11). */
@@ -63,7 +106,7 @@ function insertNotice(/** @type {Element} */ dialog, /** @type {Element} */ box)
  */
 function fillNotice(dialog, box, message, { title, actions = [], focus = Boolean(title) }) {
   const heading = title ? h('h3', { class: 'notice-title', tabindex: '-1' }, title) : null;
-  const buttons = actions.map(({ label }) => h('button', { class: 'btn', 'data-variant': 'secondary', type: 'button' }, label));
+  const buttons = actions.map(({ label, tone }) => h('button', { class: 'btn', 'data-variant': 'secondary', 'data-tone': tone, type: 'button' }, label));
   buttons.forEach((button, i) => button.addEventListener('click', () => {
     guard(buttons, async () => {
       await actions[i].onSelect();
@@ -71,12 +114,17 @@ function fillNotice(dialog, box, message, { title, actions = [], focus = Boolean
       if (box.isConnected && dialog.querySelector(NOTICE) === box) clearDialogNotice(dialog);
     });
   }));
-  // prepend, damit ein vorab ergänzter Zusatzsatz hinter der Meldung bleibt.
-  box.prepend(...[heading, h('p', {}, message)].filter((node) => node !== null));
-  if (buttons.length) box.append(h('div', { class: 'notice-actions' }, buttons));
-  box.scrollIntoView({ block: 'nearest' });
-  // Höhe für scroll-padding, damit der Hinweis kein fokussiertes Feld verdeckt (D-12).
-  dialog.style.setProperty('--notice-h', `${box.offsetHeight}px`);
+  const fill = () => {
+    box.append(...[heading, h('p', {}, message)].filter((node) => node !== null));
+    if (buttons.length) box.append(h('div', { class: 'notice-actions' }, buttons));
+  };
+  let kept = false;
+  if (focus) fill();
+  else kept = holdPosition(dialog, box, fill);
+  // Ein fokussiertes Feld darunter bleibt stehen (D-22), sonst rückt der Hinweis ins Bild.
+  if (!kept) box.scrollIntoView({ block: 'nearest' });
+  // Die Höhe für scroll-padding (D-12) misst dialog-metrics.js; Ersatz ohne ResizeObserver.
+  if (typeof ResizeObserver === 'undefined') dialog.style.setProperty('--notice-h', `${box.offsetHeight}px`);
   if (focus) heading?.focus();
 }
 
@@ -86,12 +134,17 @@ function fillNotice(dialog, box, message, { title, actions = [], focus = Boolean
  * @param {NoticeOptions} options
  */
 function showInDialog(dialog, message, options) {
-  // Auch bei gleichem Text neu einsetzen: nur so wird er wieder angesagt (D-15).
-  clearDialogNotice(dialog);
   // Erst den leeren Container einsetzen, dann den Inhalt: so sagen Screenreader ihn an.
   const role = options.role ?? (options.title ? 'alert' : 'status');
   const box = h('div', { class: 'inline-notice dialog-notice', role, 'data-notice': 'server' });
-  insertNotice(dialog, box);
+  // Auch bei gleichem Text neu einsetzen: nur so wird er wieder angesagt (D-15).
+  const insert = () => {
+    dialog.querySelector(NOTICE)?.remove();
+    insertNotice(dialog, box);
+  };
+  const kept = !(options.focus ?? Boolean(options.title)) && holdPosition(dialog, box, insert);
+  if (!box.isConnected) insert();
+  if (!kept) dialog.style.removeProperty('--notice-shift');
   setTimeout(() => { if (box.isConnected) fillNotice(dialog, box, message, options); }, 50);
   if (!watched.has(dialog)) {
     watched.add(dialog);

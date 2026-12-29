@@ -29,12 +29,19 @@ export function initColumns({ board, controller, repo, root = document }) {
     if (!reportStorageError(e)) notify(t('column.error.save'), { role: 'alert' });
   }
 
-  /** @param {any} e Ohne offenen Dialog: melden und neu laden, erfüllt danach (für den Fokus). */
-  async function fail(e) {
+  /**
+   * Ohne offenen Dialog: melden und neu laden, erfüllt danach (für den Fokus).
+   * late: Ergebnis eines geschlossenen oder neu befüllten Spalten-Dialogs. Dann per Toast, denn notify()
+   * schriebe in den obersten fremden Dialog und verdrängte dort einen stehenden Hinweis (WR-04).
+   * @param {any} e @param {{ late?: boolean }} [opts]
+   */
+  async function fail(e, { late = false } = {}) {
     if (e?.code === 'UNAUTHENTICATED') return;
-    if (e?.code === 'NOT_FOUND') notify(t('server.gone.column'));
-    else if (e?.code === 'CONFLICT') notify(t('server.conflict.generic'));
-    else report(e);
+    const say = late ? toast : notify;
+    if (e?.code === 'NOT_FOUND') say(t('server.gone.column'));
+    else if (e?.code === 'CONFLICT') say(t('server.conflict.generic'));
+    else if (!late) report(e);
+    else if (!reportStorageError(e)) toast(t('column.error.save'));
     await controller.reload();
   }
 
@@ -116,7 +123,7 @@ export function initColumns({ board, controller, repo, root = document }) {
         await controller.settled();
       } catch (error) {
         const e = /** @type {any} */ (error);
-        if (!alive()) { await fail(e); refocusIfLost(id); }
+        if (!alive()) { await fail(e, { late: true }); refocusIfLost(id); }
         else if (e?.code === 'NOT_FOUND') await columnGone(dialog, id);
         else if (isVersionConflict(e)) conflict(e.currentVersion);
         else report(e);
@@ -318,7 +325,7 @@ export function initColumns({ board, controller, repo, root = document }) {
       await controller.settled();
     } catch (error) {
       if (alive()) await deleteFailed(error, id, target);
-      else { await fail(error); refocusIfLost(id); }
+      else { await fail(error, { late: true }); refocusIfLost(id); }
       return;
     }
     const wasAlive = alive();

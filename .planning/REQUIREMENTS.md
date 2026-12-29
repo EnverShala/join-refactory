@@ -40,11 +40,11 @@ Nutzerentscheidungen 2026-12-24:
 ### Gemeinsames Board (SYNC)
 
 - [x] **SYNC-01**: Alle angemeldeten Nutzer sehen und bearbeiten dasselbe Board (Tasks, Spalten, Labels, Kontakte) über ein `HttpRepository`, das die IndexedDB-Engine 1:1 ersetzt; die Contract-Suite läuft auch über HTTP grün
-- [ ] **SYNC-02**: Änderungen an Tasks, Spalten, Labels und Kontakten werden über Versionen geprüft; bei Konflikt (409) wird der eigene Stand nicht still überschrieben, der Nutzer sieht eine verständliche Meldung und den aktuellen Stand
+- [x] **SYNC-02**: Änderungen an Tasks, Spalten, Labels und Kontakten werden über Versionen geprüft; bei Konflikt (409) wird der eigene Stand nicht still überschrieben, der Nutzer sieht eine verständliche Meldung und den aktuellen Stand
 - [x] **SYNC-03**: Verschieben einer Karte prüft die Version und berechnet die Position serverseitig atomar; bei Konflikt wird das optimistische Update zurückgerollt und per Live-Region angesagt
-- [ ] **SYNC-04**: Das Board übernimmt Änderungen anderer Nutzer per Hintergrund-Abfrage (Cursor), pausiert im unsichtbaren Tab, holt bei Rückkehr sofort nach und stört keine laufende Bearbeitung (Drag, offener Dialog, Fokus)
-- [ ] **SYNC-05**: Neue Änderungen anderer erscheinen mit dezentem Hinweis und kurzer Hervorhebung der betroffenen Karten (reduced-motion-konform, gebündelte Screenreader-Ansage)
-- [ ] **SYNC-06**: Netzwerk- und Serverfehler (offline, Timeout, 5xx) werden sichtbar und für Screenreader angesagt; Nutzer kann manuell neu laden; die Hintergrund-Abfrage ist abschaltbar (WCAG 2.2.2)
+- [x] **SYNC-04**: Das Board übernimmt Änderungen anderer Nutzer per Hintergrund-Abfrage (Cursor), pausiert im unsichtbaren Tab, holt bei Rückkehr sofort nach und stört keine laufende Bearbeitung (Drag, offener Dialog, Fokus)
+- [x] **SYNC-05**: Neue Änderungen anderer erscheinen mit dezentem Hinweis und kurzer Hervorhebung der betroffenen Karten (reduced-motion-konform, gebündelte Screenreader-Ansage)
+- [x] **SYNC-06**: Netzwerk- und Serverfehler (offline, Timeout, 5xx) werden sichtbar und für Screenreader angesagt; Nutzer kann manuell neu laden; die Hintergrund-Abfrage ist abschaltbar (WCAG 2.2.2)
 - [x] **SYNC-07**: Löschen mit Undo funktioniert auch auf dem Server (inklusive Anhänge und Zuweisungen); ein bereits von anderen gelöschtes Element führt zu einer klaren Meldung
 - [x] **SYNC-08**: Bildanhänge werden auf dem Server gespeichert; der Server prüft Typ (Magic Bytes) und Größe, liefert Anhänge nur an angemeldete Nutzer und entfernt sie beim Löschen vollständig
 - [x] **SYNC-09**: Gast-Modus und Server-Modus mischen nie Daten: pro Sitzung genau eine Datenquelle, kein Rückfall auf IndexedDB im Server-Modus
@@ -107,10 +107,10 @@ Nutzerentscheidungen 2026-12-24:
 | SYNC-07 | Phase 11 | Complete |
 | SYNC-08 | Phase 11 | Complete |
 | SYNC-09 | Phase 11 | Complete |
-| SYNC-02 | Phase 12 | Pending |
-| SYNC-04 | Phase 12 | Pending |
-| SYNC-05 | Phase 12 | Pending |
-| SYNC-06 | Phase 12 | Pending |
+| SYNC-02 | Phase 12 | Complete |
+| SYNC-04 | Phase 12 | Complete |
+| SYNC-05 | Phase 12 | Complete |
+| SYNC-06 | Phase 12 | Complete |
 | ACC-01 | Phase 13 | Pending |
 | ACC-02 | Phase 13 | Pending |
 | ACC-03 | Phase 13 | Pending |

@@ -2,33 +2,33 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: executing
-stopped_at: Phase 12 UI-SPEC approved
-last_updated: "2026-12-29T04:10:45.364Z"
-last_activity: 2026-12-29 -- Phase 12 execution started
+status: ready_to_plan
+stopped_at: Phase 12 complete (13/13) — ready to discuss Phase 13
+last_updated: 2026-12-29T13:56:41.564Z
+last_activity: 2026-12-29 -- Phase 12 abgeschlossen (UI-Review 18/24), bereit für Phase 13
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 50
-  completed_plans: 37
-  percent: 57
+  completed_plans: 50
+  percent: 71
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-23)
+See: .planning/PROJECT.md (updated 2026-12-29)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Phase 12 — sync-konflikte-und-fehler-ux
+**Current focus:** Phase 13 — konto, team identität und datenhoheit
 
 ## Current Position
 
-Phase: 12 (sync-konflikte-und-fehler-ux) — EXECUTING
-Plan: 1 of 13
-Status: Executing Phase 12
-Last activity: 2026-12-29 -- Phase 12 execution started
+Phase: 13
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-29
 
 Progress: [██████████] 100%
 
@@ -36,7 +36,7 @@ Progress: [██████████] 100%
 
 **Velocity:**
 
-- Total plans completed: 99 (153 Tasks)
+- Total plans completed: 112 (153 Tasks)
 - Zeitraum: 2026-12-22 → 2026-12-23
 
 **By Phase:**
@@ -59,6 +59,7 @@ Progress: [██████████] 100%
 | Phase 10 P04 | 30min | - tasks | - files |
 | Phase 10 P05 | 70min | - tasks | - files |
 | Phase 10 P06 | 60min | - tasks | - files |
+| 12 | 13 | - | - |
 
 ## Accumulated Context
 

@@ -502,6 +502,36 @@ test('CR-01: spätes Speicherergebnis überschreibt den Dialog einer anderen Auf
   expect((await get(`/api/tasks/${taskA.id}`)).title).toBe(`Spät A neu ${RUN}`);
 });
 
+test('WR-01: spätes Speicherergebnis nach "Verwerfen" landet in der Ansicht derselben Aufgabe, ohne Schein-Konflikt', async () => {
+  await muteFeed();
+  const task = await createTask(`Bleibt ${RUN}`);
+  await editTask(task.id);
+  await taskDialog().locator('#title').fill(`Bleibt neu ${RUN}`);
+  const held = await holdPatch(task.id);
+  await taskDialog().locator('[type="submit"]').click();
+  await held.entered;
+  await taskDialog().locator('[data-action="close-task"]').click();
+  await taskDialog().locator('[data-action="confirm-discard"]').click();
+  const edit = taskDialog().locator('[data-action="edit-task"]');
+  await expect(edit).toBeFocused();
+  await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Bleibt ${RUN}`);
+
+  expect((await held.release()).status()).toBe(200);
+  await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Bleibt neu ${RUN}`);
+  await expect(taskDialog().locator('.toast-region')).toContainText(de['task.saved']);
+  await expect(edit).toBeFocused();
+
+  await edit.click();
+  await expect(taskDialog().locator('#title')).toHaveValue(`Bleibt neu ${RUN}`);
+  await taskDialog().locator('#title').fill(`Bleibt zweimal ${RUN}`);
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${task.id}`));
+  await taskDialog().locator('[type="submit"]').click();
+  expect((await saved).status()).toBe(200);
+  await expect(notice(taskDialog())).toHaveCount(0);
+  await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Bleibt zweimal ${RUN}`);
+  expect((await get(`/api/tasks/${task.id}`)).title).toBe(`Bleibt zweimal ${RUN}`);
+});
+
 test('CR-01 (Iteration 2): spätes Unteraufgaben-Ergebnis schreibt nicht in den Dialog einer anderen Aufgabe', async () => {
   await muteFeed();
   const taskA = await createTask(`Sub A ${RUN}`, { subtasks: [{ title: `Schritt ${RUN}`, done: false }] });

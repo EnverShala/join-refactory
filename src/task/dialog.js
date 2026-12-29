@@ -396,12 +396,25 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     toast(t('task.error.late', { title: name }));
   }
 
+  /**
+   * Spätes eigenes Ergebnis, während der Dialog dieselbe Aufgabe in der Ansicht zeigt (etwa nach
+   * "Verwerfen"): Den neuen Stand samt Version übernehmen, sonst zeigt die Ansicht den alten Stand
+   * und das nächste Speichern meldet einen Konflikt gegen den eigenen Schreibvorgang (WR-01).
+   * Andere Aufgaben, Formulare und ein schon neuerer Stand bleiben unberührt.
+   */
+  async function adoptLate(/** @type {any} */ task) {
+    if (!task || !dialog.open || state.mode !== 'view' || state.task?.id !== task.id) return false;
+    if (!(task.version > (state.task.version ?? 0))) return false;
+    const now = bindSession();
+    const action = dialog.contains(document.activeElement) ? document.activeElement?.getAttribute('data-action') : null;
+    return renderView(task, undefined, action ? `[data-action="${action}"]` : '[data-action="edit-task"]', now.alive);
+  }
+
   async function persist(/** @type {HTMLFormElement} */ form, retry = true) {
     // Sitzung und Anhang-Editor beim Start festhalten: Ein spätes Ergebnis darf weder den Zustand
     // eines anderen Dialogs überschreiben noch dessen Bilder hochladen oder ihn schließen (CR-01).
-    const mine = session;
+    const { alive } = bindSession();
     const ed = editor;
-    const alive = () => mine === session && dialog.open;
     const data = readTaskForm(form);
     try {
       if (state.mode === 'create') {
@@ -457,6 +470,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         const shown = updated ?? await repo.tasks.get(id);
         await board.rerender();
         if (!alive()) {
+          await adoptLate(shown).catch((e) => console.error(e));
           toast(t('task.saved'));
           reportAttachments(failed, true);
           return;
@@ -530,7 +544,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       }
       const fresh = updated ?? await repo.tasks.get(task.id);
       board.rerender().catch(reportStorageError);
-      if (!s.alive()) return;
+      if (!s.alive()) { await adoptLate(fresh).catch((e) => console.error(e)); return; }
       state.task = fresh;
       state.base = fresh.version;
       const done = fresh.subtasks.filter((/** @type {any} */ x) => x.done).length;

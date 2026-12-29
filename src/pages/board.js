@@ -40,6 +40,12 @@ bootPage({
         isBusy: () => view.mover.isBusy(),
       });
       window.joinSync = sync;
+      try {
+        const { initSyncStatus } = await import('../app/sync-status.js');
+        initSyncStatus({ sync, scope: 'board', root: document, isBusy: () => view.mover.isBusy() });
+      } catch (e) {
+        console.error(e);
+      }
     }
     const draft = takeDraft({ accountId: account.id, path: location.pathname });
     // Der Entwurf ersetzt den URL-Abgleich: Sonst meldet openTask eine gelöschte Aufgabe ein zweites Mal.

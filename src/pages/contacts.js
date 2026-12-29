@@ -13,6 +13,12 @@ bootPage({
     if (sync) {
       sync.attach(contacts);
       window.joinSync = sync;
+      try {
+        const { initSyncStatus } = await import('../app/sync-status.js');
+        initSyncStatus({ sync, scope: 'contacts', root: document });
+      } catch (e) {
+        console.error(e);
+      }
     }
     const draft = takeDraft({ accountId: account.id, path: location.pathname });
     if (draft?.kind === 'contact') await contacts.restoreDraft(draft);

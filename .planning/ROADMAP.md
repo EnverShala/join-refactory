@@ -32,7 +32,7 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
  (completed 2026-12-25)
 - [x] **Phase 10: Authentifizierung und Querschnitt-Schutz** - Registrierung (open/code/closed), Login, Sessions, CSRF, Default-deny, Rate-Limit
  (completed 2026-12-26)
-- [ ] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung
+- [x] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung (completed 2026-12-29)
 - [ ] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände
 - [ ] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte
 - [ ] **Phase 14: Härtung und Abnahme** - Querschnittsnachweise: i18n, Kontrast, axe, Browser, Log-Audit, Hosting-Doku
@@ -213,7 +213,7 @@ Plans:
 
 **Wave 9**
 
-- [ ] 11-14-PLAN.md — E2E Moduswechsel, Verschiebe-Konflikt, Sitzungsablauf mit axe; Phasen-Gate
+- [x] 11-14-PLAN.md — E2E Moduswechsel, Verschiebe-Konflikt, Sitzungsablauf mit axe; Phasen-Gate
 **UI hint**: yes
 
 ### Phase 12: Sync, Konflikte und Fehler-UX
@@ -282,7 +282,7 @@ Plans:
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
-| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 13/14 | In Progress|  |
+| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete   | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

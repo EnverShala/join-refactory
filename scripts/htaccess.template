@@ -1,0 +1,108 @@
+# Join: statischer Release für Apache 2.4 (All-Inkl). Erzeugt von scripts/build-release.mjs.
+# Nicht auf dem Server ändern, sondern in scripts/htaccess.template.
+
+Options -Indexes -MultiViews
+ServerSignature Off
+AddDefaultCharset utf-8
+FileETag MTime Size
+
+<IfModule mod_dir.c>
+  DirectoryIndex index.html
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType text/javascript .js .mjs
+  AddType text/css .css
+  AddType font/woff2 .woff2
+  AddType application/manifest+json .webmanifest
+  AddType image/svg+xml .svg
+  AddType image/x-icon .ico
+  AddCharset utf-8 .html .js .mjs .css .svg .webmanifest .txt
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # HTTPS erzwingen (/.well-known/ bleibt für die Zertifikatsprüfung frei)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Servermodus-Probe (src/app/auth/server-mode.js): nur eine echte 404 bedeutet "kein Server".
+  # Kein Fallback auf index.html, sonst wäre der Modus nicht eindeutig.
+  RewriteRule ^api(/|$) - [R=404,L]
+
+  # Versteckte Dateien sperren, außer .well-known
+  RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
+
+  # Allowlist wie in scripts/serve.mjs; alles andere ist 404, auch versehentlich Hochgeladenes
+  RewriteCond %{REQUEST_URI} !^/(src|styles|public|legal)/
+  RewriteCond %{REQUEST_URI} !^/(favicon\.ico|manifest\.webmanifest|\.well-known/.*)?$
+  RewriteCond %{REQUEST_URI} !^/[a-z]+(\.(de|en))?(\.html)?$
+  RewriteRule ^ - [R=404,L]
+
+  # Altlinks
+  RewriteRule ^(imprint|privacy|accessibility|help)\.html$ /$1 [R=301,L]
+
+  # Saubere URLs, nur bei echter Client-Anfrage (sonst Schleife nach internem Rewrite)
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?]
+  RewriteRule ^index\.html$ / [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+([a-z]+)\.html[\s?]
+  RewriteRule ^([a-z]+)\.html$ /$1 [R=301,L]
+
+  # Sprachaushandlung als Näherung an pickLang(): Apache wertet hier keine q-Werte aus.
+  # Header beginnt mit "en" -> Englisch; Header nennt "en", aber kein "de" -> Englisch; sonst Deutsch.
+  RewriteCond %{HTTP:Accept-Language} ^\s*en [NC]
+  RewriteRule ^(imprint|privacy|accessibility|help)$ $1.en.html [L]
+  RewriteCond %{HTTP:Accept-Language} !(^|[,\s])de [NC]
+  RewriteCond %{HTTP:Accept-Language} (^|[,\s])en [NC]
+  RewriteRule ^(imprint|privacy|accessibility|help)$ $1.en.html [L]
+  RewriteRule ^(imprint|privacy|accessibility|help)$ $1.de.html [L]
+
+  # Feste Sprachfassung: /privacy.en
+  RewriteRule ^(imprint|privacy|accessibility|help)\.(de|en)$ $1.$2.html [L]
+
+  # Extensionslose Seiten: /board -> board.html
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^([a-z]+)$ $1.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # "always": auch 301 und 404 tragen die Header
+  Header always set Content-Security-Policy "__CSP__"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+  Header always unset X-Powered-By
+
+  <FilesMatch "\.de\.html$">
+    Header set Content-Language "de"
+  </FilesMatch>
+  <FilesMatch "\.en\.html$">
+    Header set Content-Language "en"
+  </FilesMatch>
+  <FilesMatch "^(imprint|privacy|accessibility|help)\.(de|en)\.html$">
+    Header merge Vary "Accept-Language"
+  </FilesMatch>
+
+  # Dateinamen ohne Hash: immer revalidieren, damit nach einem Upload keine Modulstände gemischt werden
+  <FilesMatch "\.(html|js|mjs|css|svg|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Schrift und Rasterbilder ändern sich praktisch nie (30 Tage)
+  <FilesMatch "\.(woff2|png|ico)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/manifest+json image/svg+xml text/plain
+  </IfModule>
+</IfModule>
+
+# Bewusst kein ErrorDocument: ein Fallback auf index.html würde die Servermodus-Probe auf 200 bringen.

@@ -20,7 +20,8 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const ALLOW = [
+// Auch Quelle für scripts/build-release.mjs
+export const ALLOW = [
   /^\/(index|styleguide|login|signup|dashboard|board|contacts|settings|help|privacy)\.html$/,
   /^\/(imprint|privacy|accessibility|help)\.(de|en)\.html$/,
   /^\/(favicon\.ico|manifest\.webmanifest)$/,

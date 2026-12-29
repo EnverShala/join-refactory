@@ -15,7 +15,7 @@ const sinkRules = [
 export default [
   {
     ignores: [
-      'node_modules/**', 'dist/**', 'test-results/**', 'playwright-report/**', 'blob-report/**',
+      'node_modules/**', 'dist/**', 'release/**', 'test-results/**', 'playwright-report/**', 'blob-report/**',
       'test/fixtures/**', 'public/**', '.planning/**', 'server/node_modules/**',
     ],
   },

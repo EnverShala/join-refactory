@@ -26,6 +26,7 @@
     "icons": "node scripts/build-icons.mjs",
     "build": "node tools/build.mjs",
     "build:dev": "node tools/build.mjs --allow-placeholders",
+    "release": "node scripts/build-release.mjs",
     "lighthouse:dist": "npm run build:dev && node tools/lighthouse-audit.mjs --root dist"
   },
   "type": "module",

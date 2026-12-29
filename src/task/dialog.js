@@ -9,7 +9,8 @@ import { guard, isBusy } from '../ui/busy.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
-import { notify, clearDialogNotice } from '../ui/notify.js';
+import { notify, clearDialogNotice, appendNoticeText } from '../ui/notify.js';
+import { modalDialogs } from '../ui/modal.js';
 import { createAttachmentEditor } from './attachments.js';
 import { createId } from '../data/schema.js';
 import { createOnce } from '../data/create-once.js';
@@ -28,8 +29,9 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
    * base: Version, gegen die gespeichert wird; nur eigene Schreibvorgänge und ausdrückliche Wahl ändern sie (D-10).
    * created: beim Anlegen schon beim Server angekommener Datensatz.
    * conflictVersion: currentVersion der letzten 409-Antwort.
+   * notifiedRemote: zuletzt gemeldeter fremder Stand (Version samt Anhängen bzw. 'gone').
    */
-  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any, pendingId?: string, base?: number | null, created?: any, conflictVersion?: number | null }} */
+  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any, pendingId?: string, base?: number | null, created?: any, conflictVersion?: number | null, notifiedRemote?: string }} */
   let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
   /** Spalte einer fremd gelöschten Aufgabe: Ihr Fokusziel verschwindet, beim Schließen neu setzen. */
   /** @type {string | null} */
@@ -71,6 +73,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {
     teardown();
     state.mode = mode;
+    state.notifiedRemote = undefined;
     dialog.dataset.mode = mode;
     const head = h('div', { class: 'dialog-header' },
       h('h2', { id: 'task-dialog-title', tabindex: '-1' }, heading),
@@ -573,6 +576,84 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     if (rest(fresh) !== rest(base)) return;
     state.task = { ...state.task, version: fresh.version, labelIds: fresh.labelIds, updatedAt: fresh.updatedAt };
     state.base = fresh.version;
+  }
+
+  /**
+   * Ergänzt den Verlust-Hinweis, sobald nach dem Status-Hinweis erstmals etwas eingegeben wird,
+   * also immer bevor "Aktuellen Stand laden" Eingaben verwerfen kann.
+   * @param {HTMLElement} notice
+   */
+  function watchFirstInput(notice) {
+    const form = dialog.querySelector('form.task-form');
+    if (!form) return;
+    const listeners = new AbortController();
+    const append = () => {
+      if (notice.isConnected) appendNoticeText(notice, t('sync.dialog.discardHint'));
+      listeners.abort();
+    };
+    form.addEventListener('input', append, { signal: listeners.signal });
+    // Entfernte Anhänge oder Unteraufgaben lösen kein input aus.
+    form.addEventListener('click', () => { if (!notice.isConnected || dirty()) append(); }, { signal: listeners.signal });
+  }
+
+  /** Fremde Änderung an der offenen Aufgabe: nur melden, Inhalt und Fokus bleiben (D-07). */
+  async function onRemote(/** @type {Event} */ event) {
+    const { entity, ids = [], deleted = [], reset } = /** @type {CustomEvent} */ (event).detail;
+    const id = openId();
+    if (!dialog.open || entity !== 'tasks' || !id) return;
+    if (!reset && !ids.includes(id) && !deleted.includes(id)) return;
+    // Während des eigenen Speicherns stammen Änderungen (Anhänge) von diesem Dialog; Konflikte meldet der 409.
+    const saving = () => { const submit = submitButton(); return !!submit && isBusy(submit); };
+    if (saving()) return;
+    const shown = editor;
+
+    let fresh = null;
+    let attachmentIds = /** @type {string[]} */ ([]);
+    if (!deleted.includes(id)) {
+      try {
+        fresh = await repo.tasks.get(id);
+        attachmentIds = (await repo.attachments.list({ taskId: id })).map((/** @type {any} */ a) => a.id);
+      } catch (error) {
+        // Netzfehler bleiben still, dafür gibt es das Banner.
+        if (/** @type {any} */ (error)?.code !== 'NOT_FOUND') return;
+        fresh = null;
+      }
+    }
+    // Inzwischen geschlossen, neu gerendert oder am Speichern.
+    if (!dialog.open || openId() !== id || editor !== shown || saving()) return;
+
+    // Liegt ein anderer Dialog darüber (Labels, Lightbox), erst nach dessen Schließen melden.
+    const top = modalDialogs(document).at(-1);
+    if (top && top !== dialog) {
+      top.addEventListener('close', () => { onRemote(event).catch(reportStorageError); }, { once: true });
+      return;
+    }
+    if (dialog.querySelector('[data-notice="server"][role="alert"]')) return;
+
+    if (!fresh) {
+      if (state.notifiedRemote === 'gone') return;
+      state.notifiedRemote = 'gone';
+      goneColumn = state.columnId;
+      notify(t('server.gone.task'), { role: 'status' });
+      return;
+    }
+    const known = shown?.loadedIds() ?? null;
+    const sorted = (/** @type {string[]} */ list) => [...list].sort().join(',');
+    const filesChanged = known !== null && sorted(known) !== sorted(attachmentIds);
+    const version = state.base ?? state.task?.version ?? state.created?.version;
+    if (!(fresh.version > version) && !filesChanged) return;
+    const signature = `${fresh.version}|${sorted(attachmentIds)}`;
+    if (state.notifiedRemote === signature) return;
+    state.notifiedRemote = signature;
+
+    const unsaved = dirty();
+    const text = t('sync.dialog.changedTask') + (unsaved ? ` ${t('sync.dialog.discardHint')}` : '');
+    const notice = notify(text, { role: 'status', focus: false, actions: [{ label: t('conflict.load'), onSelect: loadCurrent }] });
+    if (notice && !unsaved) watchFirstInput(notice);
+  }
+
+  if (repo.remote) {
+    repo.addEventListener('remotechange', (/** @type {Event} */ e) => { onRemote(e).catch(reportStorageError); });
   }
 
   dialog.addEventListener('submit', (e) => {

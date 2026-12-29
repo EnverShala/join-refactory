@@ -4,9 +4,10 @@ import { h, icon } from '../ui/dom.js';
 import { t, fmtDate } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
-import { toast } from '../ui/toast.js';
+import { toast, reattachToastRegion } from '../ui/toast.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { notify } from '../ui/notify.js';
+import { guard } from '../ui/busy.js';
 import { createDeleteQueue } from './delete-queue.js';
 import { archiveTask, archiveAllDone, unarchive, restoreTask, sortArchived } from './archive-logic.js';
 
@@ -15,6 +16,8 @@ export function initArchive({ repo, board, root = document }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('archive-dialog'));
   dialog.classList.add('dialog');
   const queue = createDeleteQueue(repo);
+  /** @type {{ close: () => void } | null} */
+  let deleteToast = null;
   const doneColumn = async () => (await repo.columns.list()).find((/** @type {any} */ c) => c.isDone);
 
   function setUrl(/** @type {boolean} */ open, replace = false) {
@@ -37,6 +40,7 @@ export function initArchive({ repo, board, root = document }) {
       : h('div', { class: 'empty-state', tabindex: '-1', 'data-archive-empty': '' }, icon('archive', { size: 32 }),
         h('h3', {}, t('archive.empty.heading')), h('p', {}, t('archive.empty.body')));
     dialog.replaceChildren(head, body);
+    reattachToastRegion(dialog);
     if (focusAfter === 'row') {
       const rows = [...dialog.querySelectorAll('.archive-row')];
       const target = rows[Math.min(index, rows.length - 1)] ?? rows[index - 1];
@@ -87,7 +91,6 @@ export function initArchive({ repo, board, root = document }) {
       await afterChange();
       await render('row', index);
       toast(t('toast.restored'));
-      announce(t('toast.restored'));
     } catch (e) { await failed(e, { index }); }
   }
 
@@ -99,7 +102,9 @@ export function initArchive({ repo, board, root = document }) {
       // Ein abgelehnter Commit der vorigen Löschung darf diese nicht abbrechen.
       await queue.schedule({ id, version: task.version }).catch(commitFailed);
       await render('row', index);
-      toast(t('toast.taskDeleted'), {
+      deleteToast = toast(t('toast.taskDeleted'), {
+        // Das Schließen des Dialogs übernimmt die Löschung, ein "Rückgängig" auf der Seite wäre wirkungslos.
+        closeWithDialog: true,
         actionLabel: t('action.undo'),
         onAction: async () => {
           if (!queue.undo(id)) return;
@@ -108,13 +113,14 @@ export function initArchive({ repo, board, root = document }) {
             await repo.tasks.get(id);
           } catch (e) { await failed(e, { index }); return; }
           await render('row', index);
-          announce(t('toast.restored'));
+          // Im offenen Modal ist #announcer inert, hörbar ist nur der Toast im Dialog.
+          if (dialog.open) toast(t('toast.restored'));
+          else announce(t('toast.restored'));
         },
         onClose: (/** @type {string} */ reason) => {
           if (reason !== 'action' && queue.pendingId() === id) queue.commit().catch(commitFailed);
         },
       });
-      announce(t('toast.taskDeleted'));
     } catch (e) { await failed(e, { index }); }
   }
 
@@ -130,7 +136,6 @@ export function initArchive({ repo, board, root = document }) {
         } catch (e) { await failed(e); }
       },
     });
-    announce(msg);
   }
 
   async function archiveCurrent() {
@@ -163,11 +168,15 @@ export function initArchive({ repo, board, root = document }) {
     const row = /** @type {HTMLElement | null} */ (btn.closest('.archive-row'));
     const action = btn.getAttribute('data-action');
     if (action === 'close-archive') dialog.close();
-    else if (action === 'restore' && row) doRestore(row);
-    else if (action === 'delete-forever' && row) doDelete(row);
+    else if (row && (action === 'restore' || action === 'delete-forever')) {
+      // Beide Zeilenaktionen teilen sich die Sperre (D-13).
+      guard([...row.querySelectorAll('button')], () => (action === 'restore' ? doRestore(row) : doDelete(row)));
+    }
   });
   dialog.addEventListener('close', () => {
     if (new URLSearchParams(location.search).has('archive')) setUrl(false, true);
+    deleteToast?.close();
+    deleteToast = null;
     queue.commit().catch(commitFailed);
     dialog.replaceChildren();
   });

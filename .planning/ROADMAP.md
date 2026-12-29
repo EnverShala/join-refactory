@@ -318,7 +318,7 @@ Plans:
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
-- [ ] 13-15-PLAN.md — E2E Team-Identität (account.spec) und Kontakt-Konflikt (conflict.spec)
+- [x] 13-15-PLAN.md — E2E Team-Identität (account.spec) und Kontakt-Konflikt (conflict.spec)
 
 **Wave 9** *(blocked on Wave 8 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 14/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 15/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

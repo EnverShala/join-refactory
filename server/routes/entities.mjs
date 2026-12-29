@@ -9,7 +9,7 @@ import { isUuid } from '../../src/data/schema.js';
 import { COLUMNS, fromRow } from '../db/mappers.mjs';
 import { PgEngine } from '../db/pg-engine.mjs';
 import { consumeUndo, isUndoUsed, loadUndo, writeUndo } from '../db/undo-store.mjs';
-import { readJson } from '../middleware/errors.mjs';
+import { apiError, readJson } from '../middleware/errors.mjs';
 
 /** Geteilte Meta-Schlüssel. Nutzerbezogene Werte gehören nie in das geteilte Meta. */
 export const DEFAULT_META_KEYS = Object.freeze({
@@ -134,6 +134,12 @@ export function registerEntityRoutes(app, deps) {
   // Feste Pfade vor den :id-Routen
   app.get('/api/snapshot', async (c) => c.json(await readSnapshot(deps)));
 
+  // Kontakte mit Konto: bewusst kein Feld am Kontakt, sonst stünde es im Snapshot und im Export
+  app.get('/api/contacts/linked', async (c) => {
+    const rows = await deps.sql`select contact_id from users where contact_id is not null`;
+    return c.json({ ids: rows.map((r) => r.contact_id) });
+  });
+
   app.get('/api/meta/:key', async (c) => {
     const key = c.req.param('key');
     if (!deps.metaKeys.read.includes(key)) return c.json({});
@@ -206,12 +212,20 @@ export function registerEntityRoutes(app, deps) {
     });
 
     app.delete(`${base}/:id`, async (c) => {
+      const id = c.req.param('id');
+      // Verknüpfte Kontakte löscht nur die Kontolöschung (D-05). Die Vorprüfung ist racefrei, weil
+      // Verknüpfungen nur bei Signup und Migration entstehen; im inTx wäre sie wirkungslos, weil dann
+      // on delete set null schon gegriffen hat. Nicht-UUIDs weist das Repository ab (sonst 22P02).
+      if (entity === 'contacts' && isUuid(id)) {
+        const [linked] = await deps.sql`select 1 from users where contact_id = ${id}`;
+        if (linked) return apiError(c, 409, 'CONTACT_LINKED');
+      }
       const version = c.req.query('version');
       const opts = {
         version: version === undefined ? undefined : Number(version),
         moveTasksTo: entity === 'columns' ? c.req.query('moveTasksTo') : undefined,
       };
-      return c.json(await deleteWithUndo(c, deps, entity, c.req.param('id'), opts));
+      return c.json(await deleteWithUndo(c, deps, entity, id, opts));
     });
 
     app.post(`${base}/:id/restore`, async (c) => {

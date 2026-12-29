@@ -50,12 +50,15 @@ Wird vom Planner pro Task über `<automated>`-Befehle festgelegt. Anforderungs-Z
 | ACC-02 | Tx, Rollback, Duplikat-`importId`, Limits, SVG, Body-Limit, CSRF, 401 | server DB | `node --test server/test/import.db.test.mjs` | ❌ W0 |
 | ACC-02 | Vorschau, Bestätigen, Statusmeldung, zweiter Nutzer sieht Daten | E2E Server | `npm run test:e2e:server -- data-server.spec.js` | ❌ W0 |
 | ACC-03 | `exportSnapshot` mit Bytes; Roundtrip | unit + server DB | `node --test test/unit/http-repository.test.mjs` und `server/test/import.db.test.mjs` | ändern / ❌ W0 |
+| ACC-03 | Server-Export: „Letzter Export“ pro Konto gezeichnet und aktualisiert; Dashboard-Erinnerung auch im Server-Modus (sichtbar ohne Export, ausgeblendet danach), D-06 | E2E Server + E2E lokal | `npm run test:e2e:server -- data-server.spec.js`, `npx playwright test --project=edge dashboard.spec.js` | ❌ W0 / vorhanden |
+| ACC-03 | Rückweg: Server-Export → Ersetzen-Import in leeres lokales Gast-Board, gleiche Inhalte | E2E Server | `npm run test:e2e:server -- data-server.spec.js` | ❌ W0 |
 | ACC-04 | Passwort, Kaskade, Zuweisungen, Undo-Bereinigung, Sitzungen, Limit | server DB | `node --test server/test/account-delete.db.test.mjs` | ❌ W0 |
 | ACC-04 | Dialog, Feldfehler ohne Abmelden, lokales Aufräumen, Flash | E2E Server | `npm run test:e2e:server -- account.spec.js` | ❌ W0 |
 | ACC-05 | Keine Massenlösch-/Ersetzen-Route; keine Elemente im DOM; lokaler Modus unverändert | server DB + E2E | `server/test/import.db.test.mjs`, `data-server.spec.js`, `npx playwright test --project=edge settings-daten.spec.js data.spec.js` | ❌ W0 / vorhanden |
 | ACC-06 | Struktur, Ids, keine Platzhalter, Release | unit | `node --test test/unit/legal-pages.test.mjs test/unit/release.test.mjs test/unit/placeholders.test.mjs test/unit/html-rules.test.mjs` | vorhanden, ändern |
 | ACC-07 (Anteil) | DE/EN-Schlüssel, axe beide Themes/Sprachen | unit + E2E Server | `node --test test/unit/i18n.test.mjs`, `npm run test:e2e:server -- data-a11y.spec.js` | ❌ W0 |
 | Übertrag a | Fokusfeld sichtbar bei 320×568 und 375×667, Fuß ≤ 72 px | E2E Server | `npm run test:e2e:server -- dialog-small.spec.js` | ❌ W0 |
+| Übertrag a | Fuß ≤ 72 px bei 320 px: Server-Import-Dialog und Konto-löschen-Dialog | E2E Server | `npm run test:e2e:server -- data-server.spec.js`, `account-delete.spec.js` | ❌ W0 |
 | Übertrag b | Versatz ≤ 4 px, eine Ansage | unit + E2E | `node --test test/unit/notify.test.mjs`, `conflict.spec.js` | ändern |
 | Übertrag c / SYNC-02 | Kontakt-Löschen mit `version`, Konfliktdialog | unit + E2E Server | `node --test test/unit/contacts-undo.test.mjs`, `conflict.spec.js` | ergänzen |
 
@@ -66,7 +69,7 @@ Wird vom Planner pro Task über `<automated>`-Befehle festgelegt. Anforderungs-Z
 ## Wave 0 Requirements
 
 - [ ] `test/unit/import-merge.test.mjs`, `test/unit/self-contact.test.mjs`
-- [ ] `server/test/migrate-account-contact.db.test.mjs`, `account-contact.db.test.mjs`, `account-delete.db.test.mjs`, `import.db.test.mjs`
+- [ ] `server/test/migrate-account-contact.db.test.mjs`, `reset-db.db.test.mjs`, `account-contact.db.test.mjs`, `account-delete.db.test.mjs`, `import.db.test.mjs`
 - [ ] `test/e2e-server/account.spec.js`, `data-server.spec.js`, `data-a11y.spec.js`, `dialog-small.spec.js`
 - [ ] `resetDb` in `server/test/helpers/pg-repo.mjs` an den neuen FK anpassen (ohne `cascade`)
 

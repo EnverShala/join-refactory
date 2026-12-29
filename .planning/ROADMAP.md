@@ -279,7 +279,50 @@ Plans:
   5. Im Server-Modus sind „Alle Daten löschen“ und „Ersetzen“-Import nicht mehr in der Lage, das gemeinsame Board für alle zu löschen
   6. Datenschutzerklärung und Hilfe (DE/EN) beschreiben Server-Speicherung, Sitzungs-Cookie, Logs ohne IP, Löschung und Registrierungsmodus, mit Platzhaltern für Betreiberdaten
 
-**Plans**: TBD
+**Plans**: 16 plans
+Plans:
+**Wave 1**
+
+- [ ] 13-01-PLAN.md — Migration 0009 (Konto↔Kontakt, Nachtrag, imports) und resetDb mit FK
+- [ ] 13-02-PLAN.md — planImport: reine Merge-Regeln (neue IDs, Spalten/Labels per Name, Self-Mapping) per TDD
+- [ ] 13-03-PLAN.md — notify ohne Layout-Sprung, dialog-metrics (ResizeObserver), Zusatzsatz sofort, tone
+- [ ] 13-04-PLAN.md — HttpRepository: snapshot, exportSnapshot mit Bytes, importMerge, linkedContactIds
+- [ ] 13-05-PLAN.md — Texte: i18n DE/EN, Datenschutz „Team-Version mit Server“, Hilfe (4 Themen), juristische Punkte
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 13-06-PLAN.md — Signup-Tx mit eigenem Kontakt, contactId, Namensabgleich bei PATCH me (genau eine Versionserhöhung)
+- [ ] 13-07-PLAN.md — Client-Verträge: Wire-Codes linked/duplicate, selfContactId, contactId, deleteServerAccount, gemeinsames Budget mit 13-03
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 13-08-PLAN.md — POST /api/import (Tx, Idempotenz, Limits), Roundtrip, keine Ersetzen-/Massenlösch-Route
+- [ ] 13-09-PLAN.md — Löschschutz CONTACT_LINKED (mit UUID-Prüfung), /api/contacts/linked, POST /api/auth/delete-account
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 13-10-PLAN.md — Dialog-CSS klein (statischer Hinweis, kompakter Fuß, Icon-Löschbutton) und E2E dialog-small
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 13-11-PLAN.md — /settings „Daten“ im Server-Modus: Export, Import mit Vorschau, E2E data-server inkl. Rückweg ins Gast-Board, Server-Gate
+- [ ] 13-12-PLAN.md — Team-Identität im Client: selfContactId überall, Verknüpft-Hinweise
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 13-13-PLAN.md — Kontakt-Löschen mit Version und Konfliktdialog
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 13-14-PLAN.md — Konto-löschen-Dialog (Passwort, Folgen, Aufräumen) und E2E account-delete inkl. Fußmessung
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 13-15-PLAN.md — E2E Team-Identität (account.spec) und Kontakt-Konflikt (conflict.spec)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+
+- [ ] 13-16-PLAN.md — axe (data-a11y), End-Budget, MORNING-CHECKS, VALIDATION, volle Suite und Release
 **UI hint**: yes
 
 ### Phase 14: Härtung und Abnahme
@@ -315,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/16 | Planned     | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

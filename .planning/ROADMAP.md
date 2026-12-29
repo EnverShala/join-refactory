@@ -253,7 +253,7 @@ Plans:
 
 **Wave 4**
 
-- [ ] 12-11-PLAN.md — Banner, Statuszeile, Sync-Popover, Einstellung Automatisch aktualisieren, E2E sync-errors
+- [x] 12-11-PLAN.md — Banner, Statuszeile, Sync-Popover, Einstellung Automatisch aktualisieren, E2E sync-errors
 
 **Wave 5**
 
@@ -314,6 +314,6 @@ Plans:
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
-| 12. Sync, Konflikte und Fehler-UX | v2.0 | 10/13 | In Progress|  |
+| 12. Sync, Konflikte und Fehler-UX | v2.0 | 11/13 | In Progress|  |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

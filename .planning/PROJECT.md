@@ -20,6 +20,8 @@ Phase 9 (PgEngine und Server-Repository) abgeschlossen am 2026-12-25: `PgEngine`
 
 Phase 10 (Authentifizierung und Querschnitt-Schutz) abgeschlossen am 2026-12-28: echte Registrierung (Modi `open`/`code`/`closed`), Login/Logout mit serverseitiger Sitzung im `__Host-join_session`-Cookie (HttpOnly, SameSite=Lax, Secure in Produktion, Remember per `SESSION_REMEMBER_DAYS`), Argon2id/scrypt-Hashing, gleichförmige Login-Antworten, Drosselung pro IP und E-Mail mit Reservierung vor der Passwort-Ableitung und In-flight-Limit, CSRF-Schutz und Default-deny-Allowlist, Passwortwechsel beendet andere Sitzungen, Stärke-Hinweis ohne Fremddienst; Frontend erkennt den Servermodus per `/api/auth/config` und zeigt ursachengerechte Fehler samt 429-Sperre (AUTH-07 bis AUTH-13, AUTH-15). Offen: manuelle NVDA- und Deploy-Cookie-Prüfung (`10-HUMAN-UAT.md`); AUTH-14 folgt in Phase 11.
 
+Phase 11 (REST-API, HttpRepository und Moduswechsel) abgeschlossen am 2026-12-29: REST-Routen unter `/api` führen je Request das unveränderte `Repository` über `PgEngine` aus (Lesen nackt, Schreiben als `{ data, events }`, Fehler über das geteilte `src/data/wire.js`), `HttpRepository` ersetzt im Servermodus die IndexedDB-Engine und die Contract-Suite läuft auch über HTTP grün; Verschieben mit Versionsprüfung und serverseitiger Position, bei Konflikt Rollback samt Ansage; Server-Undo per `undo_log`/`undo_blobs` (24 h, einmalig einlösbar); Bildanhänge mit Magic-Byte- und Größenprüfung, Auslieferung nur mit Sitzung und `private, no-store`; genau ein Modus pro Seitenstart ohne Rückfall (Gast nie `/api`, Konto nie IndexedDB); bei Sitzungsablauf Login mit Hinweis, Rückkehr per `safeNext` und Entwurfserhalt für Task- und Kontakt-Dialog (SYNC-01, SYNC-03, SYNC-07, SYNC-08, SYNC-09, AUTH-14). Einschränkung des Entwurfserhalts auf Task- und Kontakt-Dialog per Override angenommen (Bestätigung in MORNING-CHECKS offen). Offen: manuelle Prüfungen zu Bediengefühl, Screenreader, echtem Netzabbruch und keepalive-Löschen in Firefox/Safari (`11-HUMAN-UAT.md`).
+
 ## Current Milestone: v2.0 Backend – gemeinsames Board
 
 **Goal:** Ein Node-Backend (Hono) mit PostgreSQL und echter Anmeldung ersetzt für angemeldete Nutzer die lokale IndexedDB, sodass ein Team gemeinsam an einem Board arbeitet.
@@ -64,9 +66,9 @@ Phase 10 (Authentifizierung und Querschnitt-Schutz) abgeschlossen am 2026-12-28:
 
 <!-- v2.0 Backend – gemeinsames Board (Details in REQUIREMENTS.md) -->
 
-- [ ] REST-API mit Hono und PostgreSQL ersetzt den lokalen IndexedDB-Adapter für angemeldete Nutzer (API-01)
-- [x] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02) — Validated in Phase 10: Authentifizierung und Querschnitt-Schutz (AUTH-14 Sitzungsablauf folgt in Phase 11)
-- [ ] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03)
+- [x] REST-API mit Hono und PostgreSQL ersetzt den lokalen IndexedDB-Adapter für angemeldete Nutzer (API-01) — Validated in Phase 11: REST-API, HttpRepository und Moduswechsel (SYNC-01, SYNC-07, SYNC-08, SYNC-09)
+- [x] Echte Authentifizierung mit HttpOnly-Session-Cookie und Passwort-Hashing per Argon2/scrypt (API-02) — Validated in Phase 10: Authentifizierung und Querschnitt-Schutz; AUTH-14 Sitzungsablauf validated in Phase 11
+- [ ] Mehrere Nutzer teilen sich das Board, optimistisches Locking über Versionen, Abgleich per Hintergrund-Abfrage (API-03) — teilweise in Phase 11 (gemeinsames Board, Versionsprüfung beim Verschieben, SYNC-03); Hintergrund-Abgleich und Konflikt-UX folgen in Phase 12
 
 <!-- Spätere Milestones -->
 
@@ -146,4 +148,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-29 — Phase 10 Authentifizierung und Querschnitt-Schutz abgeschlossen*
+*Last updated: 2026-12-29 — Phase 11 REST-API, HttpRepository und Moduswechsel abgeschlossen*

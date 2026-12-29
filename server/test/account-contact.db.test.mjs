@@ -123,6 +123,40 @@ describe('Eigener Kontakt je Konto (DB)', { skip: await dbSkipReason() }, () => 
     assert.deepEqual(await contacts(), before);
   });
 
+  /** sql-Proxy: Die erste Abfrage, die auf pattern passt, liefert keine Zeile. */
+  const emptyFor = (pattern) => {
+    const hook = { hits: 0 };
+    hook.sql = new Proxy(sql, {
+      apply(target, self, args) {
+        const [strings] = args;
+        if (strings?.raw && !hook.hits && pattern.test(strings.join('?'))) {
+          hook.hits++;
+          return Promise.resolve([]);
+        }
+        return Reflect.apply(target, self, args);
+      },
+    });
+    return hook;
+  };
+
+  // Das Konto verschwindet NACH der Sitzungsprüfung, also erst für die Abfragen im Handler (13-IN-02)
+  for (const [title, pattern, unlink] of [
+    ['vor der Nutzerabfrage', /^select contact_id from users/, false],
+    ['vor dem Schreiben', /^update users set name/, true],
+  ]) {
+    test(`PATCH me, Konto ${title} geloescht: 401 UNAUTHENTICATED`, async () => {
+      const hook = emptyFor(pattern);
+      app = makeApiApp({ sql: hook.sql });
+      const { user, call } = await register();
+      // Ohne Kontakt führt der Weg direkt zum update users
+      if (unlink) await sql`update users set contact_id = null where id = ${user.id}`;
+      const res = await call('/api/auth/me', json('PATCH', { name: 'Neu' }));
+      assert.equal(hook.hits, 1);
+      assert.equal(res.status, 401);
+      assert.deepEqual(await res.json(), { error: { code: 'UNAUTHENTICATED' } });
+    });
+  }
+
   test('Ziel kommt nur aus der Sitzung, Zusatzfelder im Body wirken nicht', async () => {
     const other = await register({ ...OK, name: 'Fremd', email: 'fremd@example.de' });
     const { user, call } = await register();

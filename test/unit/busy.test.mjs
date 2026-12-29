@@ -47,3 +47,19 @@ test('guard: mehrere Buttons werden gemeinsam gesperrt', async () => {
   await run;
   assert.equal(isBusy(a) || isBusy(b), false);
 });
+
+test('guard: Textfeld als Sperrobjekt bekommt kein aria-busy/aria-disabled (WR-03)', async () => {
+  const input = Object.assign(fakeButton(), { localName: 'input', type: 'text' });
+  let release = () => {};
+  const run = guard(input, () => new Promise((resolve) => { release = resolve; }));
+  assert.equal(isBusy(input), true);
+  assert.equal(input.attrs.size, 0);
+  assert.equal(guard(input, async () => {}), undefined);
+  release();
+  await run;
+  assert.equal(isBusy(input), false);
+  const submit = Object.assign(fakeButton(), { localName: 'input', type: 'submit' });
+  const done = guard(submit, async () => {});
+  assert.equal(submit.getAttribute('aria-disabled'), 'true');
+  await done;
+});

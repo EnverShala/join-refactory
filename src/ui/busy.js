@@ -5,6 +5,14 @@
 const running = new WeakSet();
 const ATTRS = ['aria-busy', 'aria-disabled'];
 
+/**
+ * Eingabefelder dienen nur als Sperrobjekt: Tippen bleibt möglich und gewollt, deshalb kein
+ * aria-busy/aria-disabled, sonst sagt der Screenreader "nicht verfügbar" an (WCAG 4.1.2, WR-03).
+ * @param {Element} el
+ */
+const isTextField = (el) => el.localName === 'textarea'
+  || (el.localName === 'input' && !['button', 'submit', 'reset'].includes(/** @type {HTMLInputElement} */ (el).type));
+
 /** @param {Element} button */
 export function isBusy(button) {
   return running.has(button);
@@ -22,7 +30,7 @@ export function guard(target, fn) {
   if (buttons.some(isBusy)) return undefined;
   for (const button of buttons) {
     running.add(button);
-    for (const name of ATTRS) button.setAttribute(name, 'true');
+    if (!isTextField(button)) for (const name of ATTRS) button.setAttribute(name, 'true');
   }
   return (async () => {
     try {

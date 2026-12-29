@@ -37,6 +37,8 @@
 
   .task-fieldset {
     display: grid;
+    /* Eingaben mit Eigenbreite dürfen die Spalte bei 320 px nicht aufweiten. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
     min-inline-size: 0;
     margin: 0;
@@ -126,6 +128,7 @@
 
     input {
       flex: 1;
+      min-inline-size: 0;
       min-block-size: var(--target);
     }
   }
@@ -144,9 +147,22 @@
     margin-block-start: auto;
   }
 
-  /* Schmal: "Aufgabe löschen" als Icon-Button; der Text bleibt wie .visually-hidden der zugängliche Name. */
+  /* Schmal: "Löschen" (und "Archivieren") als Icon-Button; der Text bleibt wie .visually-hidden der zugängliche Name. */
   @media (max-width: 400px) {
-    .task-footer > .btn[data-action="delete-task"] {
+    /* Vier Aktionen (Erledigt-Spalte): Die beiden Text-Buttons brauchen die Breite ihrer dekorativen Icons. */
+    .task-footer:has(> [data-action="archive-task"]) {
+      gap: var(--space-xs);
+
+      > .btn {
+        padding-inline: var(--space-xs);
+      }
+
+      > .btn:is([data-action="edit-task"], [data-action="move-task"]) > .icon {
+        display: none;
+      }
+    }
+
+    .task-footer > .btn:is([data-action="delete-task"], [data-action="archive-task"]) {
       position: relative;
       flex: none;
       inline-size: var(--target-touch);
@@ -154,7 +170,8 @@
       padding: 0;
     }
 
-    .task-delete-label {
+    .task-delete-label,
+    .task-archive-label {
       position: absolute;
       inline-size: 1px;
       block-size: 1px;

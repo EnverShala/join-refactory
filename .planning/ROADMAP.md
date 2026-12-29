@@ -339,7 +339,53 @@ Plans:
   4. Ein Log-Audit zeigt, dass weder IPs, E-Mail-Adressen noch Request-Bodies protokolliert werden; Aufräumjobs entfernen abgelaufene Sitzungen, Undo-Einträge und alte Änderungsprotokolle
   5. `docs/hosting-headers.md` beschreibt Proxy, Cache-Regeln und Backup-Hinweis (`pg_dump`) für den späteren Betrieb
 
-**Plans**: TBD
+**Plans**: 22 plans
+Plans:
+**Wave 1**
+
+- [ ] 14-01-PLAN.md — Wackeltest auth-server (positives Signal statt Pause), inflightIp für E2E, Lastnachweis repeat-each 30 (E2E)
+- [ ] 14-02-PLAN.md — Budget-Entlastung: Memory-Fabriken aus dem Startgraphen
+- [ ] 14-03-PLAN.md — i18n-Schlüssel der Phase und Test „kein unübersetzter Text“
+- [ ] 14-04-PLAN.md — Migration 0010 (imports-PK je Nutzer, Kontaktnamen UTF-16, change_log_floor)
+- [ ] 14-05-PLAN.md — 500er-Log ohne Personenbezug, Log-Audit-Test, PATCH me 401
+- [ ] 14-06-PLAN.md — Rechtstexte (ohne Schlichtung, 7-Tage-Frist) und zwei externe Linkziele
+- [ ] 14-07-PLAN.md — Hosting-Doku Statischer Release und Servermodus, Abgleichtest mit htaccess.template
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 14-08-PLAN.md — Aufräumjobs mit runPurge, CHANGE_LOG_RETENTION_DAYS, Boden in Feed und Snapshot
+- [ ] 14-09-PLAN.md — Import-Server: Sammel-Insert, Einzelanhang zu groß, Test ohne feste Pausen
+- [ ] 14-10-PLAN.md — revealInDialog, Konto-löschen-Dialog, Dialog-CSS, dialog-errors.spec (E2E)
+- [ ] 14-11-PLAN.md — Announcer mit Dialog-Live-Region und FIFO, gesperrte Checkboxen per ARIA
+- [ ] 14-12-PLAN.md — Sync/Poller (12-IN-01 bis 04), Übersicht-Knopf
+- [ ] 14-13-PLAN.md — Task-Dialog-IN (Öffnungs-Token, späte Meldungen), Task-Fuß 320 px
+- [ ] 14-14-PLAN.md — Kontakte (CONTACT_LINKED, angezeigte Version, Sitzungsprüfung), Kontoname in der Kopfzeile
+- [ ] 14-15-PLAN.md — Boot-Fehler-Block, „Abbrechen“ im Spalten-Dialog, Labelname im Konflikt
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [ ] 14-16-PLAN.md — Import-Dialog: Sichtbarkeit, Duplikat, Breite, Sprachwechsel, Anhangfehler (E2E)
+- [ ] 14-17-PLAN.md — Server-IN entities: Upload-Limit beim Restore, bedingte Namensspiegelung
+
+**Wave 4** *(blocked on Wave 3 completion)*
+
+- [ ] 14-18-PLAN.md — E2E-Regression nach Announcer und UI-Fixes, Sync-Specs ohne waitForTimeout (E2E)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+
+- [ ] 14-19-PLAN.md — E2E-Nachweise Task-Fuß, Hinweis-Abstand, Boot-Fehler, Übersicht-Knopf, CONTACT_LINKED (E2E)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+
+- [ ] 14-20-PLAN.md — Browser-Matrix: ALL_BROWSERS-Projekte, Zwei-Nutzer-Spec mit Cookie und keepalive, Firefox/WebKit-Einmallauf (E2E)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+
+- [ ] 14-21-PLAN.md — axe-Matrix aller neuen Zustände in DE/EN × Hell/Dunkel, Kontrast-Manifest (E2E)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+
+- [ ] 14-22-PLAN.md — Abnahme: End-Budget, volle Suite mit dreifacher Server-E2E, Release, VALIDATION, MORNING-CHECKS
 **UI hint**: yes
 
 ## Fortschritt
@@ -359,4 +405,4 @@ Plans:
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
-| 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |
+| 14. Härtung und Abnahme | v2.0 | 0/22 | Not started | - |

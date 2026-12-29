@@ -538,11 +538,11 @@ Server-Pläne 05/06 und UI-Pläne dürfen parallel laufen; E2E-Läufe aber nicht
 | A4 | `proxy_request_buffering off` für Import sinnvoll | 9 | App-Zeitlimit greift anders |
 | A5 | kein Index auf `change_log.at` nötig | 4 | langsamerer Purge |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Boden-Tabelle für `change_log`** (Abschnitt 4): liegt über D-15 hinaus, folgt aber dessen Ziel. Empfehlung: umsetzen.
-2. **Firefox "Page crashed"** (einmal): Ursache unbekannt. Bei Wiederholung dokumentieren, nicht per Retry verdecken.
-3. **Nicht in FF/WebKit geprüfte Specs** (mode, sync*, dialog-small, data-a11y, contract): Ergebnis erst in Welle 4.
+1. **(RESOLVED: umsetzen, Plan 14-04/14-08)** **Boden-Tabelle für `change_log`** (Abschnitt 4): liegt über D-15 hinaus, folgt aber dessen Ziel. Empfehlung: umsetzen.
+2. **(RESOLVED: in 14-20 beobachten und dokumentieren, kein Retry)** **Firefox "Page crashed"** (einmal): Ursache unbekannt. Bei Wiederholung dokumentieren, nicht per Retry verdecken.
+3. **(RESOLVED: Einmallauf in 14-20)** **Nicht in FF/WebKit geprüfte Specs** (mode, sync*, dialog-small, data-a11y, contract): Ergebnis erst in Welle 4.
 
 ## Sources
 

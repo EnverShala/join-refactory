@@ -12,7 +12,10 @@ export const assertAdapter = {
 
 /** Leert alle Datentabellen (nur im Test; die Engine nutzt nie Truncate). */
 export async function resetDb(sql) {
-  await sql`truncate columns, labels, contacts, tasks, attachments, attachment_blobs, change_log, undo_log, undo_blobs restart identity`;
+  // users.contact_id verweist auf contacts (users_contact_fk, Migration 0009): truncate ginge nur mit
+  // Mitleeren von users und sessions. delete setzt contact_id auf null, change_log wird danach geleert.
+  await sql`delete from contacts`;
+  await sql`truncate columns, labels, tasks, attachments, attachment_blobs, change_log, undo_log, undo_blobs restart identity`;
   await sql`delete from meta where key <> 'schema_origin'`;
 }
 

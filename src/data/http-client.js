@@ -12,6 +12,7 @@ import { UnauthenticatedError, networkError, wireToError } from './wire.js';
  * @property {string} [contentType] Content-Type zu `raw`
  * @property {boolean} [blob] Antwort als Blob lesen
  * @property {boolean} [keepalive]
+ * @property {number} [timeoutMs] eigenes Zeitlimit für diesen Request
  * @property {AbortSignal} [signal] bricht den Request zusätzlich zum Timeout ab
  */
 
@@ -26,7 +27,7 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
    * @param {string} method @param {string} path @param {RequestOptions} [options]
    * @returns {Promise<any>}
    */
-  async function request(method, path, { body, query, raw, contentType, blob, keepalive, signal } = {}) {
+  async function request(method, path, { body, query, raw, contentType, blob, keepalive, signal, timeoutMs: requestTimeoutMs } = {}) {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) params.set(k, String(v));
     const qs = params.toString();
@@ -49,8 +50,9 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
     if (signal?.aborted) abort();
     else signal?.addEventListener('abort', abort, { once: true });
 
-    // Bild-Übertragungen (Upload und Download) bekommen mehr Zeit.
-    const timer = setTimeout(() => controller.abort(), raw !== undefined || blob ? uploadTimeoutMs : timeoutMs);
+    // Bild-Übertragungen (Upload und Download) bekommen mehr Zeit; ein Limit am Request hat Vorrang.
+    const limit = requestTimeoutMs ?? (raw !== undefined || blob ? uploadTimeoutMs : timeoutMs);
+    const timer = setTimeout(() => controller.abort(), limit);
     // Merkmale für die Fehlerklassen des Pollers; read unterscheidet Lese- von Schreibfehlern.
     const read = method === 'GET';
     try {

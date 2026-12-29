@@ -6,6 +6,9 @@ import { createHttpClient } from './http-client.js';
 import { createId, isUuid, normalizeCreate } from './schema.js';
 import { UnauthenticatedError } from './wire.js';
 
+/** So viele Anhänge lädt der Export höchstens gleichzeitig. */
+const EXPORT_PARALLEL = 4;
+
 /** @typedef {import('./repository.js').DeleteSnapshot & { undoId?: string }} RemoteDeleteSnapshot */
 /**
  * @typedef {object} EntityApi
@@ -165,10 +168,42 @@ export class HttpRepository extends EventTarget {
     });
   }
 
-  // Gesamtstand lesen und ersetzen gibt es im Server-Board nicht.
-  exportSnapshot() {
-    return this.#run(unsupported);
+  /**
+   * Gesamtstand ohne Anhangs-Bytes, etwa für die Import-Vorschau.
+   * @returns {Promise<{ tasks: any[], columns: any[], labels: any[], contacts: any[], attachments: any[], meta: Record<string, any>, cursor: number }>}
+   */
+  snapshot() {
+    return this.#run(() => this.#read('/api/snapshot'));
   }
+
+  /**
+   * Gesamtstand samt Anhangs-Bytes für den Export. Alles oder nichts: Jeder Fehler, auch 404, bricht ab.
+   * @returns {ReturnType<HttpRepository['snapshot']>}
+   */
+  async exportSnapshot() {
+    const snapshot = await this.snapshot();
+    const records = snapshot.attachments;
+    const attachments = new Array(records.length);
+    let next = 0;
+    let failed = false;
+    const worker = async () => {
+      while (!failed && next < records.length) {
+        const index = next++;
+        const record = records[index];
+        try {
+          const blob = await this.#run(() => this.#content(record.id));
+          attachments[index] = { ...record, blob: blob.type === record.type ? blob : new Blob([blob], { type: record.type }) };
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(EXPORT_PARALLEL, records.length) }, worker));
+    return { ...snapshot, attachments };
+  }
+
+  // Ersetzen und Alles-Löschen gibt es im Server-Board nicht.
 
   replaceAll() {
     return this.#run(unsupported);

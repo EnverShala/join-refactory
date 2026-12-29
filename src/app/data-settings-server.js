@@ -235,9 +235,9 @@ function initImport({ repo, account, dialog, trigger }) {
 }
 
 /**
- * @param {{ repo: any, account: { id: string, mode?: string, contactId?: string | null }, gateway?: any, root?: Document }} ctx
+ * @param {{ repo: any, account: { id: string, email?: string, mode?: string, contactId?: string | null }, gateway?: any, root?: Document }} ctx
  */
-export function initServerDataSettings({ repo, account, root = document }) {
+export function initServerDataSettings({ repo, account, gateway, root = document }) {
   const section = /** @type {HTMLElement} */ (root.getElementById('daten'));
   buildSection(section, root);
 
@@ -259,5 +259,11 @@ export function initServerDataSettings({ repo, account, root = document }) {
     if (btn.dataset.action === 'export') {
       runExport({ repo, account, root, errorKey: 'data.server.export.error', onExported: repaintLastExport });
     } else if (btn.dataset.action === 'import') openImport(btn);
+    else if (btn.dataset.action === 'delete-account') {
+      // Erst beim Klick laden: Das JS-Budget der Seite ist fast ausgeschöpft.
+      import('./account-delete-server.js')
+        .then((m) => m.openServerAccountDelete({ root, account, gateway, repo, trigger: btn }))
+        .catch((err) => { console.error(err); toast(t('error.generic')); });
+    }
   });
 }

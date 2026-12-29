@@ -100,8 +100,8 @@ bootPage({
       heading.textContent = t(greetingKey(new Date()), { name });
       const { tiles, s, open } = buildTiles(tasks, columns);
       const empty = s.total === 0;
-      // Im Servermodus gibt es keinen Export, also auch keine Erinnerung daran (UI-SPEC §6).
-      if (account.mode !== 'server') remind = shouldRemind({ lastExport: readLastExport(localStorage, account.id), snoozedUntil: readSnooze(localStorage, account.id), now: new Date(), taskCount: tasks.length });
+      // Gilt pro Konto in allen Modi: Auch Server-Konten exportieren (D-06).
+      remind = shouldRemind({ lastExport: readLastExport(localStorage, account.id), snoozedUntil: readSnooze(localStorage, account.id), now: new Date(), taskCount: tasks.length });
       paintReminder();
       subtitle.textContent = plural('dashboard.subtitle', open);
       stats.replaceChildren(...(empty

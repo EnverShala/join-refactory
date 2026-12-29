@@ -6,10 +6,16 @@ Der Lauf macht danach mit der nächsten Phase weiter.
 
 ## Bekannt vorab
 - [ ] Phase 5: Screenreader-Realtest Drag & Drop per Tastatur (NVDA + Firefox, VoiceOver + Safari)
-- [ ] Phase 7: Impressum/Datenschutz – Platzhalter ausfüllen und juristisch prüfen lassen
+- [x] Phase 7: Impressum/Datenschutz – Platzhalter ausgefüllt durch Quick-Task 261229-ku2 (juristische Prüfung siehe dort)
 - [ ] Phase 7: 200 % Zoom, Reflow 320 px, kompletter Tastaturdurchlauf
 
 ## Aus dem Nachtlauf
+- [ ] quick-261229-ku2: Impressum, Datenschutz und Barrierefreiheit juristisch gegenlesen. Das Verweis-Impressum auf https://enver-shala.de/legalnotice muss join.enver-shala.de erkennbar mit abdecken (dort ggf. die Subdomain nennen). Log-Speicherdauer bei All-Inkl nachtragen (steht als „nach den Vorgaben des Hosters“). AV-Vertrag mit All-Inkl im KAS abschließen.
+- [ ] quick-261229-ku2: Barrierefreiheitserklärung (Planer-Entscheidung, Platzhalter ersetzt): Feedback über den Impressum-Kontakt, Antwortfrist zwei Wochen, Schlichtungsstelle BGG. Anwendbarkeit auf eine private Portfolio-Seite und die URL www.schlichtungsstelle-bgg.de prüfen.
+- [ ] quick-261229-ku2: Nach dem Upload Header live prüfen (`curl -I`, securityheaders.com; Liste in docs/deploy-allinkl.md). Lokal gegen Apache 2.4 im Docker-Container belegt, bei All-Inkl müssen mod_rewrite, mod_headers und mod_deflate noch bestätigt werden.
+- [ ] quick-261229-ku2: Sprachaushandlung in der .htaccess ist eine Näherung an Accept-Language ohne q-Werte: akzeptieren oder anpassen.
+- [ ] quick-261229-ku2: Zwei Test-Regeln gelockert (tools/check-deps.mjs, test/unit/html-rules.test.mjs): `<a href>` auf genau drei externe Adressen ist erlaubt, externe Ressourcen bleiben verboten. Bestätigen.
+- [ ] quick-261229-ku2 (optional, später): Release aus dem esbuild-Bundle (dist/) statt aus den ungebündelten Quellen für bessere Lighthouse-Werte.
 - [ ] Phase 2: Blob-, Quota- und Eviction-Verhalten in echtem Safari (Mac/iOS) prüfen – Playwright-WebKit unter Windows ist kein echtes Safari
 - [ ] Phase 2 (Info): Offene Recherche-Fragen habe ich nach Empfehlung entschieden: `restore`/`create` mit vorgegebener id für Undo/Import/Seed; `update` verlangt `version` im Patch (If-Match-Stil); Standardspalten-Seed per `seedDefaultColumns(repo, titles)` erst in Phase 3
 - [ ] Phase 2 (Plan 06): Playwright-WebKit (Windows) kann keine Blobs in IndexedDB ablegen (`blob-unsupported`); Blob-Fälle (Anhänge) dort übersprungen. Anhang-Roundtrip in echtem Safari (Mac/iOS) prüfen

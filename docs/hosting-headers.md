@@ -40,6 +40,10 @@ Keine Lockerung für Export und Import nötig: Der Download läuft über einen `
 - `public/fonts`, `public/icons` und gehashte Chunks (`/src/chunks/` im Release-Build): `Cache-Control: public, max-age=31536000, immutable`
 - Rechtsseiten: `Vary: Accept-Language` und `Content-Language` setzen.
 
+## Apache / All-Inkl
+
+Der statische Release für join.enver-shala.de bringt diese Header als `.htaccess` mit (Quelle: `scripts/htaccess.template`, CSP aus `tools/csp.mjs`). Ablauf und Prüfliste stehen in [deploy-allinkl.md](deploy-allinkl.md). Abweichend vom Abschnitt Caching werden dort ungehashte Dateien ohne `immutable` ausgeliefert.
+
 ## nginx
 
 Wichtig: nginx erbt `add_header` aus der Ebene darüber nur, wenn ein `location`-Block selbst **kein** `add_header` setzt. Deshalb stehen die Sicherheits-Header in einem Snippet, das auf Server-Ebene **und** in jedem `location` mit eigenem `add_header` eingebunden wird. Ein Test (`test/unit/csp.test.mjs`) prüft das.

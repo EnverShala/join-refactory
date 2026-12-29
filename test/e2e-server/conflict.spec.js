@@ -237,6 +237,89 @@ test('fremde Änderung bei offenem Kontakt: sync.dialog.changedContact ohne Foku
   await expect(contactDialog().locator('#c-name')).toHaveValue('Ungespeichert');
 });
 
+const deleteDialog = () => b.page.locator('#contact-delete-dialog');
+const contactRow = (id) => b.page.locator(`.contact-list a.contact-row[data-id="${id}"]`);
+const storedContact = async (id) => (await list('/api/contacts')).find((x) => x.id === id);
+const detailTitle = () => b.page.locator('#contact-detail-title');
+
+/** B sieht den alten Stand, A ändert den Kontakt, B klickt "Löschen" und wird abgelehnt (D-23). */
+async function deleteRejected(tag) {
+  await muteFeed();
+  const contact = await createContact(tag);
+  await open(`/contacts?contact=${contact.id}`);
+  await expect(detailTitle()).toHaveText(contact.name);
+  const name = `Fremd ${tag} ${RUN}`;
+  await apiAs(a, 'PATCH', `/api/contacts/${contact.id}`, { name, version: contact.version });
+  await b.page.locator('#contact-detail [data-action="delete"]').click();
+
+  const box = notice(deleteDialog());
+  await expect(box).toHaveAttribute('role', 'alert');
+  await expect(box.locator('.notice-title')).toHaveText(de['conflict.deleteTitle']);
+  await expect(box.locator('.notice-title')).toBeFocused();
+  await expect(box).toContainText(de['server.delete.contactConflict']);
+  await expect(box.locator('.notice-actions button')).toHaveText([de['conflict.load'], de['conflict.deleteAnyway']]);
+  await expect(deleteDialog().locator('.dialog-body > p')).toContainText(name);
+  expect((await storedContact(contact.id))?.name).toBe(name);
+  return { contact, name };
+}
+
+test('Kontakt löschen nach fremder Änderung: "Aktuellen Stand laden" zeigt ihn, nichts wird gelöscht', async () => {
+  const { contact, name } = await deleteRejected('del-laden');
+  await action(deleteDialog(), 'conflict.load').click();
+  await expect(deleteDialog()).toBeHidden();
+  await expect(detailTitle()).toHaveText(name);
+  await expect(contactRow(contact.id)).toBeFocused();
+  await expect(b.page.locator('#toasts')).toContainText(de['conflict.loaded']);
+  expect((await storedContact(contact.id))?.name).toBe(name);
+});
+
+test('Kontakt löschen nach fremder Änderung: "Trotzdem löschen" löscht mit Rückgängig-Angebot', async () => {
+  const { contact } = await deleteRejected('del-trotzdem');
+  await action(deleteDialog(), 'conflict.deleteAnyway').click();
+  await expect(deleteDialog()).toBeHidden();
+  await expect(contactRow(contact.id)).toHaveCount(0);
+  await expect(b.page.locator('#toasts').getByRole('button', { name: de['action.undo'] })).toBeVisible();
+  expect(await storedContact(contact.id)).toBeUndefined();
+});
+
+test('Kontakt löschen nach fremder Änderung: Esc löscht nichts, Fokus bleibt am Kontakt', async () => {
+  const { contact, name } = await deleteRejected('del-esc');
+  await b.page.keyboard.press('Escape');
+  await expect(deleteDialog()).toBeHidden();
+  await expect(detailTitle()).toHaveText(name);
+  await expect(contactRow(contact.id)).toBeFocused();
+  expect((await storedContact(contact.id))?.name).toBe(name);
+});
+
+test('Kontakt löschen nach fremder Löschung: server.gone.contact, Liste ohne Kontakt', async () => {
+  await muteFeed();
+  const contact = await createContact('del-weg');
+  await open(`/contacts?contact=${contact.id}`);
+  await expect(detailTitle()).toHaveText(contact.name);
+  await apiAs(a, 'DELETE', `/api/contacts/${contact.id}?version=${contact.version}`);
+  await b.page.locator('#contact-detail [data-action="delete"]').click();
+  await expect(b.page.locator('#toasts')).toContainText(de['server.gone.contact']);
+  await expect(contactRow(contact.id)).toHaveCount(0);
+  await expect(deleteDialog()).toHaveCount(0);
+  await expect(b.page.locator('body')).not.toBeFocused();
+});
+
+test('Kontakt löschen, inzwischen mit Konto verknüpft: contacts.error.linked ohne Dialog', async () => {
+  await muteFeed();
+  const contact = await createContact('del-konto');
+  await open(`/contacts?contact=${contact.id}`);
+  // Bei Konto-Kontakten fehlt der Button (account.spec.js), deshalb wird die Ablehnung nachgestellt.
+  await b.page.route(`**/api/contacts/${contact.id}*`, async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback();
+    await route.fulfill({ status: 409, json: { error: { code: 'CONTACT_LINKED' } } });
+  });
+  await b.page.locator('#contact-detail [data-action="delete"]').click();
+  await expect(b.page.locator('#toasts')).toContainText(de['contacts.error.linked']);
+  await expect(deleteDialog()).toHaveCount(0);
+  await expect(contactRow(contact.id)).toBeFocused();
+  expect(await storedContact(contact.id)).toBeDefined();
+});
+
 test('IN-10: nach verlorener Antwort meldet die eigene Anlage keine vergebene E-Mail', async () => {
   const email = `in10-${RUN}@example.de`;
   await open('/contacts');

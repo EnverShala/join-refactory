@@ -10,7 +10,7 @@ import { validate, showErrors, clearErrors, fromValidationError } from '../../ui
 import { createId, isUuid, PHONE_RE } from '../../data/schema.js';
 import { createOnce } from '../../data/create-once.js';
 import { ConflictError } from '../../data/errors.js';
-import { notify, clearDialogNotice, appendNoticeText } from '../../ui/notify.js';
+import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { guard, isBusy } from '../../ui/busy.js';
 import { reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
@@ -54,9 +54,6 @@ export async function initContacts({ repo, gateway, root }) {
   let conflictVersion = null;
   /** Fremde version, die im offenen Dialog schon gemeldet wurde (D-07). */
   let reportedVersion = 0;
-  /** Stehender Fremd-Hinweis ohne den Satz zum Verwerfen (noch keine Eingaben). */
-  /** @type {Element | null} */
-  let awaitingHint = null;
   /** Sperre für fremde Änderungen, setzt die Sync-Schicht (D-05). */
   let applyGate = () => true;
   let deferred = false;
@@ -202,7 +199,6 @@ export async function initContacts({ repo, gateway, root }) {
     pendingBase = 1;
     conflictVersion = null;
     reportedVersion = 0;
-    awaitingHint = null;
     baseVersion = c?.version;
     lostTrigger = false;
     fillForm(c);
@@ -574,22 +570,13 @@ export async function initContacts({ repo, gateway, root }) {
     // Ein stehender Konflikt-Hinweis bietet die Wahl schon an.
     if (dialog.querySelector('[data-notice="server"][role="alert"]')) return;
     reportedVersion = current.version;
-    const dirty = JSON.stringify(formFields()) !== snapshot;
-    const notice = notify(t('sync.dialog.changedContact') + (dirty ? ` ${t('sync.dialog.discardHint')}` : ''), {
+    notify(`${t('sync.dialog.changedContact')} ${t('sync.dialog.discardHint')}`, {
       role: 'status',
       focus: false,
       actions: [{ label: t('conflict.load'), onSelect: loadCurrent }],
     });
-    awaitingHint = dirty ? null : notice;
   }
   if (repo.remote) repo.addEventListener('remotechange', onRemoteChange);
-
-  // Erste Eingabe nach dem Hinweis: den Verlust nennen, bevor "Stand laden" verwerfen kann.
-  form.addEventListener('input', () => {
-    if (!awaitingHint?.isConnected || JSON.stringify(formFields()) === snapshot) return;
-    appendNoticeText(awaitingHint, t('sync.dialog.discardHint'));
-    awaitingHint = null;
-  });
 
   /** @param {string[]} ids @param {number} [ms] */
   function highlightRemote(ids, ms = 2000) {

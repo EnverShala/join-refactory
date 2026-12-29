@@ -9,7 +9,7 @@ import { guard, isBusy } from '../ui/busy.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
-import { notify, clearDialogNotice, appendNoticeText } from '../ui/notify.js';
+import { notify, clearDialogNotice } from '../ui/notify.js';
 import { modalDialogs } from '../ui/modal.js';
 import { createAttachmentEditor } from './attachments.js';
 import { createId } from '../data/schema.js';
@@ -722,24 +722,6 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     state.base = fresh.version;
   }
 
-  /**
-   * Ergänzt den Verlust-Hinweis, sobald nach dem Status-Hinweis erstmals etwas eingegeben wird,
-   * also immer bevor "Aktuellen Stand laden" Eingaben verwerfen kann.
-   * @param {HTMLElement} notice
-   */
-  function watchFirstInput(notice) {
-    const form = dialog.querySelector('form.task-form');
-    if (!form) return;
-    const listeners = new AbortController();
-    const append = () => {
-      if (notice.isConnected) appendNoticeText(notice, t('sync.dialog.discardHint'));
-      listeners.abort();
-    };
-    form.addEventListener('input', append, { signal: listeners.signal });
-    // Entfernte Anhänge oder Unteraufgaben lösen kein input aus.
-    form.addEventListener('click', () => { if (!notice.isConnected || dirty()) append(); }, { signal: listeners.signal });
-  }
-
   /** Fremde Änderung an der offenen Aufgabe: nur melden, Inhalt und Fokus bleiben (D-07). */
   async function onRemote(/** @type {Event} */ event) {
     const { entity, ids = [], deleted = [], reset } = /** @type {CustomEvent} */ (event).detail;
@@ -790,10 +772,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     if (state.notifiedRemote === signature) return;
     state.notifiedRemote = signature;
 
-    const unsaved = dirty();
-    const text = t('sync.dialog.changedTask') + (unsaved ? ` ${t('sync.dialog.discardHint')}` : '');
-    const notice = notify(text, { role: 'status', focus: false, actions: [{ label: t('conflict.load'), onSelect: loadCurrent }] });
-    if (notice && !unsaved) watchFirstInput(notice);
+    const text = `${t('sync.dialog.changedTask')} ${t('sync.dialog.discardHint')}`;
+    notify(text, { role: 'status', focus: false, actions: [{ label: t('conflict.load'), onSelect: loadCurrent }] });
   }
 
   if (repo.remote) {

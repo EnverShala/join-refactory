@@ -5,7 +5,7 @@ import { openDialog } from '../ui/dialog.js';
 import { t, plural, getLocale, setLocale } from './i18n.js';
 import { setTheme, currentThemeChoice } from './prefs.js';
 import { fuzzyFilter } from './fuzzy.js';
-import { openRepository } from '../data/index.js';
+import { openPageRepository } from './page-repo.js';
 import { isUuid } from '../data/schema.js';
 
 const MAX_TASKS = 8;
@@ -19,7 +19,7 @@ const PATHS = { dashboard: '/dashboard', board: '/board', contacts: '/contacts',
 const prefersDark = () => globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
 
 /**
- * @param {{ account: { id: string }, root?: Document }} opts
+ * @param {{ account: { id: string, mode?: string }, root?: Document }} opts
  * @returns {{ open(trigger?: HTMLElement): Promise<void>, close(): void, isOpen(): boolean }}
  */
 export function initPalette({ account, root = document }) {
@@ -211,7 +211,7 @@ export function initPalette({ account, root = document }) {
 
   async function loadTasks() {
     try {
-      repo = repo ?? /** @type {any} */ (window).joinBoard?.repo ?? await openRepository(account.id);
+      repo = repo ?? /** @type {any} */ (window).joinBoard?.repo ?? await openPageRepository(account);
       const [tasks, columns] = await Promise.all([repo.tasks.list(), repo.columns.list()]);
       const names = new Map(columns.map((/** @type {any} */ c) => [c.id, c.title]));
       taskCache = tasks.filter((/** @type {any} */ x) => !x.archived)

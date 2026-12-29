@@ -210,14 +210,19 @@ test('Konto löschen ist im Servermodus ausgeblendet', async ({ browser }) => {
   const clear = p.locator('button[data-action="clear-all"]');
   await expect(del).toBeHidden();
   await expect(p.locator('#account-delete-row')).toHaveAttribute('hidden', '');
-  await expect(clear).toBeVisible();
+  await expect(p.locator('section#daten')).toBeHidden();
+  await expect(clear).toBeHidden();
   expect(await del.boundingBox()).toBeNull();
+  expect(await clear.boundingBox()).toBeNull();
 
-  // Tastatur: ab der letzten sichtbaren Löschaktion weitertabben, nie auf "Konto löschen"
-  await clear.focus();
+  // Tastatur: ab dem letzten Element vor dem Datenbereich weitertabben, nie auf eine Löschaktion
+  const last = p.locator('#password-form button[type="submit"]');
+  await last.focus();
+  await expect(last).toBeFocused();
   for (let i = 0; i < 40; i++) {
     await p.keyboard.press('Tab');
     await expect(del).not.toBeFocused();
+    await expect(clear).not.toBeFocused();
   }
   await c.close();
 });

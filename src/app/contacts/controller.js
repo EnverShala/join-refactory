@@ -252,7 +252,7 @@ export async function initContacts({ repo, gateway, root }) {
     if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });
     const mail = values['c-email'].toLowerCase();
     const other = mail && !errors.some((x) => x.field === 'c-email')
-      ? contacts.find((c) => c.id !== editingId && String(c.email).trim().toLowerCase() === mail) : null;
+      ? contacts.find((c) => c.id !== editingId && c.id !== pendingId && String(c.email).trim().toLowerCase() === mail) : null;
     if (other) errors.push({ field: 'c-email', code: 'emailTaken' });
     if (errors.length) {
       showErrors(form, errors, other ? { messages: { 'c-email': t('contacts.error.emailTaken', { name: other.name }) } } : undefined);

@@ -196,6 +196,31 @@ describe('REST: Entitäten und Sonderrouten', { skip: await dbSkipReason() }, ()
     assert.deepEqual((await ok('GET', '/api/columns')).map((c) => c.id), [dst.id, src.id]);
   });
 
+  test('ohne contractRoutes: Move ohne ganzzahlige version 422, mit version 200', async () => {
+    const strict = apiFetch(makeApiApp({ sql: db.sql }), await loginAs(app, { email: 'strict@example.org' }));
+    const src = await column('Quelle');
+    const dst = await column('Ziel');
+    const t = await task(src.id);
+    const post = (path, body) => strict(path, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const cases = [
+      [`/api/tasks/${t.id}/move`, { columnId: dst.id }],
+      [`/api/columns/${dst.id}/move`, { beforeId: src.id }],
+    ];
+    for (const [path, body] of cases) {
+      for (const version of [undefined, null, '1', 1.5]) {
+        const res = await post(path, { ...body, version });
+        assert.equal(res.status, 422, `${path} version=${version}`);
+        const { error } = await res.json();
+        assert.equal(error.code, 'VALIDATION');
+        assert.deepEqual(error.fields, [{ field: 'version', code: 'required' }]);
+      }
+    }
+    assert.equal((await ok('GET', `/api/tasks/${t.id}`)).version, 1);
+    for (const [path, body] of cases) assert.equal((await post(path, { ...body, version: 1 })).status, 200, path);
+  });
+
   test('zwei parallele PATCH und zwei parallele Moves mit gleicher version: genau einer gewinnt', async () => {
     const src = await column('Quelle');
     const dst = await column('Ziel');
@@ -228,6 +253,13 @@ describe('REST: Entitäten und Sonderrouten', { skip: await dbSkipReason() }, ()
     assert.equal(res.data.length, 2);
     assert.deepEqual((await ok('GET', '/api/columns')).map((c) => c.isDone), [false, true]);
     assert.equal((await call('PUT', '/api/columns/done-column', 'null')).status, 422);
+    for (const id of ['kein-uuid', '', 5, {}, undefined]) {
+      const bad = await call('PUT', '/api/columns/done-column', { id });
+      assert.equal(bad.status, 422, `id=${JSON.stringify(id)}`);
+      assert.deepEqual(bad.body.error.fields, [{ field: 'id', code: 'invalid' }]);
+    }
+    await ok('PUT', '/api/columns/done-column', { id: null });
+    assert.deepEqual((await ok('GET', '/api/columns')).map((c) => c.isDone), [false, false]);
   });
 
   test('Meta: Allowlist getrennt für Lesen und Schreiben', async () => {

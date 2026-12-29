@@ -16,6 +16,10 @@ export const PUBLIC_ROUTES = Object.freeze([
 // Ohne Cookie-Auswertung (nur GET/HEAD): /api/health darf nicht von DB-Lookups ohne Zeitlimit abhängen.
 export const SESSIONLESS_PATHS = Object.freeze(['/api/health']);
 
+// Sitzung prüfen, aber nicht verlängern (nur GET): Der Änderungs-Poll läuft alle 5 s auch ohne
+// Zutun des Nutzers und würde die Sitzung sonst bis zur absoluten Grenze am Leben halten.
+export const UNTOUCHED_PATHS = Object.freeze(['/api/changes']);
+
 /** @param {{ store: any, cookie: any }} deps */
 export function createSessionMiddleware({ store, cookie }) {
   return async function session(c, next) {
@@ -25,7 +29,7 @@ export function createSessionMiddleware({ store, cookie }) {
     if (token) {
       const s = await store.lookup(token);
       if (s) {
-        await store.touch(s);
+        if (!(method === 'GET' && UNTOUCHED_PATHS.includes(path))) await store.touch(s);
         c.set('session', s);
         c.set('user', s.user);
       } else {

@@ -138,10 +138,10 @@ describe('change_log gegen Postgres (SC3)', { skip: await dbSkipReason() }, () =
     }
   });
 
-  test('Datensparsamkeit: change_log hat genau seq, entity, id, op, by, at', async () => {
+  test('Datensparsamkeit: change_log hat genau seq, entity, id, op, by, at, parent (nur Ids, keine Inhalte)', async () => {
     const cols = await sql`select column_name from information_schema.columns
       where table_name = 'change_log' and table_schema = current_schema() order by column_name`;
-    assert.deepEqual(cols.map((c) => c.column_name), ['at', 'by', 'entity', 'id', 'op', 'seq']);
+    assert.deepEqual(cols.map((c) => c.column_name), ['at', 'by', 'entity', 'id', 'op', 'parent', 'seq']);
   });
 
   test('meta-Änderungen (clearAll) erzeugen keine meta-Zeilen', async () => {

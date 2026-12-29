@@ -26,6 +26,8 @@ export async function initBoard({ repo, root }) {
   let localPending = false;
   /** @type {Promise<void> | null} */ let loadP = null;
   /** @type {Map<string, any>} */ const taskMap = new Map();
+  /** version aus der letzten Move-Antwort je Karte; ein parallel laufendes Rendern kann noch die alte lesen. */
+  /** @type {Map<string, number>} */ const movedVersions = new Map();
   let filter = emptyFilter();
   /** @type {ReturnType<typeof setTimeout> | undefined} */ let highlightTimer;
 
@@ -85,7 +87,16 @@ export async function initBoard({ repo, root }) {
     else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
   }
 
-  const mover = createMover({ repo, board, root, rerender, reload: () => load(), getColumns: () => columns });
+  /** @param {string} id Neueste bekannte version (sie steigt nur) */
+  function getVersion(id) {
+    return Math.max(taskMap.get(id)?.version ?? 0, movedVersions.get(id) ?? 0) || undefined;
+  }
+
+  const mover = createMover({
+    repo, board, root, rerender, reload: () => load(), getColumns: () => columns, getVersion,
+    onMoved: (task) => { movedVersions.set(task.id, task.version); taskMap.set(task.id, task); },
+    focusCardOrFallback: (columnId, index) => focusCardOrFallback(columnId, index),
+  });
 
   /** @param {string} columnId @param {number} index */
   function focusCardOrFallback(columnId, index) {

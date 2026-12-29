@@ -2,8 +2,10 @@
 // Gemeinsamer Verschiebe-Service: ein Schreibpfad für Zeiger, Tastatur und Menü (BRD-04/05/06, D-06/D-07).
 import { t } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
+import { notify } from '../ui/notify.js';
 import { toast } from '../ui/toast.js';
 import { clampIndex, isSamePosition, neighborIds, resolveUndoIndex, shortTitle } from './move-logic.js';
+import { createTaskQueue } from './task-queue.js';
 
 const ID_RE = /^[\w-]+$/;
 
@@ -28,9 +30,11 @@ export function afterPaint() {
 }
 
 /**
- * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, reload?: () => Promise<void>, getColumns: () => any[] }} ctx
+ * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, reload: () => Promise<void>,
+ *   getColumns: () => any[], getVersion: (id: string) => number | undefined, onMoved: (task: any) => void,
+ *   focusCardOrFallback: (columnId: string, index: number) => void }} ctx
  */
-export function createMover({ repo, board, root, rerender, reload, getColumns }) {
+export function createMover({ repo, board, root, rerender, reload, getColumns, getVersion, onMoved, focusCardOrFallback }) {
   let gestures = 0;
   let ownWrites = 0;
   let dirty = false;
@@ -38,6 +42,14 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
   let needsLoad = false;
   /** @type {{ close(): void } | null} */
   let moveToast = null;
+  /** Schreibvorgänge je Karte nacheinander (SYNC-03). */
+  const queue = createTaskQueue();
+  /** Fehlschläge je Karte: Wartende Aufträge davor beruhen auf einem veralteten Stand und entfallen. */
+  /** @type {Map<string, number>} */
+  const failures = new Map();
+  /** Spalten, deren Abgleich-Rerender wegen eines Folgeauftrags noch aussteht. */
+  /** @type {Set<string>} */
+  const stale = new Set();
 
   const isBusy = () => gestures > 0 || ownWrites > 0;
 
@@ -129,12 +141,43 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
   }
 
   /**
+   * Rücksetzen, Meldung und Fokus nach einem abgelehnten Schreibvorgang (UI-SPEC §2).
+   * @param {string} taskId @param {any} error @param {{ columnId: string, index: number }} origin
+   * @param {(() => any) | undefined} onRollback
+   */
+  async function handleFailure(taskId, error, origin, onRollback) {
+    console.error(error);
+    const gone = error?.code === 'NOT_FOUND';
+    const conflict = error?.code === 'CONFLICT' && error?.reason === 'version';
+    stale.clear();
+    // Ein Fehler beim Zurückrendern darf Meldung und Fokus nicht verhindern (WR-05).
+    if (gone || conflict) {
+      // Das Neuladen holt auch aufgeschobene Änderungen; ein zweites Laden danach nähme den Fokus wieder weg.
+      dirty = false;
+      needsLoad = false;
+      await reload().catch((e) => console.error(e));
+    } else await rerender().catch((e) => console.error(e));
+    // Vor der Meldung: Ein neu gerenderter Dialog verwürfe den Hinweis sonst wieder.
+    await onRollback?.();
+    // Sitzungsablauf meldet die Anmeldung selbst (AUTH-14).
+    if (error?.code !== 'UNAUTHENTICATED') {
+      // Genau ein Kanal (WR-07): Toast, bei offenem Dialog der Hinweis darin.
+      if (conflict) notify(t('move.error.conflict'));
+      else if (gone) notify(t(error.entity === 'columns' ? 'server.gone.column' : 'server.gone.task'));
+      else notify(t('move.error'));
+    }
+    if (gone && !cardOf(taskId)) focusCardOrFallback(origin.columnId, origin.index);
+    else /** @type {HTMLElement | null} */ (cardOf(taskId)?.querySelector('a'))?.focus();
+  }
+
+  /**
    * @param {string} taskId
    * @param {{ columnId: string, index: number }} to
-   * @param {{ origin: { taskId: string, columnId: string, index: number, prevId: string | null, nextId: string | null }, source: 'pointer' | 'keyboard' | 'menu' | 'undo', focus: 'link' | 'menu' | 'keep' }} opts
+   * @param {{ origin: { taskId: string, columnId: string, index: number, prevId: string | null, nextId: string | null }, source: 'pointer' | 'keyboard' | 'menu' | 'undo', focus: 'link' | 'menu' | 'keep',
+   *   onRollback?: () => any }} opts  onRollback läuft nach dem Neuladen und vor der Meldung
    * @returns {Promise<'moved' | 'unchanged' | 'failed'>}
    */
-  async function runMove(taskId, to, { origin, source, focus }) {
+  async function runMove(taskId, to, { origin, source, focus, onRollback }) {
     if (!ID_RE.test(String(taskId)) || !ID_RE.test(String(to?.columnId))) return 'failed';
     const li = cardOf(taskId);
     if (!li || !listOf(to.columnId)) return 'failed';
@@ -168,22 +211,37 @@ export function createMover({ repo, board, root, rerender, reload, getColumns })
       };
 
       const neighbors = neighborIds(cardIds(columnId, taskId), index);
-      try {
-        await repo.moveTask(taskId, { columnId, ...neighbors });
-      } catch (error) {
-        console.error(error);
-        await finishVt();
-        // Ein Fehler beim Zurückrendern darf Meldung und Fokus nicht verhindern (WR-05).
-        await rerender().catch((e) => console.error(e));
-        // Nur ein Kanal: #toasts ist selbst eine Live-Region (WR-07).
-        toast(t('move.error'));
-        /** @type {HTMLElement | null} */ (cardOf(taskId)?.querySelector('a'))?.focus();
-        return 'failed';
-      }
+      const seen = failures.get(taskId) ?? 0;
+      /** @type {{ error: any } | null} */
+      let failure = null;
+      const sent = await queue.run(taskId, async () => {
+        if ((failures.get(taskId) ?? 0) !== seen) return false;
+        try {
+          // version erst hier lesen: Der vorige Auftrag dieser Karte hat sie inzwischen erhöht.
+          const moved = await repo.moveTask(taskId, { columnId, ...neighbors, version: getVersion(taskId) });
+          if (moved) onMoved(moved);
+          return true;
+        } catch (error) {
+          failures.set(taskId, seen + 1);
+          failure = { error };
+          return false;
+        }
+      });
 
       await finishVt();
+      if (!sent) {
+        // Ohne eigenen Fehler wurde der Auftrag verworfen; Meldung und Rücksetzen übernimmt der fehlgeschlagene.
+        if (failure) await handleFailure(taskId, /** @type {{ error: any }} */ (failure).error, origin, onRollback);
+        return 'failed';
+      }
       await afterPaint();
-      await rerender([...new Set([origin.columnId, columnId])]);
+      stale.add(origin.columnId).add(columnId);
+      // Wartet schon der nächste Schritt dieser Karte, würde ein Rerender sie zurücksetzen.
+      if (!queue.pending(taskId)) {
+        const ids = [...stale];
+        stale.clear();
+        await rerender(ids);
+      }
       const fresh = cardOf(taskId);
       if (focus === 'link') /** @type {HTMLElement | null} */ (fresh?.querySelector('a'))?.focus();
       else if (focus === 'menu') /** @type {HTMLElement | null} */ ((fresh?.querySelector('.card-menu-btn') ?? fresh?.querySelector('a')))?.focus();

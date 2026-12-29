@@ -6,6 +6,7 @@ import { t, plural } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
+import { notify } from '../ui/notify.js';
 import { attachInputFilter } from '../ui/input-filter.js';
 import { isDuplicateColumn } from './label-logic.js';
 import { reportStorageError } from '../app/storage-notice.js';
@@ -18,11 +19,17 @@ const NAME_MAX = 40;
 export function initColumns({ board, controller, repo, root = document }) {
   /** @param {string} id */
   const colOf = (id) => controller.getColumns().find((/** @type {any} */ c) => c.id === id);
-  /** @param {any} e */
-  function fail(e) {
-    if (!reportStorageError(e)) toast(t('column.error.save'));
-    controller.reload();
+  /** @param {any} e Erfüllt nach dem Neuladen, damit der Fokus danach gesetzt werden kann. */
+  async function fail(e) {
+    // Sitzungsablauf meldet die Anmeldung selbst (AUTH-14).
+    if (e?.code === 'UNAUTHENTICATED') return;
+    if (e?.code === 'NOT_FOUND') notify(t('server.gone.column'));
+    else if (!reportStorageError(e)) toast(t('column.error.save'));
+    await controller.reload();
   }
+
+  /** Fokus auf das Spaltenmenü; ist die Spalte fremd gelöscht, auf das der ersten. @param {string} id */
+  const refocus = (id) => controller.focusColumnMenu(colOf(id) ? id : controller.getColumns()[0]?.id);
 
   /** Dialog-Gerüst: Titel, Inhalt, Fußzeile mit Abbrechen und Bestätigen. */
   /** @param {string} id */
@@ -85,8 +92,8 @@ export function initColumns({ board, controller, repo, root = document }) {
         await repo.columns.update(id, { version: col.version, title });
         await controller.settled();
         announce(t('column.announce.renamed', { name: title }));
-      } catch (error) { fail(error); }
-      controller.focusColumnMenu(id);
+      } catch (error) { await fail(error); }
+      refocus(id);
     });
     openDialog(renameDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
     input.select();
@@ -119,8 +126,8 @@ export function initColumns({ board, controller, repo, root = document }) {
       try {
         await repo.columns.update(id, { version: col.version, wipLimit: raw === '' ? null : n });
         await controller.settled();
-      } catch (error) { fail(error); }
-      controller.focusColumnMenu(id);
+      } catch (error) { await fail(error); }
+      refocus(id);
     });
     openDialog(wipDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
     input.select();
@@ -171,8 +178,8 @@ export function initColumns({ board, controller, repo, root = document }) {
         toast(all.length
           ? plural('column.toast.deleted', all.length, { name: col.title, target: targetCol?.title ?? '' })
           : t('column.toast.deletedEmpty', { name: col.title }));
-      } catch (error) { fail(error); }
-      controller.focusColumnMenu(target ?? controller.getColumns()[0]?.id);
+      } catch (error) { await fail(error); }
+      refocus(target ?? controller.getColumns()[0]?.id);
     });
     openDialog(deleteDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
     /** @type {HTMLElement | null} */ (form.querySelector('[data-keep]'))?.focus();
@@ -188,8 +195,8 @@ export function initColumns({ board, controller, repo, root = document }) {
       await repo.moveColumn(id, dir === 'left' ? { beforeId: cols[j].id, version: cols[i].version } : { afterId: cols[j].id, version: cols[i].version });
       await controller.settled();
       announce(t('column.announce.moved', { name: cols[i].title, n: j + 1, m: cols.length }));
-    } catch (error) { fail(error); }
-    controller.focusColumnMenu(id);
+    } catch (error) { await fail(error); }
+    refocus(id);
   }
 
   /** @param {string} id */
@@ -198,8 +205,8 @@ export function initColumns({ board, controller, repo, root = document }) {
     try {
       await repo.setDoneColumn(col?.isDone ? null : id);
       await controller.settled();
-    } catch (error) { fail(error); }
-    controller.focusColumnMenu(id);
+    } catch (error) { await fail(error); }
+    refocus(id);
   }
 
   function closeAdd() {
@@ -234,7 +241,7 @@ export function initColumns({ board, controller, repo, root = document }) {
         await controller.settled();
         /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${created.id}"] h2`))?.focus();
         announce(t('column.announce.created', { name: title }));
-      } catch (error) { fail(error); }
+      } catch (error) { await fail(error); }
       busy = false;
     });
     form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); } });

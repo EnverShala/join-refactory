@@ -114,8 +114,11 @@ export function initMoveMenu({ board, controller }) {
     else if (dirKey === 'up') to = { columnId: origin.columnId, index: origin.index - 1 };
     else if (dirKey === 'down') to = { columnId: origin.columnId, index: origin.index + 1 };
     if (!to) return;
-    await mover.applyMove(id, to, { origin, source: 'menu', focus: keepFocus ? 'menu' : 'keep' });
-    await cb?.();
+    // Nach einem Fehlschlag läuft cb schon vor der Meldung, damit der Hinweis im Dialog stehen bleibt.
+    let refreshed = false;
+    const onRollback = async () => { refreshed = true; await cb?.(); };
+    await mover.applyMove(id, to, { origin, source: 'menu', focus: keepFocus ? 'menu' : 'keep', onRollback });
+    if (!refreshed) await cb?.();
   });
 
   board.addEventListener('click', (e) => {

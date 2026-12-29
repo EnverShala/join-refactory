@@ -187,8 +187,8 @@ Plans:
 
 **Wave 3**
 
-- [ ] 11-05-PLAN.md — Fehlerpfade Löschen/Undo/Speichern in Task-Dialog, Archiv, Quick-Add, Anhängen, Kontakten
-- [ ] 11-07-PLAN.md — Anhangs-Routen: roher Upload, Body-Limit, Magic Bytes, Anzahl, geschützte Auslieferung
+- [x] 11-05-PLAN.md — Fehlerpfade Löschen/Undo/Speichern in Task-Dialog, Archiv, Quick-Add, Anhängen, Kontakten
+- [x] 11-07-PLAN.md — Anhangs-Routen: roher Upload, Body-Limit, Magic Bytes, Anzahl, geschützte Auslieferung
 
 **Wave 4**
 
@@ -282,7 +282,7 @@ Plans:
 | 8. Server-Fundament | v2.0 | 6/6 | Complete   | 2026-12-24 |
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
-| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 5/14 | In Progress|  |
+| 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 7/14 | In Progress|  |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

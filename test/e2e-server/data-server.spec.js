@@ -78,7 +78,8 @@ async function makeImport({ column, label, email }) {
   ];
   const labels = [rec({ name: label, color: 'cyan' }), rec({ name: `Neu ${MARK}`, color: 'amber' })];
   const contacts = [
-    rec({ name: `Ich selbst ${MARK}`, email: 'selbst@example.test', phone: '' }),
+    // Nur ein eigener Kontakt mit der Konto-E-Mail wird zusammengeführt (Review CR-01).
+    rec({ name: `Ich selbst ${MARK}`, email: userA.email, phone: '' }),
     rec({ name: `Doppelt ${MARK}`, email, phone: '' }),
   ];
   const tasks = columns.map((col, i) => rec({

@@ -620,6 +620,25 @@ test('CR-01 (Iteration 2): spätes Unteraufgaben-Ergebnis schreibt nicht in den 
   expect(storedA.subtasks.map((s) => s.done)).toEqual([true]);
 });
 
+test('WR-02 (Iteration 3): spätes Unteraufgaben-Ergebnis im wieder geöffneten Dialog lässt den Fokus auf dem Titel', async () => {
+  await muteFeed();
+  const task = await createTask(`Fokus ${RUN}`, { subtasks: [{ title: `Schritt ${RUN}`, done: false }] });
+  await open(`/board?task=${task.id}`);
+  const held = await holdPatch(task.id);
+  await taskDialog().locator('[data-subtask-toggle]').check();
+  await held.entered;
+  await b.page.keyboard.press('Escape');
+  await expect(taskDialog()).toBeHidden();
+  await b.page.locator(`[data-task-id="${task.id}"] a`).click();
+  await expect(taskDialog().locator('#task-dialog-title')).toBeFocused();
+  await expect(taskDialog().locator('[data-subtask-toggle]')).not.toBeChecked();
+
+  expect((await held.release()).status()).toBe(200);
+  // Positives Signal: Die Ansicht hat den eigenen Stand übernommen.
+  await expect(taskDialog().locator('[data-subtask-toggle]')).toBeChecked();
+  await expect(taskDialog().locator('#task-dialog-title')).toBeFocused();
+});
+
 test('Archiv: "Rückgängig" nach endgültigem Löschen ist im Dialog bedienbar und endet mit ihm', async () => {
   const task = await createTask(`Archiv ${RUN}`);
   await apiAs(a, 'PATCH', `/api/tasks/${task.id}`, { archived: true, version: task.version });

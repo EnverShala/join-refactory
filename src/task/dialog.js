@@ -126,8 +126,22 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     return { labels, contacts };
   }
 
-  /** live: false, sobald die aufrufende Sitzung abgelöst ist; dann weder rendern noch wieder öffnen (CR-01). */
-  async function renderView(/** @type {any} */ task, /** @type {HTMLElement | undefined} */ trigger, focusSel = '#task-dialog-title', live = () => true) {
+  /** Stabiler Selektor für das fokussierte Element im Dialog, damit es ein Neurendern übersteht (WR-02). */
+  function focusKey() {
+    const el = dialog.contains(document.activeElement) ? document.activeElement : null;
+    for (const name of ['data-action', 'data-subtask-toggle']) {
+      const value = el?.getAttribute(name);
+      if (value) return `[${name}="${CSS.escape(value)}"]`;
+    }
+    return el?.id ? `#${CSS.escape(el.id)}` : null;
+  }
+
+  /**
+   * live: false, sobald die aufrufende Sitzung abgelöst ist; dann weder rendern noch wieder öffnen (CR-01).
+   * focusSel null: Übernahme ohne Nutzeraktion. Fokus und stehender Hinweis bleiben, der Fokus wird
+   * nur auf das gleiche Element gesetzt, wenn das Neurendern ihn verloren hat (WR-02, WCAG 3.2.2).
+   */
+  async function renderView(/** @type {any} */ task, /** @type {HTMLElement | undefined} */ trigger, /** @type {string | null} */ focusSel = '#task-dialog-title', live = () => true) {
     const [cols, { labels, contacts }] = await Promise.all([columns(), lookups()]);
     if (!live()) return false;
     const column = cols.find((/** @type {any} */ c) => c.id === task.columnId);
@@ -154,14 +168,17 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'move-task', 'aria-haspopup': 'menu' }, icon('move-right'), t('move.open')),
         column?.isDone ? h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'archive-task' }, icon('archive'), t('archive.action')) : null,
         h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete'))));
+    const keep = focusSel === null ? { key: focusKey(), notice: dialog.querySelector('[data-notice]'), remote: state.notifiedRemote } : null;
     state.task = task;
     state.base = task.version;
     state.created = undefined;
     state.columnId = task.columnId;
     frame('view', task.title, body);
+    if (keep?.notice) { dialog.querySelector('.dialog-header')?.after(keep.notice); state.notifiedRemote = keep.remote; }
     show(trigger);
     await mountAttachments('view', task.id);
-    /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
+    if (focusSel !== null) /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
+    else if (!dialog.contains(document.activeElement)) /** @type {HTMLElement | null} */ ((keep?.key && dialog.querySelector(keep.key)) || title())?.focus();
     return true;
   }
 
@@ -415,9 +432,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   async function adoptLate(/** @type {any} */ task) {
     if (!task || !dialog.open || state.mode !== 'view' || state.task?.id !== task.id) return false;
     if (!(task.version > (state.task.version ?? 0))) return false;
-    const now = bindSession();
-    const action = dialog.contains(document.activeElement) ? document.activeElement?.getAttribute('data-action') : null;
-    return renderView(task, undefined, action ? `[data-action="${action}"]` : '[data-action="edit-task"]', now.alive);
+    // Ohne Nutzeraktion: Fokus und stehende Hinweise bleiben (WR-02).
+    return renderView(task, undefined, null, bindSession().alive);
   }
 
   async function persist(/** @type {HTMLFormElement} */ form, retry = true) {

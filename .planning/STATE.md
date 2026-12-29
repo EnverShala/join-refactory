@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
 status: planning
-stopped_at: Phase 14 context gathered
-last_updated: "2026-12-29T22:16:54.262Z"
+stopped_at: Phase 14 UI-SPEC approved
+last_updated: "2026-12-29T22:21:58.795Z"
 last_activity: 2026-12-29
 progress:
   total_phases: 7
@@ -137,9 +137,9 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-29T22:16:54.230Z
-Stopped at: Phase 14 context gathered
-Resume file: .planning/phases/14-h-rtung-und-abnahme/14-CONTEXT.md
+Last session: 2026-12-29T22:21:58.776Z
+Stopped at: Phase 14 UI-SPEC approved
+Resume file: .planning/phases/14-h-rtung-und-abnahme/14-UI-SPEC.md
 
 ## Operator Next Steps
 

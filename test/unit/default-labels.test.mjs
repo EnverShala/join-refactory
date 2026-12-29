@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { DEFAULT_LABEL_IDS, ensureDefaultLabels } from '../../src/app/default-labels.js';
 import { isUuid } from '../../src/data/schema.js';
 

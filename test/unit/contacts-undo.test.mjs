@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { deleteContact, undoDelete, isSelf, updateContact } from '../../src/app/contacts/actions.js';
 
 async function setup() {

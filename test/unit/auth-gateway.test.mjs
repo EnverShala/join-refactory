@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { LocalAuthGateway, deleteDatabaseWait } from '../../src/app/auth/local-gateway.js';
-import { createMemoryRegistry } from '../../src/app/auth/registry.js';
+import { createMemoryRegistry } from '../../src/app/auth/memory-registry.js';
 import { SESSION_KEY } from '../../src/app/auth/session.js';
 
 const fakeStore = () => {

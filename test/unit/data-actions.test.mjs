@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository, seedDefaultColumns } from '../../src/data/index.js';
+import { seedDefaultColumns } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { resetAccountData } from '../../src/app/data-actions.js';
 import { clearBackupPrefs, readLastExport, readSnooze, shouldRemind, snoozeReminder, writeLastExport } from '../../src/app/backup-prefs.js';
 

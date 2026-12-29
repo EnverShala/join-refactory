@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { seedDemo } from '../../src/app/demo/seed.js';
 import de from '../../src/app/demo/demo-de.js';
 import en from '../../src/app/demo/demo-en.js';

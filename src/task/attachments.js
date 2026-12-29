@@ -5,6 +5,8 @@ import { t } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { processImage, ImageError, MAX_IMAGES } from './image-pipeline.js';
 import { openLightbox } from './lightbox.js';
+import { createId } from '../data/schema.js';
+import { isExists } from '../data/create-once.js';
 
 /** @typedef {{ name: string, code: 'size' | 'type' | 'limit' | 'save' }} AttachmentFailure */
 
@@ -26,7 +28,8 @@ function failureCode(error) {
  * @param {{ repo: any, taskId: string | null, mode: 'view' | 'form', scope: import('./object-url-scope.js').ObjectUrlScope, host: HTMLElement }} o
  */
 export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
-  /** @type {{ id: string | null, name: string, blob: Blob, url: string }[]} */
+  /** uploadId: feste id für das Hochladen neuer Bilder (idempotente Wiederholung). */
+  /** @type {{ id: string | null, uploadId?: string, name: string, blob: Blob, url: string }[]} */
   let items = [];
   /** @type {string[]} */
   /** @type {{ id: string, name: string }[]} */
@@ -94,7 +97,7 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
         const out = await processImage(file, { existingCount: items.length, pendingCount: 0 });
         // Erneute Prüfung nach dem await, damit das Limit nie überschritten wird (WR-03).
         if (items.length >= MAX_IMAGES) throw new ImageError('limit');
-        items.push({ id: null, name: out.name, blob: out.blob, url: scope.create(out.blob) });
+        items.push({ id: null, uploadId: createId(), name: out.name, blob: out.blob, url: scope.create(out.blob) });
         row.removeAttribute('aria-busy');
         row.textContent = t('attach.added', { name: out.name }) + (out.wasGif ? ` ${t('attach.gif')}` : '');
         announce(row.textContent);
@@ -151,7 +154,15 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
         }
       }
       for (const it of items.filter((x) => !x.id)) {
-        try { await repo.attachments.create({ taskId: id, name: it.name, blob: it.blob }); } catch (error) { fail(it.name, error); }
+        // Feste id je Bild: Eine Wiederholung nach Timeout erzeugt kein zweites Bild.
+        const uploadId = it.uploadId ?? createId();
+        try {
+          await repo.attachments.create({ id: uploadId, taskId: id, name: it.name, blob: it.blob });
+          it.id = uploadId;
+        } catch (error) {
+          if (isExists(error)) it.id = uploadId;
+          else fail(it.name, error);
+        }
       }
       return failed;
     },

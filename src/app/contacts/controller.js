@@ -7,7 +7,8 @@ import { toast } from '../../ui/toast.js';
 import { announce } from '../../ui/announcer.js';
 import { attachInputFilter } from '../../ui/input-filter.js';
 import { validate, showErrors, clearErrors, fromValidationError } from '../../ui/form-errors.js';
-import { isUuid, PHONE_RE } from '../../data/schema.js';
+import { createId, isUuid, PHONE_RE } from '../../data/schema.js';
+import { createOnce } from '../../data/create-once.js';
 import { ConflictError } from '../../data/errors.js';
 import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { reportStorageError } from '../storage-notice.js';
@@ -34,6 +35,8 @@ export async function initContacts({ repo, gateway, root }) {
   let selectedId = null;
   /** @type {string | null} */
   let editingId = null;
+  /** id des neuen Kontakts, einmal je Dialogsitzung (Wiederholung legt kein Duplikat an). */
+  let pendingId = '';
   /** version beim Öffnen des Dialogs, nie die der inzwischen neu geladenen Liste (kein stilles Überschreiben). */
   /** @type {number | undefined} */
   let baseVersion;
@@ -148,6 +151,7 @@ export async function initContacts({ repo, gateway, root }) {
   /** @param {any | null} c @param {HTMLElement} trigger */
   function openForm(c, trigger) {
     editingId = c?.id ?? null;
+    pendingId = c ? '' : createId();
     baseVersion = c?.version;
     lostTrigger = false;
     const self = !!c && c.id === selfId;
@@ -261,7 +265,7 @@ export async function initContacts({ repo, gateway, root }) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
       } else {
-        saved = await repo.contacts.create(data);
+        saved = await createOnce(repo.contacts, data, pendingId || createId());
       }
       // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
       snapshot = JSON.stringify(formFields());

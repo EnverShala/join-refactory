@@ -10,6 +10,8 @@ import { reportStorageError } from '../app/storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
 import { notify, clearDialogNotice } from '../ui/notify.js';
 import { createAttachmentEditor } from './attachments.js';
+import { createId } from '../data/schema.js';
+import { createOnce } from '../data/create-once.js';
 import { ObjectUrlScope } from './object-url-scope.js';
 import { renderTaskForm, readTaskForm, validateTaskForm, renderLabelFieldset } from './form.js';
 
@@ -20,7 +22,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('task-dialog'));
   dialog.classList.add('dialog');
   /** stored: gespeicherter Stand hinter einem wiederhergestellten Entwurf (Ziel beim Verwerfen). */
-  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any }} */
+  /** pendingId: id der neuen Aufgabe, einmal je Anlege-Sitzung (Wiederholung legt kein Duplikat an). */
+  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any, pendingId?: string }} */
   let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
   let busy = false;
   /** Spalte einer fremd gelöschten Aufgabe: Ihr Fokusziel verschwindet, beim Schließen neu setzen. */
@@ -152,6 +155,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     state.task = task;
     state.stored = null;
     state.columnId = columnId;
+    state.pendingId = task ? undefined : createId();
     frame(task ? 'edit' : 'create', t(task ? 'task.dialog.edit' : 'task.dialog.new'), form);
     state.snapshot = JSON.stringify(readTaskForm(form));
     show(trigger);
@@ -291,7 +295,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const data = readTaskForm(form);
     try {
       if (state.mode === 'create') {
-        const created = await repo.tasks.create({ ...data, columnId: state.columnId });
+        const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId());
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
         state.task = created;
         const failed = await commitAttachments(created.id);

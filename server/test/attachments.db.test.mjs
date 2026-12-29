@@ -154,6 +154,15 @@ describe('REST: Anhänge', { skip: await dbSkipReason() }, () => {
     assert.equal(cross.status, 403);
   });
 
+  test('Wiederholter Upload mit derselben id: 409 exists, kein zweites Bild', async () => {
+    const id = randomUUID();
+    assert.equal((await upload(ada, png(), 'image/png', { id })).status, 200);
+    const again = await upload(ada, png(), 'image/png', { id });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.error.reason, 'exists');
+    assert.equal(await count('attachments'), 1);
+  });
+
   test('Größenlimit: 2048 Bytes 200, 2049 und 4096 Bytes 413 QUOTA', async () => {
     assert.equal((await upload(small, png(2048))).status, 200);
     // 2049 passiert das Body-Limit (Reserve 1 KB) und scheitert an der harten Prüfung, 4096 schon davor

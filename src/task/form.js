@@ -157,7 +157,7 @@ export function renderTaskForm(task, { labels, contacts, selfId = null, edit = !
 
   const footer = h('div', { class: 'dialog-footer task-footer' },
     h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-action': 'discard' }, t(edit ? 'task.discard.edit' : 'task.discard.new')),
-    edit ? h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete')) : null,
+    edit ? h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), h('span', { class: 'task-delete-label' }, t('task.delete'))) : null,
     h('button', { type: 'submit', class: 'btn', 'data-variant': 'primary' }, t(edit ? 'task.save.edit' : 'task.save.new')));
 
   form.append(title, desc, h('div', { class: 'task-row' }, prio, due), people, labelSet, subs,

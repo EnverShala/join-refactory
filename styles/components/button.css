@@ -45,6 +45,10 @@
       color: var(--on-danger);
     }
 
+    &[data-tone="danger"] {
+      color: var(--urgent);
+    }
+
     &[data-variant="secondary"]:hover,
     &[data-variant="secondary"][data-demo="hover"],
     &[data-variant="ghost"]:hover,

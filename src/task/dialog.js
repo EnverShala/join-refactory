@@ -167,7 +167,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         h('button', { type: 'button', class: 'btn', 'data-variant': 'primary', 'data-action': 'edit-task' }, icon('pencil'), t('task.edit')),
         h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'move-task', 'aria-haspopup': 'menu' }, icon('move-right'), t('move.open')),
         column?.isDone ? h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'archive-task' }, icon('archive'), t('archive.action')) : null,
-        h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete'))));
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), h('span', { class: 'task-delete-label' }, t('task.delete')))));
     const keep = focusSel === null ? { key: focusKey(), notice: dialog.querySelector('[data-notice]'), remote: state.notifiedRemote } : null;
     state.task = task;
     state.base = task.version;

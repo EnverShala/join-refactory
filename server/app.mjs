@@ -7,7 +7,9 @@ import { createSessionCookie } from './auth/cookie.mjs';
 import { createPasswordHasher } from './auth/password.mjs';
 import { registerAuthRoutes } from './routes/auth.mjs';
 import { DEFAULT_META_KEYS, registerEntityRoutes } from './routes/entities.mjs';
+import { registerAttachmentRoutes, uploadLimit } from './routes/attachments.mjs';
 import { magicMatches } from '../src/data/export.js';
+import { ATTACHMENT_TYPES } from '../src/data/schema.js';
 import { apiError, notFound, onError } from './middleware/errors.mjs';
 import { createCsrf } from './middleware/csrf.mjs';
 import { AUTH_LIMITS, createRateLimiter, getClientIp } from './middleware/rate-limit.mjs';
@@ -16,6 +18,8 @@ import { createSessionMiddleware, createDefaultDeny } from './middleware/session
 export const HEALTH_TIMEOUT_MS = 2000;
 export const ENTITY_BODY_LIMIT = 256 * 1024;
 // '/*' trifft in Hono auch den Basispfad. Anhänge bekommen ein eigenes Limit.
+// Reserve über der Anhangsgröße; die exakte Grenze prüft die Upload-Route nach dem Einlesen.
+const UPLOAD_LIMIT_RESERVE = 1024;
 const ENTITY_PATHS = ['/api/tasks/*', '/api/columns/*', '/api/labels/*', '/api/contacts/*', '/api/meta/*'];
 
 /** Lehnt nach ms Millisekunden ab; der Timer wird in jedem Fall aufgeräumt. */
@@ -54,10 +58,14 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
     withHeaders(c.res);
   });
 
-  app.use('/api/*', createCsrf({ trustProxy: config.trustProxy, contentTypeExceptions: csrfContentTypeExceptions }));
-  // Kleines Limit nur für Auth-Routen; spätere Upload-Routen setzen eigene Limits
+  // Roher Bild-Upload ist die einzige feste Ausnahme von der JSON-Pflicht
+  const contentTypeExceptions = [{ pathPrefix: '/api/attachments', types: ATTACHMENT_TYPES }, ...csrfContentTypeExceptions];
+  app.use('/api/*', createCsrf({ trustProxy: config.trustProxy, contentTypeExceptions }));
+  // Kleines Limit nur für Auth-Routen; die Upload-Route setzt ihr eigenes Limit
   app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
   for (const path of ENTITY_PATHS) app.use(path, bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
+  app.use('/api/attachments', bodyLimit({ maxSize: uploadLimit(config) + UPLOAD_LIMIT_RESERVE, onError: (c) => apiError(c, 413, 'QUOTA') }));
+  app.use('/api/attachments/:id/restore', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/*', createSessionMiddleware({ store, cookie }));
   app.use('/api/*', createDefaultDeny());
 
@@ -73,6 +81,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
 
   registerAuthRoutes(app, app.deps);
   registerEntityRoutes(app, app.deps);
+  registerAttachmentRoutes(app, app.deps);
 
   app.notFound((c) => withHeaders(notFound(c)));
   app.onError((err, c) => withHeaders(onError(err, c)));

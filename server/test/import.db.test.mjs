@@ -120,6 +120,7 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
 
   test('der eigene Kontakt der Datei wird auf den Kontakt des Kontos abgebildet', async () => {
     const file = board();
+    file.contacts[0].email = 'ada@example.org';
     file.meta.selfContactId = file.contacts[0].id;
     const res = await post(await exportText(file));
     assert.equal(res.status, 200, JSON.stringify(res.body));
@@ -127,6 +128,18 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     const now = await snapshot();
     assert.equal(now.contacts.length, 1);
     for (const t of now.tasks) assert.deepEqual(t.assigneeIds, [ownContactId]);
+  });
+
+  test('der eigene Kontakt einer fremden Datei (andere E-Mail) bleibt ein eigener Kontakt', async () => {
+    const file = board();
+    file.meta.selfContactId = file.contacts[0].id;
+    const res = await post(await exportText(file));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.contacts, 1);
+    const now = await snapshot();
+    const grace = now.contacts.find((x) => x.email === 'grace@example.org');
+    assert.ok(grace);
+    for (const t of now.tasks) assert.deepEqual(t.assigneeIds, [grace.id]);
   });
 
   test('SVG-Anhang und falsche Magic Bytes werden komplett abgelehnt', async () => {

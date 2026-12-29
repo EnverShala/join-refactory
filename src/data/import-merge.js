@@ -70,10 +70,11 @@ function matchByName(incoming, existing, field, uuid) {
  * @param {{ columns: Rec[], labels: Rec[], contacts: Rec[], tasks: Rec[], attachments: Rec[], meta?: Rec }} file
  *   parseExport(...).data
  * @param {Current} current Stand des Boards
- * @param {{ ownContactId?: string | null, uuid?: () => string }} [opts] ownContactId aus der Sitzung
+ * @param {{ ownContactId?: string | null, ownEmail?: string | null, uuid?: () => string }} [opts]
+ *   ownContactId und ownEmail aus der Sitzung, nie aus der Datei
  * @returns {ImportPlan}
  */
-export function planImport(file, current, { ownContactId = null, uuid = () => crypto.randomUUID() } = {}) {
+export function planImport(file, current, { ownContactId = null, ownEmail = null, uuid = () => crypto.randomUUID() } = {}) {
   const columns = matchByName([...file.columns].sort(byOrder), [...current.columns].sort(byOrder), 'title', uuid);
   const lastColumn = current.columns.reduce((max, c) => (c.order > max ? c.order : max), '');
   const columnKeys = keysBetween(lastColumn || null, null, columns.added.length);
@@ -82,7 +83,11 @@ export function planImport(file, current, { ownContactId = null, uuid = () => cr
 
   const labels = matchByName(file.labels, current.labels, 'name', uuid);
 
-  const selfId = ownContactId ? file.meta?.selfContactId : undefined;
+  // Nur zusammenführen, wenn der eigene Kontakt der Datei dieselbe E-Mail wie das Konto trägt.
+  // Sonst stammt die Datei von jemand anderem, und dessen Zuweisungen dürfen nicht hierher wandern.
+  const selfFile = ownContactId ? file.contacts.find((c) => c.id === file.meta?.selfContactId) : undefined;
+  const ownKey = emailKey(ownEmail);
+  const selfId = selfFile && ownKey && emailKey(selfFile.email) === ownKey ? selfFile.id : undefined;
   const knownEmails = new Set(current.contacts.map((c) => emailKey(c.email)).filter(Boolean));
   /** @type {Map<string, string>} */
   const contactIds = new Map();
@@ -91,7 +96,7 @@ export function planImport(file, current, { ownContactId = null, uuid = () => cr
   let selfMapped = false;
   let sameEmail = 0;
   for (const c of file.contacts) {
-    if (ownContactId && c.id === selfId) {
+    if (ownContactId && selfId && c.id === selfId) {
       contactIds.set(c.id, ownContactId);
       selfMapped = true;
       continue;

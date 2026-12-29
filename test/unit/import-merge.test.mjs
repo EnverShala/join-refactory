@@ -143,7 +143,7 @@ test('selfContactId: eigener Kontakt wird abgebildet, nicht dupliziert, assignee
     tasks: [task(F(4), F(1), 'a0', { assigneeIds: [F(2), B(1), F(3)] })],
     meta: { selfContactId: F(2) },
   });
-  const r = plan(f, board({ contacts: [own] }), { ownContactId: B(1) });
+  const r = plan(f, board({ contacts: [own] }), { ownContactId: B(1), ownEmail: ' Ich@Example.org ' });
   assert.equal(r.selfMapped, true);
   assert.deepEqual(r.contacts.map((c) => c.name), ['Ben']);
   assert.equal(r.counts.contacts, 1);
@@ -162,6 +162,22 @@ test('selfContactId: ohne ownContactId oder ohne selfContactId keine Abbildung',
     const r = plan(file({ ...data, meta }), board(), { ownContactId });
     assert.equal(r.selfMapped, false);
     assert.equal(r.contacts.length, 1);
+    assert.deepEqual(r.tasks[0].assigneeIds, [r.contacts[0].id]);
+  }
+});
+
+test('selfContactId: fremde Datei (andere E-Mail) wird nicht dem eigenen Konto zugeordnet', () => {
+  const own = contact(B(1), 'Ben', 'ben@example.org');
+  const f = file({
+    columns: [column(F(1), 'Offen', 'a0')],
+    contacts: [contact(F(2), 'Anna', 'anna@example.org')],
+    tasks: [task(F(3), F(1), 'a0', { assigneeIds: [F(2)] })],
+    meta: { selfContactId: F(2) },
+  });
+  for (const ownEmail of ['ben@example.org', null, '']) {
+    const r = plan(f, board({ contacts: [own] }), { ownContactId: B(1), ownEmail });
+    assert.equal(r.selfMapped, false);
+    assert.deepEqual(r.contacts.map((c) => c.name), ['Anna']);
     assert.deepEqual(r.tasks[0].assigneeIds, [r.contacts[0].id]);
   }
 });

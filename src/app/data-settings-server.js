@@ -107,7 +107,7 @@ function buildImportDialog(dialog) {
 
 /**
  * Datei wählen, Vorschau gegen den aktuellen Stand, ausdrücklich bestätigen (D-09, D-10).
- * @param {{ repo: any, account: { contactId?: string | null }, dialog: HTMLDialogElement, trigger: () => HTMLElement }} ctx
+ * @param {{ repo: any, account: { contactId?: string | null, email?: string }, dialog: HTMLDialogElement, trigger: () => HTMLElement }} ctx
  */
 function initImport({ repo, account, dialog, trigger }) {
   buildImportDialog(dialog);
@@ -164,7 +164,7 @@ function initImport({ repo, account, dialog, trigger }) {
       let plan;
       try {
         const [snapshot, { planImport }] = await Promise.all([repo.snapshot(), import('../data/import-merge.js')]);
-        plan = planImport(parsed.data, snapshot, { ownContactId: account.contactId });
+        plan = planImport(parsed.data, snapshot, { ownContactId: account.contactId, ownEmail: account.email });
       } catch (err) {
         console.error(err);
         if (current !== generation) return;

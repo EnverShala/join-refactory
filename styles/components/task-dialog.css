@@ -37,6 +37,8 @@
 
   .task-fieldset {
     display: grid;
+    /* Eingaben mit Eigenbreite dürfen die Spalte bei 320 px nicht aufweiten. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-sm);
     min-inline-size: 0;
     margin: 0;
@@ -126,6 +128,7 @@
 
     input {
       flex: 1;
+      min-inline-size: 0;
       min-block-size: var(--target);
     }
   }
@@ -139,34 +142,46 @@
     .pre { white-space: pre-wrap; }
   }
 
+  /* Deckende Leiste, Ränder und kompakte Form kommen von .dialog-footer (dialog.css). */
   .task-footer {
-    position: sticky;
-    /* Sticky bezieht sich auf die Content-Box des Dialogs: Padding ausgleichen, damit die Leiste bündig am Rand sitzt. */
-    inset-block-end: calc(-1 * var(--space-lg));
-    display: flex;
-    flex-wrap: wrap;
     margin-block-start: auto;
-    justify-content: flex-end;
-    gap: var(--space-sm);
-    padding-block: var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
-    padding-inline: var(--space-lg);
-    margin-inline: calc(-1 * var(--space-lg));
-    margin-block-end: calc(-1 * var(--space-lg));
-    background: var(--surface-solid);
-    border-block-start: 1px solid var(--line);
-
-    @media (max-height: 480px) {
-      position: static;
-    }
-
-    @media (forced-colors: active) {
-      background: Canvas;
-      border-block-start-color: CanvasText;
-    }
   }
 
-  .task-dialog {
-    scroll-padding-block-end: calc(var(--target) + 2 * var(--space-md));
+  /* Schmal: "Löschen" (und "Archivieren") als Icon-Button; der Text bleibt wie .visually-hidden der zugängliche Name. */
+  @media (max-width: 400px) {
+    /* Vier Aktionen (Erledigt-Spalte): Die beiden Text-Buttons brauchen die Breite ihrer dekorativen Icons. */
+    .task-footer:has(> [data-action="archive-task"]) {
+      gap: var(--space-xs);
+
+      > .btn {
+        padding-inline: var(--space-xs);
+      }
+
+      > .btn:is([data-action="edit-task"], [data-action="move-task"]) > .icon {
+        display: none;
+      }
+    }
+
+    .task-footer > .btn:is([data-action="delete-task"], [data-action="archive-task"]) {
+      position: relative;
+      flex: none;
+      inline-size: var(--target-touch);
+      block-size: var(--target-touch);
+      padding: 0;
+    }
+
+    .task-delete-label,
+    .task-archive-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   .attach-empty {

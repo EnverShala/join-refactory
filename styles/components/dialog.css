@@ -6,6 +6,10 @@
     inline-size: min(560px, calc(100vw - 2 * var(--space-md)));
     max-block-size: calc(100dvh - 2 * var(--space-md));
     overflow: auto;
+    /* Fokussierte Felder bleiben über dem klebenden Fuß (WCAG 2.4.11); Höhe misst dialog-metrics.js. */
+    scroll-padding-block-end: var(--dialog-foot-h, 0px);
+    /* Restausgleich beim Einfügen eines Hinweises (notify.js), bewusst ohne Transition. */
+    translate: 0 var(--notice-shift, 0px);
     opacity: 0;
     transition:
       opacity var(--dur-slow) var(--ease),
@@ -54,7 +58,44 @@
     justify-content: end;
     gap: var(--space-sm);
     position: sticky;
-    inset-block-end: 0;
+    /* Sticky bezieht sich auf die Content-Box des Dialogs: Padding ausgleichen, damit die Leiste bündig am Rand sitzt. */
+    inset-block-end: calc(-1 * var(--space-lg));
+    padding-block: var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
+    padding-inline: var(--space-lg);
+    margin-inline: calc(-1 * var(--space-lg));
+    margin-block-end: calc(-1 * var(--space-lg));
+    background: var(--surface-solid);
+    border-block-start: 1px solid var(--line);
+
+    @media (forced-colors: active) {
+      background: Canvas;
+      border-block-start-color: CanvasText;
+    }
+  }
+
+  /* Kompakter Fuß: eine Zeile, die Toast-Region behält ihre eigene (toast.css). Doppelte Klasse, damit .task-footer nicht gewinnt. */
+  @media (max-width: 640px) {
+    .dialog .dialog-footer {
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-block: var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom));
+      padding-inline: var(--space-md);
+    }
+
+    .dialog-footer > .btn,
+    .task-footer > .btn {
+      flex: 1 1 0;
+      min-inline-size: 0;
+      min-block-size: var(--target-touch);
+      padding-inline: var(--space-sm);
+      text-align: center;
+    }
+  }
+
+  @media (max-height: 480px) {
+    .dialog .dialog-footer {
+      position: static;
+    }
   }
 
   /* Server-Hinweis im Dialog bleibt beim Scrollen sichtbar. */
@@ -64,14 +105,25 @@
     z-index: 3;
     background: var(--surface-solid);
     margin-block-end: var(--space-md);
+  }
 
-    @media (max-height: 500px) {
-      position: static;
-    }
+  .dialog-body > .dialog-notice {
+    margin-block-end: 0;
   }
 
   .dialog:has(.dialog-notice) {
     scroll-padding-block-start: var(--notice-h, 0px);
+  }
+
+  /* Auf kleinen Viewports steht der Hinweis im Fluss und verdeckt nichts (D-21). */
+  @media (max-height: 700px), (max-width: 640px) {
+    .dialog-notice {
+      position: static;
+    }
+
+    .dialog:has(.dialog-notice) {
+      scroll-padding-block-start: 0;
+    }
   }
 
   .notice-title {

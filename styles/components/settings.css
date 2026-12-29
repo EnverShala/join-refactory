@@ -29,8 +29,6 @@
     & .btn { flex: none; }
   }
 
-  .btn[data-tone="danger"] { color: var(--urgent); }
-
   .note {
     display: flex;
     gap: var(--space-sm);

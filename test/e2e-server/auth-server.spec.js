@@ -199,7 +199,8 @@ test('Abmelden mit bereits ungültiger Sitzung leitet beim ersten Klick zum Logi
   // Logout ist öffentlich (Review WR-02): auch ohne gültige Sitzung 204 samt Clear-Site-Data.
   const res = await logout;
   expect(res.status()).toBe(204);
-  expect(res.headers()['clear-site-data']).toBe('"cache"');
+  // headers() blendet sicherheitsrelevante Header aus, allHeaders() nicht.
+  expect((await res.allHeaders())['clear-site-data']).toBe('"cache"');
   await expect(p).toHaveURL(/\/login$/);
   expect(await markers(p)).toEqual([null, null]);
   await c.close();

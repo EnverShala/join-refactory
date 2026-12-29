@@ -6,6 +6,7 @@ import { cookieFrom, post, signup, truncateAuth } from './helpers/auth.mjs';
 import { resetDb } from './helpers/pg-repo.mjs';
 
 const OK = { name: 'Max', email: 'max@example.de', password: 'geheim123' };
+const json = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('Eigener Kontakt je Konto (DB)', { skip: await dbSkipReason() }, () => {
   let db;
@@ -70,5 +71,65 @@ describe('Eigener Kontakt je Konto (DB)', { skip: await dbSkipReason() }, () => 
     assert.equal(login.status, 200);
     assert.equal((await login.json()).user.contactId, user.contactId);
     assert.equal((await (await call('/api/auth/me')).json()).user.contactId, user.contactId);
+  });
+
+  const state = async (user) => {
+    const [u] = await sql`select name from users where id = ${user.id}`;
+    const [k] = await sql`select name, version from contacts where id = ${user.contactId}`;
+    return { userName: u.name, contactName: k?.name, version: k?.version, log: (await logFor(user.contactId)).length };
+  };
+  const rename = async (call, name) => {
+    const res = await call('/api/auth/me', json('PATCH', { name }));
+    assert.equal(res.status, 200);
+    return (await res.json()).user;
+  };
+
+  test('PATCH me mit neuem Namen ändert den Kontakt in genau einer Version', async () => {
+    const { user, call } = await register({ ...OK, name: 'Alt' });
+    const answer = await rename(call, '  Neu ');
+    assert.deepEqual(answer, { id: user.id, name: 'Neu', email: OK.email, contactId: user.contactId });
+    assert.deepEqual(await state(user), { userName: 'Neu', contactName: 'Neu', version: 2, log: 2 });
+  });
+
+  test('PATCH me ohne Namensänderung: keine Versionserhöhung, kein change_log-Eintrag', async () => {
+    const { user, call } = await register();
+    await rename(call, OK.name);
+    assert.deepEqual(await state(user), { userName: 'Max', contactName: 'Max', version: 1, log: 1 });
+  });
+
+  test('Client-Reihenfolge: Kontakt speichern, dann PATCH me ergibt genau eine Kontaktänderung', async () => {
+    const { user, call } = await register();
+    const saved = await call(`/api/contacts/${user.contactId}`, json('PATCH', { name: 'Zweit', version: 1 }));
+    assert.equal(saved.status, 200);
+    await rename(call, 'Zweit');
+    assert.deepEqual(await state(user), { userName: 'Zweit', contactName: 'Zweit', version: 2, log: 2 });
+  });
+
+  test('Kontakt trägt den Namen schon: nur users.name wird geschrieben', async () => {
+    const { user, call } = await register({ ...OK, name: 'Alt' });
+    await sql`update contacts set name = 'Neu' where id = ${user.contactId}`;
+    const before = await state(user);
+    await rename(call, 'Neu');
+    assert.deepEqual(await state(user), { ...before, userName: 'Neu' });
+  });
+
+  test('Konto ohne Kontakt: PATCH me ändert nur users.name', async () => {
+    const { user, call } = await register();
+    await sql`update users set contact_id = null where id = ${user.id}`;
+    const before = await contacts();
+    const answer = await rename(call, 'Neu');
+    assert.equal(answer.contactId, null);
+    assert.equal(answer.name, 'Neu');
+    assert.deepEqual(await contacts(), before);
+  });
+
+  test('Ziel kommt nur aus der Sitzung, Zusatzfelder im Body wirken nicht', async () => {
+    const other = await register({ ...OK, name: 'Fremd', email: 'fremd@example.de' });
+    const { user, call } = await register();
+    const res = await call('/api/auth/me', json('PATCH', { name: 'Neu', id: other.user.id, contactId: other.user.contactId, email: 'x@y.de' }));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).user.email, OK.email);
+    assert.equal((await state(user)).contactName, 'Neu');
+    assert.deepEqual(await state(other.user), { userName: 'Fremd', contactName: 'Fremd', version: 1, log: 1 });
   });
 });

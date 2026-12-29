@@ -295,7 +295,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const data = readTaskForm(form);
     try {
       if (state.mode === 'create') {
-        const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId());
+        // Kam der erste Versuch an, zieht createOnce die aktuellen Eingaben als Update nach (Review WR-01).
+        // state.task trägt dann den gespeicherten Stand, damit ein Versionskonflikt den Konfliktpfad nimmt.
+        const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId(), {
+          immutable: ['columnId'],
+          onExists: (stored) => { state.task = stored; },
+        });
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
         state.task = created;
         const failed = await commitAttachments(created.id);
@@ -329,7 +334,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         await board.reload();
         state.columnId = board.getColumns()[0]?.id ?? state.columnId;
         notify(t('server.gone.column'));
-      } else if (isName(error, 'ConflictError') && repo.remote && state.mode === 'edit') {
+      } else if (isName(error, 'ConflictError') && repo.remote && (state.mode === 'edit' || state.task)) {
         // Formular bleibt; mit der neuen Basis-Version überschreibt erneutes Speichern bewusst.
         state.task = await repo.tasks.get(state.task.id).catch(() => ({ ...state.task, version: err.currentVersion ?? state.task.version }));
         state.stored = null;

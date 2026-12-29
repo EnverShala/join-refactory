@@ -28,3 +28,52 @@ test('createOnce: andere Fehler werden weitergereicht', async () => {
   const api = { create: async () => { throw boom; }, get: async () => assert.fail('get unerwartet') };
   await assert.rejects(() => createOnce(api, {}, ID), (e) => e === boom);
 });
+
+test('createOnce: Timeout, Formular geändert, erneut speichern, neue Werte gespeichert (Review WR-01)', async () => {
+  const repo = new Repository(new MemoryEngine());
+  const timeout = Object.assign(new Error('timeout'), { code: 'NETWORK' });
+  let lost = true;
+  // Erster Versuch kommt an, die Antwort geht verloren.
+  const api = {
+    create: async (/** @type {any} */ input) => {
+      const rec = await repo.contacts.create(input);
+      if (lost) { lost = false; throw timeout; }
+      return rec;
+    },
+    get: (/** @type {string} */ id) => repo.contacts.get(id),
+    update: (/** @type {string} */ id, /** @type {any} */ patch) => repo.contacts.update(id, patch),
+  };
+  await assert.rejects(() => createOnce(api, { name: 'Kim', phone: '' }, ID), (e) => e === timeout);
+  /** @type {any} */
+  let seen = null;
+  const saved = await createOnce(api, { name: 'Kim Neu', phone: '0123' }, ID, { onExists: (s) => { seen = s; } });
+  assert.equal(seen?.name, 'Kim');
+  assert.equal(saved.name, 'Kim Neu');
+  assert.equal(saved.phone, '0123');
+  assert.equal(saved.version, 2);
+  const list = await repo.contacts.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'Kim Neu');
+});
+
+test('createOnce: immutable Felder fehlen im Update, Version kommt vom gespeicherten Stand', async () => {
+  /** @type {any[]} */
+  const calls = [];
+  const api = {
+    create: async () => { throw Object.assign(new Error('exists'), { code: 'CONFLICT', reason: 'exists' }); },
+    get: async () => ({ id: ID, version: 7, title: 'alt', columnId: 'c1' }),
+    update: async (/** @type {string} */ id, /** @type {any} */ patch) => { calls.push([id, patch]); return { id, ...patch }; },
+  };
+  await createOnce(api, { title: 'neu', columnId: 'c2', version: 1, id: 'x' }, ID, { immutable: ['columnId'] });
+  assert.deepEqual(calls, [[ID, { title: 'neu', version: 7 }]]);
+});
+
+test('createOnce: Versionskonflikt beim Nachziehen wird weitergereicht', async () => {
+  const conflict = new ConflictError('tasks', ID, { currentVersion: 3 });
+  const api = {
+    create: async () => { throw new ConflictError('tasks', ID, { reason: 'exists' }); },
+    get: async () => ({ id: ID, version: 2 }),
+    update: async () => { throw conflict; },
+  };
+  await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => e === conflict);
+});

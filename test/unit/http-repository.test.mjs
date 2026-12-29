@@ -308,6 +308,37 @@ describe('HttpRepository', () => {
     assert.ok(f.calls.length < 1 + snap.attachments.length);
   });
 
+  test('importMerge: Rohtext an POST /api/import, langes Limit, Zahlen aus data', async (t) => {
+    const counts = { tasks: 12, contacts: 3, columns: 2, labels: 1, attachments: 4 };
+    const { f, repo } = setup([envelope(counts)]);
+    const timer = t.mock.method(globalThis, 'setTimeout');
+    const text = '{"format":"join-export"}';
+    const pending = repo.importMerge(text, 'u-1');
+    assert.equal(timer.mock.calls[0].arguments[1], 300000);
+    assert.deepEqual(await pending, counts);
+    const { url, init } = f.calls[0];
+    assert.equal(url, '/api/import?importId=u-1');
+    assert.equal(init.method, 'POST');
+    assert.equal(init.body, text);
+    assert.equal(init.headers['content-type'], 'application/json');
+  });
+
+  test('importMerge: 413 QUOTA, 422 VALIDATION, 409 CONFLICT, 429 mit status', async () => {
+    const cases = [[413, 'QUOTA'], [422, 'VALIDATION'], [409, 'CONFLICT'], [429, 'STORAGE_UNAVAILABLE']];
+    for (const [status, code] of cases) {
+      const { repo } = setup([reply(status, null)]);
+      await assert.rejects(repo.importMerge('{}', 'u-1'), { code, status, remote: true });
+    }
+  });
+
+  test('linkedContactIds: GET /api/contacts/linked liefert ids, Fehler werden weitergereicht', async () => {
+    const { f, repo } = setup([reply(200, { ids: [ID, OTHER] }), reply(503, null)]);
+    assert.deepEqual(await repo.linkedContactIds(), [ID, OTHER]);
+    assert.equal(f.calls[0].url, '/api/contacts/linked');
+    assert.equal(f.calls[0].init.method, 'GET');
+    await assert.rejects(repo.linkedContactIds(), { code: 'STORAGE_UNAVAILABLE', remote: true });
+  });
+
   test('replaceAll, clearAll, attachments.restore: unsupported', async () => {
     const { f, repo } = setup([reply(200, {})]);
     for (const fn of [() => repo.replaceAll({}), () => repo.clearAll(), () => repo.attachments.restore({})]) {

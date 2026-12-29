@@ -14,14 +14,15 @@ import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { guard, isBusy } from '../../ui/busy.js';
 import { reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
+import { selfContactId } from '../self-contact.js';
 import { groupContacts } from './group.js';
 import { hueFor, initials } from './avatar.js';
 import { deleteContact, undoDelete, updateContact } from './actions.js';
 
 const mobile = () => window.matchMedia('(max-width: 860px)').matches;
 
-/** @param {{ repo: any, gateway: any, root: Document }} ctx */
-export async function initContacts({ repo, gateway, root }) {
+/** @param {{ repo: any, gateway: any, account?: any, root: Document }} ctx */
+export async function initContacts({ repo, gateway, account, root }) {
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (root.getElementById(id));
   const wrap = /** @type {HTMLElement} */ (root.querySelector('.contacts'));
   const listEl = /** @type {HTMLElement} */ (root.querySelector('.contact-list'));
@@ -76,7 +77,7 @@ export async function initContacts({ repo, gateway, root }) {
 
   async function load() {
     contacts = await repo.contacts.list();
-    selfId = (await repo.meta.get('selfContactId')) ?? null;
+    selfId = await selfContactId(repo, account);
   }
 
   function renderList() {
@@ -298,7 +299,7 @@ export async function initContacts({ repo, gateway, root }) {
     try {
       let saved;
       if (target) {
-        saved = await updateContact(repo, target, { ...data, version: baseVersion });
+        saved = await updateContact(repo, target, { ...data, version: baseVersion }, { account });
         if (self) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
@@ -432,7 +433,7 @@ export async function initContacts({ repo, gateway, root }) {
     const neighbourId = neighbour?.getAttribute('data-id') ?? null;
     let snap;
     try {
-      snap = await deleteContact(repo, id);
+      snap = await deleteContact(repo, id, { account });
     } catch (err) {
       if (/** @type {any} */ (err)?.code !== 'NOT_FOUND') { reportFailure(err); return; }
       await showWithout(neighbourId).catch(reportFailure);
@@ -528,7 +529,7 @@ export async function initContacts({ repo, gateway, root }) {
     applying = (async () => {
       let list, self;
       try {
-        [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+        [list, self] = await Promise.all([repo.contacts.list(), selfContactId(repo, account)]);
       } catch (error) {
         // Der Feed ist schon weitergerückt: retryPending() holt den Stand im nächsten Abruf nach (WR-02).
         if (gated && round === applyRound) deferred = true;
@@ -537,7 +538,7 @@ export async function initContacts({ repo, gateway, root }) {
       // Eine neuere Runde hat den frischeren Stand. Ein laufender eigener Schreibvorgang sperrt mit (D-05).
       if (round !== applyRound) return;
       deferred = gated && (isBusy(submitBtn) || !applyGate());
-      if (!deferred) swapContacts(list, self ?? null);
+      if (!deferred) swapContacts(list, self);
     })();
     return applying;
   }

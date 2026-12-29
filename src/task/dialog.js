@@ -7,6 +7,7 @@ import { openDialog } from '../ui/dialog.js';
 import { toast, reattachToastRegion } from '../ui/toast.js';
 import { guard, isBusy } from '../ui/busy.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
+import { selfContactId } from '../app/self-contact.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
 import { notify, clearDialogNotice } from '../ui/notify.js';
@@ -19,8 +20,8 @@ import { renderTaskForm, readTaskForm, validateTaskForm, renderLabelFieldset } f
 
 const isName = (/** @type {any} */ e, /** @type {string} */ n) => e?.name === n || e?.code === n.replace('Error', '').toUpperCase();
 
-/** @param {{ repo: any, board: any, root?: Document, labelsDialog?: { open: (t?: HTMLElement) => Promise<void> } }} ctx */
-export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
+/** @param {{ repo: any, board: any, account?: any, root?: Document, labelsDialog?: { open: (t?: HTMLElement) => Promise<void> } }} ctx */
+export function initTaskDialog({ repo, board, account, root = document, labelsDialog }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('task-dialog'));
   dialog.classList.add('dialog');
   /** stored: gespeicherter Stand hinter einem wiederhergestellten Entwurf (Ziel beim Verwerfen). */
@@ -78,7 +79,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   }
 
   const columns = async () => repo.columns.list();
-  const selfId = async () => (await repo.meta.get('selfContactId').catch(() => null)) ?? null;
+  const selfId = () => selfContactId(repo, account);
   const title = () => /** @type {HTMLElement} */ (dialog.querySelector('#task-dialog-title'));
 
   function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {

@@ -9,7 +9,7 @@ bootPage({
   async onReady({ account, gateway }) {
     const repo = await openPageRepository(account);
     const sync = await primeSync(repo, 'contacts');
-    const contacts = await initContacts({ repo, gateway, root: document });
+    const contacts = await initContacts({ repo, gateway, account, root: document });
     if (sync) {
       sync.attach(contacts);
       window.joinSync = sync;

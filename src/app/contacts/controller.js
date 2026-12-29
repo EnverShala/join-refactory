@@ -198,6 +198,8 @@ export async function initContacts({ repo, gateway, account, root }) {
   /** Formular mit dem Stand eines Kontakts füllen (null: neuer Kontakt). @param {any | null} c */
   function fillForm(c) {
     const self = !!c && c.id === selfId;
+    // Mit Konto verknüpft (auch fremd): E-Mail fest, Name in der Kontogrenze; der Server erzwingt es.
+    const lock = self || (!!c && linked.has(c.id));
     clearErrors(form);
     form.reset();
     phoneFilter.reset();
@@ -205,9 +207,13 @@ export async function initContacts({ repo, gateway, account, root }) {
     f.name.value = c?.name ?? '';
     f.email.value = c?.email ?? '';
     f.phone.value = c?.phone ?? '';
-    f.name.maxLength = self ? 60 : 80;
-    f.email.readOnly = self;
-    $('c-email-note').hidden = !self;
+    f.name.maxLength = lock ? 60 : 80;
+    f.email.readOnly = lock;
+    const note = $('c-email-note');
+    note.hidden = !lock;
+    const noteKey = self ? 'contacts.emailReadonly' : 'contacts.emailReadonlyLinked';
+    note.dataset.i18n = noteKey;
+    note.textContent = t(noteKey);
     $('contact-dialog-title').textContent = t(c ? 'contacts.dialog.edit' : 'contacts.dialog.new');
     $('c-submit-label').textContent = t(c ? 'contacts.save' : 'contacts.create');
     snapshot = JSON.stringify(formFields());
@@ -300,9 +306,10 @@ export async function initContacts({ repo, gateway, account, root }) {
     const target = editingId;
     const f = /** @type {any} */ (form.elements);
     const self = target !== null && target === selfId;
+    const lock = self || (target !== null && linked.has(target));
     const values = { 'c-name': f.name.value.trim(), 'c-email': f.email.value.trim(), 'c-phone': f.phone.value.trim() };
     const errors = validate(values, {
-      'c-name': ['required', ['maxLength', self ? 60 : 80]],
+      'c-name': ['required', ['maxLength', lock ? 60 : 80]],
       'c-email': ['required', 'email'],
     });
     if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });

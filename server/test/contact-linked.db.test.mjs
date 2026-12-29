@@ -58,6 +58,30 @@ describe('Verknüpfte Kontakte: Löschschutz und Liste (DB)', { skip: await dbSk
     assert.equal(res.body.data.version, 2);
   });
 
+  test('E-Mail eines verknüpften Kontakts ändern: 409 CONTACT_LINKED, gleiche E-Mail bleibt erlaubt', async () => {
+    const logBefore = await count('change_log');
+    for (const user of [bob, ada]) {
+      const res = await call(user, 'PATCH', `/api/contacts/${adaContact}`, { email: 'neu@example.org', version: 1 });
+      assert.equal(res.status, 409, JSON.stringify(res.body));
+      assert.equal(res.body.error.code, 'CONTACT_LINKED');
+    }
+    assert.equal(await count('change_log'), logBefore);
+    assert.equal((await call(ada, 'GET', `/api/contacts/${adaContact}`)).body.email, 'ada@example.org');
+    const same = await call(bob, 'PATCH', `/api/contacts/${adaContact}`, { email: ' Ada@Example.org ', phone: '1', version: 1 });
+    assert.equal(same.status, 200, JSON.stringify(same.body));
+  });
+
+  test('Name eines verknüpften Kontakts ändern: wird in den Kontonamen gespiegelt', async () => {
+    const res = await call(bob, 'PATCH', `/api/contacts/${adaContact}`, { name: 'Ada Lovelace', version: 1 });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((await (await ada('/api/auth/me')).json()).user.name, 'Ada Lovelace');
+    const tooLong = await call(bob, 'PATCH', `/api/contacts/${adaContact}`, { name: 'x'.repeat(61), version: 2 });
+    assert.equal(tooLong.status, 422, JSON.stringify(tooLong.body));
+    assert.equal(tooLong.body.error.code, 'VALIDATION');
+    assert.equal((await (await ada('/api/auth/me')).json()).user.name, 'Ada Lovelace');
+    assert.equal((await call(ada, 'GET', `/api/contacts/${adaContact}`)).body.name, 'Ada Lovelace');
+  });
+
   test('unverknüpften Kontakt löschen wie bisher, mit Undo-Eintrag', async () => {
     const kim = await freeContact();
     const res = await call(bob, 'DELETE', `/api/contacts/${kim.id}`);

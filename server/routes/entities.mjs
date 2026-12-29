@@ -3,10 +3,12 @@
 // Versionen und Ereignisse liegen im Repository. Fehler werden geworfen (onError).
 // Zugriffsschutz übernehmen Sitzungs- und Default-deny-Middleware.
 import { randomUUID } from 'node:crypto';
+import { pwLen } from '../../src/app/auth/password.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../src/data/errors.js';
 import { Repository } from '../../src/data/repository.js';
 import { isUuid } from '../../src/data/schema.js';
 import { COLUMNS, fromRow } from '../db/mappers.mjs';
+import { normEmail } from '../auth/email.mjs';
 import { PgEngine } from '../db/pg-engine.mjs';
 import { consumeUndo, isUndoUsed, loadUndo, writeUndo } from '../db/undo-store.mjs';
 import { apiError, readJson } from '../middleware/errors.mjs';
@@ -122,9 +124,26 @@ function readSnapshot({ sql, metaKeys }) {
   }));
 }
 
+/**
+ * Invarianten verknüpfter Kontakte (D-05) in derselben Tx wie das Update, gleich wer ändert:
+ * Die E-Mail bleibt die Konto-E-Mail (sonst 409 CONTACT_LINKED), ein neuer Name wird in users.name
+ * gespiegelt und muss dafür die Kontogrenze von 60 Zeichen einhalten. Jeder Wurf rollt zurück.
+ * @param {any} tx @param {any} contact @param {'readwrite'|'readonly'} mode
+ */
+async function syncLinkedAccount(tx, contact, mode) {
+  if (mode !== 'readwrite' || !isUuid(contact?.id)) return;
+  const [user] = await tx`select id, name, email_norm from users where contact_id = ${contact.id}`;
+  if (!user) return;
+  if (normEmail(contact.email ?? '') !== user.email_norm) throw new ConflictError('contacts', contact.id, { reason: 'linked' });
+  const name = String(contact.name).trim();
+  if (name === user.name) return;
+  if (pwLen(name) > 60) throw invalid('name', 'too_long');
+  await tx`update users set name = ${name} where id = ${user.id}`;
+}
+
 /** Schreibzugriff ausführen und als { data, events } beantworten. */
-async function write(c, deps, fn) {
-  const { repo, events } = makeRequestRepo(c, deps);
+async function write(c, deps, fn, { inTx } = {}) {
+  const { repo, events } = makeRequestRepo(c, deps, { inTx });
   const data = await fn(repo);
   return c.json({ data, events });
 }
@@ -208,7 +227,8 @@ export function registerEntityRoutes(app, deps) {
 
     app.patch(`${base}/:id`, async (c) => {
       const body = await readObject(c);
-      return write(c, deps, (repo) => repo[entity].update(c.req.param('id'), body));
+      const inTx = entity === 'contacts' ? syncLinkedAccount : undefined;
+      return write(c, deps, (repo) => repo[entity].update(c.req.param('id'), body), { inTx });
     });
 
     app.delete(`${base}/:id`, async (c) => {

@@ -222,6 +222,7 @@ export default Object.freeze({
   'contacts.phone': 'Telefon',
   'contacts.optional': 'Optional',
   'contacts.emailReadonly': 'Die E-Mail-Adresse deines Kontos kann hier nicht geändert werden.',
+  'contacts.emailReadonlyLinked': 'Dieser Kontakt gehört zu einem Konto. Seine E-Mail-Adresse kann hier nicht geändert werden.',
   'contacts.notGiven': 'Nicht angegeben',
   'contacts.you': '(Du)',
   'contacts.back': 'Zurück zu Kontakte',

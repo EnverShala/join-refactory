@@ -10,7 +10,8 @@ import { validate, showErrors, clearErrors, fromValidationError } from '../../ui
 import { createId, isUuid, PHONE_RE } from '../../data/schema.js';
 import { createOnce } from '../../data/create-once.js';
 import { ConflictError } from '../../data/errors.js';
-import { notify, clearDialogNotice } from '../../ui/notify.js';
+import { notify, clearDialogNotice, appendNoticeText } from '../../ui/notify.js';
+import { guard, isBusy } from '../../ui/busy.js';
 import { reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
 import { groupContacts } from './group.js';
@@ -44,13 +45,37 @@ export async function initContacts({ repo, gateway, root }) {
   let baseVersion;
   /** Formularwerte beim Öffnen; '' gilt immer als ungespeichert (wiederhergestellter Entwurf). */
   let snapshot = '';
-  let busy = false;
+  /** Zähler der Dialogsitzungen: späte Antworten dürfen keinen neu geöffneten Dialog verändern. */
+  let formSession = 0;
+  /** id einer fremd gelöschten eigenen Anlage, zählt nie als vergebene E-Mail (IN-10). */
+  let previousPendingId = '';
+  /** version aus dem letzten Konflikt, nur "erneut anwenden" nutzt sie (D-10). */
+  /** @type {number | null} */
+  let conflictVersion = null;
+  /** Fremde version, die im offenen Dialog schon gemeldet wurde (D-07). */
+  let reportedVersion = 0;
+  /** Stehender Fremd-Hinweis ohne den Satz zum Verwerfen (noch keine Eingaben). */
+  /** @type {Element | null} */
+  let awaitingHint = null;
+  /** Sperre für fremde Änderungen, setzt die Sync-Schicht (D-05). */
+  let applyGate = () => true;
+  let deferred = false;
+  let applyRound = 0;
+  /** @type {Promise<void>} */
+  let applying = Promise.resolve();
+  let focusMessage = '';
+  /** Hervorgehobene ids mit Ablauf-Timer, übersteht ein Neurendern (D-08). */
+  /** @type {Map<string, ReturnType<typeof setTimeout>>} */
+  const highlights = new Map();
   /** Die Liste wurde bei offenem Dialog neu gerendert: Der Auslöser des Dialogs ist nicht mehr im DOM. */
   let lostTrigger = false;
+  const submitBtn = /** @type {HTMLElement} */ (form.querySelector('[type="submit"]'));
+  /** Speichern und Löschen werden gemeinsam gesperrt (D-13). */
+  const busyTargets = () => [submitBtn, detailEl.querySelector('.btn[data-variant="danger"]')].filter((b) => b !== null);
   const phoneFilter = attachInputFilter(/** @type {HTMLInputElement} */ (form.elements.namedItem('phone')), { rule: 'phone', hintKey: 'input.filter.phone' });
 
   const rowFor = (/** @type {string | null} */ id) =>
-    id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${id}"]`)) : null;
+    id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${CSS.escape(id)}"]`)) : null;
 
   async function load() {
     contacts = await repo.contacts.list();
@@ -69,7 +94,7 @@ export async function initContacts({ repo, gateway, root }) {
       for (const c of g.items) {
         const name = h('span', { class: 'contact-name' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
         const a = h('a', {
-          class: 'contact-row', href: `?contact=${c.id}`, 'data-id': c.id, 'aria-controls': 'contact-detail',
+          class: highlights.has(c.id) ? 'contact-row is-remote-changed' : 'contact-row', href: `?contact=${c.id}`, 'data-id': c.id, 'aria-controls': 'contact-detail',
           'aria-current': c.id === selectedId ? 'true' : false,
         },
         h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'data-size': 40, 'aria-hidden': 'true' }, initials(c.name)),
@@ -91,19 +116,19 @@ export async function initContacts({ repo, gateway, root }) {
       detailEl.append(h('p', { class: 'empty-title' }, t('contacts.select')));
       return;
     }
-    const mail = h('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@') }, c.email);
+    const mail = h('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@'), 'data-action': 'mail' }, c.email);
     const digits = String(c.phone ?? '').replace(/[^+0-9]/g, '');
-    const tel = digits ? h('a', { href: 'tel:' + digits }, c.phone) : null;
-    const back = h('button', { type: 'button', class: 'btn contact-back', 'data-variant': 'ghost' }, icon('chevron-left'), h('span', {}, t('contacts.back')));
+    const tel = digits ? h('a', { href: 'tel:' + digits, 'data-action': 'tel' }, c.phone) : null;
+    const back = h('button', { type: 'button', class: 'btn contact-back', 'data-variant': 'ghost', 'data-action': 'back' }, icon('chevron-left'), h('span', {}, t('contacts.back')));
     back.addEventListener('click', () => history.back());
-    const title = h('h2', { tabindex: '-1', id: 'contact-detail-title' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
-    const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary' }, icon('pencil'), h('span', {}, t('contacts.edit')));
+    const title = h('h2', { tabindex: '-1', id: 'contact-detail-title', 'data-action': 'title' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
+    const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'edit' }, icon('pencil'), h('span', {}, t('contacts.edit')));
     edit.addEventListener('click', () => openForm(c, edit));
     const actions = h('div', { class: 'contact-actions' }, edit);
     if (c.id === selfId) {
       actions.append(h('p', { class: 'field-hint' }, t('contacts.selfNote')));
     } else {
-      const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
+      const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
       del.addEventListener('click', () => remove(c.id));
       actions.append(del);
     }
@@ -150,13 +175,8 @@ export async function initContacts({ repo, gateway, root }) {
     return { name: String(f.name.value), email: String(f.email.value), phone: String(f.phone.value) };
   }
 
-  /** @param {any | null} c @param {HTMLElement} trigger */
-  function openForm(c, trigger) {
-    editingId = c?.id ?? null;
-    pendingId = c ? '' : createId();
-    pendingBase = 1;
-    baseVersion = c?.version;
-    lostTrigger = false;
+  /** Formular mit dem Stand eines Kontakts füllen (null: neuer Kontakt). @param {any | null} c */
+  function fillForm(c) {
     const self = !!c && c.id === selfId;
     clearErrors(form);
     form.reset();
@@ -171,13 +191,28 @@ export async function initContacts({ repo, gateway, root }) {
     $('contact-dialog-title').textContent = t(c ? 'contacts.dialog.edit' : 'contacts.dialog.new');
     $('c-submit-label').textContent = t(c ? 'contacts.save' : 'contacts.create');
     snapshot = JSON.stringify(formFields());
+  }
+
+  /** @param {any | null} c @param {HTMLElement} trigger */
+  function openForm(c, trigger) {
+    formSession += 1;
+    editingId = c?.id ?? null;
+    pendingId = c ? '' : createId();
+    previousPendingId = '';
+    pendingBase = 1;
+    conflictVersion = null;
+    reportedVersion = 0;
+    awaitingHint = null;
+    baseVersion = c?.version;
+    lostTrigger = false;
+    fillForm(c);
     openDialog(dialog, trigger);
-    f.name.focus();
+    /** @type {any} */ (form.elements).name.focus();
   }
 
   registerDraftProvider(() => {
     if (!dialog.open || JSON.stringify(formFields()) === snapshot) return null;
-    return { kind: 'contact', id: editingId, columnId: null, baseVersion: baseVersion ?? null, fields: formFields(), hadNewImages: false };
+    return { kind: 'contact', id: editingId, columnId: null, baseVersion: baseVersion ?? null, fields: formFields(), hadNewImages: false, pendingId: editingId ? null : pendingId || null };
   });
 
   /** Nach der Rückkehr von der Anmeldung (AUTH-14). Speichern prüft gegen die Basis-Version. */
@@ -196,6 +231,8 @@ export async function initContacts({ repo, gateway, root }) {
       }
     }
     openForm(current, rowFor(current?.id ?? null) ?? $('contact-new'));
+    // Dieselbe id wie vor der Anmeldung: eine angekommene Anlage wird nicht verdoppelt (IN-08).
+    if (!current && draft.pendingId && isUuid(draft.pendingId)) pendingId = draft.pendingId;
     const f = /** @type {any} */ (form.elements);
     f.name.value = String(draft.fields.name ?? '');
     // Beim eigenen Kontakt bleibt die Konto-E-Mail.
@@ -207,16 +244,6 @@ export async function initContacts({ repo, gateway, root }) {
   }
 
   $('contact-new').addEventListener('click', (e) => openForm(null, /** @type {HTMLElement} */ (e.currentTarget)));
-
-  /** aria statt disabled, damit der Fokus bleibt; Doppelklicks fängt das busy-Flag ab. */
-  function setBusy(/** @type {boolean} */ on) {
-    busy = on;
-    for (const btn of [form.querySelector('[type="submit"]'), detailEl.querySelector('.btn[data-variant="danger"]')]) {
-      for (const name of ['aria-busy', 'aria-disabled']) {
-        if (on) btn?.setAttribute(name, 'true'); else btn?.removeAttribute(name);
-      }
-    }
-  }
 
   dialog.addEventListener('close', () => {
     if (!lostTrigger) return;
@@ -238,12 +265,22 @@ export async function initContacts({ repo, gateway, root }) {
     target?.focus();
   }
 
-  form.addEventListener('submit', async (e) => {
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (busy) return;
+    save();
+  });
+
+  /** Ein Speicherlauf zur Zeit; weitere Aktivierungen werden ignoriert. */
+  function save() {
+    return guard(busyTargets(), runSave);
+  }
+
+  async function runSave() {
     clearErrors(form);
+    const session = formSession;
+    const target = editingId;
     const f = /** @type {any} */ (form.elements);
-    const self = editingId !== null && editingId === selfId;
+    const self = target !== null && target === selfId;
     const values = { 'c-name': f.name.value.trim(), 'c-email': f.email.value.trim(), 'c-phone': f.phone.value.trim() };
     const errors = validate(values, {
       'c-name': ['required', ['maxLength', self ? 60 : 80]],
@@ -251,19 +288,21 @@ export async function initContacts({ repo, gateway, root }) {
     });
     if (!PHONE_RE.test(values['c-phone'])) errors.push({ field: 'c-phone', code: 'phone' });
     const mail = values['c-email'].toLowerCase();
+    // Die eigene Anlage (auch nach Timeout angekommen) ist nie "vergeben" (IN-10).
+    const own = [target, pendingId, previousPendingId];
     const other = mail && !errors.some((x) => x.field === 'c-email')
-      ? contacts.find((c) => c.id !== editingId && c.id !== pendingId && String(c.email).trim().toLowerCase() === mail) : null;
+      ? contacts.find((c) => !own.includes(c.id) && String(c.email).trim().toLowerCase() === mail) : null;
     if (other) errors.push({ field: 'c-email', code: 'emailTaken' });
     if (errors.length) {
       showErrors(form, errors, other ? { messages: { 'c-email': t('contacts.error.emailTaken', { name: other.name }) } } : undefined);
       return;
     }
     const data = { name: values['c-name'], email: values['c-email'], phone: values['c-phone'] };
-    setBusy(true);
+    const sent = JSON.stringify(formFields());
     try {
       let saved;
-      if (editingId) {
-        saved = await updateContact(repo, editingId, { ...data, version: baseVersion });
+      if (target) {
+        saved = await updateContact(repo, target, { ...data, version: baseVersion });
         if (self) {
           try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
         }
@@ -271,10 +310,16 @@ export async function initContacts({ repo, gateway, root }) {
         // Kam die Anlage schon an, überschreibt das Nachziehen keine fremden Änderungen (Review WR-01).
         saved = await createOnce(repo.contacts, data, pendingId || createId(), { baseVersion: pendingBase });
       }
+      // Inzwischen ein neuer Dialog: nur die Liste nachziehen, ihn nicht anfassen.
+      if (session !== formSession) {
+        await reloadBehindDialog();
+        toast(t('toast.contactSaved'));
+        return;
+      }
       // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
-      snapshot = JSON.stringify(formFields());
+      snapshot = sent;
       await load();
-      if (editingId) {
+      if (target) {
         selectedId = saved.id;
       } else if (!mobile()) {
         selectedId = saved.id;
@@ -285,31 +330,50 @@ export async function initContacts({ repo, gateway, root }) {
       wrap.dataset.view = selectedId && mobile() ? 'detail' : 'list';
       clearDialogNotice(dialog);
       lostTrigger = false;
-      await new Promise((r) => {
-        dialog.addEventListener('close', () => setTimeout(r, 0), { once: true });
-        dialog.close();
-      });
+      // Während der Anfrage kann der Dialog schon geschlossen worden sein.
+      if (dialog.open) {
+        await new Promise((r) => {
+          dialog.addEventListener('close', () => setTimeout(r, 0), { once: true });
+          dialog.close();
+        });
+      }
       await refocusRow(saved.id);
       toast(t('toast.contactSaved'));
-      announce(t('toast.contactSaved'));
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
-      if (anyErr?.code === 'VALIDATION') showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
-      else await saveFailed(err);
-    } finally { setBusy(false); }
-  });
+      if (anyErr?.code === 'VALIDATION' && session === formSession) showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
+      else await saveFailed(err, session);
+    }
+  }
 
-  /** Dialog und Eingaben bleiben; erst neu laden, dann melden (UI-SPEC §4). */
-  async function saveFailed(/** @type {any} */ err) {
+  /**
+   * Dialog und Eingaben bleiben; erst neu laden, dann melden (UI-SPEC §7a).
+   * Die Basis-Version bleibt: Erneutes Speichern ohne Wahl überschreibt nie (D-10).
+   * @param {any} err @param {number} session
+   */
+  async function saveFailed(err, session) {
     try {
       if (err instanceof ConflictError) {
         await reloadBehindDialog();
-        // Neue Basis: Erneutes Speichern überschreibt bewusst, der Hinweis sagt es.
-        baseVersion = contacts.find((c) => c.id === editingId)?.version ?? baseVersion;
-        // Schon angelegter neuer Kontakt: wie im Bearbeiten-Modus überschreibt erneutes Speichern bewusst.
-        const pending = !editingId && pendingId ? contacts.find((c) => c.id === pendingId) : undefined;
-        if (pending) pendingBase = pending.version;
-        notify(t((editingId || pending) && err.reason === 'version' ? 'server.conflict.contact' : 'server.conflict.generic'));
+        const current = session === formSession && dialog.open;
+        if (err.reason === 'gone') {
+          // Nur bewusstes erneutes Speichern legt neu an, unter neuer id (IN-11).
+          if (current) {
+            previousPendingId = pendingId;
+            pendingId = createId();
+            pendingBase = 1;
+          }
+          notify(t('server.gone.contact'));
+        } else if (current && err.reason === 'version' && (editingId || contacts.some((c) => c.id === pendingId))) {
+          conflictVersion = err.currentVersion ?? null;
+          notify(t('server.conflict.contact'), {
+            title: t('conflict.title'),
+            actions: [
+              { label: t('conflict.reapply'), onSelect: reapply },
+              { label: t('conflict.load'), onSelect: loadCurrent },
+            ],
+          });
+        } else notify(t('server.conflict.generic'));
       } else if (err?.code === 'NOT_FOUND') {
         await reloadBehindDialog();
         notify(t('server.gone.contact'));
@@ -317,18 +381,58 @@ export async function initContacts({ repo, gateway, root }) {
     } catch (error) { reportFailure(error); }
   }
 
-  function reportFailure(/** @type {any} */ err) {
-    if (!reportStorageError(err)) toast(t('error.generic'));
+  /** Bewusstes Überschreiben: die aktuellen Formularwerte auf dem fremden Stand speichern. */
+  async function reapply() {
+    const session = formSession;
+    let version = conflictVersion;
+    if (version === null) {
+      try {
+        version = (await repo.contacts.get(editingId ?? pendingId)).version;
+      } catch (err) {
+        await saveFailed(err, session);
+        return;
+      }
+    }
+    if (session !== formSession || !dialog.open || isBusy(submitBtn)) return;
+    if (editingId) baseVersion = version;
+    else pendingBase = /** @type {number} */ (version);
+    await save();
   }
 
-  async function remove(/** @type {string} */ id) {
-    if (busy) return;
+  /** Eingaben durch den Serverstand ersetzen. */
+  async function loadCurrent() {
+    const session = formSession;
+    let current;
+    try {
+      current = await repo.contacts.get(editingId ?? pendingId);
+    } catch (err) {
+      if (/** @type {any} */ (err)?.code === 'NOT_FOUND') notify(t('server.gone.contact'), { role: 'status' });
+      else reportFailure(err);
+      return;
+    }
+    if (session !== formSession || !dialog.open) return;
+    editingId = current.id;
+    pendingId = '';
+    baseVersion = current.version;
+    fillForm(current);
+    /** @type {any} */ (form.elements).name.focus();
+    notify(t('conflict.loaded'), { role: 'status' });
+  }
+
+  function reportFailure(/** @type {any} */ err) {
+    if (!reportStorageError(err)) notify(t('error.generic'));
+  }
+
+  function remove(/** @type {string} */ id) {
+    return guard(busyTargets(), () => runRemove(id));
+  }
+
+  async function runRemove(/** @type {string} */ id) {
     const order = [...listEl.querySelectorAll('a.contact-row')];
     const idx = order.findIndex((a) => a.getAttribute('data-id') === id);
     const neighbour = /** @type {HTMLElement | undefined} */ (order[idx + 1] ?? order[idx - 1]);
     const neighbourId = neighbour?.getAttribute('data-id') ?? null;
     let snap;
-    setBusy(true);
     try {
       snap = await deleteContact(repo, id);
     } catch (err) {
@@ -336,7 +440,7 @@ export async function initContacts({ repo, gateway, root }) {
       await showWithout(neighbourId).catch(reportFailure);
       notify(t('server.gone.contact'));
       return;
-    } finally { setBusy(false); }
+    }
     await showWithout(neighbourId);
     toast(t('toast.contactDeleted'), {
       actionLabel: t('action.undo'),
@@ -375,15 +479,150 @@ export async function initContacts({ repo, gateway, root }) {
     renderList();
     applyUrl();
   }
-  repo.addEventListener('change', async (e) => {
-    if (!/** @type {CustomEvent} */ (e).detail?.remote) return;
-    const keep = /** @type {HTMLElement | null} */ (document.activeElement)?.closest?.('a.contact-row')?.getAttribute('data-id');
-    await refresh();
-    if (keep) rowFor(keep)?.focus();
+  /**
+   * Liste und Detail synchron tauschen; Fokus und Scroll bleiben (D-06).
+   * @param {any[]} list @param {string | null} self
+   */
+  function swapContacts(list, self) {
+    const active = /** @type {HTMLElement | null} */ (document.activeElement);
+    const activeRow = active && listEl.contains(active) ? active.closest('a.contact-row') : null;
+    const rowId = activeRow?.getAttribute('data-id') ?? null;
+    const detailKey = active && detailEl.contains(active) ? active.getAttribute('data-action') : null;
+    const order = [...listEl.querySelectorAll('a.contact-row')].map((el) => el.getAttribute('data-id'));
+    const scroll = { x: window.scrollX, y: window.scrollY, list: listEl.scrollTop, detail: detailEl.scrollTop };
+    const exists = (/** @type {string | null} */ id) => list.some((c) => c.id === id);
+    const selectedGone = selectedId !== null && !exists(selectedId);
+    const rowGone = rowId !== null && !exists(rowId);
+    const goneId = rowGone ? rowId : selectedId;
+
+    contacts = list;
+    selfId = self;
+    if (selectedGone) {
+      selectedId = null;
+      history.replaceState(null, '', location.pathname);
+      wrap.dataset.view = 'list';
+    }
+    renderList();
+    renderDetail();
+    // Der Auslöser eines offenen Dialogs ist jetzt nicht mehr im DOM.
+    if (dialog.open) lostTrigger = true;
+    if (selectedGone || rowGone) focusMessage = t('sync.focus.contactGone');
+
+    /** @type {HTMLElement | null} */
+    let target = null;
+    if (rowGone || (detailKey && selectedGone)) {
+      const at = order.indexOf(goneId);
+      const neighbour = [...order.slice(at + 1), ...order.slice(0, Math.max(at, 0)).reverse()].find((id) => exists(id));
+      target = rowFor(neighbour ?? null) ?? $('contact-new');
+    } else if (rowId) target = rowFor(rowId);
+    else if (detailKey) {
+      target = detailEl.querySelector(`[data-action="${CSS.escape(detailKey)}"]`) ?? detailEl.querySelector('h2');
+    }
+    target?.focus({ preventScroll: true });
+    listEl.scrollTop = scroll.list;
+    detailEl.scrollTop = scroll.detail;
+    window.scrollTo(scroll.x, scroll.y);
+  }
+
+  /** Zweiphasig: erst laden, dann Sperre prüfen, dann tauschen. @param {boolean} gated */
+  function applyRemote(gated) {
+    const round = ++applyRound;
+    applying = (async () => {
+      const [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+      // Eine neuere Runde hat den frischeren Stand. Ein laufender eigener Schreibvorgang sperrt mit (D-05).
+      if (round !== applyRound) return;
+      deferred = gated && (isBusy(submitBtn) || !applyGate());
+      if (!deferred) swapContacts(list, self ?? null);
+    })();
+    return applying;
+  }
+
+  repo.addEventListener('change', (e) => {
+    const { remote, entity } = /** @type {CustomEvent} */ (e).detail ?? {};
+    // '*': Wiederherstellung aus einem anderen Tab betrifft auch die Kontakte.
+    if (remote && (entity === 'contacts' || entity === '*')) applyRemote(true).catch(reportFailure);
   });
+
+  /** Fremde Änderung am Kontakt im offenen Dialog: nur hinweisen, nie den Inhalt anfassen (D-07). */
+  async function onRemoteChange(/** @type {Event} */ e) {
+    const { entity, ids = [], deleted = [], reset = false } = /** @type {CustomEvent} */ (e).detail ?? {};
+    const id = editingId;
+    if (entity !== 'contacts' || !dialog.open || !id) return;
+    const gone = () => notify(t('server.gone.contact'), { role: 'status' });
+    if (deleted.includes(id)) { gone(); return; }
+    if (!reset && !ids.includes(id)) return;
+    const session = formSession;
+    let current;
+    try {
+      current = await repo.contacts.get(id);
+    } catch (err) {
+      // Andere Fehler zeigt der Verbindungs-Banner, das Speichern prüft die Version ohnehin.
+      if (/** @type {any} */ (err)?.code === 'NOT_FOUND' && session === formSession && dialog.open) gone();
+      return;
+    }
+    if (session !== formSession || !dialog.open) return;
+    if (!(current.version > (baseVersion ?? 0)) || current.version === reportedVersion) return;
+    // Ein stehender Konflikt-Hinweis bietet die Wahl schon an.
+    if (dialog.querySelector('[data-notice="server"][role="alert"]')) return;
+    reportedVersion = current.version;
+    const dirty = JSON.stringify(formFields()) !== snapshot;
+    const notice = notify(t('sync.dialog.changedContact') + (dirty ? ` ${t('sync.dialog.discardHint')}` : ''), {
+      role: 'status',
+      focus: false,
+      actions: [{ label: t('conflict.load'), onSelect: loadCurrent }],
+    });
+    awaitingHint = dirty ? null : notice;
+  }
+  if (repo.remote) repo.addEventListener('remotechange', onRemoteChange);
+
+  // Erste Eingabe nach dem Hinweis: den Verlust nennen, bevor "Stand laden" verwerfen kann.
+  form.addEventListener('input', () => {
+    if (!awaitingHint?.isConnected || JSON.stringify(formFields()) === snapshot) return;
+    appendNoticeText(awaitingHint, t('sync.dialog.discardHint'));
+    awaitingHint = null;
+  });
+
+  /** @param {string[]} ids @param {number} [ms] */
+  function highlightRemote(ids, ms = 2000) {
+    for (const id of ids) {
+      clearTimeout(highlights.get(id));
+      highlights.set(id, setTimeout(() => {
+        highlights.delete(id);
+        rowFor(id)?.classList.remove('is-remote-changed');
+      }, ms));
+      rowFor(id)?.classList.add('is-remote-changed');
+    }
+  }
+
+  /** Einmal abholen; die Sync-Schicht verbindet die Meldung mit ihrer Sammelansage. */
+  function takeFocusMessage() {
+    const message = focusMessage;
+    focusMessage = '';
+    return message;
+  }
+
+  /** Liste und Detail neu laden. Mit gated wartet der Tausch auf die Sperre (Reset). */
+  function reloadAll({ gated = false } = {}) {
+    return applyRemote(gated);
+  }
+
+  /** @param {() => boolean} fn */
+  function setApplyGate(fn) {
+    applyGate = fn;
+  }
+
+  async function retryPending() {
+    if (deferred) await applyRemote(true);
+  }
+
+  /** Ende der laufenden Übernahme; Ladefehler meldet der jeweilige Auslöser. */
+  function settled() {
+    return applying.catch(() => {});
+  }
+
   document.addEventListener('localechange', () => { renderList(); renderDetail(); });
 
   await refresh();
   history.scrollRestoration = 'auto';
-  return { restoreDraft };
+  return { restoreDraft, highlightRemote, takeFocusMessage, reloadAll, setApplyGate, retryPending, settled };
 }

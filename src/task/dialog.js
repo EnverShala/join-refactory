@@ -7,6 +7,7 @@ import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { notify } from '../ui/notify.js';
 import { createAttachmentEditor } from './attachments.js';
 import { ObjectUrlScope } from './object-url-scope.js';
 import { renderTaskForm, readTaskForm, validateTaskForm, renderLabelFieldset } from './form.js';
@@ -276,7 +277,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const lis = [...(root.querySelectorAll(`ul.cards[data-column-id="${task.columnId}"] li[data-task-id]`))];
     const index = Math.max(0, lis.findIndex((li) => li.getAttribute('data-task-id') === task.id));
     closeUi();
-    await board.deleteQueue.schedule({ id: task.id, version: task.version }).catch(reportStorageError);
+    await board.deleteQueue.schedule({ id: task.id, version: task.version }).catch(board.handleCommitError);
     await board.rerender();
     board.focusCardOrFallback(task.columnId, index);
     toast(t('toast.taskDeleted'), {
@@ -284,11 +285,20 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       onAction: async () => {
         if (!board.deleteQueue.undo(task.id)) return;
         await board.rerender();
+        try {
+          await repo.tasks.get(task.id);
+        } catch (error) {
+          // Inzwischen fremd gelöscht: nicht "wiederhergestellt" melden (UI-SPEC §3).
+          if (/** @type {any} */ (error)?.code !== 'NOT_FOUND') { reportStorageError(error); return; }
+          board.focusCardOrFallback(task.columnId, index);
+          notify(t('server.gone.task'));
+          return;
+        }
         /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${task.id}"] a`))?.focus();
         announce(t('toast.restored'));
       },
       onClose: (/** @type {string} */ reason) => {
-        if (reason !== 'action' && board.deleteQueue.pendingId() === task.id) board.deleteQueue.commit().catch(reportStorageError);
+        if (reason !== 'action' && board.deleteQueue.pendingId() === task.id) board.deleteQueue.commit().catch(board.handleCommitError);
       },
     });
   }

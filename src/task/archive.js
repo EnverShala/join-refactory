@@ -6,6 +6,7 @@ import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { notify } from '../ui/notify.js';
 import { createDeleteQueue } from './delete-queue.js';
 import { archiveTask, archiveAllDone, unarchive, restoreTask, sortArchived } from './archive-logic.js';
 
@@ -39,7 +40,8 @@ export function initArchive({ repo, board, root = document }) {
     if (focusAfter === 'row') {
       const rows = [...dialog.querySelectorAll('.archive-row')];
       const target = rows[Math.min(index, rows.length - 1)] ?? rows[index - 1];
-      /** @type {HTMLElement | null} */ ((target?.querySelector('button')) ?? dialog.querySelector('[data-archive-empty]'))?.focus();
+      /** @type {HTMLElement | null} */ (target?.querySelector('button') ?? dialog.querySelector('[data-archive-empty]')
+        ?? dialog.querySelector('#archive-dialog-title'))?.focus();
     }
   }
 
@@ -52,18 +54,41 @@ export function initArchive({ repo, board, root = document }) {
 
   async function afterChange() { await board.rerender(); }
 
+  const rowIndex = () => Math.max(0, [...dialog.querySelectorAll('.archive-row')]
+    .indexOf(/** @type {Element} */ (document.activeElement?.closest('.archive-row'))));
+
+  /** Board und offenes Archiv neu laden. Erst danach melden, sonst verwirft das Rendern den Hinweis. */
+  async function refresh(/** @type {number} */ index) {
+    await board.rerender().catch((/** @type {unknown} */ e) => console.error(e));
+    if (dialog.open) await render('row', index).catch((e) => console.error(e));
+  }
+
+  /**
+   * Abgelehnte Aktion (UI-SPEC §3): Fremdlöschung und Konflikt sichtbar melden, nie still scheitern.
+   * @param {any} error @param {{ index?: number, conflict?: string }} [o]
+   */
+  async function failed(error, { index = rowIndex(), conflict = 'server.conflict.generic' } = {}) {
+    const code = error?.code;
+    if (code === 'UNAUTHENTICATED') return;
+    await refresh(index);
+    if (code === 'NOT_FOUND') notify(t(error.entity === 'columns' ? 'server.gone.column' : 'server.gone.task'));
+    else if (code === 'CONFLICT') notify(t(conflict));
+    else reportStorageError(error);
+  }
+  const commitFailed = (/** @type {unknown} */ e) => failed(e, { conflict: 'server.delete.conflict' });
+
   async function doRestore(/** @type {HTMLElement} */ row) {
     const id = /** @type {string} */ (row.getAttribute('data-task-id'));
     const index = [...dialog.querySelectorAll('.archive-row')].indexOf(row);
-    const col = await doneColumn();
-    if (!col) return;
     try {
+      const col = await doneColumn();
+      if (!col) return;
       await restoreTask(repo, { id }, col.id);
       await afterChange();
       await render('row', index);
       toast(t('toast.restored'));
       announce(t('toast.restored'));
-    } catch (e) { reportStorageError(e); }
+    } catch (e) { await failed(e, { index }); }
   }
 
   async function doDelete(/** @type {HTMLElement} */ row) {
@@ -71,27 +96,39 @@ export function initArchive({ repo, board, root = document }) {
     const index = [...dialog.querySelectorAll('.archive-row')].indexOf(row);
     try {
       const task = await repo.tasks.get(id);
-      await queue.schedule({ id, version: task.version });
+      // Ein abgelehnter Commit der vorigen Löschung darf diese nicht abbrechen.
+      await queue.schedule({ id, version: task.version }).catch(commitFailed);
       await render('row', index);
       toast(t('toast.taskDeleted'), {
         actionLabel: t('action.undo'),
         onAction: async () => {
-          if (!queue.undo()) return;
-          await render();
+          if (!queue.undo(id)) return;
+          await board.rerender();
+          try {
+            await repo.tasks.get(id);
+          } catch (e) { await failed(e, { index }); return; }
+          await render('row', index);
           announce(t('toast.restored'));
         },
         onClose: (/** @type {string} */ reason) => {
-          if (reason !== 'action' && queue.pendingId() === id) queue.commit().catch(reportStorageError);
+          if (reason !== 'action' && queue.pendingId() === id) queue.commit().catch(commitFailed);
         },
       });
       announce(t('toast.taskDeleted'));
-    } catch (e) { reportStorageError(e); }
+    } catch (e) { await failed(e, { index }); }
   }
 
   function undoToast(/** @type {string} */ msg, /** @type {string[]} */ ids) {
     toast(msg, {
       actionLabel: t('action.undo'),
-      onAction: async () => { await unarchive(repo, ids); await afterChange(); announce(t('toast.restored')); },
+      onAction: async () => {
+        try {
+          const gone = await unarchive(repo, ids);
+          await afterChange();
+          if (gone) notify(t('server.gone.task'));
+          else announce(t('toast.restored'));
+        } catch (e) { await failed(e); }
+      },
     });
     announce(msg);
   }
@@ -105,7 +142,7 @@ export function initArchive({ repo, board, root = document }) {
       /** @type {HTMLDialogElement | null} */ (root.getElementById('task-dialog'))?.close();
       await afterChange();
       undoToast(t('archive.toast.one'), [id]);
-    } catch (e) { reportStorageError(e); }
+    } catch (e) { await failed(e); }
   }
 
   async function archiveDone(/** @type {Element} */ btn) {
@@ -113,11 +150,11 @@ export function initArchive({ repo, board, root = document }) {
     const col = await doneColumn();
     if (!col) return;
     try {
-      const { ok, failed } = await archiveAllDone(repo, col.id);
+      const { ok, failed: skipped } = await archiveAllDone(repo, col.id);
       await afterChange();
       if (ok.length) undoToast(ok.length === 1 ? t('archive.toast.one') : t('archive.toast.other', { n: ok.length }), ok);
-      if (failed) toast(t('task.error.conflict'));
-    } catch (e) { reportStorageError(e); }
+      if (skipped) notify(t(repo.remote ? 'server.conflict.generic' : 'task.error.conflict'));
+    } catch (e) { await failed(e); }
   }
 
   dialog.addEventListener('click', (e) => {
@@ -131,7 +168,7 @@ export function initArchive({ repo, board, root = document }) {
   });
   dialog.addEventListener('close', () => {
     if (new URLSearchParams(location.search).has('archive')) setUrl(false, true);
-    queue.commit().catch(reportStorageError);
+    queue.commit().catch(commitFailed);
     dialog.replaceChildren();
   });
   root.addEventListener('click', (e) => {

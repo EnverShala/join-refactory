@@ -7,6 +7,7 @@ import { announce, announceQueued } from '../ui/announcer.js';
 import { positionMenu } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { notify } from '../ui/notify.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
 import { wipState, wipCrossed } from './wip-logic.js';
@@ -103,6 +104,16 @@ export async function initBoard({ repo, root }) {
     const links = [...(colEl(columnId)?.querySelectorAll('ul.cards a') ?? [])];
     const target = /** @type {HTMLElement | undefined} */ (links[Math.min(index, links.length - 1)]);
     (target ?? /** @type {HTMLElement | null} */ (colEl(columnId)?.querySelector('[data-quick-open]')))?.focus();
+  }
+
+  /** Abgelehnter Lösch-Commit: gleiche Meldung für Toast-Pfad und visibilitychange (UI-SPEC §3). */
+  async function handleCommitError(/** @type {any} */ error) {
+    const code = error?.code;
+    if (code === 'UNAUTHENTICATED') return;
+    await rerender().catch((e) => console.error(e));
+    if (code === 'NOT_FOUND') notify(t('server.gone.task'));
+    else if (code === 'CONFLICT') notify(t('server.delete.conflict'));
+    else reportStorageError(error);
   }
 
   function closeQuick({ refocus = true } = {}) {
@@ -254,7 +265,7 @@ export async function initBoard({ repo, root }) {
     }));
   setDensity(readDensity());
 
-  root.addEventListener('visibilitychange', () => { if (root.visibilityState === 'hidden') deleteQueue.commit().catch(() => {}); });
+  root.addEventListener('visibilitychange', () => { if (root.visibilityState === 'hidden') deleteQueue.commit().catch(handleCommitError); });
   window.addEventListener('pagehide', () => { deleteQueue.commit().catch(() => {}); });
 
   repo.addEventListener('change', (/** @type {any} */ e) => {
@@ -367,7 +378,7 @@ export async function initBoard({ repo, root }) {
   }
 
   return {
-    rerender, deleteQueue, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
+    rerender, deleteQueue, handleCommitError, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
     getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled,
   };
 }

@@ -8,12 +8,25 @@ import { COLUMNS, fromRow } from '../db/mappers.mjs';
 import { readJson } from '../middleware/errors.mjs';
 import { deleteWithUndo, makeRequestRepo, restoreWithUndo } from './entities.mjs';
 
-// Gespeicherte Bytes laufen nie als aktiver Inhalt; nur der eigene Browser darf sie cachen.
+// Gespeicherte Bytes laufen nie als aktiver Inhalt. no-cache: Der Browser fragt vor jeder Nutzung
+// nach (billig per ETag/304), nach Löschen oder Abmelden antwortet der Server 404 bzw. 401.
 const CONTENT_HEADERS = Object.freeze({
   'x-content-type-options': 'nosniff',
   'content-security-policy': "default-src 'none'; sandbox",
-  'cache-control': 'private, max-age=31536000, immutable',
+  'cache-control': 'private, no-cache',
 });
+
+/** Starker ETag: Bytes und Typ eines Anhangs ändern sich unter seiner id nie. @param {string} id */
+const etagOf = (id) => `"${id}"`;
+
+/** If-None-Match trifft den ETag (Liste, `*` und schwache Form zulässig). @param {string | undefined} header @param {string} etag */
+function matchesEtag(header, etag) {
+  if (!header) return false;
+  return header.split(',').some((t) => {
+    const tag = t.trim();
+    return tag === '*' || tag.replace(/^W\//, '') === etag;
+  });
+}
 
 const invalid = (field, code = 'invalid') => new ValidationError([{ field, code }]);
 
@@ -79,13 +92,20 @@ export function registerAttachmentRoutes(app, deps) {
   });
 
   app.get('/api/attachments/:id/content', async (c) => {
+    // Sitzung prüft die Middleware vorher; ein 304 gibt es also nur für Angemeldete.
     const id = c.req.param('id');
-    const [row] = isUuid(id)
-      ? await sql`select a.type, b.data from attachments a join attachment_blobs b on b.attachment_id = a.id where a.id = ${id}`
-      : [];
+    if (!isUuid(id)) throw new NotFoundError('attachments', id);
+    const etag = etagOf(id);
+    if (matchesEtag(c.req.header('if-none-match'), etag)) {
+      // Existenz ohne die Bytes zu lesen: nach dem Löschen 404 statt 304
+      const [hit] = await sql`select 1 from attachments a join attachment_blobs b on b.attachment_id = a.id where a.id = ${id}`;
+      if (!hit) throw new NotFoundError('attachments', id);
+      return new Response(null, { status: 304, headers: { ...CONTENT_HEADERS, etag } });
+    }
+    const [row] = await sql`select a.type, b.data from attachments a join attachment_blobs b on b.attachment_id = a.id where a.id = ${id}`;
     if (!row) throw new NotFoundError('attachments', id);
     return new Response(row.data, {
-      headers: { ...CONTENT_HEADERS, 'content-type': row.type, 'content-length': String(row.data.length) },
+      headers: { ...CONTENT_HEADERS, etag, 'content-type': row.type, 'content-length': String(row.data.length) },
     });
   });
 

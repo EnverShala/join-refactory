@@ -127,6 +127,8 @@ export function registerAuthRoutes(app, { sql, config, store, cookie, hasher, li
   app.post('/api/auth/logout', async (c) => {
     await store.delete(cookie.read(c));
     cookie.clear(c);
+    // Zwischengespeicherte Anhänge auf geteilten Rechnern nicht liegen lassen (Datensparsamkeit)
+    c.header('clear-site-data', '"cache"');
     return c.body(null, 204);
   });
 

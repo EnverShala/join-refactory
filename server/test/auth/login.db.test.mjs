@@ -56,6 +56,7 @@ describe('login, logout, me (DB)', { skip: await dbSkipReason() }, () => {
     const c = cookieFrom(await login({ email: OK.email, password: OK.password }));
     const r = await post(ctx.app, '/api/auth/logout', {}, { cookie: c });
     assert.equal(r.status, 204);
+    assert.equal(r.headers.get('clear-site-data'), '"cache"');
     assert.equal(cookieFrom(r), null);
     assert.equal((await ctx.app.request('/api/auth/me', { headers: asUser(c) })).status, 401);
   });

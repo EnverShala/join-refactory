@@ -1,8 +1,9 @@
 ---
 phase: 13-konto-team-identitaet-und-datenhoheit
-reviewed: 2026-12-29T00:00:00Z
+reviewed: 2026-12-29T22:15:00Z
 depth: standard
-files_reviewed: 40
+iteration: 3
+files_reviewed: 41
 files_reviewed_list:
   - server/app.mjs
   - server/auth/sessions.mjs
@@ -24,6 +25,7 @@ files_reviewed_list:
   - src/app/export-download.js
   - src/app/self-contact.js
   - src/data/errors.js
+  - src/data/export.js
   - src/data/http-client.js
   - src/data/http-repository.js
   - src/data/import-merge.js
@@ -46,142 +48,152 @@ files_reviewed_list:
   - tools/e2e-server.mjs
 findings:
   critical: 1
-  warning: 6
-  info: 6
-  total: 13
+  warning: 1
+  info: 13
+  total: 15
 status: issues_found
 ---
 
-# Phase 13: Code-Review-Bericht
+# Phase 13: Code-Review-Bericht (Iteration 3)
 
 **Geprüft:** 2026-12-29
 **Tiefe:** standard
-**Dateien:** 40
+**Dateien:** 41
 **Status:** issues_found
 
 ## Narrative Findings (AI reviewer)
 
 ## Zusammenfassung
 
-Geprüft wurde der Diff `207ca76..HEAD`: Konto↔Kontakt-Verknüpfung (Migration 0009, Signup in einer Tx, `contactId` in der Sitzung), Merge-Import (`POST /api/import`), Export mit Anhangs-Bytes, Kontolöschung (Server und UI), Löschschutz für verknüpfte Kontakte, versioniertes Kontakt-Löschen mit Konfliktdialog sowie Hinweis- und Fuß-Metriken in Dialogen.
+Im Mittelpunkt standen die Fix-Commits seit 9926b4d (`71aa3fd`, `0e782d0`, `47fd57e`, `05a6d92`). Außerdem wurde der Nebenbefund des Fixers zum eigenen Kontakt mit doppelter E-Mail bewertet.
 
-Die Server-Seite ist insgesamt solide. Auth, CSRF und Default-deny greifen auch für die neuen Routen. Alle Queries laufen parametrisiert über postgres.js-Templates. Import und Kontolöschung laufen jeweils in einer Transaktion, die Idempotenz über `imports` ist korrekt, und die Rate-Limit-Reservierungen werden sauber zurückgenommen (`release()` ist idempotent). Die i18n-Schlüssel sind in DE und EN deckungsgleich (660/660, Platzhalter identisch).
+Bewertung der Fixes:
 
-Gefunden wurde ein fachlicher Fehler im Import: Zuweisungen werden der falschen Person zugeordnet. Dazu kommen mehrere Robustheitsprobleme. Die Fehlermeldung beim Import verspricht einen Duplikatschutz, den es nicht gibt. Die Umbenennung des eigenen Kontakts scheitert still. Die Server-Invarianten verknüpfter Kontakte gelten nur im Client. Der Ausgleich `translate` am Dialog kann den Dialogkopf aus dem Viewport schieben.
+- **WR-01 (Iteration 2) ist behoben.** `account?.mode !== 'server'` greift korrekt. `toAccount` in `http-gateway.js:20` setzt `mode: 'server'`, lokale bzw. Gast-Konten haben kein `mode`. Im Server-Modus entfällt der zweite Aufruf, die Stale-Meldung gibt es nur noch im lokalen Modus. Eine Regression wurde nicht gefunden. Eine Restschwäche steht in IN-11.
+- **WR-02 (Iteration 2) ist im Kern behoben.** Ich habe die Freigabe der Slots auf allen Pfaden geprüft:
+  - Nach `importId`-Fehler oder 429 ist noch nichts belegt.
+  - Ist ein Lese-Slot belegt, gibt der Code `own` und `rate` frei. Bei `own.ok === false` ist `own.release` ein No-op.
+  - Bei 413 aus `bodyLimit` (Content-Length zu groß, oder chunked über dem Limit) gibt das `finally` im Gate frei.
+  - Bei Zeitüberschreitung, Client-Abbruch und Parse- oder DB-Fehlern laufen die Lese-Slots über das `finally` der Route und das idempotente `finally` des Gates. Der Verarbeitungs-Slot läuft über das `finally` der Route.
+
+  Hono 5.0.5 `bodyLimit` liest chunked Bodys selbst in einen Puffer (`server/node_modules/hono/dist/middleware/body-limit/index.js`). Die Reihenfolge Gate vor `bodyLimit` ist daher richtig. Ein Fehler im Frist-Stream erreicht über `rawReader.read()` als `HTTPException` den `onError` und wird zu 503. Der Timer wird bei `done`, über `cancel` und über `stop()` gelöscht. Ein Leck habe ich nicht gefunden. Offen bleiben die Folgen des harten 120-s-Limits für die Nutzer (WR-01 unten) und eine Insider-DoS (IN-13).
+
+Der **Nebenbefund des Fixers ist bestätigt und ein Blocker** (CR-01): Wenn die Konto-E-Mail auch bei einem älteren Kontakt steht, kann der Nutzer seinen eigenen Kontakt nicht mehr speichern. D-01/D-02 erlauben genau diesen Zustand ausdrücklich.
+
+IN-01 bis IN-10 sind unverändert offen und werden übernommen, die Zeilennummern sind aktualisiert.
 
 ## Critical Issues
 
-### CR-01: Import ordnet den „eigenen Kontakt“ einer fremden Exportdatei dem importierenden Konto zu
+### CR-01: Eigener bzw. verknüpfter Kontakt lässt sich nicht speichern, wenn seine E-Mail auch bei einem anderen Kontakt steht
 
-**Datei:** `src/data/import-merge.js:85-97`, `src/app/export-download.js:41`, `server/routes/import.mjs:71-72`
-**Problem:** Der Server-Export schreibt `meta.selfContactId = account.contactId` des **exportierenden** Kontos in die Datei. `planImport` bildet beim Import den Datei-Kontakt `meta.selfContactId` bedingungslos auf `ownContactId` des **importierenden** Kontos ab. Es prüft weder E-Mail noch Name.
+**Datei:** `src/app/contacts/controller.js:308-325`
+**Problem:** `runSave` sucht für jeden Speichervorgang nach einem anderen Kontakt mit derselben E-Mail (Zeile 318-320). Dabei spielt es keine Rolle, ob das Feld gesperrt ist (`lock`, Zeile 309). Nach D-01/D-02 legt die Registrierung einen eigenen Kontakt an, und ein älterer Kontakt mit derselben Adresse bleibt unberührt (`test/e2e-server/account.spec.js:46`). In genau diesem Zustand lehnt der Client jedes Speichern des eigenen Kontakts ab, etwa eine Namens- oder Telefonänderung, mit `contacts.error.emailTaken`. Das E-Mail-Feld ist schreibgeschützt (`f.email.readOnly`), und `updateContact` (`actions.js:28-34`) würde die E-Mail ohnehin aus dem Patch entfernen. Der Nutzer kann den Fehler also nicht selbst beheben, und die Prüfung schützt nichts.
 
-Ein Beispiel: Anna exportiert das Team-Board, Ben importiert die Datei, etwa beim Umzug auf eine neue Instanz oder in ein anderes Team. Annas Kontakt wird dann verworfen, und alle Aufgaben, die Anna zugewiesen waren, gehören danach Ben. Das geschieht still und lässt sich nicht rückgängig machen, weil der Import nur hinzufügt und kein Undo hat. Die Vorschau sagt nur „Dein eigener Kontakt aus der Datei wird mit deinem Konto zusammengeführt“, ohne den Kontakt zu nennen. Ben kann den Fehler also nicht erkennen.
+Dasselbe gilt für verknüpfte Kontakte anderer Teammitglieder (`linked.has(target)`), deren E-Mail der Server ohnehin sperrt (`CONTACT_LINKED`). Abgeschwächt trifft es auch den älteren Kontakt selbst: Er lässt sich nur noch speichern, wenn man seine E-Mail ändert, obwohl D-02 die doppelte Adresse ausdrücklich zulässt.
 
-Der lokale Ersetzen-Pfad (`repository.js:215-235`) gleicht den eigenen Kontakt dagegen per E-Mail ab. Die beiden Pfade verhalten sich also uneinheitlich.
-**Fix:** Den eigenen Kontakt nur zusammenführen, wenn die E-Mail des Datei-Kontakts zur Konto-E-Mail passt. Die E-Mail muss dafür aus der Sitzung an `planImport` gehen, nicht aus dem Body:
+Damit ist ein Kernablauf blockiert: Name und Telefon des eigenen Kontakts lassen sich nicht pflegen. Der Kontoname folgt im Server-Modus nur dem Kontaktnamen (`syncLinkedAccount`), also lässt sich auch der Kontoname nicht ändern.
+**Fix:** Die Dublettenprüfung nur ausführen, wenn das Feld bearbeitbar ist und sich die E-Mail gegenüber dem gespeicherten Stand geändert hat:
 ```js
-// import-merge.js
-export function planImport(file, current, { ownContactId = null, ownEmail = null, uuid = ... } = {}) {
-  const selfFile = ownContactId ? file.contacts.find((c) => c.id === file.meta?.selfContactId) : undefined;
-  const selfId = selfFile && ownEmail && emailKey(selfFile.email) === emailKey(ownEmail) ? selfFile.id : undefined;
-  ...
-}
-// server/routes/import.mjs
-const plan = planImport(file, current, { ownContactId: own, ownEmail: c.get('user').email });
-// data-settings-server.js (Vorschau)
-planImport(parsed.data, snapshot, { ownContactId: account.contactId, ownEmail: account.email });
+const before = target ? contacts.find((c) => c.id === target) : null;
+const unchanged = before && String(before.email).trim().toLowerCase() === mail;
+const other = !lock && !unchanged && mail && !errors.some((x) => x.field === 'c-email')
+  ? contacts.find((c) => !own.includes(c.id) && String(c.email).trim().toLowerCase() === mail) : null;
 ```
-Zusätzlich sollte die Vorschau den Namen des zusammengeführten Kontakts nennen.
+Dazu gehört ein Server-E2E-Test: Konto mit älterem Kontakt gleicher E-Mail, eigenen Kontakt umbenennen, „Kontakt gespeichert.“ erwarten. Das Budget von contacts liegt bei 114 B Reserve, also nachmessen.
 
 ## Warnings
 
-### WR-01: Die Meldung verspricht einen Duplikatschutz, der nach Schließen des Dialogs nicht mehr gilt
+### WR-01: Langsame Uploads scheitern nach 120 s hart, die Meldung ist irreführend
 
-**Datei:** `src/app/data-settings-server.js:180, 224-228`; `src/i18n/de.js` (`data.server.import.error.unknown`)
-**Problem:** Die `importId` entsteht je gewählter Datei und wird im `close`-Handler über `reset()` verworfen. Nach einem Timeout oder Netzfehler sagt die Meldung: „Versuche es noch einmal; bereits hinzugefügte Daten werden nicht doppelt angelegt.“ Schließt der Nutzer den Dialog, öffnet ihn neu und wählt dieselbe Datei, bekommt der Import eine neue `importId`. Hatte der Server den ersten Versuch schon committet (die Antwort ging nur verloren), wird das ganze Board ein zweites Mal angelegt. Der Server dedupliziert nicht.
-**Fix:** Die `importId` an den Dateiinhalt binden statt an den Dialogzustand, zum Beispiel per SHA-256 des Rohtexts in `sessionStorage` (`importId` je Hash, mit Ablauf nach 24 h wie beim Server-Aufräumen). Alternativ die Meldung entschärfen: „Wiederhole den Versuch hier im Dialog, ohne ihn zu schließen.“
+**Datei:** `server/routes/import.mjs:84, 98-101`; `server/middleware/rate-limit.mjs:21`; `src/app/data-settings-server.js:47-53`
+**Problem:** Das neue Lese-Zeitlimit beantwortet jeden Upload, der länger als 120 s dauert, mit `503 BUSY` und `Retry-After: 1`. Der Client hat dafür keinen eigenen Zweig. `submitErrorKey` macht daraus `data.server.import.error.unknown`. Der Nutzer liest also einen unbekannten Fehler, und `Retry-After: 1` legt ein sofortiges Wiederholen nahe, das bei gleicher Leitung genauso scheitert.
 
-### WR-02: Umbenennung des eigenen Kontakts mit 61 bis 80 Zeichen lässt Konto und Kontakt still auseinanderlaufen
-
-**Datei:** `src/app/contacts/controller.js:324-327`, `src/app/contacts/actions.js:28-33`
-**Problem:** Das Formular erlaubt 80 Zeichen (`contacts.html:85`). `updateContact` kürzt den eigenen Namen auf 60 Codepoints und speichert ihn. Danach ruft der Controller `gateway.renameCurrent(data.name)` mit dem **ungekürzten** Namen auf. Der Server lehnt das per `validName` (höchstens 60 Codepoints) mit 400 ab. Der Fehler landet nur in `console.warn`, und `users.name` bleibt alt. Im Server-Modus soll D-05 Konto und Kontakt synchron halten, das gelingt hier nicht. Der Nutzer erfährt davon nichts.
-**Fix:** Den tatsächlich gespeicherten Namen weitergeben:
-```js
-if (self) {
-  try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); notify(t('error.generic')); }
-}
-```
-Zusätzlich beim eigenen Kontakt `maxlength="60"` am Namensfeld setzen.
-
-### WR-03: Invarianten verknüpfter Kontakte gelten nur im Client
-
-**Datei:** `server/routes/entities.mjs` (PATCH/PUT `/api/contacts/:id`), `src/app/contacts/actions.js:28-34`
-**Problem:** Dass die E-Mail des eigenen Kontakts unveränderlich ist und der Kontaktname dem Kontonamen entspricht (D-05), erzwingt nur `updateContact` im Browser, und das auch nur für das **eigene** Konto. Jedes andere Teammitglied kann den verknüpften Kontakt einer Kollegin über die UI umbenennen, ihre E-Mail ändern oder ihn per API frei patchen. `users.name` und `users.email` bleiben dabei unverändert. Konto und Kontakt laufen so dauerhaft auseinander, und nur der Server-Pfad `PATCH /api/auth/me` synchronisiert in eine Richtung. Der Löschschutz liegt dagegen korrekt im Server (`CONTACT_LINKED`).
-**Fix:** In der Update-Route für `contacts` prüfen, ob der Kontakt verknüpft ist (`select id from users where contact_id = $1`). Ist er das, Änderungen an `email` mit 409 oder 422 (`CONTACT_LINKED`) ablehnen. Einen geänderten `name` entweder ablehnen, wenn er nicht vom Konto selbst kommt, oder per `inTx` in derselben Tx auf `users.name` spiegeln, nach demselben Muster wie `renameOwnContact`. Im Client für fremde verknüpfte Kontakte das E-Mail-Feld schreibgeschützt anzeigen.
-
-### WR-04: `translate` am Dialog kann Kopf und Schließen-Button aus dem Viewport schieben
-
-**Datei:** `styles/components/dialog.css:12`, `src/ui/notify.js:39-62`
-**Problem:** Hat der Dialog keinen Scrollweg (`maxScroll = 0`), gleicht `computeNoticeShift` die gesamte Verschiebung über `--notice-shift` aus. Ein zentrierter Dialog wächst durch den Hinweis um `h` und rückt dabei um `h/2` nach oben. Der Ausgleich verschiebt ihn um weitere `h/2` nach oben. Liegt die Dialoghöhe nahe an `100dvh - 2*space-md`, landet die Oberkante bei negativen Werten. Ein Beispiel: Viewport 800 px, Dialog 760 px, Hinweis 60 px ergeben eine Oberkante bei −10 px. Der Verschiebewert bleibt stehen, solange der Hinweis steht. Bei einem modalen Dialog lässt sich der Viewport nicht scrollen, Titel und Schließen-Button bleiben also teilweise verdeckt (WCAG 2.4.11, 1.4.10).
-**Fix:** Die Verschiebung so begrenzen, dass der Dialog im Viewport bleibt:
-```js
-const rect = dialog.getBoundingClientRect();
-const minShift = -rect.top + 8;                       // Oberkante nicht über den Rand
-const maxShift = innerHeight - rect.bottom - 8;       // Unterkante nicht unter den Rand
-const shift = Math.min(Math.max(next.shift, minShift), maxShift);
-```
-Alternativ auf `translate` verzichten und nur `scrollTop` nutzen.
-
-### WR-05: Der Export des Team-Boards kann eine Datei erzeugen, die sich nicht wieder importieren lässt
-
-**Datei:** `src/app/export-download.js:38-44`, `src/data/http-repository.js:186-207`
-**Problem:** Der Export wird als Sicherung beworben („Datenhoheit“, „Vorher exportieren“ im Löschdialog). `buildExport` prüft aber weder `EXPORT_LIMITS.fileBytes` (50 MiB) noch `perEntity`. Ein Team-Board mit vielen Anhängen, bei dem mehrere Nutzer je bis zu `uploadLimit` hochladen, überschreitet 50 MiB schnell. Die Datei wird dann zwar heruntergeladen, aber `parseExport` (Client und Server) und das `bodyLimit` lehnen sie ab. Der Nutzer erfährt das erst, wenn er die Sicherung braucht.
-**Fix:** Nach `buildExport` die Größe des serialisierten Dokuments und die Anzahl je Entität gegen `EXPORT_LIMITS` prüfen. Bei Überschreitung trotzdem exportieren, aber deutlich warnen („Diese Datei ist größer als 50 MB und kann in Join nicht wieder importiert werden“), oder die Grenzen für den Server-Import anheben und dokumentieren.
-
-### WR-06: Der globale Import-Slot wird vor dem Einlesen des Bodys belegt
-
-**Datei:** `server/routes/import.mjs:91-98`
-**Problem:** `limiter.acquire('import', 1)` sichert serverweit genau einen Import. Der Slot wird belegt, **bevor** `c.req.text()` den bis zu 50 MiB großen Body liest. Ein angemeldeter Nutzer mit langsamer Leitung, oder absichtlich per Slow-Upload, blockiert damit alle Importe aller Nutzer für die Dauer des Uploads (503 `BUSY`). Das Per-User-Rate-Limit greift dabei nicht.
-**Fix:** Den Body zuerst einlesen, er ist durch `bodyLimit` begrenzt, und erst danach den Slot für Parsen, Prüfung und Transaktion belegen. Alternativ ein Zeitlimit für das Einlesen setzen (`AbortSignal.timeout`) und den Slot bei Überschreitung freigeben.
+Betroffen sind große, aber gültige Dateien über langsame Uplinks: 50 MiB ab etwa 3,5 Mbit/s Upstream, also mobil oder über DSL-Upstream. Vor dem Fix gelangen diese Importe, wenn auch ohne Schutz. Damit ist das eine funktionale Regression des Fixes. Der Client wartet bis zu 300 s (`IMPORT_TIMEOUT_MS`), das Server-Limit ist also strenger als der Client. Die neuen 503-Antworten für belegte Lese-Slots landen ebenfalls bei „unbekannter Fehler“.
+**Fix:**
+- Bei Zeitüberschreitung einen eigenen Code senden, z. B. `apiError(c, 408, 'READ_TIMEOUT')` ohne `Retry-After`. Alternativ `BUSY` mit einem Grund.
+- Im Client `err.status === 503 && err.code === 'BUSY'` auf eine Meldung „Server ausgelastet, bitte gleich noch einmal versuchen“ abbilden.
+- Den Timeout auf eine eigene Meldung wie „Upload zu langsam, Datei verkleinern oder bessere Verbindung nutzen“ abbilden.
+- Alternativ das Limit an der Bytes-Rate statt an der Gesamtdauer festmachen, etwa Abbruch, wenn 30 s lang kein Chunk kommt, plus eine großzügigere Gesamtfrist.
 
 ## Info
 
-### IN-01: Größenfehler in `onFileChosen` ohne Generationsprüfung
+### IN-01: Größenfehler in `onFileChosen` ohne Generationsprüfung (aus Iteration 1, weiter offen)
 
-**Datei:** `src/app/data-settings-server.js:152-153`
-**Problem:** Nach `await import('../data/export.js')` ruft der Code `showError(too-large)` ohne den Vergleich `current === generation` auf. Wird inzwischen eine andere Datei gewählt, kann die Meldung zur alten Datei bei der neuen stehen.
-**Fix:** `if (current !== generation) return;` direkt nach dem `await import(...)` einfügen.
+**Datei:** `src/app/data-settings-server.js:167-168`
+**Problem:** Nach `await import('../data/export.js')` ruft der Code `showError(FILE_ERRORS['too-large'])` ohne Prüfung `current === generation` auf. Die Meldung kann so bei einer inzwischen gewählten anderen Datei landen.
+**Fix:** Direkt nach dem `await import(...)` `if (current !== generation) return;` einfügen.
 
-### IN-02: `PATCH /api/auth/me` stürzt ab, wenn das Konto parallel gelöscht wird
+### IN-02: `PATCH /api/auth/me` stürzt ab, wenn das Konto parallel gelöscht wird (aus Iteration 1, weiter offen)
 
 **Datei:** `server/routes/auth.mjs:223-224`
-**Problem:** `me.contact_id` greift ohne Prüfung zu. Wird das Konto zwischen Sitzungs-Lookup und Query gelöscht, ist `me` `undefined`, und die Route antwortet mit 500 statt 401.
+**Problem:** `me.contact_id` wird ohne Prüfung gelesen. Ist das Konto gelöscht, ist `me` `undefined`, und die Route antwortet mit 500 statt 401.
 **Fix:** `if (!me) return apiError(c, 401, 'UNAUTHENTICATED');`
 
-### IN-03: „Trotzdem löschen“ nutzt `err.currentVersion` statt der angezeigten Version
+### IN-03: „Trotzdem löschen“ nutzt bevorzugt `err.currentVersion` statt der angezeigten Version (aus Iteration 1, weiter offen)
 
-**Datei:** `src/app/contacts/controller.js:562-563`
-**Problem:** Der Dialog zeigt `current` aus `repo.contacts.get(id)`, gelöscht wird aber mit `err.currentVersion`. Hat sich der Kontakt dazwischen erneut geändert, gibt es eine unnötige zweite Konfliktrunde.
+**Datei:** `src/app/contacts/controller.js:572`
+**Problem:** `currentVersion: err.currentVersion ?? current.version` löscht gegen eine Version, die der Nutzer nicht gesehen hat.
 **Fix:** `currentVersion: current.version`.
 
-### IN-04: Die Migration legt Kontakte ohne Prüfung der Namenslänge an
+### IN-04: Die Migration legt Kontakte ohne Prüfung der Namenslänge an (aus Iteration 1, weiter offen)
 
 **Datei:** `server/migrations/0009_account_contact.sql:11-17`
-**Problem:** Bestandskonten konnten bis 60 Codepoints haben, also bis zu 120 UTF-16-Einheiten. `LIMITS.contactName` liegt bei 80 UTF-16-Einheiten. Solche Kontakte entstehen ungeprüft und machen jeden späteren Export für `parseExport` ungültig, weil der ganze Import scheitert.
-**Fix:** In der Migration `left(name, 80)` verwenden oder in einer Folgemigration nachkürzen. Sicherer ist eine Prüfung auf UTF-16-Länge in einer Folgemigration.
+**Problem:** Ein Kontoname mit 60 Codepoints kann über `LIMITS.contactName` (80 UTF-16-Einheiten) liegen. Ein solcher Export ist nicht wieder importierbar.
+**Fix:** In einer Folgemigration nach UTF-16-Länge kürzen.
 
-### IN-05: Die Import-Vorschau folgt keinem Sprachwechsel
+### IN-05: Die Import-Vorschau folgt keinem Sprachwechsel (aus Iteration 1, weiter offen)
 
-**Datei:** `src/app/data-settings-server.js:62-82, 182`
-**Problem:** Vorschau und Statuszeile entstehen mit `t()` als fester Text, ohne `data-i18n`. Nach einem Sprachwechsel bei offenem Dialog bleibt die alte Sprache stehen. `<html lang>` passt dann nicht mehr zum Inhalt (WCAG 3.1.2).
+**Datei:** `src/app/data-settings-server.js` (`previewNodes`, Statuszeile in `onFileChosen`)
+**Problem:** Vorschau und Status sind fester Text aus `t()`. Bei `localechange` wird nur `repaintLastExport` neu gezeichnet (WCAG 3.1.2).
 **Fix:** Die Vorschau bei `localechange` aus `plan` und `parsed.counts` neu rendern.
 
-### IN-06: Zu großer einzelner Anhang führt zur Meldung „Datei zu groß“
+### IN-06: Zu großer einzelner Anhang führt zur Meldung „Datei zu groß“ (aus Iteration 1, weiter offen)
 
-**Datei:** `server/routes/import.mjs:42`, `src/app/data-settings-server.js:50`
-**Problem:** Überschreitet ein einzelner Anhang `uploadLimit`, wirft der Server `QuotaError`. Der Client zeigt dafür `data.import.error.size` an, also die Meldung zur Gesamtdatei. Das irritiert, wenn die Datei klein genug ist.
-**Fix:** Stattdessen `ValidationError([{ field: 'blob', code: 'too_large' }])` werfen und dafür eine eigene Meldung anzeigen.
+**Datei:** `server/routes/import.mjs:44`
+**Problem:** Überschreitet ein einzelner Anhang `uploadLimit`, kommt `QuotaError`. Der Client zeigt dann die Meldung für die Gesamtdatei.
+**Fix:** `throw invalid('blob', 'too_large')` und eine eigene Meldung.
+
+### IN-07: Vorhersagbare `importId` und global eindeutige `imports.id` (aus Iteration 2, weiter offen)
+
+**Datei:** `src/app/data-settings-server.js:61-68`; `server/routes/import.mjs:63-65`; `server/migrations/0009_account_contact.sql:26-30`
+**Problem:** Der Primärschlüssel ist nur `id`. Wer Konto-ID und Datei eines anderen kennt, kann dessen Import vorwegnehmen. Außerdem fehlt in der Meldung der Hinweis auf das 24-h-Fenster.
+**Fix:** `primary key (user_id, id)` setzen und den Meldungstext ergänzen.
+
+### IN-08: Unbeteiligte Patches überschreiben den Kontonamen, verknüpfte Kontakte mit mehr als 60 Zeichen sind nicht bearbeitbar (aus Iteration 2, weiter offen)
+
+**Datei:** `server/routes/entities.mjs:138-141`
+**Problem:** `syncLinkedAccount` vergleicht mit `users.name`, nicht mit dem alten Kontaktnamen. Jeder Patch spiegelt bzw. prüft deshalb den Namen.
+**Fix:** Nur spiegeln und prüfen, wenn der Patch `name` enthält.
+
+### IN-09: 409 `CONTACT_LINKED` beim Speichern führt zur allgemeinen Konfliktmeldung (aus Iteration 2, weiter offen)
+
+**Datei:** `src/app/contacts/controller.js:387-407`
+**Problem:** `saveFailed` kennt nur `gone` und `version`. Für `linked` kommt `server.conflict.generic`.
+**Fix:** Einen Zweig für `err.reason === 'linked'` mit `contacts.emailReadonlyLinked` ergänzen und das Feld sperren.
+
+### IN-10: `exceedsImportLimits` übersieht Gründe, an denen der Import scheitert (aus Iteration 2, weiter offen)
+
+**Datei:** `src/data/export.js:126-132`
+**Problem:** Feldgrenzen aus `validateRecord`, `attachmentBytes` und die Serverlimits für Anhänge werden nicht geprüft.
+**Fix:** Nach `buildExport` einen Probelauf der Prüfungen aus `parseExport` ausführen, ohne die Daten zu dekodieren.
+
+### IN-11: Kontoname in der laufenden Seite bleibt im Server-Modus veraltet
+
+**Datei:** `src/app/contacts/controller.js:332-336`
+**Problem:** Seit dem Fix ändert der Server `users.name` korrekt. Das `account`-Objekt im Speicher und damit Kopfzeile und Benutzermenü der offenen Seite zeigen aber bis zum nächsten Seitenaufruf den alten Namen. Der Fixer hat das bewusst so entschieden. Es ist eine sichtbare Inkonsistenz, aber kein Datenfehler.
+**Fix:** Nach dem Speichern im Server-Modus `account.name = saved.name` setzen und die Kopfzeile neu zeichnen (ohne Request). Alternativ die Entscheidung dokumentieren.
+
+### IN-12: Insider kann das Einlesen von Importen dauerhaft blockieren
+
+**Datei:** `server/middleware/rate-limit.mjs:16-21`; `server/routes/import.mjs:132-138`
+**Problem:** Ein Konto darf 10 Importe je 15 min starten, jeder darf 120 s lesen. 10 × 120 s = 1200 s ist mehr als das Fenster von 900 s. Ein einzelnes Konto kann mit hängenden Uploads also einen der zwei globalen Lese-Slots durchgehend halten, zwei Konten blockieren alle Importe des Servers. Ein Timeout zählt gegen das Rate-Limit, ein abgelehnter BUSY-Versuch nicht. Der Angreifer braucht angemeldete Team-Konten, die Folge ist nur, dass Importe nicht verfügbar sind. Darum steht der Befund unter Info.
+**Fix:** Für Uploads, die am Zeitlimit scheitern, ein eigenes, strengeres Limit führen, etwa 2 je 15 min. Oder die Gesamtlesezeit je Konto im Fenster begrenzen.
+
+### IN-13: Server-Tests synchronisieren mit festen 50-ms-Pausen
+
+**Datei:** `server/test/import.db.test.mjs` (neue WR-02-Tests, `await new Promise((r) => setTimeout(r, 50))`)
+**Problem:** Die Tests nehmen an, dass der erste Upload nach 50 ms das Gate passiert und den Slot belegt hat. Auf einer stark belasteten CI-Maschine kann das zu spät sein. Dann bekommt der zweite Request den Slot, und der Test schlägt sporadisch fehl.
+**Fix:** Auf einen beobachtbaren Zustand warten, z. B. in einer Schleife bis `limiter.inflightSize > 0`, oder ein Signal aus dem `start` des Test-Streams nutzen, das beim ersten `pull` auslöst.
 
 ---
 

@@ -1,7 +1,7 @@
 // @ts-check
 // Übersetzt Speicherfehler in verständliche Toasts (D-11). Kein Top-Level-Zugriff auf DOM-Globals.
 import { notify } from '../ui/notify.js';
-import { toast } from '../ui/toast.js';
+import { toast, visibleToastTexts } from '../ui/toast.js';
 import { t } from './i18n.js';
 
 const REASONS = ['unavailable', 'closed', 'version-downgrade', 'blob-unsupported'];
@@ -12,9 +12,7 @@ const REASONS = ['unavailable', 'closed', 'version-downgrade', 'blob-unsupported
  * @param {string} message
  */
 function isShowing(message) {
-  const region = globalThis.document?.getElementById('toasts');
-  if (!region) return false;
-  return [...region.querySelectorAll('.toast p')].some((p) => p.textContent === message);
+  return visibleToastTexts().includes(message);
 }
 
 /**
@@ -36,7 +34,9 @@ export function remoteMessageKey(err) {
   if (!err?.remote) return undefined;
   if (err.code === 'UNAUTHENTICATED') return null;
   if (err.code === 'STORAGE_UNAVAILABLE') {
-    return err.reason === 'unavailable' ? 'server.error.unreachable' : 'error.generic';
+    if (err.reason !== 'unavailable') return 'error.generic';
+    // Reine Lesefehler: neutraler Text, "nicht gespeichert" wäre hier falsch (D-18).
+    return err.read ? 'server.error.read' : 'server.error.unreachable';
   }
   return err.code === 'QUOTA' ? 'error.generic' : undefined;
 }

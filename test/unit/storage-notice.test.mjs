@@ -6,6 +6,12 @@ test('Netzfehler im Servermodus: Server nicht erreichbar', () => {
   assert.equal(remoteMessageKey({ remote: true, code: 'STORAGE_UNAVAILABLE', reason: 'unavailable' }), 'server.error.unreachable');
 });
 
+test('reiner Lesefehler: neutraler Text statt "nicht gespeichert"', () => {
+  const err = { remote: true, code: 'STORAGE_UNAVAILABLE', reason: 'unavailable' };
+  assert.equal(remoteMessageKey({ ...err, read: true }), 'server.error.read');
+  assert.equal(remoteMessageKey({ ...err, read: false }), 'server.error.unreachable');
+});
+
 test('sonstige Serverfehler: error.generic statt Browser-Speicher-Text', () => {
   assert.equal(remoteMessageKey({ remote: true, code: 'STORAGE_UNAVAILABLE', reason: 'internal' }), 'error.generic');
   assert.equal(remoteMessageKey({ remote: true, code: 'QUOTA' }), 'error.generic');

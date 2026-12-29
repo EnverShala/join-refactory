@@ -5,7 +5,7 @@ import { initPrefs } from './prefs.js';
 import { initDialogs } from '../ui/dialog.js';
 import { initMenus } from '../ui/menu.js';
 import { announce } from '../ui/announcer.js';
-import { toast } from '../ui/toast.js';
+import { installDialogToastRegions, toast } from '../ui/toast.js';
 import { installStorageNotice } from './storage-notice.js';
 import { createAuthGateway as createLocalGateway } from './auth/local-gateway.js';
 import { ServerAuthGateway } from './auth/http-gateway.js';
@@ -79,6 +79,7 @@ export async function bootPage({ guard, onReady }) {
   initPrefs(document);
   initLegalLinks(document);
   initDialogs(document);
+  installDialogToastRegions(document);
   initMenus(document);
   document.addEventListener('themechange', (e) => {
     announce(t('announce.theme', { name: t('theme.' + /** @type {CustomEvent} */ (e).detail.theme) }));

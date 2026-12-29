@@ -13,6 +13,11 @@ const CSS_URL_RE = /url\(\s*['"]?\s*((?:https?:)?\/\/[^'")\s]*)/gi;
 const CSS_IMPORT_RE = /@import\s+['"]\s*((?:https?:)?\/\/[^'"]*)/gi;
 const ATTR_RE = /\b(?:src|href)\s*=\s*["']?\s*((?:https?:)?\/\/[^"'\s>]*|https?:[^"'\s>]*)/gi;
 
+// Reine Anker-Links der Rechtstexte (Impressum-Verweis, Behörden): kein Ressourcen-Abruf.
+// Nur diese exakten Adressen und nur an <a>; alles andere Externe bleibt ein Fehler.
+const EXTERNAL_LINKS = /<a href="https:\/\/(?:enver-shala\.de\/legalnotice|www\.baden-wuerttemberg\.datenschutz\.de|www\.schlichtungsstelle-bgg\.de)"/g;
+export const stripAllowedLinks = (html) => html.replace(EXTERNAL_LINKS, '<a');
+
 // server/package.json setzt "type": "module": auch .js (und .cjs) sind dort Laufzeitcode
 const SERVER_FILE_RE = /^server\/.*\.[mc]?js$/;
 const JS_FILE_RE = /\.[mc]?js$/;
@@ -145,7 +150,7 @@ function checkFile(name, text, serverExtra) {
       for (const m of text.matchAll(re)) errors.push(`${name}: externe Ressource "${m[1]}"`);
     }
   } else if (name.endsWith('.html') && !name.includes('/')) {
-    for (const m of text.matchAll(ATTR_RE)) errors.push(`${name}: externe Ressource "${m[1]}"`);
+    for (const m of stripAllowedLinks(text).matchAll(ATTR_RE)) errors.push(`${name}: externe Ressource "${m[1]}"`);
   }
   return errors;
 }

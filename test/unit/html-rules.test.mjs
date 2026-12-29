@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import de from '../../src/i18n/de.js';
+import { stripAllowedLinks } from '../../tools/check-deps.mjs';
 
 const root = new URL('../../', import.meta.url);
 const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
@@ -21,7 +22,7 @@ each('keine Inline-Ressourcen, Event-Handler oder Fremd-URLs', (f, s) => {
   assert.doesNotMatch(s, /\sstyle\s*=/i, `${f}: style=`);
   assert.doesNotMatch(s, /<style/i, `${f}: <style>`);
   assert.doesNotMatch(s, /<script(?![^>]*\ssrc=)[^>]*>/i, `${f}: Inline-Script`);
-  assert.doesNotMatch(s, /\s(?:src|href)\s*=\s*["'](?:https?:|\/\/)/i, `${f}: Fremd-URL`);
+  assert.doesNotMatch(stripAllowedLinks(s), /\s(?:src|href)\s*=\s*["'](?:https?:|\/\/)/i, `${f}: Fremd-URL`);
 });
 
 each('theme-init.js ist erstes Script, blockierend, vor dem Stylesheet', (f, s) => {

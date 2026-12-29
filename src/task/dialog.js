@@ -41,6 +41,15 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   /** Dialogsitzung: steigt bei jedem Neuaufbau und beim Schließen, damit späte Ergebnisse keinen fremden Dialog treffen (CR-01). */
   let session = 0;
 
+  /**
+   * Bindet einen asynchronen Ablauf an die laufende Dialogsitzung (CR-01). Jeder Pfad, der nach einem
+   * await noch Zustand, Inhalt oder Hinweise des Dialogs anfasst, prüft vorher alive().
+   */
+  function bindSession() {
+    const mine = session;
+    return { alive: () => mine === session && dialog.open };
+  }
+
   function teardown() { editor?.destroy(); editor = null; }
   async function mountAttachments(/** @type {'view' | 'form'} */ mode, /** @type {string | null} */ taskId) {
     const host = /** @type {HTMLElement | null} */ (dialog.querySelector('[data-attachments]'));
@@ -502,8 +511,13 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     }
   }
 
+  /**
+   * Gebunden an die Sitzung beim Klick (CR-01): Ein spätes Ergebnis zieht nur das Board nach und
+   * schreibt weder in den Zustand noch in den Inhalt eines inzwischen anderen Dialogs.
+   */
   async function toggleSubtask(/** @type {string} */ id, /** @type {boolean} */ value) {
-    const apply = (/** @type {any} */ tk) => tk.subtasks.map((/** @type {any} */ s) => (s.id === id ? { ...s, done: value } : s));
+    const s = bindSession();
+    const apply = (/** @type {any} */ tk) => tk.subtasks.map((/** @type {any} */ x) => (x.id === id ? { ...x, done: value } : x));
     let task = state.task;
     try {
       let updated;
@@ -515,14 +529,16 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         updated = await repo.tasks.update(task.id, { version: task.version, subtasks: apply(task) });
       }
       const fresh = updated ?? await repo.tasks.get(task.id);
+      board.rerender().catch(reportStorageError);
+      if (!s.alive()) return;
       state.task = fresh;
       state.base = fresh.version;
-      const done = fresh.subtasks.filter((/** @type {any} */ s) => s.done).length;
+      const done = fresh.subtasks.filter((/** @type {any} */ x) => x.done).length;
       const bar = dialog.querySelector('progress');
       if (bar) /** @type {HTMLProgressElement} */ (bar).value = done;
       announce(t('task.subtask.done', { x: done, y: fresh.subtasks.length }));
-      board.rerender().catch(reportStorageError);
     } catch (error) {
+      if (!s.alive()) { reportLate(error, task.title); return; }
       if (!repo.remote) {
         toast(t('task.error.save'));
         reportStorageError(error);
@@ -530,9 +546,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       // Erst neu rendern, dann melden: Das Rendern verwürfe den Hinweis.
       const box = /** @type {HTMLInputElement | null} */ (dialog.querySelector(`[data-subtask-toggle="${id}"]`));
       if (box) box.checked = !value;
-      await renderView(await repo.tasks.get(state.task.id).catch(() => state.task), undefined, '[data-action="edit-task"]')
-        .catch((e) => console.error(e));
+      const current = await repo.tasks.get(task.id).catch(() => state.task);
+      // renderView beginnt eine neue Sitzung; gemeldet wird nur, wenn es noch diesen Dialog gerendert hat.
+      const rendered = await renderView(current, undefined, '[data-action="edit-task"]', s.alive)
+        .catch((e) => { console.error(e); return s.alive(); });
       if (!repo.remote) return;
+      if (!rendered) { reportLate(error, task.title); return; }
       const code = /** @type {any} */ (error)?.code;
       if (code === 'NOT_FOUND') reportGoneTask(state.task.columnId);
       else if (code === 'CONFLICT') notify(t('server.conflict.generic'));
@@ -589,10 +608,15 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } });
     }
   });
+  // Kein zweites Umschalten derselben Unteraufgabe, solange die erste Anfrage läuft (CR-01).
+  dialog.addEventListener('click', (e) => {
+    const box = /** @type {Element} */ (e.target);
+    if (box.hasAttribute?.('data-subtask-toggle') && isBusy(box)) e.preventDefault();
+  });
   dialog.addEventListener('change', (e) => {
     const box = /** @type {HTMLInputElement} */ (e.target);
     const id = box.getAttribute?.('data-subtask-toggle');
-    if (id) toggleSubtask(id, box.checked);
+    if (id) guard(box, () => toggleSubtask(id, box.checked));
   });
   dialog.addEventListener('click', async (e) => {
     const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action="manage-labels"]'));

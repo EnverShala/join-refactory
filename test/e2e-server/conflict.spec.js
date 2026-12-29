@@ -502,6 +502,41 @@ test('CR-01: spätes Speicherergebnis überschreibt den Dialog einer anderen Auf
   expect((await get(`/api/tasks/${taskA.id}`)).title).toBe(`Spät A neu ${RUN}`);
 });
 
+test('CR-01 (Iteration 2): spätes Unteraufgaben-Ergebnis schreibt nicht in den Dialog einer anderen Aufgabe', async () => {
+  await muteFeed();
+  const taskA = await createTask(`Sub A ${RUN}`, { subtasks: [{ title: `Schritt ${RUN}`, done: false }] });
+  const taskB = await createTask(`Sub B ${RUN}`);
+  await open(`/board?task=${taskA.id}`);
+  const held = await holdPatch(taskA.id);
+  await taskDialog().locator('[data-subtask-toggle]').check();
+  await held.entered;
+  // Die Ansicht ist nicht dirty: Esc schließt sofort.
+  await b.page.keyboard.press('Escape');
+  await expect(taskDialog()).toBeHidden();
+
+  await b.page.locator(`[data-task-id="${taskB.id}"] a`).click();
+  await taskDialog().locator('[data-action="edit-task"]').click();
+  await expect(taskDialog().locator('#title')).toBeFocused();
+  await taskDialog().locator('#title').fill(`B Eingabe Sub ${RUN}`);
+
+  expect((await held.release()).status()).toBe(200);
+  // Positives Signal: Das Board zeigt die abgehakte Unteraufgabe von A.
+  await expect(b.page.locator(`[data-task-id="${taskA.id}"] progress`)).toHaveAttribute('value', '1');
+  await expect(taskDialog()).toHaveAttribute('data-mode', 'edit');
+  await expect(taskDialog().locator('#title')).toHaveValue(`B Eingabe Sub ${RUN}`);
+  await expect(taskDialog().locator('#title')).toBeFocused();
+  await expect(notice(taskDialog())).toHaveCount(0);
+
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${taskB.id}`));
+  await taskDialog().locator('[type="submit"]').click();
+  expect((await saved).status()).toBe(200);
+  await expect(taskDialog().locator('[data-action="edit-task"]')).toBeVisible();
+  expect((await get(`/api/tasks/${taskB.id}`)).title).toBe(`B Eingabe Sub ${RUN}`);
+  const storedA = await get(`/api/tasks/${taskA.id}`);
+  expect(storedA.title).toBe(`Sub A ${RUN}`);
+  expect(storedA.subtasks.map((s) => s.done)).toEqual([true]);
+});
+
 test('Archiv: "Rückgängig" nach endgültigem Löschen ist im Dialog bedienbar und endet mit ihm', async () => {
   const task = await createTask(`Archiv ${RUN}`);
   await apiAs(a, 'PATCH', `/api/tasks/${task.id}`, { archived: true, version: task.version });

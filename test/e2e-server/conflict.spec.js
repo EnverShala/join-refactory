@@ -532,6 +532,59 @@ test('WR-01: spätes Speicherergebnis nach "Verwerfen" landet in der Ansicht der
   expect((await get(`/api/tasks/${task.id}`)).title).toBe(`Bleibt zweimal ${RUN}`);
 });
 
+/** Hält die ersten `count` GET /api/contacts einzeln an (Lookups von renderView); gates[i]() gibt Anfrage i frei. */
+async function holdContactLists(count) {
+  /** @type {Array<() => void>} */
+  const gates = [];
+  /** @type {Array<() => void>} */
+  const waiters = [];
+  await b.page.route((url) => url.pathname === '/api/contacts', async (route) => {
+    if (route.request().method() !== 'GET' || gates.length >= count) return route.fallback();
+    const gate = new Promise((r) => { gates.push(() => r(undefined)); });
+    waiters.splice(0).forEach((w) => w());
+    await gate;
+    await route.continue();
+  });
+  const entered = async (n) => {
+    while (gates.length < n) await new Promise((r) => { waiters.push(() => r(undefined)); });
+  };
+  return { gates, entered };
+}
+
+test('WR-01 (Iteration 3): "Verwerfen" rendert den alten Stand erst nach dem Speicherergebnis, die Ansicht übernimmt trotzdem den eigenen', async () => {
+  await muteFeed();
+  const task = await createTask(`Wettlauf ${RUN}`);
+  await editTask(task.id);
+  await taskDialog().locator('#title').fill(`Wettlauf neu ${RUN}`);
+  const held = await holdPatch(task.id);
+  await taskDialog().locator('[type="submit"]').click();
+  await held.entered;
+
+  // backToView liest den alten Stand und hängt danach in den Lookups (Anfrage 1).
+  const lists = await holdContactLists(2);
+  await taskDialog().locator('[data-action="close-task"]').click();
+  await taskDialog().locator('[data-action="confirm-discard"]').click();
+  await lists.entered(1);
+  // Das Speicherergebnis kommt, persist hängt jetzt ebenfalls in den Lookups (Anfrage 2).
+  expect((await held.release()).status()).toBe(200);
+  await lists.entered(2);
+  // Erst rendert backToView den alten Stand, danach kommt das Rendern von persist zu spät.
+  lists.gates[0]();
+  await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Wettlauf ${RUN}`);
+  lists.gates[1]();
+  await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Wettlauf neu ${RUN}`);
+  await expect(taskDialog().locator('.toast-region')).toContainText(de['task.saved']);
+
+  await taskDialog().locator('[data-action="edit-task"]').click();
+  await expect(taskDialog().locator('#title')).toHaveValue(`Wettlauf neu ${RUN}`);
+  await taskDialog().locator('#title').fill(`Wettlauf zweimal ${RUN}`);
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${task.id}`));
+  await taskDialog().locator('[type="submit"]').click();
+  expect((await saved).status()).toBe(200);
+  await expect(notice(taskDialog())).toHaveCount(0);
+  expect((await get(`/api/tasks/${task.id}`)).title).toBe(`Wettlauf zweimal ${RUN}`);
+});
+
 test('CR-01 (Iteration 2): spätes Unteraufgaben-Ergebnis schreibt nicht in den Dialog einer anderen Aufgabe', async () => {
   await muteFeed();
   const taskA = await createTask(`Sub A ${RUN}`, { subtasks: [{ title: `Schritt ${RUN}`, done: false }] });

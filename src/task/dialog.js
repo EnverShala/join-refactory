@@ -491,6 +491,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         }
         clearDialogNotice(dialog);
         const rendered = await renderView(shown ?? state.task, undefined, '[data-action="edit-task"]', alive);
+        // Hat ein gleichzeitiges "Verwerfen" inzwischen den alten Stand gerendert, den eigenen übernehmen (WR-01).
+        if (!rendered) await adoptLate(shown).catch((e) => console.error(e));
         // Der Dialog bleibt offen: Der Toast landet in seiner Region und wird dort angesagt (D-15).
         toast(t('task.saved'));
         reportAttachments(failed, !rendered);

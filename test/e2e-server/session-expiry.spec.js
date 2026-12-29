@@ -258,6 +258,8 @@ for (const [lang, messages] of [['de', de], ['en', en]]) {
 
     await fillLogin(page, anna);
     await expect(taskNotice(page)).toContainText(messages['draft.restored']);
+    // Erst nach dem Einblenden messen, sonst rechnet axe mit halbtransparentem Text.
+    await expect(dlg(page)).toHaveCSS('opacity', '1');
     await expectNoViolations(page);
     await user.context.close();
   });

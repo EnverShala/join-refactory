@@ -67,11 +67,10 @@ export function renderLabelFieldset(labels, chosen) {
 }
 
 /**
- * @param {any | null} task
- * @param {{ labels: any[], contacts: any[], selfId?: string | null, columnId?: string }} ctx
+ * @param {any | null} task Vorbelegung; mit edit=false für einen neuen Task aus einem Entwurf
+ * @param {{ labels: any[], contacts: any[], selfId?: string | null, columnId?: string, edit?: boolean }} ctx
  */
-export function renderTaskForm(task, { labels, contacts, selfId = null }) {
-  const edit = !!task;
+export function renderTaskForm(task, { labels, contacts, selfId = null, edit = !!task }) {
   const form = /** @type {HTMLFormElement} */ (h('form', { class: 'task-form', novalidate: true }));
 
   const title = h('div', { class: 'field' },

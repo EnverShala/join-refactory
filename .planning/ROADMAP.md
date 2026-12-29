@@ -34,7 +34,7 @@ Hono und PostgreSQL ersetzen für angemeldete Nutzer die lokale IndexedDB; ein T
  (completed 2026-12-26)
 - [x] **Phase 11: REST-API, HttpRepository und Moduswechsel** - Gemeinsames Board über HTTP, Anhänge, Undo, Gast/Server-Trennung (completed 2026-12-29)
 - [x] **Phase 12: Sync, Konflikte und Fehler-UX** - Polling, Versionskonflikte, Hinweise, barrierefreie Fehlerzustände (completed 2026-12-29)
-- [ ] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte
+- [x] **Phase 13: Konto, Team-Identität und Datenhoheit** - Eigener Kontakt, Import, Export, Kontolöschung, Datenschutztexte (completed 2026-12-29)
 - [ ] **Phase 14: Härtung und Abnahme** - Querschnittsnachweise: i18n, Kontrast, axe, Browser, Log-Audit, Hosting-Doku
 
 ## Phase Details
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

@@ -51,12 +51,12 @@ Nutzerentscheidungen 2026-12-24:
 
 ### Konto & Datenhoheit (ACC)
 
-- [ ] **ACC-01**: Bei Registrierung wird automatisch ein eigener, mit dem Nutzer verknüpfter Kontakt angelegt (zuweisbar, Initialen-Avatar); vorhandene Kontakte mit gleicher E-Mail werden nicht automatisch übernommen
-- [ ] **ACC-02**: Nutzer kann lokale Daten (`join-export` v1, z. B. aus dem Gast-Modus) in das Server-Board importieren: Vorschau, ausdrückliche Bestätigung, nur Hinzufügen mit neuen IDs, alles oder nichts, Ergebnis als Statusmeldung
-- [ ] **ACC-03**: Nutzer kann das Server-Board als `join-export` v1 herunterladen (gleiches Format wie v1.0, Roundtrip möglich)
-- [ ] **ACC-04**: Nutzer kann sein Konto nach Passwortbestätigung löschen: Sitzungen, Konto und verknüpfter Kontakt werden entfernt, Zuweisungen gelöst, gemeinsame Tasks bleiben ohne Urheber; der Dialog erklärt das
-- [ ] **ACC-05**: Im Server-Modus können „Alle Daten löschen“ und „Ersetzen“-Import das gemeinsame Board nicht für alle löschen
-- [ ] **ACC-06**: Datenschutzerklärung und Hilfe (DE/EN) beschreiben Server-Speicherung, Sitzungs-Cookie, Logs ohne IP, Löschung und Registrierungsmodus (mit Platzhaltern für Betreiberdaten)
+- [x] **ACC-01**: Bei Registrierung wird automatisch ein eigener, mit dem Nutzer verknüpfter Kontakt angelegt (zuweisbar, Initialen-Avatar); vorhandene Kontakte mit gleicher E-Mail werden nicht automatisch übernommen
+- [x] **ACC-02**: Nutzer kann lokale Daten (`join-export` v1, z. B. aus dem Gast-Modus) in das Server-Board importieren: Vorschau, ausdrückliche Bestätigung, nur Hinzufügen mit neuen IDs, alles oder nichts, Ergebnis als Statusmeldung
+- [x] **ACC-03**: Nutzer kann das Server-Board als `join-export` v1 herunterladen (gleiches Format wie v1.0, Roundtrip möglich)
+- [x] **ACC-04**: Nutzer kann sein Konto nach Passwortbestätigung löschen: Sitzungen, Konto und verknüpfter Kontakt werden entfernt, Zuweisungen gelöst, gemeinsame Tasks bleiben ohne Urheber; der Dialog erklärt das
+- [x] **ACC-05**: Im Server-Modus können „Alle Daten löschen“ und „Ersetzen“-Import das gemeinsame Board nicht für alle löschen
+- [x] **ACC-06**: Datenschutzerklärung und Hilfe (DE/EN) beschreiben Server-Speicherung, Sitzungs-Cookie, Logs ohne IP, Löschung und Registrierungsmodus (mit Platzhaltern für Betreiberdaten)
 - [ ] **ACC-07**: Alle neuen Oberflächen (Registrierungs-Code, Konto, Konflikt- und Fehlermeldungen, Import-Vorschau) sind DE/EN übersetzt, in beiden Themes kontrastgeprüft und axe-frei
 
 ## Future Requirements
@@ -111,12 +111,12 @@ Nutzerentscheidungen 2026-12-24:
 | SYNC-04 | Phase 12 | Complete |
 | SYNC-05 | Phase 12 | Complete |
 | SYNC-06 | Phase 12 | Complete |
-| ACC-01 | Phase 13 | Pending |
-| ACC-02 | Phase 13 | Pending |
-| ACC-03 | Phase 13 | Pending |
-| ACC-04 | Phase 13 | Pending |
-| ACC-05 | Phase 13 | Pending |
-| ACC-06 | Phase 13 | Pending |
+| ACC-01 | Phase 13 | Complete |
+| ACC-02 | Phase 13 | Complete |
+| ACC-03 | Phase 13 | Complete |
+| ACC-04 | Phase 13 | Complete |
+| ACC-05 | Phase 13 | Complete |
+| ACC-06 | Phase 13 | Complete |
 | ACC-07 | Phase 14 | Pending |
 
 **Coverage:**
@@ -126,4 +126,4 @@ Nutzerentscheidungen 2026-12-24:
 
 ---
 *Requirements defined: 2026-12-24*
-*Last updated: 2026-12-24 after roadmap creation (Traceability gefüllt)*
+*Last updated: 2026-12-29 nach Abschluss von Phase 13 (ACC-01 bis ACC-06 Complete)*

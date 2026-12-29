@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryRepository } from '../../src/data/index.js';
-import { deleteContact, undoDelete, isSelf } from '../../src/app/contacts/actions.js';
+import { deleteContact, undoDelete, isSelf, updateContact } from '../../src/app/contacts/actions.js';
 
 async function setup() {
   const repo = createMemoryRepository();
@@ -37,7 +37,6 @@ test('Self-Kontakt nicht löschbar', async () => {
 });
 
 test('WR-06: updateContact schützt E-Mail und Namenslänge des eigenen Kontakts', async () => {
-  const { updateContact } = await import('../../src/app/contacts/actions.js');
   const repo = createMemoryRepository();
   const s = await repo.contacts.create({ name: 'Self', email: 'self@example.com' });
   await repo.meta.set('selfContactId', s.id);
@@ -51,4 +50,31 @@ test('WR-06: updateContact schützt E-Mail und Namenslänge des eigenen Kontakts
   } finally {
     repo.close?.();
   }
+});
+
+test('D-04: Server-Modus bestimmt den eigenen Kontakt aus account.contactId, nie aus meta', async () => {
+  const { repo, k, s } = await setup();
+  const account = { mode: 'server', contactId: k.id };
+  try {
+    assert.equal(await isSelf(repo, k.id, account), true);
+    assert.equal(await isSelf(repo, s.id, account), false);
+    assert.equal(await isSelf(repo, s.id, { mode: 'local' }), true);
+    await assert.rejects(() => deleteContact(repo, k.id, { account }), (e) => e.code === 'SELF_CONTACT');
+    await deleteContact(repo, s.id, { account });
+    await assert.rejects(() => repo.contacts.get(s.id), (e) => e.code === 'NOT_FOUND' || e.name === 'NotFoundError');
+  } finally { await repo.close(); }
+});
+
+test('D-04: updateContact schützt im Server-Modus den Kontakt des Kontos, nicht den aus meta', async () => {
+  const repo = createMemoryRepository();
+  const s = await repo.contacts.create({ name: 'Meta', email: 'meta@example.com' });
+  await repo.meta.set('selfContactId', s.id);
+  const k = await repo.contacts.create({ name: 'Konto', email: 'konto@example.com' });
+  const account = { mode: 'server', contactId: k.id };
+  try {
+    const u = await updateContact(repo, k.id, { email: 'evil@example.com', version: k.version }, { account });
+    assert.equal(u.email, 'konto@example.com');
+    const v = await updateContact(repo, s.id, { email: 'neu@example.com', version: s.version }, { account });
+    assert.equal(v.email, 'neu@example.com');
+  } finally { await repo.close(); }
 });

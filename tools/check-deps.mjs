@@ -13,9 +13,9 @@ const CSS_URL_RE = /url\(\s*['"]?\s*((?:https?:)?\/\/[^'")\s]*)/gi;
 const CSS_IMPORT_RE = /@import\s+['"]\s*((?:https?:)?\/\/[^'"]*)/gi;
 const ATTR_RE = /\b(?:src|href)\s*=\s*["']?\s*((?:https?:)?\/\/[^"'\s>]*|https?:[^"'\s>]*)/gi;
 
-// Reine Anker-Links der Rechtstexte (Impressum-Verweis, Behörden): kein Ressourcen-Abruf.
+// Genau zwei externe Ziele (D-26), reine Links, keine geladenen Ressourcen (Impressum, Aufsichtsbehörde).
 // Nur diese exakten Adressen und nur an <a>; alles andere Externe bleibt ein Fehler.
-const EXTERNAL_LINKS = /<a href="https:\/\/(?:enver-shala\.de\/legalnotice|www\.baden-wuerttemberg\.datenschutz\.de|www\.schlichtungsstelle-bgg\.de)"/g;
+const EXTERNAL_LINKS = /<a href="https:\/\/(?:enver-shala\.de\/legalnotice|www\.baden-wuerttemberg\.datenschutz\.de)"/g;
 export const stripAllowedLinks = (html) => html.replace(EXTERNAL_LINKS, '<a');
 
 // server/package.json setzt "type": "module": auch .js (und .cjs) sind dort Laufzeitcode

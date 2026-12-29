@@ -167,9 +167,12 @@ test('WR-05: loadFiles laedt server/**/*.js und transitive Module von der Platte
 
 test('HTML: nur die festen Anker-Links der Rechtstexte sind erlaubt', async () => {
   const check = (html) => checkDeps({ pkg: {}, serverPkg: null, files: { 'x.html': html } });
+  // genau zwei externe Ziele (D-26)
   assert.deepEqual(await check('<a href="https://enver-shala.de/legalnotice">x</a>'), []);
+  assert.deepEqual(await check('<a href="https://www.baden-wuerttemberg.datenschutz.de">x</a>'), []);
   for (const bad of [
     '<a href="https://example.com">x</a>',
+    '<a href="https://www.schlichtungsstelle-bgg.de">x</a>',
     '<a href="https://enver-shala.de/legalnotice.evil">x</a>',
     '<link href="https://enver-shala.de/legalnotice">',
     '<script src="https://enver-shala.de/legalnotice"></script>',

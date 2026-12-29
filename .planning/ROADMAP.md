@@ -283,11 +283,11 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 13-01-PLAN.md — Migration 0009 (Konto↔Kontakt, Nachtrag, imports) und resetDb mit FK
-- [ ] 13-02-PLAN.md — planImport: reine Merge-Regeln (neue IDs, Spalten/Labels per Name, Self-Mapping) per TDD
-- [ ] 13-03-PLAN.md — notify ohne Layout-Sprung, dialog-metrics (ResizeObserver), Zusatzsatz sofort, tone
-- [ ] 13-04-PLAN.md — HttpRepository: snapshot, exportSnapshot mit Bytes, importMerge, linkedContactIds
-- [ ] 13-05-PLAN.md — Texte: i18n DE/EN, Datenschutz „Team-Version mit Server“, Hilfe (4 Themen), juristische Punkte
+- [x] 13-01-PLAN.md — Migration 0009 (Konto↔Kontakt, Nachtrag, imports) und resetDb mit FK
+- [x] 13-02-PLAN.md — planImport: reine Merge-Regeln (neue IDs, Spalten/Labels per Name, Self-Mapping) per TDD
+- [x] 13-03-PLAN.md — notify ohne Layout-Sprung, dialog-metrics (ResizeObserver), Zusatzsatz sofort, tone
+- [x] 13-04-PLAN.md — HttpRepository: snapshot, exportSnapshot mit Bytes, importMerge, linkedContactIds
+- [x] 13-05-PLAN.md — Texte: i18n DE/EN, Datenschutz „Team-Version mit Server“, Hilfe (4 Themen), juristische Punkte
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/16 | Planned     | - |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 5/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

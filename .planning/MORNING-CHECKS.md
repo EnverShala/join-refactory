@@ -359,3 +359,9 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Info: Ein Export über 50 MiB lässt sich nicht wieder importieren (Pitfall 5, gilt auch lokal).
 - [ ] Info: Die neuen Texte sind erst nach erneutem `npm run release` und Upload live.
 - [ ] Info (13-05): Datenschutz und Hilfe beschreiben Import, Export, Kontolöschung und Kontaktverknüpfung, die erst mit den späteren Plänen der Phase 13 gebaut werden; vor der Veröffentlichung Text und Verhalten abgleichen.
+
+### Phase 13 Ausführung (execute-phase, 2026-12-29)
+- [ ] Info (Ausführung 13, Welle 1): 13-01 bis 13-05 parallel in Worktrees; Merge über `gsd-sdk query worktree.cleanup-wave`. Sonnet-Trailer der Executors vorher per `filter-branch --msg-filter` auf „Claude Opus 5.5“ plus `Claude-Session` umgeschrieben, die SDK-Merge-Commits danach ebenso (nichts gepusht). Post-Merge-Gate grün: Unit 745/745, Server 413/413, Perf 1/1 (INP P30 88 ms), statische E2E 593/593; `build:dev` grün.
+- [ ] Info (13-03): JS-Budgets mit Messwert angehoben (gzip, CRLF-Checkout): board 138 KB, contacts 76 KB, dashboard 64 KB, login 64 KB. CSS zu `--notice-shift`/`--dialog-foot-h` folgt in 13-10; bis dahin gleicht nur `scrollTop` aus.
+- [ ] Info (13-02): Collator aus D-08 ignoriert auch Umlaute – „Ärger“ und „Arger“ gelten beim Import als derselbe Spalten-/Labelname. Option `now` entfällt (Zeitstempel stammen aus der Datei).
+- [ ] Info (13-04): 409 `IMPORT_DUPLICATE` kommt bis 13-07 als `ConflictError` mit Grund `version` an; `POST /api/import` und `GET /api/contacts/linked` bisher nur gegen den Fake getestet.

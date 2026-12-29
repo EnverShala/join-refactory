@@ -352,6 +352,8 @@ export async function initContacts({ repo, gateway, root }) {
    * @param {any} err @param {number} session
    */
   async function saveFailed(err, session) {
+    // Abgelöste Sitzung: als Toast melden, nie als Hinweis im Dialog eines anderen Kontakts (WR-01).
+    const say = (/** @type {string} */ text) => (session === formSession && dialog.open ? notify(text) : toast(text));
     try {
       if (err instanceof ConflictError) {
         await reloadBehindDialog();
@@ -363,7 +365,7 @@ export async function initContacts({ repo, gateway, root }) {
             pendingId = createId();
             pendingBase = 1;
           }
-          notify(t('server.gone.contact'));
+          say(t('server.gone.contact'));
         } else if (current && err.reason === 'version' && (editingId || contacts.some((c) => c.id === pendingId))) {
           conflictVersion = err.currentVersion ?? null;
           notify(t('server.conflict.contact'), {
@@ -373,11 +375,11 @@ export async function initContacts({ repo, gateway, root }) {
               { label: t('conflict.load'), onSelect: loadCurrent },
             ],
           });
-        } else notify(t('server.conflict.generic'));
+        } else say(t('server.conflict.generic'));
       } else if (err?.code === 'NOT_FOUND') {
         await reloadBehindDialog();
-        notify(t('server.gone.contact'));
-      } else if (!reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') notify(t('error.generic'));
+        say(t('server.gone.contact'));
+      } else if (!reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') say(t('error.generic'));
     } catch (error) { reportFailure(error); }
   }
 

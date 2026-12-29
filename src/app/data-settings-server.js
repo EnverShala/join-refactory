@@ -52,6 +52,21 @@ function submitErrorKey(err) {
   return 'data.server.import.error.unknown';
 }
 
+/**
+ * Kennung aus Konto und Dateiinhalt (UUIDv8 aus SHA-256). Sie hängt nicht am Dialogzustand: Wird
+ * dieselbe Datei nach Schließen und Neuöffnen erneut gewählt, bleibt sie gleich, und der Server
+ * lehnt einen schon angewendeten Import ab (409), statt das Board doppelt anzulegen.
+ * @param {string} accountId @param {string} raw
+ */
+export async function importIdFor(accountId, raw) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${accountId}\n${raw}`));
+  const bytes = new Uint8Array(digest, 0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /** @param {string[]} names höchstens zehn ausschreiben, der Rest wird gezählt */
 function listNames(names) {
   if (names.length <= NAME_LIMIT) return new Intl.ListFormat(getLocale()).format(names);
@@ -107,7 +122,7 @@ function buildImportDialog(dialog) {
 
 /**
  * Datei wählen, Vorschau gegen den aktuellen Stand, ausdrücklich bestätigen (D-09, D-10).
- * @param {{ repo: any, account: { contactId?: string | null, email?: string }, dialog: HTMLDialogElement, trigger: () => HTMLElement }} ctx
+ * @param {{ repo: any, account: { id: string, contactId?: string | null, email?: string }, dialog: HTMLDialogElement, trigger: () => HTMLElement }} ctx
  */
 function initImport({ repo, account, dialog, trigger }) {
   buildImportDialog(dialog);
@@ -173,11 +188,12 @@ function initImport({ repo, account, dialog, trigger }) {
         showError('data.server.import.error.network');
         return;
       }
+      const importId = await importIdFor(account.id, raw);
       if (current !== generation) return;
       preview.replaceChildren(...previewNodes(plan, parsed.counts));
       preview.hidden = false;
-      // Eine Kennung je gewählter Datei: Ein erneuter Versuch wird nicht doppelt angelegt.
-      pending = { raw, importId: crypto.randomUUID() };
+      // Kennung je Konto und Dateiinhalt: Ein erneuter Versuch wird nicht doppelt angelegt.
+      pending = { raw, importId };
       confirm.disabled = !preview.querySelector('dl');
       status.textContent = t('data.server.import.ready', { file: file.name });
     } finally {

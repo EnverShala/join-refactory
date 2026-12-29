@@ -231,6 +231,31 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal(limitedApp.deps.limiter.inflightSize, 0);
   });
 
+  test('ein laufender Upload belegt den globalen Import-Slot noch nicht', async () => {
+    const limitedApp = makeApiApp({ sql: db.sql });
+    const bytes = new TextEncoder().encode(await exportText(board()));
+    let finish;
+    const gate = new Promise((resolve) => { finish = resolve; });
+    const body = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(bytes.subarray(0, 10));
+        await gate;
+        controller.enqueue(bytes.subarray(10));
+        controller.close();
+      },
+    });
+    const pending = apiFetch(limitedApp, cookie)(`/api/import?importId=${randomUUID()}`, {
+      // Mit Content-Length reicht bodyLimit den Stream durch, erst die Route liest ihn.
+      method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(bytes.length) }, body, duplex: 'half',
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    const probe = limitedApp.deps.limiter.acquire('import', 1);
+    assert.equal(probe.ok, true);
+    probe.release();
+    finish();
+    assert.equal((await pending).status, 200);
+  });
+
   /** Server-Snapshot samt Anhangs-Bytes, wie ihn der Export im Server-Modus zusammensetzt. */
   async function fullSnapshot() {
     const now = await snapshot();

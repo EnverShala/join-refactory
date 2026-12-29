@@ -88,14 +88,17 @@ export function registerImportRoutes(app, deps) {
     const importId = readImportId(c);
     const rate = limiter.reserve(`import:user:${c.get('user').id}`, limits.importUser);
     if (rate.limited) return apiError(c, 429, 'RATE_LIMITED', { 'Retry-After': String(rate.retryAfter) });
-    // Höchstens ein Import gleichzeitig: Datei und Schreib-Lock sind teuer (T-13-26).
+    // Erst den Body lesen (bodyLimit begrenzt ihn), dann den Slot belegen: Sonst blockiert ein langsamer
+    // Upload eines Nutzers alle Importe aller Nutzer (Review WR-06).
+    const text = await c.req.text();
+    // Höchstens ein Import gleichzeitig: Prüfung und Schreib-Lock sind teuer (T-13-26).
     const slot = limiter.acquire('import', 1);
     if (!slot.ok) {
       rate.release();
       return apiError(c, 503, 'BUSY', { 'Retry-After': '1' });
     }
     try {
-      const file = await parseFile(await c.req.text());
+      const file = await parseFile(text);
       await checkAttachments(file.attachments, deps);
       const n = await apply(c, deps, file, importId);
       const data = { tasks: n.tasks, contacts: n.contacts, columns: n.columns, labels: n.labels, attachments: n.attachments };

@@ -129,6 +129,8 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
     load,
     isDirty: () => removed.length > 0 || items.some((i) => !i.id),
     isBusy: () => pending > 0,
+    /** Ausgewählte, noch nicht hochgeladene Bilder (auch solche in Verarbeitung). */
+    hasNewImages: () => pending > 0 || items.some((i) => !i.id),
     max: MAX_IMAGES,
     /** @param {string} id @returns {Promise<AttachmentFailure[]>} fehlgeschlagene Dateien */
     async commit(id) {

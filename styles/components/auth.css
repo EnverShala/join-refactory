@@ -40,6 +40,21 @@
     }
   }
 
+  #login-notice .inline-notice {
+    margin-block-end: var(--space-md);
+
+    p {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: 0;
+    }
+
+    .icon {
+      flex: none;
+    }
+  }
+
   .auth-main {
     align-items: center;
   }

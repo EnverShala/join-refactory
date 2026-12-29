@@ -1,6 +1,7 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
 import { openPageRepository } from '../app/page-repo.js';
+import { takeDraft } from '../app/session-expiry.js';
 import { ensureDefaultLabels } from '../app/default-labels.js';
 import { t } from '../app/i18n.js';
 import { initBoard } from '../board/controller.js';
@@ -30,6 +31,8 @@ bootPage({
     const taskDialog = initTaskDialog({ repo, board: window.joinBoard, labelsDialog });
     const archive = initArchive({ repo, board: window.joinBoard });
     await taskDialog.syncFromUrl();
+    const draft = takeDraft({ accountId: account.id, path: location.pathname });
+    if (draft?.kind === 'task') await taskDialog.restoreDraft(draft);
     await archive.syncFromUrl();
   },
 }).catch((err) => console.error(err));

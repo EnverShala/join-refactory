@@ -7,6 +7,7 @@ import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
+import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
 import { notify, clearDialogNotice } from '../ui/notify.js';
 import { createAttachmentEditor } from './attachments.js';
 import { ObjectUrlScope } from './object-url-scope.js';
@@ -18,7 +19,8 @@ const isName = (/** @type {any} */ e, /** @type {string} */ n) => e?.name === n 
 export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.getElementById('task-dialog'));
   dialog.classList.add('dialog');
-  /** @type {{ mode: string, task: any, columnId: string, snapshot: string }} */
+  /** stored: gespeicherter Stand hinter einem wiederhergestellten Entwurf (Ziel beim Verwerfen). */
+  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any }} */
   let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
   let busy = false;
   /** Spalte einer fremd gelöschten Aufgabe: Ihr Fokusziel verschwindet, beim Schließen neu setzen. */
@@ -144,10 +146,11 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
   }
 
-  async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger) {
+  async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger, /** @type {any} */ values = task) {
     const { labels, contacts } = await lookups();
-    const form = renderTaskForm(task, { labels, contacts, selfId: await selfId() });
+    const form = renderTaskForm(values, { labels, contacts, selfId: await selfId(), edit: !!task });
     state.task = task;
+    state.stored = null;
     state.columnId = columnId;
     frame(task ? 'edit' : 'create', t(task ? 'task.dialog.edit' : 'task.dialog.new'), form);
     state.snapshot = JSON.stringify(readTaskForm(form));
@@ -193,6 +196,50 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     await renderEdit(null, col.id, trigger);
   }
 
+  registerDraftProvider(() => {
+    if (!dialog.open || !dirty()) return null;
+    return {
+      kind: 'task',
+      id: state.task?.id ?? null,
+      columnId: state.columnId,
+      // Basis beim Öffnen; nach einem gemeldeten Konflikt die neue Basis.
+      baseVersion: state.task?.version ?? null,
+      fields: readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form'))),
+      hadNewImages: !!editor?.hasNewImages(),
+    };
+  });
+
+  /** Nach der Rückkehr von der Anmeldung (AUTH-14). Speichern prüft gegen die Basis-Version. */
+  async function restoreDraft(/** @type {import('../app/session-expiry.js').Draft} */ draft) {
+    let current = null;
+    if (draft.id) {
+      try {
+        current = await repo.tasks.get(draft.id);
+      } catch (error) {
+        if (/** @type {any} */ (error)?.code !== 'NOT_FOUND') {
+          // Nicht erreichbar heißt nicht gelöscht: Entwurf für das nächste Laden behalten.
+          saveDraft(draft);
+          reportFailure(error);
+          return;
+        }
+      }
+    }
+    const cols = await columns();
+    const columnId = current?.columnId ?? (cols.find((/** @type {any} */ c) => c.id === draft.columnId) ?? cols[0])?.id;
+    if (!columnId) return;
+    setUrl(current ? `?task=${current.id}` : `?new=1&column=${columnId}`, true);
+    if (current) {
+      await renderEdit({ ...current, ...draft.fields, version: draft.baseVersion }, columnId, undefined);
+      state.stored = current;
+    } else {
+      await renderEdit(null, columnId, undefined, draft.fields);
+    }
+    state.snapshot = '';
+    const texts = [t(draft.id && !current ? 'draft.taskGone' : 'draft.restored')];
+    if (draft.hadNewImages) texts.push(t('draft.restored.attachments'));
+    notify(texts.join(' '));
+  }
+
   async function syncFromUrl() {
     // Browser-Zurück bei ungespeicherten Änderungen: URL wiederherstellen und nachfragen (WR-05).
     if (dialog.open && dirty() && location.search !== dialogUrl) {
@@ -225,6 +272,9 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     askDiscard();
   });
 
+  /** Verwerfen im Bearbeiten-Modus: zurück zur Ansicht des gespeicherten Stands. */
+  const backToView = () => renderView(state.stored ?? state.task, undefined, '[data-action="edit-task"]');
+
   function askDiscard() {
     // Ein Server-Hinweis (data-notice) ist nicht die Rückfrage und darf sie nicht blockieren.
     if (dialog.querySelector('.inline-notice:not([data-notice])')) return;
@@ -242,6 +292,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     try {
       if (state.mode === 'create') {
         const created = await repo.tasks.create({ ...data, columnId: state.columnId });
+        // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
+        state.task = created;
         const failed = await commitAttachments(created.id);
         clearDialogNotice(dialog);
         closeUi();
@@ -258,7 +310,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } else {
         const updated = await repo.tasks.update(state.task.id, { ...data, version: state.task.version });
         // Scheitert ein späterer Schritt, darf erneutes Speichern keinen Schein-Konflikt melden.
-        if (updated) state.task = updated;
+        if (updated) { state.task = updated; state.stored = null; }
         const failed = await commitAttachments(state.task.id);
         await board.rerender();
         clearDialogNotice(dialog);
@@ -276,6 +328,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } else if (isName(error, 'ConflictError') && repo.remote && state.mode === 'edit') {
         // Formular bleibt; mit der neuen Basis-Version überschreibt erneutes Speichern bewusst.
         state.task = await repo.tasks.get(state.task.id).catch(() => ({ ...state.task, version: err.currentVersion ?? state.task.version }));
+        state.stored = null;
         board.rerender().catch(reportStorageError);
         notify(t('server.conflict.task'));
       } else if (isName(error, 'ConflictError') && !repo.remote) {
@@ -377,8 +430,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     if (!btn) return;
     const action = btn.getAttribute('data-action');
     if (action === 'close-task') { if (dirty()) askDiscard(); else closeUi(); }
-    else if (action === 'discard') { if (dirty()) askDiscard(); else if (state.mode === 'edit') await renderView(state.task, undefined, '[data-action="edit-task"]'); else closeUi(); }
-    else if (action === 'confirm-discard') { if (state.mode === 'edit') await renderView(state.task, undefined, '[data-action="edit-task"]'); else closeUi(); }
+    else if (action === 'discard') { if (dirty()) askDiscard(); else if (state.mode === 'edit') await backToView(); else closeUi(); }
+    else if (action === 'confirm-discard') { if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice:not([data-notice])')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
     else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined);
     else if (action === 'delete-task') await deleteTask();
@@ -418,7 +471,9 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const fresh = await repo.tasks.get(state.task.id).catch(() => null);
     if (!fresh || fresh.version === state.task.version) return;
     const rest = (/** @type {any} */ x) => JSON.stringify({ ...x, version: 0, labelIds: 0, updatedAt: 0 });
-    if (rest(fresh) !== rest(state.task)) return;
+    // Bei einem Entwurf trägt state.task die Eingaben; verglichen wird mit dem gespeicherten Stand.
+    const base = state.stored?.version === state.task.version ? state.stored : state.task;
+    if (rest(fresh) !== rest(base)) return;
     state.task = { ...state.task, version: fresh.version, labelIds: fresh.labelIds, updatedAt: fresh.updatedAt };
   }
 
@@ -443,5 +498,5 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   });
   window.addEventListener('popstate', () => { syncFromUrl().catch(reportStorageError); });
 
-  return { openCreate, openTask, syncFromUrl, title };
+  return { openCreate, openTask, syncFromUrl, restoreDraft, title };
 }

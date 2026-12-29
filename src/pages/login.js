@@ -2,6 +2,8 @@
 import { bootPage } from '../app/boot-page.js';
 import { safeNext } from '../app/auth/session.js';
 import { t } from '../app/i18n.js';
+import { clearDraft } from '../app/session-expiry.js';
+import { h, icon } from '../ui/dom.js';
 import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
 import { initPasswordToggles, commonAuthError, isLocked, lockSubmit } from './password-toggle.js';
@@ -17,6 +19,19 @@ bootPage({
     /** @type {null | (() => void)} */
     let rerender = null;
     document.addEventListener('localechange', () => rerender?.());
+
+    // Hinweis nach Sitzungsablauf (AUTH-14). Eigener Listener, weil rerender beim Absenden null wird.
+    const notice = /** @type {HTMLElement} */ (document.getElementById('login-notice'));
+    const renderNotice = () => notice.replaceChildren(h('div', { class: 'inline-notice' },
+      h('p', {}, icon('info'), h('span', {}, t('auth.error.sessionExpired')))));
+    const dropNotice = () => {
+      document.removeEventListener('localechange', renderNotice);
+      notice.replaceChildren();
+    };
+    if (new URLSearchParams(location.search).get('reason') === 'expired') {
+      renderNotice();
+      document.addEventListener('localechange', renderNotice);
+    }
 
     const busy = (/** @type {HTMLButtonElement} */ btn, /** @type {boolean} */ on) => {
       btn.disabled = on;
@@ -41,6 +56,7 @@ bootPage({
       const errors = validate(values, { email: ['required', 'email'], password: ['required'] });
       if (errors.length) {
         const render = () => showErrors(form, errors);
+        dropNotice();
         render();
         rerender = render;
         return;
@@ -60,6 +76,7 @@ bootPage({
         const key = code === 'INVALID_CREDENTIALS' ? 'error.login' : 'error.generic';
         if (code === 'INVALID_CREDENTIALS') /** @type {HTMLInputElement} */ (form.elements.namedItem('password')).value = '';
         const render = () => showSummaryOnly(form, commonAuthError(err) ?? t(key));
+        dropNotice();
         render();
         rerender = render;
         if (code === 'RATE_LIMITED') lockSubmit(submit, /** @type {any} */ (err));
@@ -71,8 +88,10 @@ bootPage({
       busy(guestBtn, true);
       try {
         await gateway.logInGuest();
+        clearDraft();
         location.replace('/dashboard');
       } catch {
+        dropNotice();
         showSummaryOnly(form, t('error.storage'));
         busy(guestBtn, false);
       }

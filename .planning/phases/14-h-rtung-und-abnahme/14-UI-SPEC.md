@@ -326,6 +326,7 @@ Anzeige nur per `textContent`, keine Servertexte. Identische Schlüsselmengen in
 | Schlüssel | DE | EN |
 |-----------|----|----|
 | `data.server.import.error.attachmentSize` | Das Bild „{file}“ in der Aufgabe „{title}“ ist zu groß für den Server. Es wurde nichts hinzugefügt. Entferne das Bild aus der Aufgabe, exportiere neu und versuche es noch einmal. | The image “{file}” in the task “{title}” is too large for the server. Nothing was added. Remove the image from the task, export again and retry. |
+| `data.server.import.error.attachmentSizeGeneric` | Ein Bild in der Datei ist zu groß für den Server. Es wurde nichts hinzugefügt. Entferne das Bild aus der Aufgabe, exportiere neu und versuche es noch einmal. | An image in the file is too large for the server. Nothing was added. Remove the image from the task, export again and retry. |
 | `contacts.error.linkedSave` | Dieser Kontakt gehört inzwischen zu einem Konto. Seine E-Mail-Adresse bleibt unverändert. Speichere erneut, um deine übrigen Änderungen zu übernehmen. | This contact now belongs to an account. Its email address stays unchanged. Save again to apply your other changes. |
 | `column.dialog.cancel` | Abbrechen | Cancel |
 | `task.savedLate` | „{title}“ wurde gespeichert. | “{title}” was saved. |

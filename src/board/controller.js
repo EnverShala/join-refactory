@@ -44,7 +44,7 @@ export async function initBoard({ repo, root }) {
   let fetchSeq = 0;
   let appliedSeq = 0;
   /** Gate für fremd ausgelöste Läufe (D-05); ausdrückliche Aufrufe tauschen immer. */
-  /** @type {() => boolean} */ const applyGate = () => true;
+  /** @type {() => boolean} */ let applyGate = () => true;
   let deferredRemote = false;
   let focusMessage = '';
 
@@ -224,6 +224,7 @@ export async function initBoard({ repo, root }) {
     board.removeAttribute('aria-busy');
     restoreScroll(snap);
     restoreFocus(snap, foreign);
+    for (const id of highlights.keys()) paintHighlight(id);
   }
 
   /**
@@ -585,6 +586,31 @@ export async function initBoard({ repo, root }) {
     await load({ gated: true });
   }
 
+  /** @param {() => boolean} fn */
+  function setApplyGate(fn) { applyGate = fn; }
+
+  /* Fremde Änderungen kurz hervorheben (D-08); je Karte ein Timer, ohne Scrollen. */
+  /** @type {Map<string, ReturnType<typeof setTimeout>>} */
+  const highlights = new Map();
+  const cardBox = (/** @type {string} */ id) => board.querySelector(`li[data-task-id="${CSS.escape(id)}"] .card-task`);
+
+  /** Auch nach jedem Tausch: Der neue Knoten trägt die Klasse noch nicht. @param {string} id */
+  function paintHighlight(id) {
+    if (!isHiddenByFilter(id)) cardBox(id)?.classList.add('is-remote-changed');
+  }
+
+  /** @param {string[]} ids @param {number} [ms] */
+  function highlightRemote(ids, ms = 2000) {
+    for (const id of ids) {
+      clearTimeout(highlights.get(id));
+      highlights.set(id, setTimeout(() => {
+        highlights.delete(id);
+        cardBox(id)?.classList.remove('is-remote-changed');
+      }, ms));
+      paintHighlight(id);
+    }
+  }
+
   function takeFocusMessage() {
     const message = focusMessage;
     focusMessage = '';
@@ -601,6 +627,7 @@ export async function initBoard({ repo, root }) {
   return {
     rerender, deleteQueue, handleCommitError, focusCardOrFallback, reload: () => load(), mover, repo, getColumns: () => columns,
     getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled,
-    retryPending, takeFocusMessage,
+    retryPending, takeFocusMessage, setApplyGate, highlightRemote,
+    reloadAll: (/** @type {{ gated?: boolean }} */ opts) => load(opts),
   };
 }

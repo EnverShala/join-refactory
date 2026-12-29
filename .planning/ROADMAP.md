@@ -234,11 +234,11 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 12-01-PLAN.md — Server: Migration 0008, GET /api/changes (Echo-Filter, Reset), Poll ohne Session-Touch, IN-02/IN-03
-- [ ] 12-02-PLAN.md — DOM-freier Poller, http-client-Signal/Fehlermerkmale, HttpRepository.changes(), sync-logic
-- [ ] 12-03-PLAN.md — notify mit Titel/Aktionen, Busy-Guard, Toast-Region im Dialog, Lesefehlertext
-- [ ] 12-04-PLAN.md — i18n DE/EN, Token --tint-remote, sync.css, sticky Dialog-Hinweis, Kontrast, CSS-Budget
-- [ ] 12-05-PLAN.md — IN-11 (gone), IN-08 (pendingId), IN-05 (fremder Entwurf)
+- [x] 12-01-PLAN.md — Server: Migration 0008, GET /api/changes (Echo-Filter, Reset), Poll ohne Session-Touch, IN-02/IN-03
+- [x] 12-02-PLAN.md — DOM-freier Poller, http-client-Signal/Fehlermerkmale, HttpRepository.changes(), sync-logic
+- [x] 12-03-PLAN.md — notify mit Titel/Aktionen, Busy-Guard, Toast-Region im Dialog, Lesefehlertext
+- [x] 12-04-PLAN.md — i18n DE/EN, Token --tint-remote, sync.css, sticky Dialog-Hinweis, Kontrast, CSS-Budget
+- [x] 12-05-PLAN.md — IN-11 (gone), IN-08 (pendingId), IN-05 (fremder Entwurf)
 
 **Wave 2**
 
@@ -314,6 +314,6 @@ Plans:
 | 9. PgEngine und Server-Repository | v2.0 | 4/4 | Complete    | 2026-12-25 |
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
-| 12. Sync, Konflikte und Fehler-UX | v2.0 | 0/TBD | Not started | - |
+| 12. Sync, Konflikte und Fehler-UX | v2.0 | 5/13 | In Progress|  |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 0/TBD | Not started | - |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

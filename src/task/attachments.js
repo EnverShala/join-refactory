@@ -35,6 +35,8 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
   /** @type {{ id: string, name: string }[]} */
   const removed = [];
   let pending = 0;
+  /** ids beim Laden, unabhängig von noch nicht gespeicherten Änderungen. @type {string[] | null} */
+  let loadedIds = null;
   const form = mode === 'form';
   const list = h('ul', { class: 'attachments-list' });
   const empty = h('p', { class: 'attach-empty' }, t('attach.empty'));
@@ -73,6 +75,7 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
   async function load() {
     if (taskId) {
       const records = await repo.attachments.list({ taskId });
+      loadedIds = records.map((/** @type {any} */ r) => r.id);
       items = records.map((/** @type {any} */ r) => ({ id: r.id, name: r.name, blob: r.blob, url: scope.create(r.blob) }));
     }
     render();
@@ -130,6 +133,7 @@ export function createAttachmentEditor({ repo, taskId, mode, scope, host }) {
 
   return {
     load,
+    loadedIds: () => loadedIds,
     isDirty: () => removed.length > 0 || items.some((i) => !i.id),
     isBusy: () => pending > 0,
     /** Ausgewählte, noch nicht hochgeladene Bilder (auch solche in Verarbeitung). */

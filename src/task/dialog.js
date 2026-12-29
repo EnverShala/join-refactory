@@ -4,11 +4,13 @@ import { h, icon } from '../ui/dom.js';
 import { t, fmtDate, getLocale } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
-import { toast } from '../ui/toast.js';
+import { toast, reattachToastRegion } from '../ui/toast.js';
+import { guard, isBusy } from '../ui/busy.js';
 import { fromValidationError, showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
-import { notify, clearDialogNotice } from '../ui/notify.js';
+import { notify, clearDialogNotice, appendNoticeText } from '../ui/notify.js';
+import { modalDialogs } from '../ui/modal.js';
 import { createAttachmentEditor } from './attachments.js';
 import { createId } from '../data/schema.js';
 import { createOnce } from '../data/create-once.js';
@@ -23,9 +25,14 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   dialog.classList.add('dialog');
   /** stored: gespeicherter Stand hinter einem wiederhergestellten Entwurf (Ziel beim Verwerfen). */
   /** pendingId: id der neuen Aufgabe, einmal je Anlege-Sitzung (Wiederholung legt kein Duplikat an). */
-  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any, pendingId?: string }} */
+  /**
+   * base: Version, gegen die gespeichert wird; nur eigene Schreibvorgänge und ausdrückliche Wahl ändern sie (D-10).
+   * created: beim Anlegen schon beim Server angekommener Datensatz.
+   * conflictVersion: currentVersion der letzten 409-Antwort.
+   * notifiedRemote: zuletzt gemeldeter fremder Stand (Version samt Anhängen bzw. 'gone').
+   */
+  /** @type {{ mode: string, task: any, columnId: string, snapshot: string, stored?: any, pendingId?: string, base?: number | null, created?: any, conflictVersion?: number | null, notifiedRemote?: string }} */
   let state = { mode: 'view', task: null, columnId: '', snapshot: '' };
-  let busy = false;
   /** Spalte einer fremd gelöschten Aufgabe: Ihr Fokusziel verschwindet, beim Schließen neu setzen. */
   /** @type {string | null} */
   let goneColumn = null;
@@ -59,16 +66,6 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     notify(t('server.gone.task'));
   }
 
-  /** aria statt disabled, damit der Fokus bleibt; Doppelklicks fängt das busy-Flag ab. */
-  function setBusy(/** @type {boolean} */ on) {
-    busy = on;
-    for (const btn of dialog.querySelectorAll('[type="submit"], [data-action="delete-task"]')) {
-      for (const name of ['aria-busy', 'aria-disabled']) {
-        if (on) btn.setAttribute(name, 'true'); else btn.removeAttribute(name);
-      }
-    }
-  }
-
   const columns = async () => repo.columns.list();
   const selfId = async () => (await repo.meta.get('selfContactId').catch(() => null)) ?? null;
   const title = () => /** @type {HTMLElement} */ (dialog.querySelector('#task-dialog-title'));
@@ -76,11 +73,13 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {
     teardown();
     state.mode = mode;
+    state.notifiedRemote = undefined;
     dialog.dataset.mode = mode;
     const head = h('div', { class: 'dialog-header' },
       h('h2', { id: 'task-dialog-title', tabindex: '-1' }, heading),
       h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-icon-only': true, 'data-action': 'close-task', 'aria-label': t('task.close') }, icon('x')));
     dialog.replaceChildren(head, body);
+    reattachToastRegion(dialog);
   }
 
   const dirty = () => (state.mode === 'edit' || state.mode === 'create')
@@ -142,6 +141,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         column?.isDone ? h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'archive-task' }, icon('archive'), t('archive.action')) : null,
         h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete-task' }, icon('trash-2'), t('task.delete'))));
     state.task = task;
+    state.base = task.version;
+    state.created = undefined;
     state.columnId = task.columnId;
     frame('view', task.title, body);
     show(trigger);
@@ -154,6 +155,9 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const form = renderTaskForm(values, { labels, contacts, selfId: await selfId(), edit: !!task });
     state.task = task;
     state.stored = null;
+    state.base = task?.version ?? null;
+    state.created = undefined;
+    state.conflictVersion = null;
     state.columnId = columnId;
     state.pendingId = task ? undefined : createId();
     frame(task ? 'edit' : 'create', t(task ? 'task.dialog.edit' : 'task.dialog.new'), form);
@@ -206,8 +210,10 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       kind: 'task',
       id: state.task?.id ?? null,
       columnId: state.columnId,
-      // Basis beim Öffnen; nach einem gemeldeten Konflikt die neue Basis.
-      baseVersion: state.task?.version ?? null,
+      // Basis beim Öffnen; eine neuere gilt erst nach eigenem Speichern oder ausdrücklicher Wahl.
+      baseVersion: state.base ?? null,
+      // Vorab vergebene id: Die Wiederholung nach der Anmeldung legt kein Duplikat an (IN-08).
+      pendingId: state.mode === 'create' ? state.pendingId ?? null : null,
       fields: readTaskForm(/** @type {HTMLFormElement} */ (dialog.querySelector('form'))),
       hadNewImages: !!editor?.hasNewImages(),
     };
@@ -237,6 +243,10 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       state.stored = current;
     } else {
       await renderEdit(null, columnId, undefined, draft.fields);
+      if (!draft.id) {
+        state.pendingId = draft.pendingId ?? state.pendingId;
+        state.base = draft.baseVersion ?? null;
+      }
     }
     state.snapshot = '';
     const texts = [t(draft.id && !current ? 'draft.taskGone' : 'draft.restored')];
@@ -277,7 +287,11 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   });
 
   /** Verwerfen im Bearbeiten-Modus: zurück zur Ansicht des gespeicherten Stands. */
-  const backToView = () => renderView(state.stored ?? state.task, undefined, '[data-action="edit-task"]');
+  async function backToView() {
+    // Nach Konflikt oder fremder Änderung ist der Stand im Dialog veraltet.
+    const fresh = repo.remote ? await repo.tasks.get(state.task.id).catch(() => null) : null;
+    await renderView(fresh ?? state.stored ?? state.task, undefined, '[data-action="edit-task"]');
+  }
 
   function askDiscard() {
     // Ein Server-Hinweis (data-notice) ist nicht die Rückfrage und darf sie nicht blockieren.
@@ -289,23 +303,96 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     keep.focus();
   }
 
-  async function save(/** @type {HTMLFormElement} */ form, retry = true) {
-    if (busy || !validateTaskForm(form)) return;
-    setBusy(true);
+  /** id der Aufgabe hinter dem Dialog, auch nach einer angekommenen Anlage. */
+  const openId = () => /** @type {string | null} */ (state.task?.id ?? state.created?.id ?? null);
+  const submitButton = () => dialog.querySelector('[type="submit"]');
+
+  /** Gemeinsame Sperre gegen Doppel-Submit (D-13): aria statt disabled, der Fokus bleibt. */
+  function save(/** @type {HTMLFormElement} */ form) {
+    if (!validateTaskForm(form)) return undefined;
+    const buttons = [...dialog.querySelectorAll('[type="submit"], [data-action="delete-task"]')];
+    return guard(buttons, () => persist(form));
+  }
+
+  /**
+   * Fremd gelöscht, während die Anlage noch offen war (IN-11): Eingaben bleiben. Die neue id sorgt dafür,
+   * dass erst ein bewusstes erneutes Speichern eine neue Aufgabe anlegt statt die gelöschte wiederherzustellen.
+   */
+  function reportGoneCreate() {
+    state.pendingId = createId();
+    state.created = undefined;
+    state.base = null;
+    board.rerender().catch(reportStorageError);
+    notify(t('server.gone.task'));
+  }
+
+  /** Konflikt: Formular und Basisversion bleiben, überschrieben wird nur auf ausdrückliche Wahl (D-10). */
+  function reportConflict(/** @type {number | undefined} */ currentVersion) {
+    state.conflictVersion = currentVersion ?? null;
+    board.rerender().catch(reportStorageError);
+    notify(t('server.conflict.task'), {
+      title: t('conflict.title'),
+      actions: [{ label: t('conflict.reapply'), onSelect: reapply }, { label: t('conflict.load'), onSelect: loadCurrent }],
+    });
+  }
+
+  /** NOT_FOUND heißt gelöscht, alles andere ist ein gewöhnlicher Fehler. */
+  function reportReadFailure(/** @type {any} */ error) {
+    if (error?.code === 'NOT_FOUND') notify(t('server.gone.task'));
+    else reportFailure(error);
+  }
+
+  async function reapply() {
+    const form = /** @type {HTMLFormElement | null} */ (dialog.querySelector('form.task-form'));
+    const id = openId();
+    const submit = submitButton();
+    if (!form || !id || !submit || isBusy(submit) || !validateTaskForm(form)) return;
+    let target = state.conflictVersion;
+    if (typeof target !== 'number') {
+      try { target = (await repo.tasks.get(id)).version; } catch (error) { reportReadFailure(error); return; }
+    }
+    state.base = target;
+    await save(form);
+  }
+
+  async function loadCurrent() {
+    const id = openId();
+    if (!id) return;
+    let current;
+    try { current = await repo.tasks.get(id); } catch (error) { reportReadFailure(error); return; }
+    if (!dialog.open || openId() !== id) return;
+    if (state.mode === 'view') {
+      await renderView(current, undefined);
+    } else {
+      setUrl(`?task=${id}`, true);
+      await renderEdit(current, current.columnId, undefined);
+    }
+    notify(t('conflict.loaded'), { role: 'status' });
+  }
+
+  async function persist(/** @type {HTMLFormElement} */ form, retry = true) {
     const data = readTaskForm(form);
     try {
       if (state.mode === 'create') {
         // Kam der erste Versuch an, zieht createOnce die aktuellen Eingaben als Update nach (Review WR-01).
-        // state.task trägt dann den gespeicherten Stand, damit ein Versionskonflikt den Konfliktpfad nimmt.
-        // Basis vor onExists festhalten: ohne bekannten Stand die eigene Anlage (1), nach einer
-        // Konfliktmeldung der dort geladene Stand, sonst überschriebe das Update fremde Änderungen (Review WR-01).
-        const baseVersion = state.task?.version ?? 1;
+        // state.created merkt sich das, damit ein Versionskonflikt den Konfliktpfad nimmt.
+        // Basis ist ohne eigene Wahl die eigene Anlage (1), sonst überschriebe das Update fremde Änderungen.
+        const baseVersion = state.base ?? 1;
+        // Schon angekommen und jetzt weg: createOnce legte sie sonst unter derselben id neu an.
+        if (state.created && await repo.tasks.get(state.created.id).then(() => false, (/** @type {any} */ e) => {
+          if (e?.code === 'NOT_FOUND') return true;
+          throw e;
+        })) {
+          reportGoneCreate();
+          return;
+        }
         const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId(), {
           immutable: ['columnId'], baseVersion,
-          onExists: (stored) => { state.task = stored; },
+          onExists: (stored) => { state.created = stored; },
         });
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
         state.task = created;
+        state.base = created.version;
         const failed = await commitAttachments(created.id);
         clearDialogNotice(dialog);
         closeUi();
@@ -317,17 +404,17 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
           /** @type {HTMLElement | null} */ (root.querySelector(`[data-task-id="${created.id}"] a`))?.focus();
           toast(t('task.saved'));
         }
-        announce(t('task.saved'));
         reportAttachments(failed);
       } else {
-        const updated = await repo.tasks.update(state.task.id, { ...data, version: state.task.version });
+        const updated = await repo.tasks.update(state.task.id, { ...data, version: state.base });
         // Scheitert ein späterer Schritt, darf erneutes Speichern keinen Schein-Konflikt melden.
-        if (updated) { state.task = updated; state.stored = null; }
+        if (updated) { state.task = updated; state.base = updated.version; state.stored = null; }
         const failed = await commitAttachments(state.task.id);
         await board.rerender();
         clearDialogNotice(dialog);
         await renderView(updated ?? await repo.tasks.get(state.task.id), undefined, '[data-action="edit-task"]');
-        announce(t('task.saved'));
+        // Der Dialog bleibt offen: Der Toast landet in seiner Region und wird dort angesagt (D-15).
+        toast(t('task.saved'));
         reportAttachments(failed);
       }
     } catch (error) {
@@ -337,15 +424,16 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         await board.reload();
         state.columnId = board.getColumns()[0]?.id ?? state.columnId;
         notify(t('server.gone.column'));
-      } else if (isName(error, 'ConflictError') && repo.remote && (state.mode === 'edit' || state.task)) {
-        // Formular bleibt; mit der neuen Basis-Version überschreibt erneutes Speichern bewusst.
-        state.task = await repo.tasks.get(state.task.id).catch(() => ({ ...state.task, version: err.currentVersion ?? state.task.version }));
-        state.stored = null;
-        board.rerender().catch(reportStorageError);
-        notify(t('server.conflict.task'));
+      } else if (isName(error, 'ConflictError') && err.reason === 'gone') {
+        reportGoneCreate();
+      } else if (isName(error, 'ConflictError') && repo.remote && (state.mode === 'edit' || state.task || state.created)) {
+        reportConflict(err.currentVersion);
       } else if (isName(error, 'ConflictError') && !repo.remote) {
         toast(t('task.error.conflict'));
-        try { state.task = await repo.tasks.get(state.task.id); } catch { /* ignorieren */ }
+        try {
+          state.task = await repo.tasks.get(/** @type {string} */ (openId()));
+          state.base = state.task.version;
+        } catch { /* ignorieren */ }
       } else if (isName(error, 'NotFoundError') && repo.remote && state.mode === 'edit'
         && await repo.tasks.get(state.task.id).then(() => false, (/** @type {any} */ e) => e?.code === 'NOT_FOUND')) {
         reportGoneTask(state.task.columnId);
@@ -355,8 +443,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
           if (!list.some((x) => x.id === /** @type {HTMLInputElement} */ (i).value)) /** @type {HTMLInputElement} */ (i).checked = false;
         });
         keepIds('labelIds', labels); keepIds('assigneeIds', contacts);
-        setBusy(false);
-        return await save(form, false);
+        return await persist(form, false);
       } else if (isName(error, 'ValidationError')) {
         showErrors(form, fromValidationError(/** @type {any} */ (error)));
       } else if (repo.remote) {
@@ -365,7 +452,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         toast(t('task.error.save'));
         reportStorageError(error);
       }
-    } finally { setBusy(false); }
+    }
   }
 
   async function toggleSubtask(/** @type {string} */ id, /** @type {boolean} */ value) {
@@ -382,6 +469,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       }
       const fresh = updated ?? await repo.tasks.get(task.id);
       state.task = fresh;
+      state.base = fresh.version;
       const done = fresh.subtasks.filter((/** @type {any} */ s) => s.done).length;
       const bar = dialog.querySelector('progress');
       if (bar) /** @type {HTMLProgressElement} */ (bar).value = done;
@@ -405,8 +493,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     }
   }
 
-  async function deleteTask() {
-    if (busy) return;
+  async function deleteTask(/** @type {Element} */ button) {
+    if (isBusy(button)) return;
     const task = state.task;
     const lis = [...(root.querySelectorAll(`ul.cards[data-column-id="${task.columnId}"] li[data-task-id]`))];
     const index = Math.max(0, lis.findIndex((li) => li.getAttribute('data-task-id') === task.id));
@@ -446,7 +534,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     else if (action === 'confirm-discard') { if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice:not([data-notice])')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
     else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined);
-    else if (action === 'delete-task') await deleteTask();
+    else if (action === 'delete-task') await deleteTask(btn);
     else if (action === 'move-task') {
       board.moveMenu.open(state.task.id, /** @type {HTMLElement} */ (btn), { container: dialog, onDone: async () => {
         const fresh = await repo.tasks.get(state.task.id).catch(() => null);
@@ -487,6 +575,85 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const base = state.stored?.version === state.task.version ? state.stored : state.task;
     if (rest(fresh) !== rest(base)) return;
     state.task = { ...state.task, version: fresh.version, labelIds: fresh.labelIds, updatedAt: fresh.updatedAt };
+    state.base = fresh.version;
+  }
+
+  /**
+   * Ergänzt den Verlust-Hinweis, sobald nach dem Status-Hinweis erstmals etwas eingegeben wird,
+   * also immer bevor "Aktuellen Stand laden" Eingaben verwerfen kann.
+   * @param {HTMLElement} notice
+   */
+  function watchFirstInput(notice) {
+    const form = dialog.querySelector('form.task-form');
+    if (!form) return;
+    const listeners = new AbortController();
+    const append = () => {
+      if (notice.isConnected) appendNoticeText(notice, t('sync.dialog.discardHint'));
+      listeners.abort();
+    };
+    form.addEventListener('input', append, { signal: listeners.signal });
+    // Entfernte Anhänge oder Unteraufgaben lösen kein input aus.
+    form.addEventListener('click', () => { if (!notice.isConnected || dirty()) append(); }, { signal: listeners.signal });
+  }
+
+  /** Fremde Änderung an der offenen Aufgabe: nur melden, Inhalt und Fokus bleiben (D-07). */
+  async function onRemote(/** @type {Event} */ event) {
+    const { entity, ids = [], deleted = [], reset } = /** @type {CustomEvent} */ (event).detail;
+    const id = openId();
+    if (!dialog.open || entity !== 'tasks' || !id) return;
+    if (!reset && !ids.includes(id) && !deleted.includes(id)) return;
+    // Während des eigenen Speicherns stammen Änderungen (Anhänge) von diesem Dialog; Konflikte meldet der 409.
+    const saving = () => { const submit = submitButton(); return !!submit && isBusy(submit); };
+    if (saving()) return;
+    const shown = editor;
+
+    let fresh = null;
+    let attachmentIds = /** @type {string[]} */ ([]);
+    if (!deleted.includes(id)) {
+      try {
+        fresh = await repo.tasks.get(id);
+        attachmentIds = (await repo.attachments.list({ taskId: id })).map((/** @type {any} */ a) => a.id);
+      } catch (error) {
+        // Netzfehler bleiben still, dafür gibt es das Banner.
+        if (/** @type {any} */ (error)?.code !== 'NOT_FOUND') return;
+        fresh = null;
+      }
+    }
+    // Inzwischen geschlossen, neu gerendert oder am Speichern.
+    if (!dialog.open || openId() !== id || editor !== shown || saving()) return;
+
+    // Liegt ein anderer Dialog darüber (Labels, Lightbox), erst nach dessen Schließen melden.
+    const top = modalDialogs(document).at(-1);
+    if (top && top !== dialog) {
+      top.addEventListener('close', () => { onRemote(event).catch(reportStorageError); }, { once: true });
+      return;
+    }
+    if (dialog.querySelector('[data-notice="server"][role="alert"]')) return;
+
+    if (!fresh) {
+      if (state.notifiedRemote === 'gone') return;
+      state.notifiedRemote = 'gone';
+      goneColumn = state.columnId;
+      notify(t('server.gone.task'), { role: 'status' });
+      return;
+    }
+    const known = shown?.loadedIds() ?? null;
+    const sorted = (/** @type {string[]} */ list) => [...list].sort().join(',');
+    const filesChanged = known !== null && sorted(known) !== sorted(attachmentIds);
+    const version = state.base ?? state.task?.version ?? state.created?.version;
+    if (!(fresh.version > version) && !filesChanged) return;
+    const signature = `${fresh.version}|${sorted(attachmentIds)}`;
+    if (state.notifiedRemote === signature) return;
+    state.notifiedRemote = signature;
+
+    const unsaved = dirty();
+    const text = t('sync.dialog.changedTask') + (unsaved ? ` ${t('sync.dialog.discardHint')}` : '');
+    const notice = notify(text, { role: 'status', focus: false, actions: [{ label: t('conflict.load'), onSelect: loadCurrent }] });
+    if (notice && !unsaved) watchFirstInput(notice);
+  }
+
+  if (repo.remote) {
+    repo.addEventListener('remotechange', (/** @type {Event} */ e) => { onRemote(e).catch(reportStorageError); });
   }
 
   dialog.addEventListener('submit', (e) => {

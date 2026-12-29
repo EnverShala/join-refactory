@@ -1,3 +1,4 @@
+/* global document, window */
 // Gemeinsame Helfer der Server-E2E (Port 4174 streng, Port 4175 für die Contract-Suite).
 import { expect } from '@playwright/test';
 
@@ -60,4 +61,43 @@ export async function newUserContext(browser, baseURL, user) {
   const page = await context.newPage();
   await signupUser(page, user);
   return { context, page };
+}
+
+/**
+ * API-Aufruf als angemeldeter Nutzer mit CSRF-Nachweis und eigener Instanz-Kennung, damit der Feed
+ * der Seiten die Änderung als fremd meldet.
+ * @param {{ page: import('@playwright/test').Page }} user
+ * @param {string} method @param {string} path @param {object} [data] @param {string} [base]
+ */
+export async function apiAs(user, method, path, data = {}, base = 'http://127.0.0.1:4174') {
+  const res = await user.page.request.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, 'x-join-instance': crypto.randomUUID() },
+    data: method === 'GET' ? undefined : data,
+  });
+  expect(res.ok(), `${method} ${path}: ${res.status()}`).toBe(true);
+  return res.json();
+}
+
+/** Zusätzlicher Abruf des Feeds, ohne auf den Takt zu warten. @param {import('@playwright/test').Page} page */
+export const triggerPoll = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+/** Stellt den Tab verborgen oder sichtbar. @param {import('@playwright/test').Page} page @param {boolean} hidden */
+export async function setHidden(page, hidden) {
+  await page.evaluate((hidden) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+/**
+ * Zählt ab jetzt die Requests, deren URL passt.
+ * @param {import('@playwright/test').Page} page @param {RegExp} pattern
+ * @returns {() => number}
+ */
+export function countRequests(page, pattern) {
+  let count = 0;
+  page.on('request', (request) => { if (pattern.test(request.url())) count++; });
+  return () => count;
 }

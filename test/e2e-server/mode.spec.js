@@ -173,13 +173,12 @@ test('Server nicht erreichbar: Hinweis mit Erneut-versuchen statt lokalem Rückf
   await expect(page.locator('.card-task')).toHaveCount(0);
   expect(await joinDbs(page)).toEqual([]);
 
-  // Antwortet die Anmeldung, aber die Daten fehlen: Fehlerzustand des Boards, kein lokaler Rückfall.
+  // Antwortet die Anmeldung, aber die Daten fehlen: derselbe Boot-Fehler (UI-SPEC §10), kein lokaler Rückfall.
   await context.unroute('**/api/**');
   await context.route('**/api/columns*', (route) => route.abort());
   await page.reload();
-  const boardError = page.locator('.board [role="alert"]');
-  await expect(boardError).toContainText(de['board.loadError']);
-  await expect(boardError.getByRole('button', { name: de['board.reload'] })).toBeVisible();
+  await expect(page.locator('.boot-error[role="alert"]')).toContainText(de['auth.error.network']);
+  await expect(page.getByRole('button', { name: de['auth.error.retry'] })).toBeVisible();
   await expect(page.locator('.card-task')).toHaveCount(0);
   expect(await joinDbs(page)).toEqual([]);
   await context.close();

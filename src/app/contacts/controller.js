@@ -620,8 +620,10 @@ export async function initContacts({ repo, gateway, root }) {
     applyGate = fn;
   }
 
+  /** Wirft nie, wie beim Board: Sonst bräche check() der Sync-Schicht vor tryApply()/present() ab (WR-03). */
   async function retryPending() {
-    if (deferred) await applyRemote(true);
+    // deferred bleibt bei einem Ladefehler gesetzt; der nächste Check versucht es erneut.
+    if (deferred) await applyRemote(true).catch((error) => console.error(error));
   }
 
   /** Ende der laufenden Übernahme; Ladefehler meldet der jeweilige Auslöser. */

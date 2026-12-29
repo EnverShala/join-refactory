@@ -171,7 +171,9 @@ export async function initBoard({ repo, root }) {
           announce(t('quick.created', { title, column: column?.title ?? '' }));
         }
       } catch (error) {
-        reportStorageError(error);
+        const err = /** @type {any} */ (error);
+        if (err?.code === 'NOT_FOUND' && err.entity === 'columns') await columnGone();
+        else reportStorageError(error);
       } finally {
         quickBusy.delete(columnId);
         colEl(columnId)?.querySelector('.quick-add')?.removeAttribute('aria-busy');
@@ -183,6 +185,15 @@ export async function initBoard({ repo, root }) {
     col.querySelector('.quick-slot')?.replaceChildren(form);
     col.querySelector('.column-head [data-quick-open]')?.setAttribute('aria-expanded', 'true');
     if (focus) input.focus();
+  }
+
+  /** Quick-Add in eine fremd gelöschte Spalte: Das Feld verschwindet, der Fokus darf nicht auf body landen. */
+  async function columnGone() {
+    quickColumn = null;
+    await load();
+    const heading = /** @type {HTMLElement | null} */ (board.querySelector('.column-head h2') ?? root.querySelector('h1'));
+    heading?.focus();
+    notify(t('server.gone.column'));
   }
 
   function ensureAdd() {

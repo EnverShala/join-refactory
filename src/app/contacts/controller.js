@@ -530,7 +530,14 @@ export async function initContacts({ repo, gateway, root }) {
   function applyRemote(gated) {
     const round = ++applyRound;
     applying = (async () => {
-      const [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+      let list, self;
+      try {
+        [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+      } catch (error) {
+        // Der Feed ist schon weitergerückt: retryPending() holt den Stand im nächsten Abruf nach (WR-02).
+        if (gated && round === applyRound) deferred = true;
+        throw error;
+      }
       // Eine neuere Runde hat den frischeren Stand. Ein laufender eigener Schreibvorgang sperrt mit (D-05).
       if (round !== applyRound) return;
       deferred = gated && (isBusy(submitBtn) || !applyGate());

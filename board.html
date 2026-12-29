@@ -61,10 +61,18 @@
         <label class="segmented-option"><input type="radio" name="density" value="compact"><span data-i18n="density.compact">Kompakt</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
         <label class="segmented-option"><input type="radio" name="density" value="comfortable" checked><span data-i18n="density.comfortable">Bequem</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
       </fieldset>
+      <button type="button" class="btn" data-variant="secondary" id="sync-button" popovertarget="sync-menu" hidden><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#clock"></use></svg><span data-sync-label data-i18n="sync.button.on">Aktualisierung: an</span></button>
+      <div id="sync-menu" class="menu sync-popover" popover role="group" data-i18n-attr="aria-label:sync.auto.label" aria-label="Automatisch aktualisieren">
+        <div class="settings-row"><input type="checkbox" role="switch" id="sync-auto" checked><label for="sync-auto" data-i18n="sync.auto.label">Automatisch aktualisieren</label><span data-switch-state aria-hidden="true"></span></div>
+        <p class="sync-line" data-sync-last hidden></p>
+        <button type="button" class="btn" data-variant="secondary" data-action="sync-refresh" data-i18n="sync.refresh">Jetzt aktualisieren</button>
+      </div>
       <button type="button" class="btn" data-variant="secondary" data-action="open-archive"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#archive"></use></svg><span data-i18n="archive.title">Archiv</span></button>
       <button type="button" class="btn" data-variant="primary" data-action="new-task"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="board.addTask">Aufgabe anlegen</span></button>
     </div>
   </div>
+  <p class="sync-line" data-sync-line hidden><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#clock"></use></svg><span data-sync-text></span></p>
+  <div class="inline-notice sync-banner" data-sync-banner hidden><p><span data-banner-icon></span><span data-banner-text></span></p><button type="button" class="btn" data-variant="secondary" data-action="sync-refresh" data-i18n="sync.refresh">Jetzt aktualisieren</button></div>
   <div class="board-toolbar" role="search">
     <label class="visually-hidden" for="board-search" data-i18n="filter.search">Aufgaben durchsuchen</label>
     <div class="search-field"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#search"></use></svg><input type="search" id="board-search" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="off" data-i18n-attr="placeholder:filter.search" placeholder="Aufgaben durchsuchen"></div>

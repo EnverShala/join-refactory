@@ -89,6 +89,45 @@ export function setShortcutsEnabled(on) {
   document.dispatchEvent(new CustomEvent('shortcutschange', { detail: { enabled: on } }));
 }
 
+const AUTO_REFRESH_KEY = 'join.autoRefresh';
+
+/** Automatisch aktualisieren: Standard an; nur eine aktive Wahl 'off' schaltet ab (D-19). */
+export function readAutoRefresh() {
+  try {
+    return localStorage.getItem(AUTO_REFRESH_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+/** @param {boolean} on */
+export function setAutoRefresh(on) {
+  try {
+    localStorage.setItem(AUTO_REFRESH_KEY, on ? 'on' : 'off');
+  } catch {
+    // Storage gesperrt
+  }
+  document.dispatchEvent(new CustomEvent('autorefreshchange', { detail: { enabled: on } }));
+}
+
+/**
+ * Meldet Änderungen aus diesem Tab und per storage-Ereignis aus anderen Tabs.
+ * @param {(on: boolean) => void} cb
+ * @returns {() => void} Abmelden
+ */
+export function onAutoRefreshChange(cb) {
+  const local = (/** @type {Event} */ e) => cb(/** @type {CustomEvent} */ (e).detail.enabled);
+  const other = (/** @type {StorageEvent} */ e) => {
+    if (e.key === AUTO_REFRESH_KEY) cb(e.newValue !== 'off');
+  };
+  document.addEventListener('autorefreshchange', local);
+  window.addEventListener('storage', other);
+  return () => {
+    document.removeEventListener('autorefreshchange', local);
+    window.removeEventListener('storage', other);
+  };
+}
+
 /** @param {ParentNode} root @param {string} pref @param {string} current */
 function syncGroups(root, pref, current) {
   for (const set of root.querySelectorAll(`[data-pref="${pref}"]`)) {

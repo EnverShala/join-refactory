@@ -53,7 +53,20 @@
   </div>
 </header>
 <main id="main" class="page stack">
-  <div class="page-head"><h1 tabindex="-1" data-i18n="nav.contacts">Kontakte</h1><button type="button" id="contact-new" class="btn" data-variant="primary"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="contacts.new">Kontakt anlegen</span></button></div>
+  <div class="page-head">
+    <h1 tabindex="-1" data-i18n="nav.contacts">Kontakte</h1>
+    <div class="cluster">
+      <button type="button" class="btn" data-variant="secondary" id="sync-button" popovertarget="sync-menu" hidden><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#clock"></use></svg><span data-sync-label data-i18n="sync.button.on">Aktualisierung: an</span></button>
+      <div id="sync-menu" class="menu sync-popover" popover role="group" data-i18n-attr="aria-label:sync.auto.label" aria-label="Automatisch aktualisieren">
+        <div class="settings-row"><input type="checkbox" role="switch" id="sync-auto" checked><label for="sync-auto" data-i18n="sync.auto.label">Automatisch aktualisieren</label><span data-switch-state aria-hidden="true"></span></div>
+        <p class="sync-line" data-sync-last hidden></p>
+        <button type="button" class="btn" data-variant="secondary" data-action="sync-refresh" data-i18n="sync.refresh">Jetzt aktualisieren</button>
+      </div>
+      <button type="button" id="contact-new" class="btn" data-variant="primary"><svg class="icon" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#plus"></use></svg><span data-i18n="contacts.new">Kontakt anlegen</span></button>
+    </div>
+  </div>
+  <p class="sync-line" data-sync-line hidden><svg class="icon" data-size="16" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#clock"></use></svg><span data-sync-text></span></p>
+  <div class="inline-notice sync-banner" data-sync-banner hidden><p><span data-banner-icon></span><span data-banner-text></span></p><button type="button" class="btn" data-variant="secondary" data-action="sync-refresh" data-i18n="sync.refresh">Jetzt aktualisieren</button></div>
   <div class="contacts" data-view="list">
     <section class="contact-list glass" data-i18n-attr="aria-label:contacts.listLabel" aria-label="Kontaktliste"></section>
     <div id="contact-detail" class="contact-detail glass" role="region" data-i18n-attr="aria-label:contacts.detailLabel" aria-label="Kontaktdetails"><p class="empty-title" data-i18n="contacts.select">Kontakt auswählen</p></div>

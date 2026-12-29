@@ -127,6 +127,12 @@ bootPage({
       // Nur die Zahlen: keine Hervorhebung (D-08).
       sync.attach({ reloadAll: () => render(), settled: () => Promise.resolve() });
       window.joinSync = sync;
+      try {
+        const { initSyncStatus } = await import('../app/sync-status.js');
+        initSyncStatus({ sync, scope: 'dashboard', root: document });
+      } catch (e) {
+        console.error(e);
+      }
     }
   },
 }).catch((err) => console.error(err));

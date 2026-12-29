@@ -25,6 +25,12 @@
       min-inline-size: 0;
     }
 
+    /* Sonst schrumpft das Icon bei umbrechendem Text. */
+    & [data-banner-icon] {
+      display: flex;
+      flex: none;
+    }
+
     & .btn {
       margin-inline-start: auto;
 

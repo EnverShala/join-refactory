@@ -34,20 +34,20 @@ Nutzerentscheidungen 2026-12-24:
 - [x] **AUTH-11**: Login antwortet bei falscher E-Mail und falschem Passwort gleich und in gleicher Zeit; Login und Registrierung sind pro IP und E-Mail gedrosselt, ohne IPs dauerhaft zu speichern
 - [x] **AUTH-12**: Alle schreibenden API-Aufrufe sind gegen CSRF geschützt (Origin-/`Sec-Fetch-Site`-Prüfung, nur JSON bzw. erlaubte Upload-Typen); jede API-Route außer Anmeldung verlangt eine gültige Sitzung (Default-deny)
 - [x] **AUTH-13**: Nutzer kann im Konto sein Passwort ändern (altes Passwort erforderlich); danach enden alle anderen Sitzungen
-- [ ] **AUTH-14**: Läuft die Sitzung während der Nutzung ab, landet der Nutzer mit Hinweis auf dem Login und kehrt danach auf die vorige Seite zurück (nur same-origin-Ziele); offene Dialog-Eingaben gehen nicht verloren
+- [x] **AUTH-14**: Läuft die Sitzung während der Nutzung ab, landet der Nutzer mit Hinweis auf dem Login und kehrt danach auf die vorige Seite zurück (nur same-origin-Ziele); offene Dialog-Eingaben gehen nicht verloren
 - [x] **AUTH-15**: Bei Registrierung und Passwortwechsel sieht der Nutzer einen Stärke-Hinweis (Mindestlänge, lokale Liste häufiger Passwörter, kein Fremddienst)
 
 ### Gemeinsames Board (SYNC)
 
-- [ ] **SYNC-01**: Alle angemeldeten Nutzer sehen und bearbeiten dasselbe Board (Tasks, Spalten, Labels, Kontakte) über ein `HttpRepository`, das die IndexedDB-Engine 1:1 ersetzt; die Contract-Suite läuft auch über HTTP grün
+- [x] **SYNC-01**: Alle angemeldeten Nutzer sehen und bearbeiten dasselbe Board (Tasks, Spalten, Labels, Kontakte) über ein `HttpRepository`, das die IndexedDB-Engine 1:1 ersetzt; die Contract-Suite läuft auch über HTTP grün
 - [ ] **SYNC-02**: Änderungen an Tasks, Spalten, Labels und Kontakten werden über Versionen geprüft; bei Konflikt (409) wird der eigene Stand nicht still überschrieben, der Nutzer sieht eine verständliche Meldung und den aktuellen Stand
-- [ ] **SYNC-03**: Verschieben einer Karte prüft die Version und berechnet die Position serverseitig atomar; bei Konflikt wird das optimistische Update zurückgerollt und per Live-Region angesagt
+- [x] **SYNC-03**: Verschieben einer Karte prüft die Version und berechnet die Position serverseitig atomar; bei Konflikt wird das optimistische Update zurückgerollt und per Live-Region angesagt
 - [ ] **SYNC-04**: Das Board übernimmt Änderungen anderer Nutzer per Hintergrund-Abfrage (Cursor), pausiert im unsichtbaren Tab, holt bei Rückkehr sofort nach und stört keine laufende Bearbeitung (Drag, offener Dialog, Fokus)
 - [ ] **SYNC-05**: Neue Änderungen anderer erscheinen mit dezentem Hinweis und kurzer Hervorhebung der betroffenen Karten (reduced-motion-konform, gebündelte Screenreader-Ansage)
 - [ ] **SYNC-06**: Netzwerk- und Serverfehler (offline, Timeout, 5xx) werden sichtbar und für Screenreader angesagt; Nutzer kann manuell neu laden; die Hintergrund-Abfrage ist abschaltbar (WCAG 2.2.2)
-- [ ] **SYNC-07**: Löschen mit Undo funktioniert auch auf dem Server (inklusive Anhänge und Zuweisungen); ein bereits von anderen gelöschtes Element führt zu einer klaren Meldung
-- [ ] **SYNC-08**: Bildanhänge werden auf dem Server gespeichert; der Server prüft Typ (Magic Bytes) und Größe, liefert Anhänge nur an angemeldete Nutzer und entfernt sie beim Löschen vollständig
-- [ ] **SYNC-09**: Gast-Modus und Server-Modus mischen nie Daten: pro Sitzung genau eine Datenquelle, kein Rückfall auf IndexedDB im Server-Modus
+- [x] **SYNC-07**: Löschen mit Undo funktioniert auch auf dem Server (inklusive Anhänge und Zuweisungen); ein bereits von anderen gelöschtes Element führt zu einer klaren Meldung
+- [x] **SYNC-08**: Bildanhänge werden auf dem Server gespeichert; der Server prüft Typ (Magic Bytes) und Größe, liefert Anhänge nur an angemeldete Nutzer und entfernt sie beim Löschen vollständig
+- [x] **SYNC-09**: Gast-Modus und Server-Modus mischen nie Daten: pro Sitzung genau eine Datenquelle, kein Rückfall auf IndexedDB im Server-Modus
 
 ### Konto & Datenhoheit (ACC)
 
@@ -101,12 +101,12 @@ Nutzerentscheidungen 2026-12-24:
 | AUTH-12 | Phase 10 | Complete |
 | AUTH-13 | Phase 10 | Complete |
 | AUTH-15 | Phase 10 | Complete |
-| AUTH-14 | Phase 11 | Pending |
-| SYNC-01 | Phase 11 | Pending |
-| SYNC-03 | Phase 11 | Pending |
-| SYNC-07 | Phase 11 | Pending |
-| SYNC-08 | Phase 11 | Pending |
-| SYNC-09 | Phase 11 | Pending |
+| AUTH-14 | Phase 11 | Complete |
+| SYNC-01 | Phase 11 | Complete |
+| SYNC-03 | Phase 11 | Complete |
+| SYNC-07 | Phase 11 | Complete |
+| SYNC-08 | Phase 11 | Complete |
+| SYNC-09 | Phase 11 | Complete |
 | SYNC-02 | Phase 12 | Pending |
 | SYNC-04 | Phase 12 | Pending |
 | SYNC-05 | Phase 12 | Pending |

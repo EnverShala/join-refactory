@@ -2,12 +2,14 @@
 phase: 11-rest-api-httprepository-und-moduswechsel
 verified: 2026-12-29T00:00:00Z
 status: human_needed
-score: 5/6 must-haves verified
-overrides_applied: 0
+score: 6/6 must-haves verified (1 per Override)
+overrides_applied: 1
+overrides:
+  - must_have: "Läuft die Sitzung ab, landet der Nutzer mit Hinweis auf dem Login und danach wieder auf der vorigen Seite; der Inhalt eines offenen Dialogs geht dabei nicht verloren"
+    reason: "Entwurfserhalt bewusst nur für Task- und Kontakt-Dialog (11-CONTEXT.md); Spalten- und Labels-Dialog haben nur kurze Eingaben (Name, WIP-Limit, Farbe), deren Verlust bei 401 akzeptiert ist. Im autonomen Lauf nach Nutzerregel (empfohlene Option) übernommen, Bestätigung in MORNING-CHECKS.md offen."
+    accepted_by: "autonomer Lauf (Nutzerregel: empfohlene Option), Bestätigung durch Enver Shala ausstehend"
+    accepted_at: "2026-12-29T12:00:00Z"
 human_verification:
-  - test: "Entscheidung zu AUTH-14: Bei offenem Spalten-Dialog (Name, WIP-Limit) oder Labels-Dialog (neuer Name, Farbe) die Sitzung ablaufen lassen und speichern."
-    expected: "Entweder ist der Verlust dieser Eingaben akzeptiert (Override zu Success Criterion 6, Einschränkung auf Task- und Kontakt-Dialog laut 11-CONTEXT.md) oder es wird nachgebessert."
-    why_human: "Die Roadmap sagt 'der Inhalt eines offenen Dialogs geht dabei nicht verloren'. 11-CONTEXT.md schränkt das auf Task- und Kontakt-Dialog ein. Nur der Entwickler kann diese Einschränkung annehmen."
   - test: "Zwei echte Browser mit zwei Konten: anlegen, bearbeiten, verschieben (Maus, Touch, Tastatur), löschen, Bild hochladen, jeweils neu laden."
     expected: "Das Server-Board fühlt sich wie das lokale an; keine spürbaren Hänger, kein Fokusverlust, keine Speicher-Meldungen."
     why_human: "Bediengefühl und Latenz lassen sich per grep und E2E nicht bewerten."
@@ -40,9 +42,9 @@ human_verification:
 | 3 | Löschen mit Undo inkl. Anhänge und Zuweisungen; fremd gelöscht: klare Meldung | VERIFIED | `deleteWithUndo`/`restoreWithUndo` (Undo-Eintrag in derselben Tx, Token einmalig), `purgeUndo` in `server/main.mjs` eingehängt. In der UI wird das Task-Löschen bis zum Toast-Ende zurückgehalten (`delete-queue.js`), Kontakte nutzen `restoreDeleted`. Im Servermodus wird NOT_FOUND nicht verschluckt. `undo.db.test.mjs` und Zwei-Nutzer-E2E. Einschränkung siehe Warnung W1. |
 | 4 | Bild-Upload: nur echte Bilder bis zum Limit, nur für Angemeldete, beim Löschen entfernt | VERIFIED | `routes/attachments.mjs`: Body-Limit vor dem Einlesen, `magicMatches`, Anzahlprüfung in der Tx, Auslieferung hinter Sitzung mit `nosniff`, `sandbox`, `no-store`. Tests grün. Hinweis: Undo-Kopien der Bytes bleiben bis 24 h in `undo_blobs` (bewusste Entscheidung, in MORNING-CHECKS). |
 | 5 | Gast ruft nie `/api` auf, Konto berührt nie IndexedDB, Wechsel ändert nichts, kein Rückfall | VERIFIED | `open-for-account.js` entscheidet allein am Konto-Objekt, ohne `catch`-Rückfall; `createAuthGateway` prüft den Server nur bei Server-Marker oder ohne Marker auf login/signup/settings; lokale Konto-Registry wird erst bei Bedarf geöffnet; `#daten` wird im Servermodus nicht verdrahtet. `mode.spec.js`, `mode-call-sites.test.mjs`. |
-| 6 | Sitzungsablauf: Login mit Hinweis, Rückkehr (nur same-origin), Inhalt eines offenen Dialogs bleibt | UNCERTAIN (Entscheidung nötig) | Hinweis, `safeNext`, Entwurf für Task- und Kontakt-Dialog vorhanden und per `session-expiry.spec.js` belegt. Spalten- und Labels-Dialog (`src/board/columns.js`, `labels-dialog.js`) melden keinen Entwurfs-Provider an; ihre Eingaben gehen bei 401 verloren. Das entspricht 11-CONTEXT.md, aber nicht dem Wortlaut der Roadmap. |
+| 6 | Sitzungsablauf: Login mit Hinweis, Rückkehr (nur same-origin), Inhalt eines offenen Dialogs bleibt | PASSED (override) | Hinweis, `safeNext`, Entwurf für Task- und Kontakt-Dialog vorhanden und per `session-expiry.spec.js` belegt. Spalten- und Labels-Dialog (`src/board/columns.js`, `labels-dialog.js`) melden keinen Entwurfs-Provider an; ihre Eingaben gehen bei 401 verloren. Das entspricht 11-CONTEXT.md, aber nicht dem Wortlaut der Roadmap. |
 
-**Ergebnis:** 5/6 verifiziert, 1 offen zur Entscheidung.
+**Ergebnis:** 6/6 (5 verifiziert, 1 per Override, siehe Abschnitt "Akzeptierte Abweichung").
 
 **Vorschlag für einen Override zu SC6**, falls die Einschränkung gewollt ist (in die Frontmatter):
 
@@ -86,7 +88,7 @@ Die IDs aller PLAN-Frontmatter ergeben zusammen genau SYNC-01, SYNC-03, SYNC-07,
 | SYNC-07 | 02 bis 08, 13 | SATISFIED | Wahrheit 3 |
 | SYNC-08 | 01, 05, 07, 08, 13 | SATISFIED | Wahrheit 4 |
 | SYNC-09 | 09, 10, 11, 14 | SATISFIED | Wahrheit 5 |
-| AUTH-14 | 03, 09, 10, 12, 14 | NEEDS HUMAN | Wahrheit 6 (Umfang "offene Dialog-Eingaben") |
+| AUTH-14 | 03, 09, 10, 12, 14 | SATISFIED (override) | Wahrheit 6, Umfang per Override auf Task- und Kontakt-Dialog eingeschränkt |
 
 REQUIREMENTS.md führt alle sechs noch als "Pending"; nach der Abnahme nachziehen.
 
@@ -122,3 +124,10 @@ _Verifier: Claude (gsd-verifier)_
 - `npm run test:perf`: 1/1 grün (INP move P30 56 ms). Ein vorheriger Lauf unter Parallel-Last schlug fehl (Umgebungsprobe 4/12 ≥ 200 ms), siehe MORNING-CHECKS.
 - `npm run test:e2e:server`: 87/87 grün; `test:unit` 641/641; `test:server:full` 390/390.
 - Bewertung unverändert: human_needed (5/6, SC6 wartet auf Entscheidung). Punkte persistiert in 11-HUMAN-UAT.md.
+
+## Akzeptierte Abweichung (Override SC6 / AUTH-14)
+
+- **Entscheidung:** Einschränkung angenommen. Bei Sitzungsablauf sichern nur der Task- und der Kontakt-Dialog ihren Entwurf (sessionStorage, Wiederherstellung nach Login samt Ansage). Im Spalten-Dialog (Name, WIP-Limit) und im Labels-Dialog (Name, Farbe) gehen Eingaben bei einer 401 verloren.
+- **Begründung:** Entspricht 11-CONTEXT.md; die betroffenen Dialoge haben nur kurze, schnell neu eingegebene Felder.
+- **Zustandekommen:** Im autonomen Lauf gemäß Nutzerregel die vom Verifier empfohlene Option übernommen (2026-12-29). Als "Entscheidung bestätigen" in `.planning/MORNING-CHECKS.md` (Phase 11) eingetragen; wird sie verworfen, ist SC6 wieder offen und für Spalten-/Labels-Dialog ein Entwurfs-Provider nachzurüsten.
+- **Wirkung:** Score 6/6 (1 Override). Status bleibt `human_needed`, weil die übrigen vier manuellen Prüfungen (Bediengefühl, Screenreader, echter Netzabbruch, keepalive in Firefox/Safari) offen sind.

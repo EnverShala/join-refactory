@@ -15,7 +15,7 @@ updated: 2026-12-29T03:00:06Z
 ### 1. Entscheidung zu AUTH-14 / Success Criterion 6
 Bei offenem Spalten-Dialog (Name, WIP-Limit) oder Labels-Dialog (neuer Name, Farbe) die Sitzung ablaufen lassen und speichern.
 expected: Entweder wird der Verlust dieser Eingaben akzeptiert (Override zu SC6, Entwurfserhalt nur für Task- und Kontakt-Dialog laut 11-CONTEXT.md; Empfehlung: annehmen, Vorlage in 11-VERIFICATION.md), oder es wird nachgebessert.
-result: [pending]
+result: passed (Override, 2026-12-29: Einschränkung im autonomen Lauf nach Nutzerregel angenommen, Bestätigung in MORNING-CHECKS.md)
 
 ### 2. Zwei echte Browser mit zwei Konten
 Anlegen, bearbeiten, verschieben (Maus, Touch, Tastatur), löschen, Bild hochladen, jeweils neu laden.
@@ -40,9 +40,9 @@ result: [pending]
 ## Summary
 
 total: 5
-passed: 0
+passed: 1
 issues: 0
-pending: 5
+pending: 4
 skipped: 0
 blocked: 0
 

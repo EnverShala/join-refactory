@@ -17,6 +17,8 @@ export async function resetDb(sql) {
   await sql`delete from contacts`;
   await sql`truncate columns, labels, tasks, attachments, attachment_blobs, change_log, undo_log, undo_blobs restart identity`;
   await sql`delete from meta where key <> 'schema_origin'`;
+  // Boden des Änderungsprotokolls (Migration 0010) zum geleerten change_log passend zurücksetzen.
+  await sql`update change_log_floor set seq = 0`;
 }
 
 /** Fabrik für Repositories auf einem gemeinsamen Pool. */

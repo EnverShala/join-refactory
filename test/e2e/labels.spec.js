@@ -38,7 +38,7 @@ test('Umbenennen per Feld und Tab speichert mit Ansage', async ({ page }) => {
   const target = dlg(page).locator('.label-row').filter({ hasText: 'Release' }).locator('input[type="text"]');
   await target.fill('Launch');
   await target.press('Tab');
-  await expect(dlg(page).locator('[role="status"]')).toContainText('gespeichert');
+  await expect(dlg(page).locator('[role="status"]:not(.toast-region)')).toContainText('gespeichert');
   await page.keyboard.press('Escape');
   await page.reload();
   await page.locator('.board:not([aria-busy="true"])').waitFor();
@@ -52,7 +52,7 @@ test('Farbwechsel per Pfeiltaste speichert', async ({ page }) => {
   const row = dlg(page).locator('.label-row').filter({ hasText: 'Release' });
   await row.locator('input[type="radio"]:checked').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(dlg(page).locator('[role="status"]')).toContainText('gespeichert');
+  await expect(dlg(page).locator('[role="status"]:not(.toast-region)')).toContainText('gespeichert');
   await expect(row.locator('.label-pill')).not.toHaveAttribute('data-color', 'violet');
 });
 

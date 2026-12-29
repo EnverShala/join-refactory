@@ -2,7 +2,7 @@
 // Ein Meldungskanal (UI-SPEC §1): Toast, bei offenem modalem Dialog ein Hinweis im obersten Dialog,
 // weil #toasts dort inert ist. Kein Top-Level-Zugriff auf DOM-Globals.
 import { h } from './dom.js';
-import { toast } from './toast.js';
+import { toast, visibleToastTexts } from './toast.js';
 import { modalDialogs } from './modal.js';
 import { guard } from './busy.js';
 
@@ -109,7 +109,6 @@ function showInDialog(dialog, message, options) {
 export function notify(message, { doc = globalThis.document, ...options } = {}) {
   const channel = pickChannel(modalDialogs(doc));
   if (channel.kind === 'dialog') return showInDialog(channel.dialog, message, options);
-  const shown = [...(doc.getElementById('toasts')?.querySelectorAll('.toast p') ?? [])];
-  if (!shown.some((p) => p.textContent === message)) toast(message);
+  if (!visibleToastTexts(doc).includes(message)) toast(message);
   return null;
 }

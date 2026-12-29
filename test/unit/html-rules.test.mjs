@@ -16,12 +16,15 @@ test('mindestens index.html und styleguide.html existieren', () => {
   assert.ok(pages.includes('styleguide.html'));
 });
 
+// Reine Anker-Links der Rechtstexte (kein Ressourcen-Abruf); alles andere Externe bleibt verboten.
+const EXTERNAL_LINKS = /<a href="https:\/\/(?:enver-shala\.de\/legalnotice|www\.baden-wuerttemberg\.datenschutz\.de|www\.schlichtungsstelle-bgg\.de)"/g;
+
 each('keine Inline-Ressourcen, Event-Handler oder Fremd-URLs', (f, s) => {
   assert.doesNotMatch(s, /\son[a-z]+\s*=/i, `${f}: on*-Attribut`);
   assert.doesNotMatch(s, /\sstyle\s*=/i, `${f}: style=`);
   assert.doesNotMatch(s, /<style/i, `${f}: <style>`);
   assert.doesNotMatch(s, /<script(?![^>]*\ssrc=)[^>]*>/i, `${f}: Inline-Script`);
-  assert.doesNotMatch(s, /\s(?:src|href)\s*=\s*["'](?:https?:|\/\/)/i, `${f}: Fremd-URL`);
+  assert.doesNotMatch(s.replace(EXTERNAL_LINKS, '<a'), /\s(?:src|href)\s*=\s*["'](?:https?:|\/\/)/i, `${f}: Fremd-URL`);
 });
 
 each('theme-init.js ist erstes Script, blockierend, vor dem Stylesheet', (f, s) => {

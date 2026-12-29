@@ -32,9 +32,7 @@
 <main id="main" class="legal-page">
   <article class="legal-doc">
     <h1>Datenschutzerklärung</h1>
-    <p class="legal-date">Stand: <mark class="placeholder">[DATUM]</mark></p>
-    <div class="legal-note"><svg class="legal-icon" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#info"></use></svg><p>Dieser Text ist eine Vorlage. Die Angaben in eckigen Klammern fehlen noch. Trage sie ein und lass den Text vor der Veröffentlichung rechtlich prüfen.</p></div>
-    <!-- PLATZHALTER: vor Veröffentlichung ausfüllen und juristisch prüfen lassen -->
+    <p class="legal-date">Stand: 2026-12-29</p>
     <nav class="legal-toc" aria-label="Inhaltsübersicht">
       <details open>
       <summary>Inhaltsübersicht</summary>
@@ -55,15 +53,17 @@
       </details>
     </nav>
     <h2 id="verantwortlicher">Verantwortlicher</h2>
-    <p><mark class="placeholder">[NAME]</mark><br><mark class="placeholder">[ADRESSE]</mark><br>E-Mail: <mark class="placeholder">[E-MAIL]</mark></p>
+    <p>Verantwortlich im Sinne der DSGVO ist der Anbieter dieser Anwendung. Name und Kontakt stehen im <a href="/imprint.de">Impressum</a> und unter <a href="https://enver-shala.de/legalnotice">enver-shala.de/legalnotice</a>.</p>
     <h2 id="ueberblick">Überblick</h2>
-    <p>Deine Daten bleiben in deinem Browser. Join setzt keine Cookies und lädt nichts von Drittanbietern.</p>
-    <p>Join ist ein Lern- und Portfolioprojekt und arbeitet derzeit vollständig lokal. Es gibt keinen Server, der deine Inhalte entgegennimmt.</p>
+    <p>Deine Inhalte bleiben in deinem Browser. Join setzt keine Cookies und lädt nichts von Drittanbietern.</p>
+    <p>Join ist ein Lern- und Portfolioprojekt und läuft derzeit ausschließlich als lokale Version im Browser. Deine Inhalte verlassen dein Gerät nicht, es gibt keinen Server, der sie entgegennimmt. Beim Aufruf der Seiten fallen beim Hoster nur <a href="#server-logs">Server-Logs</a> an.</p>
+    <p>Eine Server-Version gibt es aktuell nicht. Bevor sie eingeführt wird, wird diese Erklärung angepasst.</p>
     <h2 id="daten">Welche Daten verarbeitet werden</h2>
     <ul>
       <li>Konto: Name, E-Mail-Adresse und ein Passwort-Hash, nur lokal in deinem Browser.</li>
-      <li>Inhalte: Aufgaben, Kontakte, Labels und Anhänge.</li>
-      <li>Einstellungen: Farbschema, Sprache, Dichte und Tastenkürzel.</li>
+      <li>Inhalte: Aufgaben, Kontakte, Labels und Anhänge, nur lokal in deinem Browser.</li>
+      <li>Einstellungen: Farbschema, Sprache, Dichte und Tastenkürzel, nur lokal in deinem Browser.</li>
+      <li>Zugriffsdaten: Sie entstehen technisch beim Hoster, siehe <a href="#server-logs">Server-Logs</a>.</li>
     </ul>
     <h2 id="speicherorte">Wo die Daten liegen</h2>
     <p>Alle Daten liegen im Speicher deines Browsers auf deinem Gerät:</p>
@@ -80,19 +80,44 @@
     <h2 id="drittanbieter">Drittanbieter</h2>
     <p>Es gibt keine Drittanbieter. Schriften und Icons werden selbst gehostet, Join stellt keine externen Anfragen und gibt keine Daten weiter.</p>
     <h2 id="server-logs">Server-Logs</h2>
-    <p>Beim späteren Hosting durch <mark class="placeholder">[HOSTER]</mark> können technisch bedingt Zugriffsdaten (zum Beispiel IP-Adresse und Zeitpunkt) in Server-Logs anfallen. Dieser Abschnitt trifft erst dann zu und wird vor dem Betrieb ergänzt.</p>
+    <p>Join wird bei ALL-INKL.COM - Neue Medien Münnich, Hauptstraße 68, 02742 Friedersdorf, Deutschland, gehostet. Der Hoster arbeitet als Auftragsverarbeiter (Art. 28 DSGVO).</p>
+    <p>Beim Aufruf verarbeitet der Webserver technisch notwendig:</p>
+    <ul>
+      <li>IP-Adresse</li>
+      <li>Datum und Uhrzeit</li>
+      <li>aufgerufene Seite oder Datei</li>
+      <li>übertragene Datenmenge</li>
+      <li>Referrer, soweit dein Browser ihn sendet (Join selbst unterbindet ihn mit der Referrer-Policy no-referrer)</li>
+      <li>User-Agent, also Angaben zu Browser und Betriebssystem</li>
+    </ul>
+    <p>Zweck ist die Auslieferung der Seiten, ein stabiler Betrieb, die Sicherheit und die Abwehr von Missbrauch. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Wie lange die Logs gespeichert werden, richtet sich nach den Vorgaben des Hosters, in der Regel nur kurzzeitig. Die Logs werden nicht mit anderen Daten zusammengeführt.</p>
     <h2 id="rechtsgrundlagen">Rechtsgrundlagen</h2>
-    <p>Die Verarbeitung beruht auf Art. 6 Abs. 1 lit. b bzw. lit. f DSGVO. Der Zugriff auf den Speicher des Endgeräts ist für den Betrieb der von dir genutzten Funktionen erforderlich (§ 25 Abs. 2 TDDDG). <mark class="placeholder">[JURISTISCH PRÜFEN]</mark></p>
+    <ul>
+      <li>Server-Logs: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und stabilen Betrieb).</li>
+      <li>Speichern auf deinem Gerät: § 25 Abs. 2 Nr. 2 TDDDG. Es ist für den von dir gewünschten Dienst unbedingt erforderlich, deshalb ist keine Einwilligung nötig. Die lokal gespeicherten Inhalte erhält der Anbieter nicht.</li>
+    </ul>
     <h2 id="speicherdauer">Speicherdauer</h2>
-    <p>Die Daten bleiben gespeichert, bis du sie löschst. Browser können Daten eigenständig entfernen, zum Beispiel Safari nach längerer Inaktivität. Exportiere deshalb regelmäßig eine Sicherung.</p>
+    <p>Die lokalen Daten bleiben gespeichert, bis du sie löschst. Browser können Daten eigenständig entfernen, zum Beispiel Safari nach längerer Inaktivität. Exportiere deshalb regelmäßig eine Sicherung.</p>
+    <p>Für die Speicherdauer der Server-Logs siehe <a href="#server-logs">Server-Logs</a>.</p>
     <h2 id="rechte">Deine Rechte</h2>
-    <p>Du hast die Rechte nach Art. 15 bis 21 DSGVO. Auskunft und Datenübertragbarkeit (Art. 15 und 20) erhältst du über den Export, die Löschung (Art. 17) über „Alle Daten löschen“ bzw. „Konto löschen“.</p>
+    <p>Du hast nach der DSGVO folgende Rechte:</p>
+    <ul>
+      <li>Auskunft (Art. 15)</li>
+      <li>Berichtigung (Art. 16)</li>
+      <li>Löschung (Art. 17)</li>
+      <li>Einschränkung der Verarbeitung (Art. 18)</li>
+      <li>Mitteilung an Empfänger über Berichtigung, Löschung oder Einschränkung (Art. 19)</li>
+      <li>Datenübertragbarkeit (Art. 20)</li>
+      <li>Widerspruch gegen eine Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. f (Art. 21)</li>
+    </ul>
+    <p>Deine lokalen Daten erhältst du über den Export. Löschen kannst du sie über „Alle Daten löschen“ bzw. „Konto löschen“.</p>
     <p><a href="/settings#daten">Daten exportieren oder löschen</a></p>
-    <p>Du kannst dich bei der Aufsichtsbehörde beschweren: <mark class="placeholder">[AUFSICHTSBEHÖRDE]</mark>.</p>
+    <p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), insbesondere an deinem Wohnort. Für den Anbieter zuständig ist:</p>
+    <p>Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Baden-Württemberg<br>Heilbronner Straße 35, 70191 Stuttgart<br>Postanschrift: Postfach 10 29 32, 70025 Stuttgart<br><a href="https://www.baden-wuerttemberg.datenschutz.de">www.baden-wuerttemberg.datenschutz.de</a></p>
     <h2 id="sicherheit">Sicherheit</h2>
-    <p>Die Daten liegen unverschlüsselt im Browser. Die Exportdatei ist ebenfalls unverschlüsselt, enthält aber keine Passwörter. Bewahre sie sicher auf.</p>
+    <p>Die Seiten werden verschlüsselt über HTTPS übertragen. Die Daten liegen unverschlüsselt im Browser. Die Exportdatei ist ebenfalls unverschlüsselt, enthält aber keine Passwörter. Bewahre sie sicher auf.</p>
     <h2 id="aenderungen">Änderungen</h2>
-    <p>Diese Erklärung wird angepasst, wenn sich die Verarbeitung ändert, zum Beispiel durch ein Backend. Das Datum oben nennt den aktuellen Stand.</p>
+    <p>Diese Erklärung wird angepasst, wenn sich die Verarbeitung ändert, zum Beispiel vor der Einführung einer Server-Version. Das Datum oben nennt den aktuellen Stand.</p>
   </article>
 </main>
 <footer class="legal-foot">

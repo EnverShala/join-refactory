@@ -6,8 +6,10 @@ import { CSP_META } from '../../tools/csp.mjs';
 // 07-04 und 07-05 erweitern die Liste.
 const STATIC_PAGES = ['imprint', 'privacy', 'accessibility'];
 const ALL = ['imprint', 'privacy', 'accessibility', 'help'];
+const NOTICE = 'https://enver-shala.de/legalnotice';
+const ALLOWED_URLS = [NOTICE, 'https://www.baden-wuerttemberg.datenschutz.de', 'https://www.schlichtungsstelle-bgg.de'];
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const text = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<mark class="placeholder">[^<]*<\/mark>/g, '').replace(/<[^>]+>/g, ' ');
+const text = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
 
 for (const name of STATIC_PAGES) {
   for (const lang of ['de', 'en']) {
@@ -33,10 +35,17 @@ for (const name of STATIC_PAGES) {
       assert.equal((nav.match(/aria-current="page"/g) || []).length, 1);
       assert.match(nav, new RegExp(`<a href="/${name}\\.${lang}" aria-current="page"`));
     });
-    test(`${f}: Platzhalter nur als mark`, () => {
-      assert.match(s, /<mark class="placeholder">/);
-      assert.match(s, /<!-- PLATZHALTER/);
-      assert.doesNotMatch(text(s), /\[[^\]]+\]/, 'Platzhalter ausserhalb von mark.placeholder');
+    test(`${f}: keine Platzhalter`, () => {
+      assert.doesNotMatch(s, /<mark class="placeholder">/);
+      assert.doesNotMatch(s, /<!-- PLATZHALTER/);
+      assert.doesNotMatch(s, /class="legal-note"/);
+      assert.doesNotMatch(text(s), /\[[A-ZÄÖÜ]/);
+      assert.match(s.match(/<p class="legal-date">[^<]*<\/p>/)[0], /2026-12-29/);
+    });
+    test(`${f}: nur erlaubte externe Links, keine Telefonnummer`, () => {
+      // Nur die Verweis- und Behördenadressen; die Meta-/Footer-Links sind intern.
+      for (const [url] of s.matchAll(/https?:\/\/[^"'<>\s]*/g)) assert.ok(ALLOWED_URLS.some((a) => url.startsWith(a)), url);
+      if (name !== 'accessibility') assert.doesNotMatch(text(s), /\+\d|\bTel/);
     });
   }
   test(`${name}: DE und EN haben gleiche Gliederung`, () => {
@@ -52,7 +61,6 @@ test('privacy: reale Verarbeitung beschrieben', () => {
   for (const lang of ['de', 'en']) {
     const s = read(`privacy.${lang}.html`);
     for (const k of ['IndexedDB', 'localStorage', 'sessionStorage', 'href="/settings#daten"']) assert.ok(s.includes(k), `${lang}: ${k}`);
-    assert.doesNotMatch(s, /https?:\/\//);
   }
 });
 
@@ -60,9 +68,19 @@ test('accessibility: Feedback, Schlichtung, Audit, ehrlicher Status', () => {
   for (const [lang, word] of [['de', 'teilweise'], ['en', 'partially']]) {
     const s = read(`accessibility.${lang}.html`);
     for (const id of ['feedback', 'schlichtung', 'pruefung']) assert.ok(s.includes(`id="${id}"`), `${lang}: ${id}`);
-    assert.match(s, /href="mailto:/);
+    assert.ok(s.includes(`href="${NOTICE}"`), `${lang}: Feedback-Link`);
     assert.ok(s.includes(word), `${lang}: ${word}`);
-    assert.doesNotMatch(s, /https?:\/\//);
+  }
+});
+
+test('imprint: verweist auf das Impressum des Anbieters', () => {
+  for (const lang of ['de', 'en']) assert.ok(read(`imprint.${lang}.html`).includes(`href="${NOTICE}"`), lang);
+});
+
+test('privacy: Pflichtangaben', () => {
+  for (const [lang, tdddg, litf] of [['de', '§ 25 Abs. 2', 'Art. 6 Abs. 1 lit. f'], ['en', 'Section 25(2)', 'Art. 6(1)(f)']]) {
+    const s = read(`privacy.${lang}.html`);
+    for (const k of ['ALL-INKL.COM', 'Art. 77', tdddg, litf]) assert.ok(s.includes(k), `${lang}: ${k}`);
   }
 });
 

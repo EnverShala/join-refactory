@@ -46,7 +46,7 @@
     p {
       display: flex;
       align-items: center;
-      gap: var(--space-sm);
+      gap: var(--space-xs);
       margin: 0;
     }
 

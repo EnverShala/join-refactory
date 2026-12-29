@@ -56,4 +56,26 @@
     position: sticky;
     inset-block-end: 0;
   }
+
+  /* Server-Hinweis im Dialog bleibt beim Scrollen sichtbar. */
+  .dialog-notice {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    background: var(--surface-solid);
+    margin-block-end: var(--space-md);
+
+    @media (max-height: 500px) {
+      position: static;
+    }
+  }
+
+  .dialog:has(.dialog-notice) {
+    scroll-padding-block-start: var(--notice-h, 0px);
+  }
+
+  .notice-title {
+    font-size: var(--fs-body);
+    font-weight: var(--fw-bold);
+  }
 }

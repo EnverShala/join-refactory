@@ -37,4 +37,24 @@
     gap: var(--space-xs);
     margin-inline-start: auto;
   }
+
+  /* Region im modalen Dialog: dort faengt backdrop-filter position: fixed ein. */
+  .dialog .toast-region {
+    position: sticky;
+    inset-block-end: 0;
+    display: grid;
+    gap: var(--space-sm);
+    padding-inline: 0;
+  }
+
+  .dialog .dialog-footer .toast-region {
+    position: static;
+    flex-basis: 100%;
+    order: -1;
+
+    /* Leere Live-Region bleibt bestehen, ohne eine Luecke zu erzeugen. */
+    &:empty {
+      margin-block-end: calc(-1 * var(--space-sm));
+    }
+  }
 }

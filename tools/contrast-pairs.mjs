@@ -24,6 +24,9 @@ export const STACKS = {
   note: ['bg', 'surface', 'tint-neutral'],
   'note-glow': ['bg-glow', 'surface', 'tint-neutral'],
   field: ['field-bg'],
+  // Fremd geänderte Karte: --tint-remote ersetzt die Kartenfläche auf der Spalte.
+  'card-remote': ['bg', 'surface-col', 'tint-remote'],
+  'card-remote-glow': ['bg-glow', 'surface-col', 'tint-remote'],
   'bg-blob-a': ['bg', 'blob-a'],
   'bg-blob-b': ['bg', 'blob-b'],
   'glass-blob-a': ['bg', 'blob-a', 'surface'],
@@ -105,6 +108,11 @@ export const PAIRS = [
   { fg: 'text', on: SIDE, min: 4.5, margin: 0.05, overlay: 'tint-neutral' },
   { fg: 'border-control', on: SIDE, min: 3 },
   { fg: 'accent', on: SIDE, min: 3, overlay: 'side-active' },
+  // Hervorhebung fremder Änderungen (Phase 12): Kartentext, Accent-Ring, Kontaktzeile.
+  { fg: 'text', on: ['card-remote', 'card-remote-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'muted', on: ['card-remote', 'card-remote-glow'], min: 4.5, margin: 0.05 },
+  { fg: 'accent', on: ['card-remote', 'card-remote-glow', 'solid', 'col', 'col-glow'], min: 3 },
+  { fg: 'muted', on: GLASS, min: 4.5, overlay: 'tint-accent' },
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: ['glass-in-col', 'glass-in-col-glow'], min: 3 })),

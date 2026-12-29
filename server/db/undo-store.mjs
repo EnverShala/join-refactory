@@ -36,8 +36,8 @@ export async function writeUndo(tx, { userId, entity, snapshot }) {
 }
 
 /**
- * Lädt den Snapshot mit rekonstruierten Blobs. null bei unbekanntem, fremdem, nicht passendem
- * oder abgelaufenem Eintrag.
+ * Lädt den Snapshot mit rekonstruierten Blobs. null bei unbekanntem, fremdem, nicht passendem,
+ * bereits eingelöstem oder abgelaufenem Eintrag.
  * @param {any} sql
  * @param {{ undoId: string, userId: string, entity: string, recordId: string }} key
  * @returns {Promise<any | null>}
@@ -47,7 +47,7 @@ export async function loadUndo(sql, { undoId, userId, entity, recordId }) {
   if (![undoId, userId, recordId].every(isUuid)) return null;
   const [row] = await sql`select snapshot from undo_log
     where id = ${undoId} and user_id = ${userId} and entity = ${entity} and record_id = ${recordId}
-      and created_at > now() - make_interval(hours => ${UNDO_TTL_HOURS})`;
+      and used_at is null and created_at > now() - make_interval(hours => ${UNDO_TTL_HOURS})`;
   if (!row) return null;
   const blobs = await sql`select attachment_id, data from undo_blobs where undo_id = ${undoId}`;
   const data = new Map(blobs.map((b) => [b.attachment_id, b.data]));
@@ -58,6 +58,35 @@ export async function loadUndo(sql, { undoId, userId, entity, recordId }) {
     a.blob = new Blob([data.get(a.id)], { type: a.type });
   }
   return snapshot;
+}
+
+/**
+ * Löst einen Eintrag in der laufenden Restore-Transaktion ein: used_at setzen, Snapshot und Bytes
+ * verwerfen. false, wenn ihn eine parallele Anfrage schon eingelöst hat (dann zurückrollen).
+ * @param {any} tx postgres.js-Transaktion
+ * @param {{ undoId: string, userId: string }} key
+ * @returns {Promise<boolean>}
+ */
+export async function consumeUndo(tx, { undoId, userId }) {
+  const res = await tx`update undo_log set used_at = now(), snapshot = '{}'::jsonb
+    where id = ${undoId} and user_id = ${userId} and used_at is null`;
+  if (res.count === 0) return false;
+  await tx`delete from undo_blobs where undo_id = ${undoId}`;
+  return true;
+}
+
+/**
+ * true, wenn der (passende, nicht abgelaufene) Eintrag bereits eingelöst wurde.
+ * @param {any} sql
+ * @param {{ undoId: string, userId: string, entity: string, recordId: string }} key
+ * @returns {Promise<boolean>}
+ */
+export async function isUndoUsed(sql, { undoId, userId, entity, recordId }) {
+  if (![undoId, userId, recordId].every(isUuid)) return false;
+  const rows = await sql`select 1 from undo_log
+    where id = ${undoId} and user_id = ${userId} and entity = ${entity} and record_id = ${recordId}
+      and used_at is not null and created_at > now() - make_interval(hours => ${UNDO_TTL_HOURS})`;
+  return rows.length > 0;
 }
 
 /**

@@ -91,6 +91,7 @@ describe('Migrationsrunner gegen Postgres', { skip }, () => {
     assert.ok(first.applied.includes('0001_init.sql'));
     assert.ok(first.applied.includes('0002_entities.sql'));
     assert.ok(first.applied.includes('0006_undo.sql'));
+    assert.ok(first.applied.includes('0007_undo_used.sql'));
     const second = await runMigrations(db.sql);
     assert.deepEqual(second.applied, []);
 

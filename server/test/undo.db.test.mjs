@@ -95,6 +95,35 @@ describe('REST: Undo über HTTP', { skip: await dbSkipReason() }, () => {
     assert.equal(again.body.error.reason, 'exists');
   });
 
+  test('Token ist einmalig: nach Restore, fremder Änderung und erneutem Löschen 409, Stand bleibt', async () => {
+    const { task } = await taskWithAttachments([]);
+    const first = await del(ada, 'tasks', task.id);
+    assert.equal((await restore(ada, 'tasks', task.id, first.data.undoId)).status, 200);
+    const [row] = await db.sql`select used_at, snapshot from undo_log where id = ${first.data.undoId}`;
+    assert.ok(row.used_at);
+    assert.deepEqual(row.snapshot, {});
+
+    const edited = await call(bob, 'PATCH', `/api/tasks/${task.id}`, { title: 'von Bob', version: task.version });
+    assert.equal(edited.status, 200, JSON.stringify(edited.body));
+    const second = await del(bob, 'tasks', task.id);
+
+    const stale = await restore(ada, 'tasks', task.id, first.data.undoId);
+    assert.equal(stale.status, 409);
+    assert.equal(stale.body.error.reason, 'exists');
+    assert.equal(await count('tasks'), 0);
+    const back = await restore(bob, 'tasks', task.id, second.data.undoId);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal(back.body.data.title, 'von Bob');
+  });
+
+  test('eingelöster Token gibt die Undo-Bytes frei', async () => {
+    const { task } = await taskWithAttachments([png(Buffer.from([1, 2, 3]))]);
+    const { data } = await del(ada, 'tasks', task.id);
+    assert.equal(await count('undo_blobs'), 1);
+    assert.equal((await restore(ada, 'tasks', task.id, data.undoId)).status, 200);
+    assert.equal(await count('undo_blobs'), 0);
+  });
+
   test('fremder Nutzer 404, der Eintrag bleibt für den Löschenden nutzbar', async () => {
     const { task } = await taskWithAttachments([]);
     const { data } = await del(ada, 'tasks', task.id);

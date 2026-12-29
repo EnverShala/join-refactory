@@ -3,12 +3,12 @@
 // Versionen und Ereignisse liegen im Repository. Fehler werden geworfen (onError).
 // Zugriffsschutz übernehmen Sitzungs- und Default-deny-Middleware.
 import { randomUUID } from 'node:crypto';
-import { NotFoundError, ValidationError } from '../../src/data/errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../src/data/errors.js';
 import { Repository } from '../../src/data/repository.js';
 import { isUuid } from '../../src/data/schema.js';
 import { COLUMNS, fromRow } from '../db/mappers.mjs';
 import { PgEngine } from '../db/pg-engine.mjs';
-import { loadUndo, writeUndo } from '../db/undo-store.mjs';
+import { consumeUndo, isUndoUsed, loadUndo, writeUndo } from '../db/undo-store.mjs';
 import { readJson } from '../middleware/errors.mjs';
 
 /** Geteilte Meta-Schlüssel. Nutzerbezogene Werte gehören nie in das geteilte Meta. */
@@ -81,15 +81,24 @@ export async function deleteWithUndo(c, deps, entity, id, opts) {
 
 /**
  * Stellt eine Löschung des angemeldeten Nutzers wieder her. Der Snapshot kommt nur vom Server.
- * Der Eintrag bleibt bis zum Ablauf bestehen; ein zweiter Aufruf scheitert mit CONFLICT exists.
+ * Der Token ist einmalig: Er wird in derselben Tx eingelöst, ein zweiter Aufruf scheitert mit
+ * CONFLICT exists. So spielt ein alter Token nie einen veralteten Stand über spätere Änderungen.
  * @param {any} c @param {any} deps @param {string} entity @param {string} id @param {unknown} body
  */
 export async function restoreWithUndo(c, deps, entity, id, body) {
   const undoId = isObj(body) ? /** @type {any} */ (body).undoId : undefined;
   if (!isUuid(undoId)) throw invalid('undoId');
-  const snapshot = await loadUndo(deps.sql, { undoId, userId: c.get('user').id, entity, recordId: id });
-  if (!snapshot) throw new NotFoundError(entity, id);
-  const { repo, events } = makeRequestRepo(c, deps);
+  const key = { undoId, userId: c.get('user').id, entity, recordId: id };
+  const snapshot = await loadUndo(deps.sql, key);
+  if (!snapshot) {
+    if (await isUndoUsed(deps.sql, key)) throw new ConflictError(entity, id, { reason: 'exists' });
+    throw new NotFoundError(entity, id);
+  }
+  const inTx = async (tx, result, mode) => {
+    if (mode !== 'readwrite' || !result) return;
+    if (!(await consumeUndo(tx, key))) throw new ConflictError(entity, id, { reason: 'exists' });
+  };
+  const { repo, events } = makeRequestRepo(c, deps, { inTx });
   const record = await repo[entity].restoreDeleted(snapshot);
   return { data: toWire(entity, record), events };
 }

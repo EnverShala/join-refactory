@@ -18,9 +18,13 @@ if (!(await probeDb())) {
 
 // Hochgesetzte Limits nur hier (Produktionswerte bleiben in AUTH_LIMITS)
 const big = { limit: 10000, windowMs: 60_000 };
-const limits = Object.fromEntries(
-  ['signupIp', 'signupEmail', 'signupCodeIp', 'loginIp', 'loginEmail', 'importUser'].map((k) => [k, big]),
-);
+const limits = {
+  ...Object.fromEntries(
+    ['signupIp', 'signupEmail', 'signupCodeIp', 'loginIp', 'loginEmail', 'importUser'].map((k) => [k, big]),
+  ),
+  // parallele Signups im Lastnachweis (RESEARCH §1, D-09)
+  inflightIp: 100,
+};
 
 /**
  * Eine Instanz mit eigener Wegwerf-DB. Playwright beendet den webServer unter Windows hart

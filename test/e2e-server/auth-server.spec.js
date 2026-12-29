@@ -207,6 +207,9 @@ test('Abmelden mit bereits ungültiger Sitzung leitet beim ersten Klick zum Logi
 });
 
 // Plan 11-14: Eine Datenanfrage, deren 401 während des Abmeldens eintrifft, ist kein Sitzungsablauf.
+// Härtung 2026-12-30 (D-07): Der Test klickte „Abmelden“ noch während des Boots. Unter Last bekam dann
+// schon /api/meta/seeded die 401, /api/tasks wurde nie gesendet und der Test hing. Deshalb wird erst
+// geklickt, wenn /api/tasks unterwegs ist, und auf beobachtbare Signale gewartet.
 test('Abmelden mit noch laufender Datenanfrage meldet keinen Sitzungsablauf', async ({ browser }) => {
   const { c, p } = await freshUser(browser, 'race');
   let held;
@@ -220,11 +223,21 @@ test('Abmelden mit noch laufender Datenanfrage meldet keinen Sitzungsablauf', as
     const answered = p.waitForResponse((r) => r.url().includes('/api/tasks'));
     await (await heldRequest).continue();
     expect((await answered).status()).toBe(401);
-    // Der Seite Zeit geben, auf die 401 zu reagieren, bevor die Logout-Antwort ankommt.
-    await new Promise((r) => setTimeout(r, 500));
+    // Positives Signal: die Seite hat die 401 verarbeitet (D-07, keine feste Pause)
+    await p.waitForFunction(() => window.__saw401 === true);
     await route.fulfill({ response });
   });
+  // Setzt das Signal in einem Makrotask, also erst nach der Fortsetzung des HTTP-Clients.
+  await p.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (response.status === 401) setTimeout(() => { window.__saw401 = true; });
+      return response;
+    };
+  });
   await p.goto('/dashboard');
+  await heldRequest; // erst klicken, wenn /api/tasks wirklich unterwegs ist
   await p.locator('[popovertarget="user-menu"]').click();
   await p.locator('button[data-action="logout"]').click();
   await expect(p).toHaveURL(/\/login$/);

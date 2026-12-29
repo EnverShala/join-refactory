@@ -9,16 +9,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const KB = 1024;
 const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
-// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23); board, dashboard und settings nachkalibriert am 2026-12-26 (Phase 10 Gap-Closure); login am 2026-12-28 um 1 KB angehoben (Review-Fix WR-03/WR-04: Probe-Klassifikation, gesperrtes Formular mit Erneut-versuchen-Knopf); signup am 2026-12-28 um 1 KB angehoben (Login-Fehlerzustände 429-Sperre); board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-03: notify.js und 16 Meldungstexte; Messwerte B gzip: 110351, 60419, 54295, 55474, 55592, 58233; jeweils auf ganze KB aufgerundet plus 1 KB). board am 2026-12-29 auf 115 KB angehoben (Phase 11-05: Fehlerzweige im Servermodus, Messwert 115958 B gzip).
+// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23); board, dashboard und settings nachkalibriert am 2026-12-26 (Phase 10 Gap-Closure); login am 2026-12-28 um 1 KB angehoben (Review-Fix WR-03/WR-04: Probe-Klassifikation, gesperrtes Formular mit Erneut-versuchen-Knopf); signup am 2026-12-28 um 1 KB angehoben (Login-Fehlerzustände 429-Sperre); board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-03: notify.js und 16 Meldungstexte; Messwerte B gzip: 110351, 60419, 54295, 55474, 55592, 58233; jeweils auf ganze KB aufgerundet plus 1 KB). board am 2026-12-29 auf 115 KB angehoben (Phase 11-05: Fehlerzweige im Servermodus, Messwert 115958 B gzip). board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-10: session-expiry.js im gemeinsamen Boot; Messwerte B gzip mit LF: 117670, 63030, 56065, 57244, 57365, 59963; jeweils auf ganze KB aufgerundet plus 1 KB).
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 const APP_BUDGET_BY_PAGE = {
-  'board.html': { js: 115 * KB, css: 22 * KB },
-  'contacts.html': { js: 61 * KB, css: 22 * KB },
-  'dashboard.html': { js: 55 * KB, css: 22 * KB },
+  'board.html': { js: 116 * KB, css: 22 * KB },
+  'contacts.html': { js: 63 * KB, css: 22 * KB },
+  'dashboard.html': { js: 56 * KB, css: 22 * KB },
   'index.html': { js: 12 * KB, css: 22 * KB },
-  'login.html': { js: 56 * KB, css: 22 * KB },
-  'settings.html': { js: 56 * KB, css: 23 * KB },
-  'signup.html': { js: 58 * KB, css: 22 * KB },
+  'login.html': { js: 57 * KB, css: 22 * KB },
+  'settings.html': { js: 58 * KB, css: 23 * KB },
+  'signup.html': { js: 60 * KB, css: 22 * KB },
 };
 const APP_BUDGET = { js: 0, css: 0 };
 

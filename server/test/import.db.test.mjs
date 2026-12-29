@@ -1,0 +1,219 @@
+import { after, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { buildExport, EXPORT_LIMITS } from '../../src/data/export.js';
+import { keysBetween } from '../../src/data/fractional-index.js';
+import { AUTH_LIMITS } from '../middleware/rate-limit.mjs';
+import { createTestDb, dbSkipReason } from './helpers/test-db.mjs';
+import { resetDb } from './helpers/pg-repo.mjs';
+import { truncateAuth } from './helpers/auth.mjs';
+import { apiFetch, loginAs, makeApiApp } from './helpers/api.mjs';
+
+const AT = '2026-01-02T03:04:05.000Z';
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+const TABLES = ['columns', 'labels', 'contacts', 'tasks', 'attachments', 'imports'];
+
+const stamp = (extra) => ({ id: randomUUID(), version: 1, createdAt: AT, updatedAt: AT, ...extra });
+
+const task = (columnId, order, extra = {}) => stamp({
+  title: 'Aufgabe', description: '', columnId, order, priority: 'medium', dueDate: null,
+  labelIds: [], assigneeIds: [], subtasks: [], archived: false, ...extra,
+});
+
+/** Kleines Board: 2 Spalten, 1 Label, 1 Kontakt, 3 Tasks, 1 PNG-Anhang. */
+function board() {
+  const [a, b] = keysBetween(null, null, 2);
+  const columns = [
+    stamp({ title: 'Import A', isDone: false, wipLimit: null, order: a }),
+    stamp({ title: 'Import B', isDone: false, wipLimit: null, order: b }),
+  ];
+  const labels = [stamp({ name: 'Import-Label', color: 'teal' })];
+  const contacts = [stamp({ name: 'Grace', email: 'grace@example.org', phone: '' })];
+  const tasks = keysBetween(null, null, 3).map((order, i) => task(columns[i % 2].id, order, {
+    title: `Import ${i}`, labelIds: [labels[0].id], assigneeIds: [contacts[0].id],
+  }));
+  const attachments = [stamp({
+    taskId: tasks[0].id, name: 'bild.png', type: 'image/png', size: PNG.length,
+    blob: new Blob([PNG], { type: 'image/png' }),
+  })];
+  return { columns, labels, contacts, tasks, attachments, meta: {} };
+}
+
+const exportText = async (snapshot) => JSON.stringify(await buildExport(snapshot));
+
+describe('REST: Import', { skip: await dbSkipReason() }, () => {
+  let db;
+  let app;
+  let smallApp;
+  let cookie;
+  let ada;
+  let ownContactId;
+  before(async () => {
+    db = await createTestDb();
+    app = makeApiApp({ sql: db.sql });
+    smallApp = makeApiApp({ sql: db.sql, env: { UPLOAD_MAX_BYTES: '2048', UPLOAD_MAX_PER_TASK: '2' } });
+  });
+  after(async () => {
+    await db?.drop();
+  });
+  beforeEach(async () => {
+    await resetDb(db.sql);
+    await truncateAuth(db.sql);
+    cookie = await loginAs(app, { name: 'Ada', email: 'ada@example.org' });
+    ada = apiFetch(app, cookie);
+    [{ contact_id: ownContactId }] = await db.sql`select contact_id from users`;
+  });
+
+  async function counts() {
+    const out = {};
+    for (const t of TABLES) out[t] = (await db.sql`select count(*)::int as n from ${db.sql(t)}`)[0].n;
+    return out;
+  }
+
+  async function post(body, { user = ada, query = { importId: randomUUID() }, headers = {} } = {}) {
+    const res = await user(`/api/import?${new URLSearchParams(query)}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body,
+    });
+    return { status: res.status, body: await res.json() };
+  }
+
+  const snapshot = async () => (await ada('/api/snapshot')).json();
+
+  /** Abgelehnter Import: Status und Code prüfen, keine Tabelle darf sich ändern. */
+  async function rejected(body, status, code, options) {
+    const beforeCounts = await counts();
+    const res = await post(body, options);
+    assert.equal(res.status, status, JSON.stringify(res.body));
+    assert.equal(res.body.error.code, code);
+    assert.deepEqual(await counts(), beforeCounts);
+    return res.body.error;
+  }
+
+  test('gültige Datei wird mit neuen IDs angelegt, change_log trägt die Instanz', async () => {
+    const file = board();
+    const instance = randomUUID();
+    const res = await post(await exportText(file), { headers: { 'x-join-instance': instance } });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual(res.body, { data: { tasks: 3, contacts: 1, columns: 2, labels: 1, attachments: 1 }, events: [] });
+    const now = await snapshot();
+    assert.equal(now.tasks.length, 3);
+    assert.equal(now.columns.length, 2);
+    assert.equal(now.contacts.length, 2);
+    assert.equal(now.attachments.length, 1);
+    const oldIds = new Set([...file.tasks, ...file.columns, ...file.labels, ...file.contacts, ...file.attachments].map((r) => r.id));
+    for (const r of [...now.tasks, ...now.columns, ...now.labels, ...now.contacts, ...now.attachments]) {
+      assert.ok(!oldIds.has(r.id));
+    }
+    const content = await ada(`/api/attachments/${now.attachments[0].id}/content`);
+    assert.deepEqual(new Uint8Array(await content.arrayBuffer()), PNG);
+    const [{ n }] = await db.sql`select count(*)::int as n from change_log where by = ${instance}`;
+    assert.ok(n >= 8, `change_log mit by: ${n}`);
+  });
+
+  test('gleiche importId zweimal ergibt 409 IMPORT_DUPLICATE ohne Änderung', async () => {
+    const text = await exportText(board());
+    const query = { importId: randomUUID() };
+    assert.equal((await post(text, { query })).status, 200);
+    await rejected(text, 409, 'IMPORT_DUPLICATE', { query });
+  });
+
+  test('der eigene Kontakt der Datei wird auf den Kontakt des Kontos abgebildet', async () => {
+    const file = board();
+    file.meta.selfContactId = file.contacts[0].id;
+    const res = await post(await exportText(file));
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.contacts, 0);
+    const now = await snapshot();
+    assert.equal(now.contacts.length, 1);
+    for (const t of now.tasks) assert.deepEqual(t.assigneeIds, [ownContactId]);
+  });
+
+  test('SVG-Anhang und falsche Magic Bytes werden komplett abgelehnt', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64');
+    for (const data of [`data:image/svg+xml;base64,${svg}`, `data:image/png;base64,${svg}`]) {
+      const doc = JSON.parse(await exportText(board()));
+      doc.data.attachments[0].data = data;
+      delete doc.data.attachments[0].size;
+      await rejected(JSON.stringify(doc), 422, 'VALIDATION');
+    }
+  });
+
+  test('die Prüfung verifyImage der App gilt zusätzlich', async () => {
+    const strict = makeApiApp({ sql: db.sql, verifyImage: () => false });
+    await rejected(await exportText(board()), 422, 'VALIDATION', { user: apiFetch(strict, cookie) });
+  });
+
+  test('Fehler mitten in der Transaktion rollt alles zurück', async () => {
+    const file = board();
+    // NUL passiert das Schema, scheitert aber erst beim Schreiben nach Spalten, Labels und Kontakten
+    file.tasks[2].title = 'kaputt\u0000';
+    const query = { importId: randomUUID() };
+    await rejected(await exportText(file), 422, 'VALIDATION', { query });
+    // dieselbe importId bleibt danach verwendbar
+    assert.equal((await post(await exportText(board()), { query })).status, 200);
+  });
+
+  test('Serverlimits: zu viele Anhänge je Task 422, zu großer Anhang 413', async () => {
+    const small = apiFetch(smallApp, cookie);
+    const many = board();
+    const [first] = many.attachments;
+    many.attachments.push({ ...first, id: randomUUID() }, { ...first, id: randomUUID() });
+    const error = await rejected(await exportText(many), 422, 'VALIDATION', { user: small });
+    assert.deepEqual(error.fields, [{ field: 'attachments', code: 'too_many' }]);
+
+    const big = board();
+    const bytes = new Uint8Array(4096);
+    bytes.set(PNG);
+    big.attachments[0] = { ...big.attachments[0], size: bytes.length, blob: new Blob([bytes], { type: 'image/png' }) };
+    await rejected(await exportText(big), 413, 'QUOTA', { user: small });
+  });
+
+  test('importId Pflicht, weitere Query-Angaben werden abgelehnt', async () => {
+    const text = await exportText(board());
+    await rejected(text, 422, 'VALIDATION', { query: {} });
+    await rejected(text, 422, 'VALIDATION', { query: { importId: 'abc' } });
+    await rejected(text, 422, 'VALIDATION', { query: { importId: randomUUID(), mode: 'replace' } });
+  });
+
+  test('kein gültiges Exportformat ergibt 422', async () => {
+    await rejected('{', 422, 'VALIDATION');
+    await rejected('{"format":"anderes"}', 422, 'VALIDATION');
+  });
+
+  test('Body-Limit: über dem Entity-Limit angenommen, über der Dateigrenze 413', async () => {
+    const file = board();
+    for (const t of file.tasks) t.description = 'x'.repeat(2000);
+    const padded = (await exportText(file)) + ' '.repeat(300 * 1024);
+    assert.equal((await post(padded)).status, 200);
+    await rejected(Buffer.alloc(EXPORT_LIMITS.fileBytes + 1025, 0x20), 413, 'QUOTA');
+  });
+
+  test('ohne Sitzung 401, ohne CSRF-Kennung 403', async () => {
+    const path = `/api/import?importId=${randomUUID()}`;
+    const headers = { 'content-type': 'application/json' };
+    const anonymous = await app.request(path, { method: 'POST', headers: { ...headers, 'sec-fetch-site': 'same-origin' }, body: '{}' });
+    assert.equal(anonymous.status, 401);
+    const foreign = await app.request(path, { method: 'POST', headers: { ...headers, cookie }, body: '{}' });
+    assert.equal(foreign.status, 403);
+  });
+
+  test('der 11. Import innerhalb von 15 min ergibt 429', async () => {
+    const limited = apiFetch(makeApiApp({ sql: db.sql, limits: { importUser: AUTH_LIMITS.importUser } }), cookie);
+    for (let i = 0; i < 10; i++) assert.equal((await post('{', { user: limited })).status, 422);
+    const res = await post('{', { user: limited });
+    assert.equal(res.status, 429);
+    assert.equal(res.body.error.code, 'RATE_LIMITED');
+  });
+
+  test('höchstens ein Import gleichzeitig, der abgelehnte zählt nicht', async () => {
+    const limitedApp = makeApiApp({ sql: db.sql, limits: { importUser: { limit: 1, windowMs: 60_000 } } });
+    const limited = apiFetch(limitedApp, cookie);
+    const slot = limitedApp.deps.limiter.acquire('import', 1);
+    const busy = await post('{', { user: limited });
+    assert.equal(busy.status, 503);
+    assert.equal(busy.body.error.code, 'BUSY');
+    slot.release();
+    assert.equal((await post(await exportText(board()), { user: limited })).status, 200);
+    assert.equal(limitedApp.deps.limiter.inflightSize, 0);
+  });
+});

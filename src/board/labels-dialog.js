@@ -4,6 +4,7 @@ import { h, icon } from '../ui/dom.js';
 import { t, plural } from '../app/i18n.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
+import { clearDialogNotice, notify } from '../ui/notify.js';
 import { showErrors } from '../ui/form-errors.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { LABEL_COLORS } from '../data/schema.js';
@@ -35,9 +36,29 @@ export function initLabelsDialog({ repo, root = document }) {
 
   /** @param {any} e */
   async function fail(e) {
+    // Sitzungsablauf meldet die Anmeldung selbst (AUTH-14).
+    if (e?.code === 'UNAUTHENTICATED') return;
     if (!reportStorageError(e)) toast(t('column.error.save'));
     await reload();
   }
+
+  /**
+   * Das Label wurde fremd gelöscht: melden, Liste und Board neu laden, Fokus im Dialog halten.
+   * @param {string} id
+   */
+  async function gone(id) {
+    const index = labels.findIndex((l) => l.id === id);
+    notify(t('server.gone.label'));
+    // Ohne eigenen Schreibvorgang meldet das Repository nichts, Board und Filter brauchen den Anstoß.
+    repo.dispatchEvent(new CustomEvent('change', { detail: { entity: 'labels', op: 'delete', id, remote: true } }));
+    await reload();
+    const rows = listHost.querySelectorAll('.label-row input[type="text"]');
+    const next = rows[Math.min(index, rows.length - 1)] ?? createForm.querySelector('#label-new-name');
+    /** @type {HTMLElement | null} */ (next)?.focus();
+  }
+
+  /** Nach erfolgreichem Speichern ist ein älterer Server-Hinweis überholt (UI-SPEC §1). */
+  const saved = () => { if (dialog) clearDialogNotice(dialog); };
 
   /** @param {string} name @param {string} value @param {string} prefix @param {boolean} [checkFirst] */
   function colorGroup(name, value, prefix, checkFirst = false) {
@@ -67,9 +88,11 @@ export function initLabelsDialog({ repo, root = document }) {
       if (!updated) label.version += 1;
       const pill = row.querySelector('.label-pill');
       if (pill) { pill.textContent = label.name; pill.setAttribute('data-color', label.color); }
+      saved();
       say(t('label.announce.saved', { name: label.name }));
     } catch (e) {
-      if (isConflict(e)) { toast(t('column.error.save')); await reload(); } else await fail(e);
+      if (/** @type {any} */ (e)?.code === 'NOT_FOUND') await gone(label.id);
+      else if (isConflict(e)) { toast(t('column.error.save')); await reload(); } else await fail(e);
     }
   }
 
@@ -123,6 +146,7 @@ export function initLabelsDialog({ repo, root = document }) {
       const created = await repo.labels.create({ name, color });
       input.value = '';
       await reload();
+      saved();
       say(t('label.announce.saved', { name: created?.name ?? name }));
       input.focus();
     } catch (e) { await fail(e); }
@@ -144,7 +168,15 @@ export function initLabelsDialog({ repo, root = document }) {
       // Erst löschen und neu rendern, dann schließen: Der close-Handler findet den entfernten
       // Auslöser dann nicht mehr und fokussiert das Namensfeld (WR-08, WCAG 2.4.3).
       ok.disabled = true;
-      try { await repo.labels.delete(label.id); await reload(); } catch (e) { dlg.close(); await fail(e); return; }
+      try { await repo.labels.delete(label.id); await reload(); } catch (e) {
+        // Erst das close-Ereignis abwarten, sonst überschreibt dessen Fokuswechsel den folgenden.
+        const closed = new Promise((resolve) => dlg.addEventListener('close', resolve, { once: true }));
+        dlg.close();
+        await closed;
+        if (/** @type {any} */ (e)?.code === 'NOT_FOUND') await gone(label.id); else await fail(e);
+        return;
+      }
+      saved();
       dlg.close();
     });
     dlg.addEventListener('close', () => { dlg.remove(); if (trigger.isConnected) trigger.focus(); else /** @type {HTMLElement | null} */ (createForm.querySelector('#label-new-name'))?.focus(); }, { once: true });

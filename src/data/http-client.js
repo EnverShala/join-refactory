@@ -8,7 +8,7 @@ import { UnauthenticatedError, networkError, wireToError } from './wire.js';
  * @typedef {object} RequestOptions
  * @property {unknown} [body] JSON-Body für Nicht-GET
  * @property {Record<string, unknown>} [query] nur definierte Werte landen in der URL
- * @property {Blob} [raw] roher Body (Upload)
+ * @property {Blob | string} [raw] roher Body (Upload, Importdatei)
  * @property {string} [contentType] Content-Type zu `raw`
  * @property {boolean} [blob] Antwort als Blob lesen
  * @property {boolean} [keepalive]

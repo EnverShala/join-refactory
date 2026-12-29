@@ -8,6 +8,8 @@ import { UnauthenticatedError } from './wire.js';
 
 /** So viele Anhänge lädt der Export höchstens gleichzeitig. */
 const EXPORT_PARALLEL = 4;
+/** Ein Import überträgt bis zu 50 MiB und schreibt alles in einer Transaktion. */
+const IMPORT_TIMEOUT_MS = 300_000;
 
 /** @typedef {import('./repository.js').DeleteSnapshot & { undoId?: string }} RemoteDeleteSnapshot */
 /**
@@ -201,6 +203,25 @@ export class HttpRepository extends EventTarget {
     };
     await Promise.all(Array.from({ length: Math.min(EXPORT_PARALLEL, records.length) }, worker));
     return { ...snapshot, attachments };
+  }
+
+  /**
+   * Datei ins Server-Board übernehmen (nur Hinzufügen). Der Rohtext geht unverändert an den Server, der selbst prüft.
+   * @param {string} text @param {string} importId je Bestätigung neu; der Server wendet sie nur einmal an
+   * @returns {Promise<{ tasks: number, contacts: number, columns: number, labels: number, attachments: number }>}
+   */
+  importMerge(text, importId) {
+    return this.#run(() => this.#write('POST', '/api/import', {
+      query: { importId }, raw: text, contentType: 'application/json', timeoutMs: IMPORT_TIMEOUT_MS,
+    }));
+  }
+
+  /**
+   * IDs der Kontakte, die zu einem Konto gehören und deshalb nicht löschbar sind.
+   * @returns {Promise<string[]>}
+   */
+  linkedContactIds() {
+    return this.#run(async () => (await this.#read('/api/contacts/linked')).ids);
   }
 
   // Ersetzen und Alles-Löschen gibt es im Server-Board nicht.

@@ -65,6 +65,22 @@ describe('REST: Anhänge', { skip: await dbSkipReason() }, () => {
 
   const contentBytes = async (id) => new Uint8Array(await (await ada(`/api/attachments/${id}/content`)).arrayBuffer());
 
+  test('PATCH ändert nur den Namen, Bytes bleiben, Antwort ohne Bytes', async () => {
+    const { body } = await upload(ada, png());
+    const path = `/api/attachments/${body.data.id}`;
+    const res = await json(ada, path, 'PATCH', { name: 'neu.png', version: 1 });
+    assert.equal(res.status, 200);
+    const patched = await res.json();
+    assert.deepEqual(Object.keys(patched.data).sort(), META_FIELDS);
+    assert.equal(patched.data.name, 'neu.png');
+    assert.equal(patched.data.version, 2);
+    assert.deepEqual(patched.events, [{ entity: 'attachments', op: 'update', id: body.data.id }]);
+    assert.deepEqual(await contentBytes(body.data.id), png());
+    assert.equal((await json(ada, path, 'PATCH', { name: 'x', version: 1 })).status, 409);
+    assert.equal((await json(ada, path, 'PATCH', { blob: 'x', version: 2 })).status, 422);
+    assert.equal((await json(ada, path, 'PATCH', { name: 'x'.repeat(300 * 1024), version: 2 })).status, 413);
+  });
+
   test('PNG, JPEG, WebP und GIF werden angenommen, Antwort ohne Bytes', async () => {
     for (const [type, bytes] of [['image/png', png()], ['image/jpeg', jpeg()], ['image/webp', webp()], ['image/gif', gif()]]) {
       const { status, body } = await upload(ada, bytes, type);

@@ -14,6 +14,11 @@ export const AUTH_LIMITS = Object.freeze({
   inflightIp: 4,
   // Importe je Konto (Phase 13, D-07); zusätzlich läuft serverweit höchstens einer gleichzeitig.
   importUser: { limit: 10, windowMs: 15 * 60 * 1000 },
+  // Gleichzeitig eingelesene Import-Bodys (bis 50 MiB, als String bis rund 100 MB) serverweit; je Konto
+  // läuft höchstens einer. Mit dem Verarbeitungs-Slot liegen so höchstens drei Bodys im Speicher (Review WR-02).
+  importReads: 2,
+  // Lese-Zeitlimit je Import-Body: 50 MiB brauchen bei 4 Mbit/s Upstream rund 105 s.
+  importReadMs: 120 * 1000,
 });
 
 // Bucket je Limit-Art: Schlüssel bis zum zweiten Doppelpunkt ('login:email', 'signup-code:ip', ...),

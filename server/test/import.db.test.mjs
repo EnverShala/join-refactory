@@ -256,6 +256,72 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal((await pending).status, 200);
   });
 
+  /** Upload, der nach den ersten Bytes hängt, bis finish() läuft. Ohne length chunked. */
+  function stalledUpload(user, bytes, { length = true } = {}) {
+    let finish;
+    const gate = new Promise((resolve) => { finish = resolve; });
+    const body = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(bytes.subarray(0, 10));
+        await gate;
+        controller.enqueue(bytes.subarray(10));
+        controller.close();
+      },
+    });
+    const headers = { 'content-type': 'application/json', ...(length ? { 'content-length': String(bytes.length) } : {}) };
+    const pending = user(`/api/import?importId=${randomUUID()}`, { method: 'POST', headers, body, duplex: 'half' });
+    return { pending, finish };
+  }
+
+  test('je Konto wird höchstens ein Import-Body gleichzeitig gelesen, auch chunked (WR-02)', async () => {
+    const limitedApp = makeApiApp({ sql: db.sql, limits: { importUser: { limit: 3, windowMs: 60_000 } } });
+    const limited = apiFetch(limitedApp, cookie);
+    const bytes = new TextEncoder().encode(await exportText(board()));
+    for (const length of [true, false]) {
+      const first = stalledUpload(limited, bytes, { length });
+      await new Promise((r) => setTimeout(r, 50));
+      const second = await post(await exportText(board()), { user: limited });
+      assert.equal(second.status, 503);
+      assert.equal(second.body.error.code, 'BUSY');
+      first.finish();
+      assert.equal((await first.pending).status, 200);
+    }
+    // Die beiden mit BUSY abgelehnten zählen nicht: Der dritte Versuch passt noch ins Limit 3.
+    assert.equal((await post('{', { user: limited })).status, 422);
+    assert.equal((await post('{', { user: limited })).status, 429);
+    assert.equal(limitedApp.deps.limiter.inflightSize, 0);
+  });
+
+  test('serverweit höchstens importReads Bodys gleichzeitig im Einlesen (WR-02)', async () => {
+    const limitedApp = makeApiApp({ sql: db.sql, limits: { importReads: 1 } });
+    const bea = apiFetch(limitedApp, await loginAs(limitedApp, { name: 'Bea', email: 'bea@example.org' }));
+    const first = stalledUpload(apiFetch(limitedApp, cookie), new TextEncoder().encode(await exportText(board())));
+    await new Promise((r) => setTimeout(r, 50));
+    const other = await post(await exportText(board()), { user: bea });
+    assert.equal(other.status, 503);
+    assert.equal(other.body.error.code, 'BUSY');
+    first.finish();
+    assert.equal((await first.pending).status, 200);
+    assert.equal((await post(await exportText(board()), { user: bea })).status, 200);
+  });
+
+  test('ein hängender Upload scheitert nach importReadMs mit 503 und gibt alles frei (WR-02)', async () => {
+    const limitedApp = makeApiApp({ sql: db.sql, limits: { importReadMs: 100 } });
+    const limited = apiFetch(limitedApp, cookie);
+    const bytes = new TextEncoder().encode(await exportText(board()));
+    for (const length of [true, false]) {
+      const beforeCounts = await counts();
+      const stalled = stalledUpload(limited, bytes, { length });
+      const res = await stalled.pending;
+      assert.equal(res.status, 503);
+      assert.equal((await res.json()).error.code, 'BUSY');
+      assert.equal(limitedApp.deps.limiter.inflightSize, 0);
+      assert.deepEqual(await counts(), beforeCounts);
+      stalled.finish();
+    }
+    assert.equal((await post(await exportText(board()), { user: limited })).status, 200);
+  });
+
   /** Server-Snapshot samt Anhangs-Bytes, wie ihn der Export im Server-Modus zusammensetzt. */
   async function fullSnapshot() {
     const now = await snapshot();

@@ -3,6 +3,7 @@
 // Zugriffsschutz übernehmen Sitzungs- und Default-deny-Middleware, CSRF und Body-Limit setzt createApp.
 // @ts-check
 import { randomUUID } from 'node:crypto';
+import { HTTPException } from 'hono/http-exception';
 import { ConflictError, QuotaError, ValidationError } from '../../src/data/errors.js';
 import { ImportError, parseExport } from '../../src/data/export.js';
 import { planImport } from '../../src/data/import-merge.js';
@@ -80,22 +81,91 @@ async function apply(c, { sql }, file, importId) {
   });
 }
 
+const busy = (c) => apiError(c, 503, 'BUSY', { 'Retry-After': '1' });
+
+/**
+ * Leitet den Body weiter und lässt ihn nach ms mit 503 BUSY scheitern. Der Abbruch beendet auch das
+ * Lesen der Quelle, ein Slow-Upload hält so weder Lese-Slot noch Puffer länger. Liefert das Aufräumen.
+ * @param {any} c @param {number} ms
+ */
+function readDeadline(c, ms) {
+  const source = c.req.raw.body;
+  if (!source) return () => {};
+  const reader = source.getReader();
+  let timer;
+  const body = new ReadableStream({
+    start(controller) {
+      timer = setTimeout(() => {
+        controller.error(new HTTPException(503, { res: busy(c) }));
+        reader.cancel().catch(() => {});
+      }, ms);
+    },
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (!done) return controller.enqueue(value);
+      clearTimeout(timer);
+      controller.close();
+    },
+    cancel(reason) {
+      clearTimeout(timer);
+      return reader.cancel(reason);
+    },
+  });
+  c.req.raw = new Request(c.req.raw, { body, duplex: 'half' });
+  return () => clearTimeout(timer);
+}
+
+/**
+ * Läuft vor bodyLimit, das Bodys ohne Content-Length selbst puffert: Prüft importId und Rate-Limit,
+ * bevor ein Byte gelesen wird, und begrenzt das Einlesen auf einen Upload je Konto und importReads
+ * serverweit, jeweils mit Zeitlimit (Review WR-02). Belegt ist sofort 503 BUSY wie beim Verarbeitungs-Slot,
+ * die Reservierung zählt dann nicht. Die Route gibt die Lese-Slots nach dem Einlesen frei.
+ * @param {any} deps
+ */
+export function createImportGate({ limiter, limits }) {
+  return async (c, next) => {
+    if (c.req.method !== 'POST') return next();
+    const importId = readImportId(c);
+    const userId = c.get('user').id;
+    const rate = limiter.reserve(`import:user:${userId}`, limits.importUser);
+    if (rate.limited) return apiError(c, 429, 'RATE_LIMITED', { 'Retry-After': String(rate.retryAfter) });
+    const own = limiter.acquire(`import:read:${userId}`, 1);
+    const all = own.ok ? limiter.acquire('import:read', limits.importReads) : own;
+    if (!all.ok) {
+      own.release();
+      rate.release();
+      return busy(c);
+    }
+    const stop = readDeadline(c, limits.importReadMs);
+    const read = () => { stop(); all.release(); own.release(); };
+    c.set('import', { importId, rate, read });
+    try {
+      await next();
+    } finally {
+      read();
+    }
+  };
+}
+
 /** @param {any} app @param {any} deps */
 export function registerImportRoutes(app, deps) {
-  const { limiter, limits } = deps;
+  const { limiter } = deps;
 
   app.post('/api/import', async (c) => {
-    const importId = readImportId(c);
-    const rate = limiter.reserve(`import:user:${c.get('user').id}`, limits.importUser);
-    if (rate.limited) return apiError(c, 429, 'RATE_LIMITED', { 'Retry-After': String(rate.retryAfter) });
-    // Erst den Body lesen (bodyLimit begrenzt ihn), dann den Slot belegen: Sonst blockiert ein langsamer
-    // Upload eines Nutzers alle Importe aller Nutzer (Review WR-06).
-    const text = await c.req.text();
+    const { importId, rate, read } = c.get('import');
+    // Erst den Body lesen (Lese-Slots und bodyLimit begrenzen ihn), dann den Slot belegen: Sonst
+    // blockiert ein langsamer Upload eines Nutzers alle Importe aller Nutzer (Review WR-06).
+    let text;
+    try {
+      text = await c.req.text();
+    } finally {
+      read();
+    }
     // Höchstens ein Import gleichzeitig: Prüfung und Schreib-Lock sind teuer (T-13-26).
     const slot = limiter.acquire('import', 1);
     if (!slot.ok) {
       rate.release();
-      return apiError(c, 503, 'BUSY', { 'Retry-After': '1' });
+      return busy(c);
     }
     try {
       const file = await parseFile(text);

@@ -330,8 +330,9 @@ export async function initContacts({ repo, gateway, account, root }) {
       let accountStale = false;
       if (target) {
         saved = await updateContact(repo, target, { ...data, version: baseVersion }, { account });
-        if (self) {
-          // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen, sonst lehnt der Server ab.
+        // Im Server-Modus spiegelt PATCH /api/contacts den Namen schon in derselben Tx (Review WR-01).
+        if (self && account?.mode !== 'server') {
+          // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen.
           try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
         }
       } else {

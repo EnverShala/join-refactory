@@ -14,3 +14,20 @@ export function openPageRepository(account) {
     onUnauthenticated: () => expireSession(),
   });
 }
+
+/**
+ * Synchronisierung der Seite, nur im Servermodus: Der Start-Cursor wird vor dem ersten Laden geholt.
+ * @param {any} repo @param {'board' | 'contacts' | 'dashboard'} scope
+ */
+export async function primeSync(repo, scope) {
+  if (!repo?.remote) return null;
+  try {
+    const { createSync } = await import('./sync.js');
+    const sync = createSync({ repo, scope });
+    await sync.prime();
+    return sync;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}

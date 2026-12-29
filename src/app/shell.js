@@ -4,6 +4,7 @@ import { h, icon } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
 import { FLASH_KEY, NAV_KEY, SESSION_KEY } from './auth/session.js';
+import { clearDraft } from './session-expiry.js';
 
 /** @param {string} name */
 const initials = (name) => [...name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => [...p][0])].join('').toUpperCase() || '?';
@@ -56,6 +57,8 @@ export function renderShell(account, gateway) {
     // Kein disabled: ein deaktivierter Button kann den Fokus nicht halten (2.4.3).
     const button = /** @type {Element} */ (e.currentTarget);
     button.setAttribute('aria-busy', 'true');
+    // Bewusstes Abmelden verwirft einen gesicherten Entwurf (AUTH-14).
+    clearDraft();
     try {
       await gateway.logOut();
     } catch (err) {

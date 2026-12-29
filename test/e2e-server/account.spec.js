@@ -118,6 +118,24 @@ test('Umbenennung im Konto erscheint beim anderen Nutzer nach dem Poll (D-05)', 
   await expect(detail(a.page)).toContainText(de['contacts.linkedNote'].replace('{name}', name));
 });
 
+test('Umbenennen des eigenen Kontakts gleicht den Kontonamen ohne zweiten Aufruf ab (Review WR-01)', async () => {
+  const own = await contactId(b);
+  const name = `Bea Neu ${RUN}`.slice(0, 60);
+  const renames = [];
+  b.page.on('request', (r) => { if (r.method() === 'PATCH' && r.url().endsWith('/api/auth/me')) renames.push(r); });
+  await openContact(b.page, own);
+  await detail(b.page).locator('[data-action="edit"]').click();
+  const dialog = b.page.locator('#contact-dialog');
+  await dialog.locator('#c-name').fill(name);
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/contacts/${own}`));
+  await dialog.locator('[type="submit"]').click();
+  expect((await saved).ok()).toBe(true);
+  await expect(dialog).toBeHidden();
+  await expect(b.page.locator('#toasts .toast p')).toHaveText(de['toast.contactSaved']);
+  expect(renames).toHaveLength(0);
+  expect((await apiAs(b, 'GET', '/api/auth/me')).user.name).toBe(name);
+});
+
 test('Der Server verweigert das Löschen eines Konto-Kontakts mit CONTACT_LINKED (D-05)', async () => {
   const ownB = await contactId(b);
   const before = (await list('/api/contacts')).find((x) => x.id === ownB);

@@ -89,6 +89,14 @@ export function registerAttachmentRoutes(app, deps) {
     });
   });
 
+  app.patch('/api/attachments/:id', async (c) => {
+    // Umbenennen; welche Felder änderbar sind, entscheidet das Repository.
+    const body = await readJson(c);
+    const { repo, events } = makeRequestRepo(c, deps);
+    const record = await repo.attachments.update(c.req.param('id'), body);
+    return c.json({ data: metadata(record), events });
+  });
+
   app.delete('/api/attachments/:id', async (c) => {
     const version = c.req.query('version');
     const opts = { version: version === undefined ? undefined : Number(version) };

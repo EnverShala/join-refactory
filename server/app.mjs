@@ -65,6 +65,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
   for (const path of ENTITY_PATHS) app.use(path, bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments', bodyLimit({ maxSize: uploadLimit(config) + UPLOAD_LIMIT_RESERVE, onError: (c) => apiError(c, 413, 'QUOTA') }));
+  app.use('/api/attachments/:id', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments/:id/restore', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/*', createSessionMiddleware({ store, cookie }));
   app.use('/api/*', createDefaultDeny());

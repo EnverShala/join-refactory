@@ -314,7 +314,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 13-14-PLAN.md — Konto-löschen-Dialog (Passwort, Folgen, Aufräumen) und E2E account-delete inkl. Fußmessung
+- [x] 13-14-PLAN.md — Konto-löschen-Dialog (Passwort, Folgen, Aufräumen) und E2E account-delete inkl. Fußmessung
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
@@ -358,5 +358,5 @@ Plans:
 | 10. Authentifizierung und Querschnitt-Schutz | v2.0 | 13/13 | Complete    | 2026-12-28 |
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
-| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 13/16 | In Progress|  |
+| 13. Konto, Team-Identität und Datenhoheit | v2.0 | 14/16 | In Progress|  |
 | 14. Härtung und Abnahme | v2.0 | 0/TBD | Not started | - |

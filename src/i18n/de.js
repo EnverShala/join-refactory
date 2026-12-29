@@ -280,6 +280,7 @@ export default Object.freeze({
   'task.noDescription': 'Keine Beschreibung.',
   'task.nobody': 'Niemand zugewiesen',
   'task.saved': 'Aufgabe gespeichert.',
+  'task.error.late': 'Die zuvor gestartete Speicherung von „{title}“ hat nicht geklappt. Öffne die Aufgabe und versuche es noch einmal.',
   'task.deleteHint': 'Aufgabe löschen: wird sofort ausgeblendet, "Rückgängig" im Hinweis stellt sie wieder her.',
   'task.progress': '{x}/{y} Unteraufgaben',
   'task.subtask.new': 'Neue Unteraufgabe',

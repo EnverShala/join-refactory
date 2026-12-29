@@ -280,6 +280,7 @@ export default Object.freeze({
   'task.noDescription': 'No description.',
   'task.nobody': 'Nobody assigned',
   'task.saved': 'Task saved.',
+  'task.error.late': 'The earlier save of “{title}” didn’t work. Open the task and try again.',
   'task.deleteHint': 'Delete task: hidden immediately, "Undo" in the notice restores it.',
   'task.progress': '{x}/{y} subtasks',
   'task.subtask.new': 'New subtask',

@@ -38,6 +38,8 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   let goneColumn = null;
   /** @type {ReturnType<typeof createAttachmentEditor> | null} */
   let editor = null;
+  /** Dialogsitzung: steigt bei jedem Neuaufbau und beim Schließen, damit späte Ergebnisse keinen fremden Dialog treffen (CR-01). */
+  let session = 0;
 
   function teardown() { editor?.destroy(); editor = null; }
   async function mountAttachments(/** @type {'view' | 'form'} */ mode, /** @type {string | null} */ taskId) {
@@ -47,12 +49,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     editor = ed;
     try { await ed.load(); } catch (error) { reportStorageError(error); }
   }
-  async function commitAttachments(/** @type {string} */ id) {
-    return editor ? editor.commit(id) : [];
-  }
-  /** Erst nach dem Neurendern/Schließen aufrufen; eine Meldung, weil der Dialog nur einen Hinweis hält. */
-  function reportAttachments(/** @type {import('./attachments.js').AttachmentFailure[]} */ failed) {
-    if (failed.length) notify([...new Set(failed.map((f) => t(`attach.error.${f.code}`, { name: f.name })))].join(' '));
+  /**
+   * Erst nach dem Neurendern/Schließen aufrufen; eine Meldung, weil der Dialog nur einen Hinweis hält.
+   * late: Ergebnis einer abgelösten Sitzung, als Toast statt als Hinweis in einem fremden Dialog.
+   */
+  function reportAttachments(/** @type {import('./attachments.js').AttachmentFailure[]} */ failed, late = false) {
+    if (failed.length) (late ? toast : notify)([...new Set(failed.map((f) => t(`attach.error.${f.code}`, { name: f.name })))].join(' '));
   }
 
   /** Serverfehler ohne eigenen Zweig; nie ein Browser-Speicher-Text (UI-SPEC §4). */
@@ -72,6 +74,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
 
   function frame(/** @type {string} */ mode, /** @type {string} */ heading, /** @type {HTMLElement} */ body) {
     teardown();
+    session += 1;
     state.mode = mode;
     state.notifiedRemote = undefined;
     dialog.dataset.mode = mode;
@@ -114,8 +117,10 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     return { labels, contacts };
   }
 
-  async function renderView(/** @type {any} */ task, /** @type {HTMLElement | undefined} */ trigger, focusSel = '#task-dialog-title') {
+  /** live: false, sobald die aufrufende Sitzung abgelöst ist; dann weder rendern noch wieder öffnen (CR-01). */
+  async function renderView(/** @type {any} */ task, /** @type {HTMLElement | undefined} */ trigger, focusSel = '#task-dialog-title', live = () => true) {
     const [cols, { labels, contacts }] = await Promise.all([columns(), lookups()]);
+    if (!live()) return false;
     const column = cols.find((/** @type {any} */ c) => c.id === task.columnId);
     const done = task.subtasks.filter((/** @type {any} */ s) => s.done).length;
     const names = contacts.filter((/** @type {any} */ c) => task.assigneeIds.includes(c.id)).map((/** @type {any} */ c) => c.name);
@@ -148,6 +153,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     show(trigger);
     await mountAttachments('view', task.id);
     /** @type {HTMLElement | null} */ (dialog.querySelector(focusSel))?.focus();
+    return true;
   }
 
   async function renderEdit(/** @type {any | null} */ task, /** @type {string} */ columnId, /** @type {HTMLElement | undefined} */ trigger, /** @type {any} */ values = task) {
@@ -277,6 +283,7 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     const p = new URLSearchParams(location.search);
     if (p.has('task') || p.has('new')) setUrl('', true);
     teardown();
+    session += 1;
     dialog.replaceChildren();
   });
 
@@ -370,7 +377,22 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     notify(t('conflict.loaded'), { role: 'status' });
   }
 
+  /**
+   * Fehler einer abgelösten Sitzung (Dialog verworfen oder neu aufgebaut): neutral als Toast,
+   * ohne Konfliktaktionen und ohne den Zustand des jetzt angezeigten Dialogs zu berühren (CR-01).
+   */
+  function reportLate(/** @type {any} */ error, /** @type {string} */ name) {
+    board.rerender().catch(reportStorageError);
+    if (error?.code === 'UNAUTHENTICATED' || reportStorageError(error)) return;
+    toast(t('task.error.late', { title: name }));
+  }
+
   async function persist(/** @type {HTMLFormElement} */ form, retry = true) {
+    // Sitzung und Anhang-Editor beim Start festhalten: Ein spätes Ergebnis darf weder den Zustand
+    // eines anderen Dialogs überschreiben noch dessen Bilder hochladen oder ihn schließen (CR-01).
+    const mine = session;
+    const ed = editor;
+    const alive = () => mine === session && dialog.open;
     const data = readTaskForm(form);
     try {
       if (state.mode === 'create') {
@@ -378,22 +400,34 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         // state.created merkt sich das, damit ein Versionskonflikt den Konfliktpfad nimmt.
         // Basis ist ohne eigene Wahl die eigene Anlage (1), sonst überschriebe das Update fremde Änderungen.
         const baseVersion = state.base ?? 1;
+        const columnId = state.columnId;
+        const pendingId = state.pendingId ?? createId();
         // Schon angekommen und jetzt weg: createOnce legte sie sonst unter derselben id neu an.
-        if (state.created && await repo.tasks.get(state.created.id).then(() => false, (/** @type {any} */ e) => {
-          if (e?.code === 'NOT_FOUND') return true;
-          throw e;
-        })) {
-          reportGoneCreate();
-          return;
+        const known = state.created;
+        if (known) {
+          const gone = await repo.tasks.get(known.id).then(() => false, (/** @type {any} */ e) => {
+            if (e?.code === 'NOT_FOUND') return true;
+            throw e;
+          });
+          if (!alive()) return;
+          if (gone) { reportGoneCreate(); return; }
         }
-        const created = await createOnce(repo.tasks, { ...data, columnId: state.columnId }, state.pendingId ?? createId(), {
+        const created = await createOnce(repo.tasks, { ...data, columnId }, pendingId, {
           immutable: ['columnId'], baseVersion,
-          onExists: (stored) => { state.created = stored; },
+          onExists: (stored) => { if (alive()) state.created = stored; },
         });
         // Läuft die Sitzung beim Bild-Upload ab, darf der Entwurf keine zweite Aufgabe anlegen.
-        state.task = created;
-        state.base = created.version;
-        const failed = await commitAttachments(created.id);
+        if (alive()) {
+          state.task = created;
+          state.base = created.version;
+        }
+        const failed = ed ? await ed.commit(created.id) : [];
+        if (!alive()) {
+          await board.rerender().catch(reportStorageError);
+          toast(t('task.saved'));
+          reportAttachments(failed, true);
+          return;
+        }
         clearDialogNotice(dialog);
         closeUi();
         await board.rerender();
@@ -406,22 +440,32 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
         }
         reportAttachments(failed);
       } else {
-        const updated = await repo.tasks.update(state.task.id, { ...data, version: state.base });
+        const id = state.task.id;
+        const updated = await repo.tasks.update(id, { ...data, version: state.base });
         // Scheitert ein späterer Schritt, darf erneutes Speichern keinen Schein-Konflikt melden.
-        if (updated) { state.task = updated; state.base = updated.version; state.stored = null; }
-        const failed = await commitAttachments(state.task.id);
+        if (updated && alive()) { state.task = updated; state.base = updated.version; state.stored = null; }
+        const failed = ed ? await ed.commit(id) : [];
+        const shown = updated ?? await repo.tasks.get(id);
         await board.rerender();
+        if (!alive()) {
+          toast(t('task.saved'));
+          reportAttachments(failed, true);
+          return;
+        }
         clearDialogNotice(dialog);
-        await renderView(updated ?? await repo.tasks.get(state.task.id), undefined, '[data-action="edit-task"]');
+        const rendered = await renderView(shown, undefined, '[data-action="edit-task"]', alive);
         // Der Dialog bleibt offen: Der Toast landet in seiner Region und wird dort angesagt (D-15).
         toast(t('task.saved'));
-        reportAttachments(failed);
+        reportAttachments(failed, !rendered);
       }
     } catch (error) {
       const err = /** @type {any} */ (error);
-      if (isName(error, 'NotFoundError') && state.mode === 'create' && err.entity === 'columns') {
+      if (!alive()) {
+        reportLate(error, data.title);
+      } else if (isName(error, 'NotFoundError') && state.mode === 'create' && err.entity === 'columns') {
         // Spalte fremd gelöscht: Eingaben bleiben, erneutes Speichern legt in der ersten Spalte an.
         await board.reload();
+        if (!alive()) return;
         state.columnId = board.getColumns()[0]?.id ?? state.columnId;
         notify(t('server.gone.column'));
       } else if (isName(error, 'ConflictError') && err.reason === 'gone') {
@@ -431,14 +475,17 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } else if (isName(error, 'ConflictError') && !repo.remote) {
         toast(t('task.error.conflict'));
         try {
-          state.task = await repo.tasks.get(/** @type {string} */ (openId()));
-          state.base = state.task.version;
+          const fresh = await repo.tasks.get(/** @type {string} */ (openId()));
+          if (alive()) { state.task = fresh; state.base = fresh.version; }
         } catch { /* ignorieren */ }
       } else if (isName(error, 'NotFoundError') && repo.remote && state.mode === 'edit'
         && await repo.tasks.get(state.task.id).then(() => false, (/** @type {any} */ e) => e?.code === 'NOT_FOUND')) {
-        reportGoneTask(state.task.columnId);
+        if (alive()) reportGoneTask(state.task.columnId);
+        else reportLate(error, data.title);
       } else if (isName(error, 'NotFoundError') && retry) {
         const { labels, contacts } = await lookups();
+        // Die Wiederholung bände sich sonst an die neue Sitzung.
+        if (!alive()) { reportLate(error, data.title); return; }
         const keepIds = (/** @type {string} */ name, /** @type {any[]} */ list) => [...form.querySelectorAll(`[name="${name}"]`)].forEach((i) => {
           if (!list.some((x) => x.id === /** @type {HTMLInputElement} */ (i).value)) /** @type {HTMLInputElement} */ (i).checked = false;
         });

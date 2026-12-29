@@ -431,6 +431,77 @@ test('Busy: während des Speicherns sind weitere Aktivierungen wirkungslos', asy
   expect(patches).toBe(1);
 });
 
+/** Hält das PATCH einer Aufgabe an, bis release() kommt (CR-01). */
+async function holdPatch(id) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let hit;
+  const entered = new Promise((r) => { hit = r; });
+  await b.page.route(`**/api/tasks/${id}`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    hit();
+    await gate;
+    await route.continue();
+  });
+  const response = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${id}`));
+  return { entered, release: async () => { release(); return response; } };
+}
+
+/** Speichern starten, Verwerfen bestätigen und den Dialog schließen, während das PATCH hängt. */
+async function saveThenDiscard(id, title) {
+  await editTask(id);
+  await taskDialog().locator('#title').fill(title);
+  const held = await holdPatch(id);
+  await taskDialog().locator('[type="submit"]').click();
+  await held.entered;
+  await taskDialog().locator('[data-action="close-task"]').click();
+  await taskDialog().locator('[data-action="confirm-discard"]').click();
+  await expect(taskDialog().locator('[data-action="edit-task"]')).toBeVisible();
+  await taskDialog().locator('[data-action="close-task"]').click();
+  await expect(taskDialog()).toBeHidden();
+  return held;
+}
+
+test('CR-01: spätes Speicherergebnis öffnet den verworfenen Dialog nicht wieder', async () => {
+  await muteFeed();
+  const task = await createTask(`Spät A ${RUN}`);
+  const held = await saveThenDiscard(task.id, `Spät A neu ${RUN}`);
+  expect((await held.release()).status()).toBe(200);
+  await expect(b.page.locator('#toasts')).toContainText(de['task.saved']);
+  await expect(taskDialog()).toBeHidden();
+  expect(new URL(b.page.url()).searchParams.has('task')).toBe(false);
+  expect((await get(`/api/tasks/${task.id}`)).title).toBe(`Spät A neu ${RUN}`);
+});
+
+test('CR-01: spätes Speicherergebnis überschreibt den Dialog einer anderen Aufgabe nicht', async () => {
+  await muteFeed();
+  const taskA = await createTask(`Spät A ${RUN}`);
+  const taskB = await createTask(`Spät B ${RUN}`);
+  const held = await saveThenDiscard(taskA.id, `Spät A neu ${RUN}`);
+
+  await b.page.locator(`[data-task-id="${taskB.id}"] a`).click();
+  await taskDialog().locator('[data-action="edit-task"]').click();
+  await expect(taskDialog().locator('#title')).toBeFocused();
+  await taskDialog().locator('#title').fill(`B Eingabe ${RUN}`);
+
+  expect((await held.release()).status()).toBe(200);
+  await expect(taskDialog().locator('.toast-region')).toContainText(de['task.saved']);
+  // Bs Formular, Eingaben und Fokus bleiben; kein Hinweis aus der alten Sitzung.
+  await expect(taskDialog()).toHaveAttribute('data-mode', 'edit');
+  await expect(taskDialog().locator('#title')).toHaveValue(`B Eingabe ${RUN}`);
+  await expect(taskDialog().locator('#title')).toBeFocused();
+  await expect(notice(taskDialog())).toHaveCount(0);
+  expect(new URL(b.page.url()).searchParams.get('task')).toBe(taskB.id);
+
+  // Bs Speichern trifft B, nicht die zuvor gespeicherte Aufgabe A.
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${taskB.id}`));
+  await taskDialog().locator('[type="submit"]').click();
+  expect((await saved).status()).toBe(200);
+  await expect(taskDialog().locator('[data-action="edit-task"]')).toBeVisible();
+  expect((await get(`/api/tasks/${taskB.id}`)).title).toBe(`B Eingabe ${RUN}`);
+  expect((await get(`/api/tasks/${taskA.id}`)).title).toBe(`Spät A neu ${RUN}`);
+});
+
 test('Archiv: "Rückgängig" nach endgültigem Löschen ist im Dialog bedienbar und endet mit ihm', async () => {
   const task = await createTask(`Archiv ${RUN}`);
   await apiAs(a, 'PATCH', `/api/tasks/${task.id}`, { archived: true, version: task.version });

@@ -1,4 +1,4 @@
-// Hono-API mit Querschnitt-Schutz (CSRF, Body-Limit, Sitzung, Default-deny). Sicherheitsheader kommen aus scripts/serve.mjs (CSP-Single-Source).
+// Hono-API mit Querschnitt-Schutz (CSRF, Sitzung, Default-deny, Body-Limit). Sicherheitsheader kommen aus scripts/serve.mjs (CSP-Single-Source).
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HEADERS } from '../scripts/serve.mjs';
@@ -63,14 +63,17 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   // Roher Bild-Upload ist die einzige feste Ausnahme von der JSON-Pflicht
   const contentTypeExceptions = [{ pathPrefix: '/api/attachments', types: ATTACHMENT_TYPES }, ...csrfContentTypeExceptions];
   app.use('/api/*', createCsrf({ trustProxy: config.trustProxy, contentTypeExceptions }));
+  // Sitzung und Default-deny vor den Body-Limits: Beide lesen keinen Body. Ohne Sitzung endet ein
+  // geschützter Request mit 401, bevor bodyLimit einen (chunked) Body puffert. Signup und Login
+  // bleiben öffentlich und laufen danach durch das kleine Auth-Limit.
+  app.use('/api/*', createSessionMiddleware({ store, cookie }));
+  app.use('/api/*', createDefaultDeny());
   // Kleines Limit nur für Auth-Routen; die Upload-Route setzt ihr eigenes Limit
   app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
   for (const path of ENTITY_PATHS) app.use(path, bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments', bodyLimit({ maxSize: uploadLimit(config) + UPLOAD_LIMIT_RESERVE, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments/:id', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments/:id/restore', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
-  app.use('/api/*', createSessionMiddleware({ store, cookie }));
-  app.use('/api/*', createDefaultDeny());
 
   // Mit Zeitlimit: bei erschöpftem Pool oder hängender Verbindung 503 statt offenem Request
   app.get('/api/health', async (c) => {

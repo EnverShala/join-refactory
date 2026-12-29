@@ -106,14 +106,43 @@ test('von der Route gesetzte Header bleiben erhalten, die übrigen werden ergän
   assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
 });
 
+// Angemeldete Sitzung ohne DB: Nur das Cookie VALID gilt.
+const VALID = 'A'.repeat(43);
+const fakeStore = {
+  lookup: async (t) => (t === VALID ? { userId: 'u1', user: { id: 'u1', name: 'Max', email: 'max@example.de' }, remember: false, lastSeen: new Date(), tokenHash: Buffer.alloc(32) } : null),
+  touch: async () => false,
+};
+
 test('Entitäten-Pfad: Body über 256 KB ergibt 413 QUOTA, Anhangs-Pfad nicht', async () => {
-  const app = createApp({ sql: okSql, config });
-  const init = { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' }, body: JSON.stringify({ x: 'a'.repeat(257 * 1024) }) };
+  const app = createApp({ sql: okSql, config, store: fakeStore });
+  const headers = { 'sec-fetch-site': 'same-origin', 'content-type': 'application/json', cookie: `join_session=${VALID}` };
+  const init = { method: 'POST', headers, body: JSON.stringify({ x: 'a'.repeat(257 * 1024) }) };
   for (const path of ['/api/tasks', '/api/columns/x/move', '/api/labels', '/api/contacts', '/api/meta/x']) {
     const res = await app.request(path, init);
     assert.equal(res.status, 413, path);
     assert.deepEqual(await res.json(), { error: { code: 'QUOTA' } });
     assertHeaders(res);
   }
-  assert.equal((await app.request('/api/attachments', init)).status, 401);
+  // Am Anhangs-Pfad greift das größere Upload-Limit; der JSON-Body scheitert erst in der Route
+  assert.notEqual((await app.request('/api/attachments', init)).status, 413);
+});
+
+test('ohne Sitzung: großer chunked Upload endet mit 401, ohne den Body zu lesen', async () => {
+  const app = createApp({ sql: okSql, config, store: fakeStore });
+  for (const [path, type] of [['/api/attachments?taskId=x&name=a.png', 'image/png'], ['/api/tasks', 'application/json']]) {
+    let pulled = 0;
+    // Ohne content-length, rund 6 MB: bodyLimit müsste ihn vollständig puffern
+    const body = new ReadableStream({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 100) controller.close();
+        else controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+    const res = await app.request(path, { method: 'POST', headers: { 'sec-fetch-site': 'same-origin', 'content-type': type }, body, duplex: 'half' });
+    assert.equal(res.status, 401, path);
+    assert.equal((await res.json()).error.code, 'UNAUTHENTICATED');
+    // Höchstens der vom Stream vorab angeforderte Chunk, nie der ganze Body
+    assert.ok(pulled <= 2, `${path}: gelesene Chunks ${pulled}`);
+  }
 });

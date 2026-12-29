@@ -108,6 +108,11 @@
     & dd { margin: 0; overflow-wrap: anywhere; }
   }
 
+  /* Lange Namen und E-Mail-Adressen im Konfliktdialog brechen um (Reflow 320 px). */
+  #contact-delete-dialog p {
+    overflow-wrap: anywhere;
+  }
+
   .contact-actions {
     display: flex;
     flex-wrap: wrap;

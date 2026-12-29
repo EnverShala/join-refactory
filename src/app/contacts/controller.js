@@ -57,6 +57,9 @@ export async function initContacts({ repo, gateway, account, root }) {
   let conflictVersion = null;
   /** Fremde version, die im offenen Dialog schon gemeldet wurde (D-07). */
   let reportedVersion = 0;
+  /** Schließt den offenen Konfliktdialog beim Löschen; null, wenn keiner offen ist. */
+  /** @type {(() => void) | null} */
+  let closeDialog = null;
   /** Sperre für fremde Änderungen, setzt die Sync-Schicht (D-05). */
   let applyGate = () => true;
   let deferred = false;
@@ -146,7 +149,7 @@ export async function initContacts({ repo, gateway, account, root }) {
       actions.append(h('p', { class: 'field-hint' }, t('contacts.linkedNote', { name: c.name })));
     } else {
       const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
-      del.addEventListener('click', () => remove(c.id));
+      del.addEventListener('click', () => remove(c.id, c.version));
       actions.append(del);
     }
     detailEl.append(back,
@@ -441,24 +444,42 @@ export async function initContacts({ repo, gateway, account, root }) {
     if (!reportStorageError(err)) notify(t('error.generic'));
   }
 
-  function remove(/** @type {string} */ id) {
-    return guard(busyTargets(), () => runRemove(id));
+  /** @param {string} id @param {number} [version] beim Anzeigen bekannte version (D-23) */
+  function remove(id, version) {
+    return guard(busyTargets(), () => runRemove(id, version));
   }
 
-  async function runRemove(/** @type {string} */ id) {
+  /** @param {string} id @param {number} [version] */
+  async function runRemove(id, version) {
     const order = [...listEl.querySelectorAll('a.contact-row')];
     const idx = order.findIndex((a) => a.getAttribute('data-id') === id);
     const neighbour = /** @type {HTMLElement | undefined} */ (order[idx + 1] ?? order[idx - 1]);
     const neighbourId = neighbour?.getAttribute('data-id') ?? null;
     let snap;
     try {
-      snap = await deleteContact(repo, id, { account });
+      snap = await deleteContact(repo, id, { version, account });
     } catch (err) {
-      if (/** @type {any} */ (err)?.code !== 'NOT_FOUND') { reportFailure(err); return; }
-      await showWithout(neighbourId).catch(reportFailure);
-      notify(t('server.gone.contact'));
+      const anyErr = /** @type {any} */ (err);
+      if (anyErr?.code === 'CONFLICT' && anyErr.reason === 'version') {
+        await openConflict(id, anyErr, neighbourId).catch(reportFailure);
+        return;
+      }
+      // Alles andere beendet den Konflikt; erst schließen, dann melden.
+      const wasOpen = closeConflict();
+      if (anyErr?.code === 'NOT_FOUND') {
+        await showWithout(neighbourId).catch(reportFailure);
+        notify(t('server.gone.contact'));
+      } else if (anyErr?.code === 'CONFLICT' && anyErr.reason === 'linked') {
+        // Inzwischen mit einem Konto verknüpft (D-05): kein Konfliktdialog.
+        toast(t('contacts.error.linked'));
+        await showCurrent(id, neighbourId).catch(reportFailure);
+      } else {
+        reportFailure(err);
+        if (wasOpen) await refocusRow(id);
+      }
       return;
     }
+    closeConflict();
     await showWithout(neighbourId);
     toast(t('toast.contactDeleted'), {
       actionLabel: t('action.undo'),
@@ -490,6 +511,68 @@ export async function initContacts({ repo, gateway, account, root }) {
     renderDetail();
     wrap.dataset.view = 'list';
     (rowFor(neighbourId) ?? $('contact-new')).focus();
+  }
+
+  /**
+   * Serverstand zeigen, Fokus auf den Kontakt, sonst auf den Nachbarn (nie body).
+   * @param {string} id @param {string | null} neighbourId
+   * @returns {Promise<boolean>} false, wenn der Kontakt fremd gelöscht wurde
+   */
+  async function showCurrent(id, neighbourId) {
+    await refresh();
+    if (contacts.some((c) => c.id === id)) {
+      await refocusRow(id);
+      return true;
+    }
+    (rowFor(neighbourId) ?? $('contact-new')).focus();
+    notify(t('server.gone.contact'));
+    return false;
+  }
+
+  /** @returns {boolean} true, wenn ein Konfliktdialog offen war */
+  function closeConflict() {
+    const close = closeDialog;
+    closeDialog = null;
+    close?.();
+    return close !== null;
+  }
+
+  /**
+   * Jemand anderes hat den Kontakt geändert: nichts löschen, die Wahl anbieten (D-23).
+   * @param {string} id @param {any} err @param {string | null} neighbourId
+   */
+  async function openConflict(id, err, neighbourId) {
+    let current, openDeleteConflict;
+    try {
+      [current, { openDeleteConflict }] = await Promise.all([repo.contacts.get(id), import('./delete-conflict.js')]);
+    } catch (error) {
+      const wasOpen = closeConflict();
+      if (/** @type {any} */ (error)?.code === 'NOT_FOUND') {
+        await showWithout(neighbourId);
+        notify(t('server.gone.contact'));
+      } else {
+        reportFailure(error);
+        if (wasOpen) await refocusRow(id);
+      }
+      return;
+    }
+    closeDialog = openDeleteConflict({
+      root,
+      contact: current,
+      currentVersion: err.currentVersion ?? current.version,
+      async onLoad() {
+        closeConflict();
+        try {
+          if (await showCurrent(id, neighbourId)) toast(t('conflict.loaded'));
+        } catch (error) { reportFailure(error); }
+      },
+      onDeleteAnyway: (version) => remove(id, version),
+      // Schließen oder Esc: nichts löschen, neu laden, Fokus auf den Kontakt.
+      onDismiss() {
+        closeDialog = null;
+        showCurrent(id, neighbourId).catch(reportFailure);
+      },
+    });
   }
 
   async function refresh() {

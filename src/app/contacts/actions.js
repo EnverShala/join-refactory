@@ -7,12 +7,15 @@ export async function isSelf(repo, id, account) {
   return (await selfContactId(repo, account)) === id;
 }
 
-/** @param {any} repo @param {string} id @param {{ account?: any }} [opts] */
-export async function deleteContact(repo, id, { account } = {}) {
+/**
+ * Mit `version` löscht der Aufruf nur den gesehenen Stand, sonst ConflictError (D-23).
+ * @param {any} repo @param {string} id @param {{ version?: number, account?: any }} [opts]
+ */
+export async function deleteContact(repo, id, { version, account } = {}) {
   if (await isSelf(repo, id, account)) {
     throw Object.assign(new Error('Eigener Kontakt kann nicht gelöscht werden'), { code: 'SELF_CONTACT' });
   }
-  return repo.contacts.delete(id);
+  return repo.contacts.delete(id, { version });
 }
 
 export const SELF_NAME_MAX = 60;

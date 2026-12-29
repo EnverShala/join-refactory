@@ -78,3 +78,26 @@ test('D-04: updateContact schützt im Server-Modus den Kontakt des Kontos, nicht
     assert.equal(v.email, 'neu@example.com');
   } finally { await repo.close(); }
 });
+
+test('D-23: Löschen mit aktueller version liefert den Snapshot, Undo stellt wieder her', async () => {
+  const { repo, k } = await setup();
+  try {
+    const snap = await deleteContact(repo, k.id, { version: k.version });
+    assert.equal(snap.record.id, k.id);
+    await assert.rejects(() => repo.contacts.get(k.id), (e) => e.code === 'NOT_FOUND');
+    await undoDelete(repo, snap);
+    assert.equal((await repo.contacts.get(k.id)).name, 'Karl');
+  } finally { await repo.close(); }
+});
+
+test('D-23: veraltete version löscht nicht, sondern meldet den Konflikt', async () => {
+  const { repo, k } = await setup();
+  try {
+    await repo.contacts.update(k.id, { name: 'Karla', version: k.version });
+    await assert.rejects(
+      () => deleteContact(repo, k.id, { version: k.version }),
+      (e) => e.code === 'CONFLICT' && e.reason === 'version' && e.currentVersion === k.version + 1,
+    );
+    assert.equal((await repo.contacts.get(k.id)).name, 'Karla');
+  } finally { await repo.close(); }
+});

@@ -2,7 +2,7 @@
 import { bootPage } from '../app/boot-page.js';
 import { safeNext } from '../app/auth/session.js';
 import { t } from '../app/i18n.js';
-import { clearDraft } from '../app/session-expiry.js';
+import { clearDraft, discardForeignDraft } from '../app/session-expiry.js';
 import { h, icon } from '../ui/dom.js';
 import { announce } from '../ui/announcer.js';
 import { validate, showErrors, showSummaryOnly, clearErrors } from '../ui/form-errors.js';
@@ -64,11 +64,13 @@ bootPage({
       busy(submit, true);
       announce(t('auth.checking'));
       try {
-        await gateway.logIn({
+        const account = await gateway.logIn({
           email: values.email.trim(),
           password: values.password,
           remember: /** @type {HTMLInputElement} */ (form.elements.namedItem('remember')).checked,
         });
+        // Entwurf eines anderen Kontos nicht im Tab liegen lassen (IN-05).
+        discardForeignDraft(account.id);
         go();
         return;
       } catch (err) {

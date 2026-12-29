@@ -7,15 +7,29 @@
 // Basis des Updates ist die Version, die der Aufrufer kennt (Review-Iteration 3, WR-01): ohne bekannten
 // Stand die eigene Anlage (1), nach einer Konfliktmeldung der dann geladene Stand. Eine fremde Änderung
 // dazwischen ergibt so CONFLICT statt eines stillen Überschreibens.
+import { ConflictError } from './errors.js';
 
 /** @param {unknown} error */
 export const isExists = (error) => /** @type {any} */ (error)?.code === 'CONFLICT' && /** @type {any} */ (error)?.reason === 'exists';
+
+/**
+ * Fremd gelöscht → ConflictError reason 'gone' (IN-11), nie neu anlegen. Andere Fehler bleiben unverändert.
+ * @param {unknown} error
+ * @param {string} id
+ */
+function asGone(error, id) {
+  const err = /** @type {any} */ (error);
+  if (err?.code !== 'NOT_FOUND' && err?.name !== 'NotFoundError') return error;
+  return Object.assign(new ConflictError(err.entity ?? 'record', id, { reason: 'gone' }), { cause: error });
+}
 
 /**
  * Legt mit fester id an. Existiert die id schon, wird der aktuelle Eingabestand mit der Basisversion
  * des Aufrufers als Update nachgezogen (entfällt, wenn sich nichts geändert hat).
  * Ist der gespeicherte Stand neuer als die Basis, wirft das Update einen Versionskonflikt, der
  * weitergereicht wird.
+ * Wurde der Datensatz inzwischen fremd gelöscht (beim Lesen oder Nachziehen), wirft createOnce einen
+ * ConflictError mit reason 'gone'.
  * @param {{ create: (input: any) => Promise<any>, get: (id: string) => Promise<any>, update: (id: string, patch: any) => Promise<any> }} api
  * @param {Record<string, any>} input
  * @param {string} id
@@ -29,7 +43,7 @@ export async function createOnce(api, input, id, { immutable = [], onExists, bas
     return await api.create({ ...input, id });
   } catch (error) {
     if (!isExists(error)) throw error;
-    const stored = await api.get(id);
+    const stored = await api.get(id).catch((/** @type {unknown} */ e) => { throw asGone(e, id); });
     onExists?.(stored);
     /** @type {Record<string, any>} */
     const patch = { ...input };
@@ -37,6 +51,6 @@ export async function createOnce(api, input, id, { immutable = [], onExists, bas
     // Unverändert seit dem ersten Versuch: kein Update, keine unnötige Versionserhöhung.
     if (Object.keys(patch).every((key) => JSON.stringify(patch[key]) === JSON.stringify(stored?.[key]))) return stored;
     // Nie stored.version: Das würde fremde Änderungen seit der Anlage kommentarlos überschreiben.
-    return api.update(id, { ...patch, version: baseVersion });
+    return api.update(id, { ...patch, version: baseVersion }).catch((/** @type {unknown} */ e) => { throw asGone(e, id); });
   }
 }

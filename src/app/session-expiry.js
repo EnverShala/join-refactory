@@ -10,8 +10,8 @@ export const DRAFT_KEY = 'join.draft';
  * @typedef {{
  *   accountId?: string, path?: string, savedAt?: number,
  *   kind: 'task' | 'contact', id: string | null, columnId: string | null, baseVersion: number | null,
- *   fields: Record<string, unknown>, hadNewImages: boolean,
- * }} Draft
+ *   fields: Record<string, unknown>, hadNewImages: boolean, pendingId?: string | null,
+ * }} Draft pendingId: vorab vergebene id einer laufenden Anlage (IN-08)
  * @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem(k: string): void }} StorageLike
  * @typedef {() => Draft | null} DraftProvider
  */
@@ -79,18 +79,38 @@ export function clearDraft({ storage } = {}) {
 }
 
 /**
+ * @param {StorageLike | undefined} storage
+ * @returns {any} der gespeicherte Entwurf; null, wenn keiner lesbar ist
+ */
+function readDraft(storage) {
+  try {
+    return JSON.parse((storage ?? globalThis.sessionStorage).getItem(DRAFT_KEY) ?? 'null');
+  } catch {
+    return null; // gesperrt oder unlesbar
+  }
+}
+
+/**
+ * Verwirft nach der Anmeldung den Entwurf eines anderen Kontos (IN-05).
+ * @param {string} accountId angemeldetes Konto
+ * @param {{ storage?: StorageLike }} [opts]
+ * @returns {boolean} true, wenn ein fremder Entwurf entfernt wurde
+ */
+export function discardForeignDraft(accountId, { storage } = {}) {
+  const draft = readDraft(storage);
+  if (!draft || draft.accountId === accountId) return false;
+  clearDraft({ storage });
+  return true;
+}
+
+/**
  * Liest den Entwurf und löscht ihn in jedem Fall; bei anderem Konto oder Pfad wird er verworfen.
  * @param {{ accountId: string, path: string }} wanted
  * @param {{ storage?: StorageLike }} [opts]
  * @returns {Draft | null}
  */
 export function takeDraft({ accountId, path }, { storage } = {}) {
-  let draft = null;
-  try {
-    draft = JSON.parse((storage ?? globalThis.sessionStorage).getItem(DRAFT_KEY) ?? 'null');
-  } catch {
-    // gesperrt oder unlesbar
-  }
+  const draft = readDraft(storage);
   clearDraft({ storage });
   return draft?.accountId === accountId && draft?.path === path ? draft : null;
 }

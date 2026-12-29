@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DRAFT_KEY, clearDraft, expireSession, holdSessionExpiry, loginUrlFor, registerDraftProvider, resetSessionExpiryForTests, saveDraft, takeDraft,
+  DRAFT_KEY, clearDraft, discardForeignDraft, expireSession, holdSessionExpiry, loginUrlFor, registerDraftProvider, resetSessionExpiryForTests, saveDraft, takeDraft,
 } from '../../src/app/session-expiry.js';
 
 const fakeStorage = () => {
@@ -181,4 +181,37 @@ test('Freigabe ohne zurückgehaltene 401 bleibt folgenlos, die nächste 401 wirk
   assert.deepEqual(f.log, []);
   expireSession(f);
   assert.equal(f.log.at(-1), 'replace /login?next=%2Fboard%3Ftask%3Dabc&reason=expired');
+});
+
+test('pendingId übersteht Sichern und Wiederherstellen, auch als null (IN-08)', () => {
+  for (const pendingId of ['x', null]) {
+    const storage = fakeStorage();
+    saveDraft({ accountId: 'a', path: '/board', ...DRAFT, id: null, pendingId }, { storage });
+    assert.equal(takeDraft({ accountId: 'a', path: '/board' }, { storage })?.pendingId, pendingId);
+  }
+});
+
+test('expireSession sichert die pendingId des Providers mit (IN-08)', () => {
+  const f = fakes({ drafts: [{ ...DRAFT, id: null, pendingId: 'x' }] });
+  expireSession(f);
+  assert.equal(JSON.parse(f.storage.getItem(DRAFT_KEY)).pendingId, 'x');
+});
+
+test('discardForeignDraft entfernt den Entwurf eines anderen Kontos (IN-05)', () => {
+  const storage = fakeStorage();
+  saveDraft({ accountId: 'a', path: '/board', ...DRAFT }, { storage });
+  assert.equal(discardForeignDraft('b', { storage }), true);
+  assert.equal(storage.m.size, 0);
+});
+
+test('discardForeignDraft lässt den eigenen Entwurf liegen', () => {
+  const storage = fakeStorage();
+  saveDraft({ accountId: 'a', path: '/board', ...DRAFT }, { storage });
+  assert.equal(discardForeignDraft('a', { storage }), false);
+  assert.equal(takeDraft({ accountId: 'a', path: '/board' }, { storage })?.id, 't1');
+});
+
+test('discardForeignDraft ohne Entwurf oder mit gesperrtem Storage liefert false', () => {
+  assert.equal(discardForeignDraft('a', { storage: fakeStorage() }), false);
+  assert.equal(discardForeignDraft('a', { storage: locked() }), false);
 });

@@ -42,6 +42,9 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
   let needsLoad = false;
   /** @type {{ close(): void } | null} */
   let moveToast = null;
+  /** Während einer Geste oder eines Schreibvorgangs gewähltes "Rückgängig" (D-14). */
+  /** @type {(() => void) | null} */
+  let pendingUndo = null;
   /** Schreibvorgänge je Karte nacheinander (SYNC-03). */
   const queue = createTaskQueue();
   /** Fehlschläge je Karte: Wartende Aufträge davor beruhen auf einem veralteten Stand und entfallen. */
@@ -101,12 +104,30 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
     return { title: shortTitle(text), column };
   }
 
+  /** Leerlauf: zuerst das eingereihte Undo, sonst `moveidle` melden (D-05). */
+  function emitIdle() {
+    if (isBusy()) return;
+    const undo = pendingUndo;
+    pendingUndo = null;
+    undo?.();
+    // Das Undo schreibt selbst: Sein Ende meldet den Leerlauf.
+    if (isBusy()) return;
+    board.dispatchEvent(new CustomEvent('moveidle', { bubbles: true }));
+  }
+
   function flushDirty() {
-    if (isBusy() || !dirty) return;
-    dirty = false;
-    const full = needsLoad && reload;
-    needsLoad = false;
-    (full ? reload() : rerender()).catch((e) => console.error(e));
+    if (isBusy()) return;
+    /** @type {Promise<void> | null} */
+    let refresh = null;
+    if (dirty) {
+      dirty = false;
+      const full = needsLoad && reload;
+      needsLoad = false;
+      refresh = (full ? reload() : rerender()).catch((e) => console.error(e));
+    }
+    // Ein eingereihtes Undo rechnet auf dem nachgezogenen Stand.
+    if (refresh && pendingUndo) refresh.then(emitIdle);
+    else emitIdle();
   }
 
   function beginGesture() { gestures++; }
@@ -256,13 +277,17 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
         moveToast = toast(t('move.toast', { column }), {
           actionLabel: t('move.undo'),
           onAction: () => {
-            // Kein Undo parallel zu einer laufenden Geste oder einem laufenden Schreibvorgang (CR-01).
-            if (isBusy()) return;
-            const cur = cardOf(taskId);
-            if (!cur) return;
-            const back = resolveUndoIndex({ prevId: origin.prevId, nextId: origin.nextId, ids: cardIds(origin.columnId, taskId) });
-            applyMove(taskId, { columnId: origin.columnId, index: back }, { origin: captureOrigin(cur), source: 'undo', focus: 'link' })
-              .catch((e) => console.error(e));
+            const undo = () => {
+              const cur = cardOf(taskId);
+              // Inzwischen gelöscht: melden statt still zu verwerfen.
+              if (!cur) { notify(t('server.gone.task')); return; }
+              const back = resolveUndoIndex({ prevId: origin.prevId, nextId: origin.nextId, ids: cardIds(origin.columnId, taskId) });
+              applyMove(taskId, { columnId: origin.columnId, index: back }, { origin: captureOrigin(cur), source: 'undo', focus: 'link' })
+                .catch((e) => console.error(e));
+            };
+            // Nie parallel zu Geste oder Schreibvorgang (CR-01): einreihen und danach ausführen (D-14).
+            if (isBusy()) pendingUndo = undo;
+            else undo();
           },
         });
       }

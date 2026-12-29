@@ -39,53 +39,216 @@ export async function initBoard({ repo, root }) {
 
   const colEl = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${id}"]`));
 
-  async function loadLookups() {
-    columns = await repo.columns.list();
-    lookups.labels = new Map((await repo.labels.list()).map((/** @type {any} */ l) => [l.id, l]));
-    lookups.contacts = new Map((await repo.contacts.list()).map((/** @type {any} */ c) => [c.id, c]));
+  /* Neuladen in zwei Phasen (D-06): erst alles holen, dann in einem synchronen Block tauschen. */
+  /** Reihenfolge der Abrufe: Ein älterer Stand darf keinen neueren überschreiben. */
+  let fetchSeq = 0;
+  let appliedSeq = 0;
+  /** Gate für fremd ausgelöste Läufe (D-05); ausdrückliche Aufrufe tauschen immer. */
+  /** @type {() => boolean} */ let applyGate = () => true;
+  let deferredRemote = false;
+  let focusMessage = '';
+
+  /** @param {boolean} withLookups */
+  async function fetchAll(withLookups) {
+    if (!withLookups) return { tasks: await repo.tasks.list(), lookupData: null };
+    const [cols, labels, contacts, tasks] = await Promise.all([repo.columns.list(), repo.labels.list(), repo.contacts.list(), repo.tasks.list()]);
+    return { tasks, lookupData: { columns: cols, labels, contacts } };
   }
 
-  async function columnTasks(/** @type {string} */ id) {
-    const all = await repo.tasks.list({ columnId: id });
-    return all.filter((/** @type {any} */ tk) => !tk.archived && !deleteQueue.isHidden(tk.id))
-      .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
-  }
-
-  /** @param {string} [selector] Fokus-Selektor nach Re-Render */
-  async function renderOne(/** @type {any} */ column, /** @type {number} */ index) {
-    const tasks = await columnTasks(column.id);
-    for (const [id, tk] of taskMap) if (tk.columnId === column.id) taskMap.delete(id);
-    for (const tk of tasks) taskMap.set(tk.id, tk);
-    const node = renderColumn(column, tasks, lookups, { index, total: columns.length });
-    const wip = wipState(tasks.length, column.wipLimit);
-    const prevOver = wipOver.get(column.id);
-    wipOver.set(column.id, wip.over);
-    // WIP-Ansage nur bei Nutzeraktion und nur an der Flanke (CUS-03, Pitfall 9).
-    if (prevOver !== undefined && localPending && wipCrossed(prevOver, wip.over)) {
-      queueWipAnnounce(t('column.wip.announce', { name: column.title, n: wip.count, max: wip.limit ?? 0 }));
+  /** @param {any[]} tasks @returns {Map<string, any[]>} */
+  function groupTasks(tasks) {
+    /** @type {Map<string, any[]>} */
+    const byColumn = new Map();
+    for (const tk of tasks) {
+      if (tk.archived || deleteQueue.isHidden(tk.id)) continue;
+      const list = byColumn.get(tk.columnId);
+      if (list) list.push(tk); else byColumn.set(tk.columnId, [tk]);
     }
-    const old = colEl(column.id);
-    const hadQuick = quickColumn === column.id;
-    if (old) old.replaceWith(node); else board.querySelector('.column-add') ? board.querySelector('.column-add')?.before(node) : board.append(node);
-    if (hadQuick) openQuick(column.id, { focus: false });
-    return node;
+    for (const list of byColumn.values()) list.sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
+    return byColumn;
   }
 
-  /** @param {string[]} [ids] */
-  async function rerender(ids) {
+  /** @param {Element | null | undefined} el */
+  const inputState = (el) => {
+    const input = /** @type {HTMLInputElement | null} */ (el ?? null);
+    return input ? { value: input.value, start: input.selectionStart, end: input.selectionEnd } : null;
+  };
+
+  /** @param {HTMLInputElement | null | undefined} input @param {ReturnType<typeof inputState>} state */
+  function restoreInput(input, state) {
+    if (!input || !state) return;
+    input.value = state.value;
+    if (state.start !== null && state.end !== null) input.setSelectionRange(state.start, state.end);
+  }
+
+  /** Fokus-Schlüssel: Art plus id, damit das Element nach dem Tausch wiedergefunden wird. @param {HTMLElement} el */
+  function focusKey(el) {
+    const columnId = el.closest('section.column')?.getAttribute('data-column-id') ?? '';
+    const li = el.closest('li[data-task-id]');
+    if (li) {
+      const cards = [...(li.parentElement?.querySelectorAll(':scope > li[data-task-id]:not([hidden])') ?? [])];
+      return { kind: el.classList.contains('card-menu-btn') ? 'card-menu' : 'card-link', id: li.getAttribute('data-task-id') ?? '', columnId, index: Math.max(0, cards.indexOf(li)) };
+    }
+    if (el.closest('.column-add')) {
+      const kind = !el.closest('.column-add-slot') ? 'column-add-button' : el.matches('input') ? 'column-add-input' : 'column-add-submit';
+      return { kind, id: '', columnId: '', index: 0 };
+    }
+    let kind = 'column-heading';
+    if (el.closest('.quick-add')) kind = el.matches('input') ? 'quick-input' : 'quick-close';
+    else if (el.matches('[data-quick-open]')) kind = el.closest('.column-head') ? 'quick-open' : 'quick-open-empty';
+    // Einträge im offenen Spaltenmenü führen auf dessen Auslöser zurück.
+    else if (el.matches('[data-column-menu]') || el.closest('.menu')) kind = 'column-menu';
+    return { kind, id: columnId, columnId, index: 0 };
+  }
+
+  /** @param {ReturnType<typeof focusKey>} key @returns {HTMLElement | null} */
+  function findFocus(key) {
+    const inColumn = (/** @type {string} */ sel) => /** @type {HTMLElement | null} */ (colEl(key.columnId)?.querySelector(sel) ?? null);
+    const inBoard = (/** @type {string} */ sel) => /** @type {HTMLElement | null} */ (board.querySelector(sel));
+    switch (key.kind) {
+      case 'card-link':
+      case 'card-menu': {
+        const li = inBoard(`li[data-task-id="${CSS.escape(key.id)}"]`);
+        return li && !li.hidden ? /** @type {HTMLElement | null} */ (li.querySelector(key.kind === 'card-menu' ? '.card-menu-btn' : 'a')) : null;
+      }
+      case 'column-menu': return inColumn('[data-column-menu]');
+      case 'quick-open': return inColumn('.column-head [data-quick-open]');
+      case 'quick-open-empty': return inColumn('.cards [data-quick-open]') ?? inColumn('.column-head [data-quick-open]');
+      case 'quick-input': return inColumn('.quick-add input');
+      case 'quick-close': return inColumn('[data-quick-close]');
+      case 'column-add-button': return inBoard('[data-action="add-column"]');
+      case 'column-add-input': return inBoard('.column-add-slot input');
+      case 'column-add-submit': return inBoard('.column-add-slot button');
+      default: return inColumn('.column-head h2');
+    }
+  }
+
+  function snapshot() {
     const active = /** @type {HTMLElement | null} */ (root.activeElement);
-    const taskId = active?.closest('[data-task-id]')?.getAttribute('data-task-id');
-    const wasMenuBtn = !!active?.classList.contains('card-menu-btn');
-    const quickFocus = active?.closest('.quick-add') ? active.closest('section.column')?.getAttribute('data-column-id') : null;
+    return {
+      active,
+      key: active && active !== board && board.contains(active) ? focusKey(active) : null,
+      x: window.scrollX,
+      y: window.scrollY,
+      left: board.scrollLeft,
+      tops: [...board.querySelectorAll('section.column')].map((sec) => ({
+        id: sec.getAttribute('data-column-id') ?? '', section: sec.scrollTop, list: sec.querySelector('ul.cards')?.scrollTop ?? 0,
+      })),
+      quick: quickColumn ? { columnId: quickColumn, state: inputState(colEl(quickColumn)?.querySelector('.quick-add input')) } : null,
+      add: inputState(board.querySelector('.column-add-slot input')),
+    };
+  }
+
+  /** @param {ReturnType<typeof snapshot>} snap */
+  function restoreScroll(snap) {
+    board.scrollLeft = snap.left;
+    for (const top of snap.tops) {
+      const sec = colEl(top.id);
+      if (!sec) continue;
+      sec.scrollTop = top.section;
+      const list = sec.querySelector('ul.cards');
+      if (list) list.scrollTop = top.list;
+    }
+    if (window.scrollX !== snap.x || window.scrollY !== snap.y) window.scrollTo({ left: snap.x, top: snap.y, behavior: 'instant' });
+  }
+
+  /**
+   * Gleiches Element wieder fokussieren; ist es verschwunden, Nachbarkarte, Spaltenüberschrift oder h1 (nie body).
+   * @param {ReturnType<typeof snapshot>} snap @param {boolean} foreign Nur dann wird eine Meldung hinterlegt (D-09).
+   */
+  function restoreFocus({ key, active }, foreign) {
+    if (!key || (active?.isConnected && root.activeElement === active)) return;
+    let target = findFocus(key);
+    if (!target) {
+      const sec = key.columnId ? colEl(key.columnId) : null;
+      const isCard = key.kind === 'card-link' || key.kind === 'card-menu';
+      if (sec) {
+        const links = isCard ? [...sec.querySelectorAll('ul.cards > li[data-task-id]:not([hidden]) a')] : [];
+        target = /** @type {HTMLElement | null} */ (links[Math.min(key.index, links.length - 1)] ?? sec.querySelector('.column-head h2'));
+        // Nur ausgeblendet (Filter) ist nicht gelöscht.
+        if (foreign && isCard && !taskMap.has(key.id)) focusMessage = t('sync.focus.taskGone');
+      } else {
+        target = /** @type {HTMLElement | null} */ (board.querySelector('.column-head h2') ?? root.querySelector('h1'));
+        if (foreign && key.columnId) focusMessage = t('sync.focus.columnGone');
+      }
+    }
+    target?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Synchroner Tausch: kein await zwischen Schnappschuss und Fokus.
+   * @param {Awaited<ReturnType<typeof fetchAll>>} data @param {string[] | undefined} ids Zielspalten @param {boolean} foreign
+   */
+  function swap({ tasks, lookupData }, ids, foreign) {
+    const snap = snapshot();
+    if (lookupData) {
+      columns = lookupData.columns;
+      lookups.labels = new Map(lookupData.labels.map((/** @type {any} */ l) => [l.id, l]));
+      lookups.contacts = new Map(lookupData.contacts.map((/** @type {any} */ c) => [c.id, c]));
+    }
+    if (quickColumn && !columns.some((c) => c.id === quickColumn)) quickColumn = null;
+    const byColumn = groupTasks(tasks);
     const targets = columns.map((c, i) => ({ c, i })).filter(({ c }) => !ids || ids.includes(c.id));
-    for (const { c, i } of targets) await renderOne(c, i);
+    if (!ids) taskMap.clear();
+    else for (const [id, tk] of taskMap) if (ids.includes(tk.columnId)) taskMap.delete(id);
+    const nodes = targets.map(({ c, i }) => {
+      const list = byColumn.get(c.id) ?? [];
+      for (const tk of list) taskMap.set(tk.id, tk);
+      const wip = wipState(list.length, c.wipLimit);
+      const prevOver = wipOver.get(c.id);
+      wipOver.set(c.id, wip.over);
+      // WIP-Ansage nur bei Nutzeraktion und nur an der Flanke (CUS-03, Pitfall 9).
+      if (prevOver !== undefined && localPending && wipCrossed(prevOver, wip.over)) {
+        queueWipAnnounce(t('column.wip.announce', { name: c.title, n: wip.count, max: wip.limit ?? 0 }));
+      }
+      return { id: c.id, node: renderColumn(c, list, lookups, { index: i, total: columns.length }) };
+    });
+    // Der vorhandene "Spalte hinzufügen"-Knoten bleibt im DOM, damit seine Eingabe erhalten bleibt.
+    const add = board.querySelector('.column-add');
+    if (lookupData) {
+      for (const child of [...board.children]) if (child !== add) child.remove();
+    }
+    for (const { id, node } of nodes) {
+      const old = lookupData ? null : colEl(id);
+      if (old) old.replaceWith(node); else if (add) add.before(node); else board.append(node);
+    }
     localPending = false;
     for (const id of [...wipOver.keys()]) if (!columns.some((c) => c.id === id)) wipOver.delete(id);
     ensureAdd();
+    if (quickColumn && nodes.some((n) => n.id === quickColumn)) {
+      openQuick(quickColumn, { focus: false });
+      if (snap.quick?.columnId === quickColumn) restoreInput(/** @type {HTMLInputElement | null} */ (colEl(quickColumn)?.querySelector('.quick-add input')), snap.quick.state);
+    }
+    restoreInput(/** @type {HTMLInputElement | null} */ (board.querySelector('.column-add-slot input')), snap.add);
     applyFilter();
     board.removeAttribute('aria-busy');
-    if (taskId) /** @type {HTMLElement | null} */ (board.querySelector(`[data-task-id="${taskId}"] ${wasMenuBtn ? '.card-menu-btn' : 'a'}`))?.focus();
-    else if (quickFocus) /** @type {HTMLElement | null} */ (colEl(quickFocus)?.querySelector('.quick-add input'))?.focus();
+    restoreScroll(snap);
+    restoreFocus(snap, foreign);
+    for (const id of highlights.keys()) paintHighlight(id);
+  }
+
+  /**
+   * Holt den Stand und tauscht ihn ein; false, wenn das Gate den Tausch zurückgestellt hat.
+   * @param {string[] | undefined} ids @param {boolean} withLookups @param {() => boolean} isGated erst beim Tausch ausgewertet
+   */
+  async function refresh(ids, withLookups, isGated) {
+    for (;;) {
+      const seq = ++fetchSeq;
+      const data = await fetchAll(withLookups);
+      // Inzwischen wurde ein neuerer Abruf eingetauscht: diesen Stand verwerfen und neu holen.
+      if (seq < appliedSeq) continue;
+      const gated = isGated();
+      if (gated && !applyGate()) { deferredRemote = true; return false; }
+      appliedSeq = seq;
+      swap(data, ids, gated);
+      if (withLookups) deferredRemote = false;
+      return true;
+    }
+  }
+
+  /** @param {string[]} [ids] @param {{ gated?: boolean }} [opts] */
+  async function rerender(ids, { gated = false } = {}) {
+    await refresh(ids, false, () => gated);
   }
 
   /** @param {string} id Neueste bekannte version (sie steigt nur) */
@@ -197,7 +360,9 @@ export async function initBoard({ repo, root }) {
   }
 
   function ensureAdd() {
-    if (board.querySelector('.column-add')) { board.append(/** @type {Element} */ (board.querySelector('.column-add'))); return; }
+    const add = board.querySelector('.column-add');
+    // Nur umhängen, wenn nötig: Ein Umhängen nähme der Eingabe den Fokus.
+    if (add) { if (add !== board.lastElementChild) board.append(add); return; }
     board.append(h('div', { class: 'column-add' },
       h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'add-column' }, icon('plus', { size: 20 }), t('column.add')),
       h('div', { class: 'column-add-slot' })));
@@ -211,20 +376,32 @@ export async function initBoard({ repo, root }) {
   let reloadAgain = false;
   let rerenderAgain = false;
   let reading = false;
-  function load() {
-    if (loadP) { if (reading) reloadAgain = true; return loadP; }
+  /** Der laufende Durchlauf ist nur gegated, wenn alle beteiligten Aufrufe es waren. */
+  let loadGated = false;
+  let firstLoad = true;
+  /** @param {{ gated?: boolean }} [opts] @returns {Promise<void>} */
+  function load({ gated = false } = {}) {
+    if (loadP) {
+      if (!gated) loadGated = false;
+      if (reading) reloadAgain = true;
+      return loadP;
+    }
+    loadGated = gated;
     loadP = (async () => {
       await Promise.resolve();
       reading = true;
-      do {
+      reloadAgain = false;
+      rerenderAgain = false;
+      await doLoad();
+      // `reading` bleibt bis zum Ende gesetzt: Ein Aufruf während des Nachziehens ginge sonst verloren.
+      while (reloadAgain || rerenderAgain) {
+        const full = reloadAgain;
         reloadAgain = false;
         rerenderAgain = false;
-        await doLoad();
-      } while (reloadAgain);
-      reading = false;
-      if (rerenderAgain) {
-        rerenderAgain = false;
-        try { await rerender(); } catch (error) { console.error(error); }
+        if (full) await doLoad();
+        else {
+          try { await refresh(undefined, false, () => loadGated); } catch (error) { console.error(error); }
+        }
       }
     })().finally(() => { loadP = null; reading = false; });
     return loadP;
@@ -232,11 +409,17 @@ export async function initBoard({ repo, root }) {
 
   async function doLoad() {
     try {
-      await loadLookups();
-      board.replaceChildren();
-      await rerender();
+      await refresh(undefined, true, () => loadGated);
     } catch (error) {
+      // Servermodus, erstes Laden: boot-page zeigt den Fehler (D-20).
+      if (firstLoad && repo.remote) {
+        board.textContent = '';
+        board.removeAttribute('aria-busy');
+        throw error;
+      }
       console.error(error);
+      // Ein fremd ausgelöstes Nachladen zerstört das sichtbare Board nicht; retryPending() holt es nach.
+      if (loadGated && !firstLoad) { deferredRemote = true; return; }
       board.replaceChildren(h('div', { class: 'error-summary', role: 'alert' }, h('p', {}, t('board.loadError')),
         h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'reload-board' }, t('board.reload'))));
       board.removeAttribute('aria-busy');
@@ -282,26 +465,40 @@ export async function initBoard({ repo, root }) {
   repo.addEventListener('change', (/** @type {any} */ e) => {
     if (!e.detail.remote) localPending = true;
     if (mover.shouldDefer(e.detail)) return;
+    // Fremde Änderungen (auch gebündelt mit `ids`) respektieren das Gate, eigene nicht.
+    const opts = e.detail.remote === true ? { gated: true } : {};
     const { entity } = e.detail;
     if (entity === 'tasks') {
-      load2();
+      load2(opts);
     } else if (entity === 'columns' || entity === 'labels' || entity === 'contacts') {
-      load();
+      load(opts).catch((error) => console.error(error));
     }
   });
   let pending = false;
+  let pendingGated = false;
   /** @type {Promise<void> | null} Laufende load2-Neurenderings, damit settled() darauf warten kann. */
   let renderP = null;
-  function load2() {
+  /** @param {{ gated?: boolean }} [opts] */
+  function load2({ gated = false } = {}) {
     // Synchron prüfen: Events aus dem Commit-Tick, der das Laden ausgelöst hat, liest es ohnehin mit.
-    if (loadP) { if (reading) rerenderAgain = true; return; }
-    if (pending) return;
+    if (loadP) {
+      if (!gated) loadGated = false;
+      if (reading) rerenderAgain = true;
+      return;
+    }
+    if (pending) { if (!gated) pendingGated = false; return; }
     pending = true;
+    pendingGated = gated;
     const run = (async () => {
       await Promise.resolve();
       pending = false;
-      if (loadP) return; // Laden aus demselben Tick rendert alles ohnehin (genau ein Neurendern).
-      try { await rerender(); } catch (error) { console.error(error); }
+      const onlyRemote = pendingGated;
+      // Laden aus demselben Tick rendert alles ohnehin (genau ein Neurendern).
+      if (loadP) { if (!onlyRemote) loadGated = false; return; }
+      try { await rerender(undefined, { gated: onlyRemote }); } catch (error) {
+        console.error(error);
+        if (onlyRemote) deferredRemote = true;
+      }
     })();
     // Ein noch laufendes früheres Neurendern bleibt mit erfasst.
     const all = renderP ? Promise.all([renderP, run]).then(() => {}) : run;
@@ -382,14 +579,55 @@ export async function initBoard({ repo, root }) {
     highlightTimer = setTimeout(() => sec.removeAttribute('data-highlight'), 3000);
   }
 
+  /** Führt ein vom Gate zurückgestelltes fremdes Laden aus. */
+  async function retryPending() {
+    if (!deferredRemote) return;
+    deferredRemote = false;
+    await load({ gated: true });
+  }
+
+  /** @param {() => boolean} fn */
+  function setApplyGate(fn) { applyGate = fn; }
+
+  /* Fremde Änderungen kurz hervorheben (D-08); je Karte ein Timer, ohne Scrollen. */
+  /** @type {Map<string, ReturnType<typeof setTimeout>>} */
+  const highlights = new Map();
+  const cardBox = (/** @type {string} */ id) => board.querySelector(`li[data-task-id="${CSS.escape(id)}"] .card-task`);
+
+  /** Auch nach jedem Tausch: Der neue Knoten trägt die Klasse noch nicht. @param {string} id */
+  function paintHighlight(id) {
+    if (!isHiddenByFilter(id)) cardBox(id)?.classList.add('is-remote-changed');
+  }
+
+  /** @param {string[]} ids @param {number} [ms] */
+  function highlightRemote(ids, ms = 2000) {
+    for (const id of ids) {
+      clearTimeout(highlights.get(id));
+      highlights.set(id, setTimeout(() => {
+        highlights.delete(id);
+        cardBox(id)?.classList.remove('is-remote-changed');
+      }, ms));
+      paintHighlight(id);
+    }
+  }
+
+  function takeFocusMessage() {
+    const message = focusMessage;
+    focusMessage = '';
+    return message;
+  }
+
   await load();
+  firstLoad = false;
   /** @param {string} id */
   function focusColumnMenu(id) {
     /** @type {HTMLElement | null} */ (board.querySelector(`[data-column-menu="${CSS.escape(id)}"]`))?.focus();
   }
 
   return {
-    rerender, deleteQueue, handleCommitError, focusCardOrFallback, reload: load, mover, repo, getColumns: () => columns,
+    rerender, deleteQueue, handleCommitError, focusCardOrFallback, reload: () => load(), mover, repo, getColumns: () => columns,
     getTotal: () => columns.length, focusColumnMenu, setFilter, applyFilter, isHiddenByFilter, highlightColumn, settled,
+    retryPending, takeFocusMessage, setApplyGate, highlightRemote,
+    reloadAll: (/** @type {{ gated?: boolean }} */ opts) => load(opts),
   };
 }

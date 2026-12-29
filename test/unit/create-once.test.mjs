@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createOnce, isExists } from '../../src/data/create-once.js';
-import { ConflictError } from '../../src/data/errors.js';
+import { ConflictError, NotFoundError } from '../../src/data/errors.js';
 import { Repository } from '../../src/data/repository.js';
 import { MemoryEngine } from '../../src/data/memory-engine.js';
 
@@ -102,4 +102,41 @@ test('createOnce: Versionskonflikt beim Nachziehen wird weitergereicht', async (
     update: async () => { throw conflict; },
   };
   await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => e === conflict);
+});
+
+/** API, deren create immer `exists` meldet; protokolliert die Aufrufe. */
+const existingApi = ({ get, update = async () => assert.fail('update unerwartet') }) => {
+  const calls = { create: 0, update: 0 };
+  return {
+    calls,
+    create: async () => { calls.create++; throw new ConflictError('tasks', ID, { reason: 'exists' }); },
+    get,
+    update: async (/** @type {string} */ id, /** @type {any} */ patch) => { calls.update++; return update(id, patch); },
+  };
+};
+
+test('createOnce: NOT_FOUND → gone, kein Neuanlegen eines fremd gelöschten Elements (IN-11)', async () => {
+  const missing = new NotFoundError('tasks', ID);
+  const api = existingApi({ get: async () => { throw missing; } });
+  await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => {
+    const err = /** @type {any} */ (e);
+    return err instanceof ConflictError && err.reason === 'gone' && err.entity === 'tasks' && err.id === ID && err.cause === missing;
+  });
+  assert.deepEqual(api.calls, { create: 1, update: 0 });
+});
+
+test('createOnce: Löschen zwischen get und update ergibt ebenfalls gone (IN-11)', async () => {
+  const api = existingApi({
+    get: async () => ({ id: ID, version: 1, title: 'alt' }),
+    update: async () => { throw new NotFoundError('tasks', ID); },
+  });
+  await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => /** @type {any} */ (e)?.code === 'CONFLICT' && /** @type {any} */ (e)?.reason === 'gone');
+  assert.deepEqual(api.calls, { create: 1, update: 1 });
+});
+
+test('createOnce: Netzfehler beim Nachladen wird unverändert weitergereicht', async () => {
+  const offline = Object.assign(new Error('offline'), { code: 'NETWORK' });
+  const api = existingApi({ get: async () => { throw offline; } });
+  await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => e === offline);
+  assert.deepEqual(api.calls, { create: 1, update: 0 });
 });

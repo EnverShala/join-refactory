@@ -12,9 +12,10 @@ describe('Contract-Suite: HttpRepository über REST', { skip: await dbSkipReason
   let fetchImpl;
   before(async () => {
     db = await createTestDb();
-    // Lockerungen nur hier: Die Fälle nutzen Fantasie-Bytes als PNG und den Meta-Schlüssel x.
+    // Lockerungen nur hier: Die Fälle nutzen Fantasie-Bytes als PNG, den Meta-Schlüssel x und restore-record.
     const app = makeApiApp({
       sql: db.sql,
+      contractRoutes: true,
       verifyImage: () => true,
       metaKeys: { read: [...DEFAULT_META_KEYS.read, 'x'], write: [...DEFAULT_META_KEYS.write, 'x'] },
     });

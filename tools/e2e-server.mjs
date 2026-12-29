@@ -77,12 +77,13 @@ async function createInstance({ port, env, appOptions = {}, resettable = false }
 }
 
 const strict = await createInstance({ port: 4174, env: { REGISTRATION: 'code', REGISTRATION_CODE: E2E_CODE } });
-// Lockerungen nur für die Contract-Suite: Die Fälle nutzen Fantasie-Bytes als PNG und den Meta-Schlüssel x.
+// Lockerungen nur für die Contract-Suite: Die Fälle nutzen Fantasie-Bytes als PNG, den Meta-Schlüssel x und restore-record.
 const lax = await createInstance({
   port: 4175,
   env: { REGISTRATION: 'open' },
   resettable: true,
   appOptions: {
+    contractRoutes: true,
     verifyImage: () => true,
     metaKeys: { read: [...DEFAULT_META_KEYS.read, 'x'], write: [...DEFAULT_META_KEYS.write, 'x'] },
   },

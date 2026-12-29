@@ -176,10 +176,14 @@ export function registerEntityRoutes(app, deps) {
       return write(c, deps, (repo) => repo[entity].create(body));
     });
 
-    app.post(`${base}/restore-record`, async (c) => {
-      const body = await readObject(c);
-      return write(c, deps, (repo) => repo[entity].restore(body));
-    });
+    // Metafelder kommen hier vom Client. Deshalb nur in ausdrücklich dafür gebauten Instanzen
+    // (Contract-Suite, lockere E2E-Instanz), nie in Produktion.
+    if (deps.contractRoutes) {
+      app.post(`${base}/restore-record`, async (c) => {
+        const body = await readObject(c);
+        return write(c, deps, (repo) => repo[entity].restore(body));
+      });
+    }
 
     app.get(`${base}/:id`, async (c) => c.json(await makeRequestRepo(c, deps).repo[entity].get(c.req.param('id'))));
 

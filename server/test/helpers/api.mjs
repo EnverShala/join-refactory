@@ -5,8 +5,8 @@ import { cookieFrom, createCountingHasher, signup } from './auth.mjs';
 
 const HIGH = { limit: 10000, windowMs: 60 * 1000 };
 
-/** @param {{ sql: any, verifyImage?: any, metaKeys?: any, env?: Record<string, string> }} o */
-export function makeApiApp({ sql, verifyImage, metaKeys, env }) {
+/** @param {{ sql: any, verifyImage?: any, metaKeys?: any, contractRoutes?: boolean, env?: Record<string, string> }} o */
+export function makeApiApp({ sql, verifyImage, metaKeys, contractRoutes, env }) {
   const config = loadConfig({
     DATABASE_URL: 'postgres://u:p@127.0.0.1:1/x',
     REGISTRATION: 'open',
@@ -14,7 +14,7 @@ export function makeApiApp({ sql, verifyImage, metaKeys, env }) {
     ...env,
   });
   return createApp({
-    sql, config, verifyImage, metaKeys,
+    sql, config, verifyImage, metaKeys, contractRoutes,
     hasher: createCountingHasher(),
     limits: { loginEmail: HIGH, loginIp: HIGH, signupIp: HIGH, signupEmail: HIGH, inflightIp: 100 },
     getIp: () => '10.0.0.1',

@@ -25,6 +25,8 @@ export const LIMITS = Object.freeze({
   attachmentName: 200,
   attachmentBytes: 5 * 1024 * 1024,
   orderKey: 64,
+  // Obergrenze mit Abstand zum int4-Maximum: version + 1 darf nie überlaufen
+  version: 1_000_000_000,
 });
 
 /** Eine Definition für IDB-Migration und MemoryEngine. Keine Booleans als Indexschlüssel. */
@@ -93,6 +95,9 @@ function isPlainObject(x) {
 }
 
 /** @param {unknown} s */
+/** Ganzzahlige version im zulässigen Bereich. @param {unknown} v */
+const isVersion = (v) => Number.isInteger(v) && /** @type {number} */ (v) >= 1 && /** @type {number} */ (v) <= LIMITS.version;
+
 function isIso(s) {
   if (typeof s !== 'string') return false;
   const d = new Date(s);
@@ -244,7 +249,7 @@ function run(entity, input, mode, uuid) {
   if (mode === 'patch') {
     const v = src.version;
     if (!Object.hasOwn(src, 'version') || v === undefined) errors.push({ field: 'version', code: 'required' });
-    else if (!Number.isInteger(v) || /** @type {number} */ (v) < 1) errors.push({ field: 'version', code: 'invalid' });
+    else if (!isVersion(v)) errors.push({ field: 'version', code: 'invalid' });
   } else {
     for (const key of /** @type {Record<string, string[]>} */ (REQUIRED)[entity]) {
       if (!Object.hasOwn(src, key) || src[key] === undefined) errors.push({ field: key, code: 'required' });
@@ -273,7 +278,7 @@ function run(entity, input, mode, uuid) {
   if (mode === 'record') {
     if (!isUuid(src.id)) errors.push({ field: 'id', code: src.id === undefined ? 'required' : 'invalid' });
     else out.id = src.id;
-    if (!Number.isInteger(src.version) || /** @type {number} */ (src.version) < 1) {
+    if (!isVersion(src.version)) {
       errors.push({ field: 'version', code: src.version === undefined ? 'required' : 'invalid' });
     } else out.version = src.version;
     for (const k of ['createdAt', 'updatedAt']) {

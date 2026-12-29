@@ -124,6 +124,13 @@ test('validateRecord columns', () => {
   assert.ok(fieldsOf(() => validateRecord('columns', { ...rec, createdAt: 'gestern' })).some((f) => f.field === 'createdAt'));
 });
 
+test('version: Obergrenze LIMITS.version in record und patch', () => {
+  const rec = { id: COL, title: 'X', order: 'a0', isDone: false, wipLimit: null, version: LIMITS.version, createdAt: NOW, updatedAt: NOW };
+  assert.equal(validateRecord('columns', rec).version, LIMITS.version);
+  assert.deepEqual(fieldsOf(() => validateRecord('columns', { ...rec, version: 2147483647 })), [{ field: 'version', code: 'invalid' }]);
+  assert.deepEqual(fieldsOf(() => normalizePatch('tasks', { title: 'B', version: LIMITS.version + 1 })), [{ field: 'version', code: 'invalid' }]);
+});
+
 test('validateRecord: order muss für keyBetween gültig sein (sonst VALIDATION statt generischem Error)', () => {
   const rec = { id: COL, title: 'X', isDone: false, wipLimit: null, version: 1, createdAt: NOW, updatedAt: NOW };
   for (const order of ['0', 'A', 'b', 'a10', 'A' + '0'.repeat(26)]) {

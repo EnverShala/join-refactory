@@ -15,7 +15,8 @@ describe('REST: Entitäten und Sonderrouten', { skip: await dbSkipReason() }, ()
   let fetchApi;
   before(async () => {
     db = await createTestDb();
-    app = makeApiApp({ sql: db.sql });
+    // restore-record nur hier eingeschaltet; die Produktionsinstanz kennt die Route nicht (eigener Test)
+    app = makeApiApp({ sql: db.sql, contractRoutes: true });
   });
   after(async () => {
     await db?.drop();
@@ -155,6 +156,26 @@ describe('REST: Entitäten und Sonderrouten', { skip: await dbSkipReason() }, ()
     assert.deepEqual(res.data, data);
     assert.deepEqual(res.events, [{ entity: 'labels', op: 'restore', id: data.id }]);
     assert.equal((await call('POST', '/api/labels/restore-record', '[]')).status, 422);
+  });
+
+  test('restore-record: version über der Obergrenze 422', async () => {
+    const { data } = await ok('POST', '/api/labels', { name: 'x' });
+    await ok('DELETE', `/api/labels/${data.id}`);
+    const res = await call('POST', '/api/labels/restore-record', { ...data, version: 2147483647 });
+    assert.equal(res.status, 422);
+    assert.deepEqual(res.body.error.fields, [{ field: 'version', code: 'invalid' }]);
+  });
+
+  test('restore-record gibt es ohne contractRoutes nicht', async () => {
+    const strict = makeApiApp({ sql: db.sql });
+    const fetchStrict = apiFetch(strict, await loginAs(strict, { email: 'strict@example.org' }));
+    const { data } = await ok('POST', '/api/labels', { name: 'x' });
+    await ok('DELETE', `/api/labels/${data.id}`);
+    const res = await fetchStrict('/api/labels/restore-record', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
+    });
+    assert.equal(res.status, 404);
+    assert.equal((await ok('GET', '/api/labels')).length, 0);
   });
 
   test('move: neue version und move-Ereignis; Body null oder Array 422', async () => {

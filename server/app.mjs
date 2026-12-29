@@ -32,15 +32,17 @@ function withTimeout(promise, ms) {
 }
 
 /**
- * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, limiter?: any, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[], verifyImage?: (bytes: Uint8Array, type: string) => boolean, metaKeys?: { read: readonly string[], write: readonly string[] } }} deps
+ * @param {{ sql: any, config: any, healthTimeoutMs?: number, now?: () => Date, getIp?: (c: any) => string, limits?: object, limiter?: any, hasher?: any, store?: any, csrfContentTypeExceptions?: { pathPrefix: string, types: string[] }[], verifyImage?: (bytes: Uint8Array, type: string) => boolean, metaKeys?: { read: readonly string[], write: readonly string[] }, contractRoutes?: boolean }} deps
  */
-export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, limiter, hasher, store: injectedStore, csrfContentTypeExceptions = [], verifyImage = magicMatches, metaKeys = DEFAULT_META_KEYS }) {
+export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, now, getIp, limits, limiter, hasher, store: injectedStore, csrfContentTypeExceptions = [], verifyImage = magicMatches, metaKeys = DEFAULT_META_KEYS, contractRoutes = false }) {
   const app = new Hono();
   const store = injectedStore ?? createSessionStore({ sql, now, ttlHours: config.sessionTtlHours, rememberDays: config.sessionRememberDays });
   const cookie = createSessionCookie(config);
   // Abhängigkeiten für registerAuthRoutes(app, deps) in Plan 03
   app.deps = {
     sql, config, store, cookie, now, verifyImage, metaKeys,
+    // restore-record übernimmt id, version und Zeitstempel vom Client: nur für Test-/Contract-Instanzen
+    contractRoutes: contractRoutes === true,
     hasher: hasher ?? createPasswordHasher(),
     limiter: limiter ?? createRateLimiter(),
     limits: { ...AUTH_LIMITS, ...limits },

@@ -58,6 +58,8 @@ describe('GET /api/changes', { skip: await dbSkipReason() }, () => {
     await resetDb(db.sql);
     await truncateAuth(db.sql);
     fetchApi = apiFetch(app, await loginAs(app));
+    // Die Anmeldung legt den eigenen Kontakt an: die Fälle beginnen mit leerem Log
+    await db.sql`truncate change_log restart identity`;
   });
 
   async function feed(since, instance = INSTANCE_A) {

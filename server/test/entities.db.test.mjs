@@ -65,7 +65,10 @@ describe('REST: Entitäten und Sonderrouten', { skip: await dbSkipReason() }, ()
       const res = await ok('PATCH', `/api/${entity}/${data.id}`, { name: 'Bob', version: 1 });
       assert.equal(res.data.name, 'Bob');
       assert.deepEqual(res.events, [{ entity, op: 'update', id: data.id }]);
-      assert.deepEqual(await ok('GET', `/api/${entity}`), [res.data]);
+      // Unter den Kontakten liegt zusätzlich der eigene Kontakt aus der Anmeldung ('Test')
+      const list = await ok('GET', `/api/${entity}`);
+      assert.equal(list.length, entity === 'contacts' ? 2 : 1);
+      assert.deepEqual(list.filter((r) => r.name !== 'Test'), [res.data]);
     }
   });
 

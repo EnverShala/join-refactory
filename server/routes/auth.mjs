@@ -1,6 +1,7 @@
 // Auth-Routen unter /api/auth. Antworten nennen nie Hash, Registrierungscode oder IP.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { PW_MAX, isValidPassword, pwLen } from '../../src/app/auth/password.js';
+import { ConflictError, NotFoundError } from '../../src/data/errors.js';
 import { LIMITS } from '../../src/data/schema.js';
 import { normEmail } from '../auth/email.mjs';
 import { apiError, readJson } from '../middleware/errors.mjs';
@@ -16,6 +17,34 @@ const validEmail = (e) => typeof e === 'string' && e.trim().length <= 254 && EMA
 const toUser = (r) => ({ id: r.id, name: r.name, email: r.email, contactId: r.contact_id ?? null });
 // PgEngine meldet Unique-Verletzungen als ConflictError, der Postgres-Fehler steckt in `cause`
 const isEmailTaken = (err) => err?.cause?.code === '23505' && err.cause.constraint_name === 'users_email_norm_key';
+
+/**
+ * Spiegelt den neuen Kontonamen in den verknüpften Kontakt (D-05) und setzt users.name in derselben Tx.
+ * Verglichen wird mit dem KONTAKTNAMEN: Der Client speichert den eigenen Kontakt zuerst und ruft erst
+ * danach PATCH me (contacts/controller.js). Ein Vergleich mit users.name schriebe ihn ein zweites Mal.
+ * @param {any} c @param {any} deps @param {string} userId @param {string} contactId @param {string} name
+ * @returns {Promise<any>} die neue users-Zeile, null wenn am Kontakt nichts zu schreiben ist
+ */
+async function renameOwnContact(c, deps, userId, contactId, name) {
+  let row = null;
+  const inTx = async (tx, result, mode) => {
+    if (mode !== 'readwrite') return;
+    [row] = await tx`update users set name = ${name} where id = ${userId} returning id, name, email, contact_id`;
+  };
+  const { repo } = makeRequestRepo(c, deps, { inTx });
+  // Ändert jemand den Kontakt zwischen Lesen und Schreiben, wird neu verglichen
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const contact = await repo.contacts.get(contactId);
+      if (contact.name === name) return null;
+      await repo.contacts.update(contactId, { name, version: contact.version });
+      return row;
+    } catch (err) {
+      if (err instanceof NotFoundError) return null; // zwischenzeitlich gelöscht
+      if (!(err instanceof ConflictError) || attempt >= 3) throw err;
+    }
+  }
+}
 
 /** @param {any} app @param {any} deps */
 export function registerAuthRoutes(app, deps) {
@@ -154,7 +183,12 @@ export function registerAuthRoutes(app, deps) {
   app.patch('/api/auth/me', async (c) => {
     const body = await readJson(c);
     if (!isObj(body) || !validName(body.name)) return apiError(c, 400, 'INVALID_INPUT');
-    const [row] = await sql`update users set name = ${body.name.trim()} where id = ${c.get('user').id} returning id, name, email, contact_id`;
+    // Ziel ausschließlich aus der Sitzung, nie aus dem Body; die E-Mail bleibt unveränderlich
+    const { id } = c.get('user');
+    const name = body.name.trim();
+    const [me] = await sql`select contact_id from users where id = ${id}`;
+    let row = me.contact_id ? await renameOwnContact(c, deps, id, me.contact_id, name) : null;
+    row ??= (await sql`update users set name = ${name} where id = ${id} returning id, name, email, contact_id`)[0];
     return c.json({ user: toUser(row) });
   });
 

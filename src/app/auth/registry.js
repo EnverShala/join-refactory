@@ -1,7 +1,6 @@
 // @ts-check
 // Konto-Registry (DB join-accounts). Eindeutigkeit der E-Mail im selben readwrite-Tx plus unique-Index.
 import { IdbEngine, openIdb } from '../../data/idb-engine.js';
-import { MemoryEngine } from '../../data/memory-engine.js';
 import { AUTH_CODES, AuthError } from './gateway.js';
 
 export const ACCOUNT_DEFS = {
@@ -84,10 +83,6 @@ export class Registry {
   close() {
     this.#engine.close();
   }
-}
-
-export function createMemoryRegistry() {
-  return new Registry(new MemoryEngine(/** @type {any} */ (ACCOUNT_DEFS)));
 }
 
 export async function openRegistry() {

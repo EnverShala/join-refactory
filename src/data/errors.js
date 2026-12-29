@@ -35,7 +35,7 @@ export class ConflictError extends RepositoryError {
   /**
    * @param {string} entity
    * @param {string} id
-   * @param {{ currentVersion?: number, reason?: 'version'|'exists'|'not_empty'|'neighbor'|'constraint' }} [options]
+   * @param {{ currentVersion?: number, reason?: 'version'|'exists'|'not_empty'|'neighbor'|'constraint'|'gone' }} [options]
    */
   constructor(entity, id, { currentVersion, reason = 'version' } = {}) {
     super(ERROR_CODES.CONFLICT, `${entity} ${id} conflict (${reason})`);

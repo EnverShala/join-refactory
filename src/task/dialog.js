@@ -650,7 +650,12 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
     else if (action === 'discard') { if (dirty()) askDiscard(); else if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'confirm-discard') { if (state.mode === 'edit') await backToView(); else closeUi(); }
     else if (action === 'keep-editing') { dialog.querySelector('.inline-notice:not([data-notice])')?.remove(); /** @type {HTMLElement | null} */ (dialog.querySelector('#title'))?.focus(); }
-    else if (action === 'edit-task') await renderEdit(state.task, state.columnId, undefined, state.task, bindSession().alive);
+    else if (action === 'edit-task') {
+      // Erst das laufende Umschalten abwarten, sonst baut das Formular auf dem Stand davor auf (WR-03).
+      const live = bindSession().alive;
+      await pendingToggle;
+      await renderEdit(state.task, state.columnId, undefined, state.task, live);
+    }
     else if (action === 'delete-task') await deleteTask(btn);
     else if (action === 'move-task') {
       const s = bindSession();
@@ -661,6 +666,9 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
       } });
     }
   });
+  /** Laufendes Unteraufgaben-Umschalten; "Bearbeiten" wartet darauf (WR-03). */
+  /** @type {Promise<unknown> | null} */
+  let pendingToggle = null;
   // Kein zweites Umschalten derselben Unteraufgabe, solange die erste Anfrage läuft (CR-01).
   dialog.addEventListener('click', (e) => {
     const box = /** @type {Element} */ (e.target);
@@ -669,7 +677,13 @@ export function initTaskDialog({ repo, board, root = document, labelsDialog }) {
   dialog.addEventListener('change', (e) => {
     const box = /** @type {HTMLInputElement} */ (e.target);
     const id = box.getAttribute?.('data-subtask-toggle');
-    if (id) guard(box, () => toggleSubtask(id, box.checked));
+    const p = id ? guard(box, () => toggleSubtask(id, box.checked)) : undefined;
+    if (p) {
+      // Mehrere Unteraufgaben gleichzeitig: "Bearbeiten" wartet auf alle.
+      const tracked = Promise.all([pendingToggle, p.catch((err) => console.error(err))])
+        .finally(() => { if (pendingToggle === tracked) pendingToggle = null; });
+      pendingToggle = tracked;
+    }
   });
   dialog.addEventListener('click', async (e) => {
     const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action="manage-labels"]'));

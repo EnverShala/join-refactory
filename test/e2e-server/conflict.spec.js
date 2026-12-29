@@ -639,6 +639,29 @@ test('WR-02 (Iteration 3): spätes Unteraufgaben-Ergebnis im wieder geöffneten 
   await expect(taskDialog().locator('#task-dialog-title')).toBeFocused();
 });
 
+test('WR-03 (Iteration 3): "Bearbeiten" während des Unteraufgaben-Umschaltens wartet auf dessen Ergebnis', async () => {
+  await muteFeed();
+  const task = await createTask(`Warten ${RUN}`, { subtasks: [{ title: `Schritt ${RUN}`, done: false }] });
+  await open(`/board?task=${task.id}`);
+  const held = await holdPatch(task.id);
+  await taskDialog().locator('[data-subtask-toggle]').check();
+  await held.entered;
+  await taskDialog().locator('[data-action="edit-task"]').click();
+  expect((await held.release()).status()).toBe(200);
+
+  await expect(taskDialog()).toHaveAttribute('data-mode', 'edit');
+  await expect(taskDialog().locator('[data-subtask-done]')).toBeChecked();
+  await taskDialog().locator('#title').fill(`Warten neu ${RUN}`);
+  const saved = b.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes(`/api/tasks/${task.id}`));
+  await taskDialog().locator('[type="submit"]').click();
+  expect((await saved).status()).toBe(200);
+  await expect(taskDialog().locator('[data-action="edit-task"]')).toBeVisible();
+  await expect(notice(taskDialog())).toHaveCount(0);
+  const stored = await get(`/api/tasks/${task.id}`);
+  expect(stored.title).toBe(`Warten neu ${RUN}`);
+  expect(stored.subtasks.map((s) => s.done)).toEqual([true]);
+});
+
 test('Archiv: "Rückgängig" nach endgültigem Löschen ist im Dialog bedienbar und endet mit ihm', async () => {
   const task = await createTask(`Archiv ${RUN}`);
   await apiAs(a, 'PATCH', `/api/tasks/${task.id}`, { archived: true, version: task.version });

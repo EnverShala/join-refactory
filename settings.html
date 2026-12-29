@@ -88,6 +88,15 @@
       <p id="settings-shortcuts-desc" class="field-hint" data-i18n="settings.shortcuts.desc">n, / und ? funktionieren nur außerhalb von Eingabefeldern. Strg/⌘+K bleibt immer aktiv.</p>
       <button type="button" class="btn" data-variant="secondary" data-action="show-shortcuts" data-i18n="settings.showAll">Alle Kürzel anzeigen</button>
     </section>
+    <section class="settings-group" id="sync-section" aria-labelledby="set-sync" hidden>
+      <h2 id="set-sync" data-i18n="settings.sync.title">Synchronisierung</h2>
+      <div class="settings-row">
+        <input type="checkbox" role="switch" id="settings-auto-refresh" aria-describedby="settings-auto-refresh-desc" checked>
+        <label for="settings-auto-refresh" data-i18n="sync.auto.label">Automatisch aktualisieren</label>
+        <span data-switch-state aria-hidden="true"></span>
+      </div>
+      <p id="settings-auto-refresh-desc" class="field-hint" data-i18n="sync.auto.desc">Holt Änderungen anderer alle paar Sekunden. Wenn du das ausschaltest, aktualisierst du mit „Jetzt aktualisieren“.</p>
+    </section>
     <section class="settings-group" id="password-section" aria-labelledby="set-password" hidden>
       <h2 id="set-password" data-i18n="settings.password.title">Passwort ändern</h2>
       <form id="password-form" class="stack" method="post" action="/settings" novalidate>

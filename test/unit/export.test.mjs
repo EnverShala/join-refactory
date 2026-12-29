@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CURRENT_SCHEMA_VERSION, EXPORT_LIMITS, ImportError, META_KEYS, buildExport, dataUrlToBlob,
+  CURRENT_SCHEMA_VERSION, EXPORT_LIMITS, ImportError, META_KEYS, buildExport, dataUrlToBlob, exceedsImportLimits,
   exportFileName, migrate, parseExport,
 } from '../../src/data/export.js';
 import { STEPS } from '../../src/data/export-migrations.js';
@@ -19,6 +19,17 @@ async function codeOf(mutate, opts) {
   }
   assert.fail('expected ImportError');
 }
+
+test('exceedsImportLimits: Größe, Anzahl je Entität und Anhänge je Aufgabe', () => {
+  const doc = (data = {}) => ({ data: { columns: [], labels: [], contacts: [], tasks: [], attachments: [], ...data } });
+  assert.equal(exceedsImportLimits(doc(), 100), false);
+  assert.equal(exceedsImportLimits(doc(), EXPORT_LIMITS.fileBytes), false);
+  assert.equal(exceedsImportLimits(doc(), EXPORT_LIMITS.fileBytes + 1), true);
+  assert.equal(exceedsImportLimits(doc({ labels: Array.from({ length: EXPORT_LIMITS.perEntity + 1 }, () => ({})) }), 100), true);
+  const many = (n) => Array.from({ length: n }, () => ({ taskId: 't1' }));
+  assert.equal(exceedsImportLimits(doc({ attachments: many(EXPORT_LIMITS.attachmentsPerTask) }), 100), false);
+  assert.equal(exceedsImportLimits(doc({ attachments: many(EXPORT_LIMITS.attachmentsPerTask + 1) }), 100), true);
+});
 
 test('exportFileName: lokales Datum nullgepolstert', () => {
   assert.equal(exportFileName(new Date(2026, 11, 3)), 'join-export-2026-12-03.json');

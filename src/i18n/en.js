@@ -526,6 +526,7 @@ export default Object.freeze({
   'data.export.button': 'Download export',
   'data.export.busy': 'Creating export…',
   'data.export.ready': 'Export ready: {file}.',
+  'data.export.readyTooLarge': 'Export ready: {file}. Note: the file exceeds the import limits (for example 50 MB) and cannot be imported into Join again.',
   'data.export.error': 'The export could not be created. Try again or free up storage.',
   'reminder.days': 'Your last export was {n} days ago.',
   'reminder.never': 'You have not downloaded an export yet.',

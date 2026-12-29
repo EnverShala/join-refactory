@@ -119,6 +119,19 @@ export async function buildExport(snapshot, { now = new Date(), toDataUrl = blob
 }
 
 /**
+ * true, wenn sich ein Export wegen der Import-Grenzen nicht wieder einlesen ließe (Größe, Anzahl je
+ * Entität, Anhänge je Aufgabe). Der Export entsteht trotzdem, der Aufrufer warnt nur.
+ * @param {any} doc buildExport(...) @param {number} bytes Größe der serialisierten Datei
+ */
+export function exceedsImportLimits(doc, bytes) {
+  if (bytes > EXPORT_LIMITS.fileBytes || LISTS.some((name) => doc.data[name].length > EXPORT_LIMITS.perEntity)) return true;
+  /** @type {Map<string, number>} */
+  const perTask = new Map();
+  for (const a of doc.data.attachments) perTask.set(a.taskId, (perTask.get(a.taskId) ?? 0) + 1);
+  return [...perTask.values()].some((n) => n > EXPORT_LIMITS.attachmentsPerTask);
+}
+
+/**
  * @param {any} doc
  * @param {Readonly<Record<number, (d: any) => any>>} [steps]
  */

@@ -35,13 +35,14 @@ export async function runExport({
   for (const b of buttons) b.setAttribute('aria-busy', 'true');
   const timer = setTimeout(() => setLabels(buttons, () => 'data.export.busy'), 200);
   try {
-    const { buildExport, exportFileName } = await import('../data/export.js');
+    const { buildExport, exceedsImportLimits, exportFileName } = await import('../data/export.js');
     const snapshot = await repo.exportSnapshot();
     // Server-Board: Der eigene Kontakt kommt aus der Sitzung, damit ein späterer Import ihn wiedererkennt.
     if (account.mode === 'server' && account.contactId) snapshot.meta = { ...snapshot.meta, selfContactId: account.contactId };
     const doc = await buildExport(snapshot);
     const file = exportFileName(new Date());
-    const url = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' }));
+    const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const a = root.createElement('a');
     a.href = url;
     a.download = file;
@@ -52,7 +53,8 @@ export async function runExport({
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     writeLastExport(localStorage, account.id, new Date().toISOString());
     onExported?.();
-    toast(t('data.export.ready', { file }));
+    // Zu große Sicherung trotzdem ausliefern, aber sofort sagen, dass Join sie nicht wieder einliest.
+    toast(t(exceedsImportLimits(doc, blob.size) ? 'data.export.readyTooLarge' : 'data.export.ready', { file }));
   } catch (err) {
     console.error(err);
     toast(t(errorKey));

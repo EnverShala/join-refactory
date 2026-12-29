@@ -19,7 +19,7 @@ if (!(await probeDb())) {
 // Hochgesetzte Limits nur hier (Produktionswerte bleiben in AUTH_LIMITS)
 const big = { limit: 10000, windowMs: 60_000 };
 const limits = Object.fromEntries(
-  ['signupIp', 'signupEmail', 'signupCodeIp', 'loginIp', 'loginEmail'].map((k) => [k, big]),
+  ['signupIp', 'signupEmail', 'signupCodeIp', 'loginIp', 'loginEmail', 'importUser'].map((k) => [k, big]),
 );
 
 /**

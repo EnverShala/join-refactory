@@ -9,7 +9,8 @@ import { registerAuthRoutes } from './routes/auth.mjs';
 import { DEFAULT_META_KEYS, registerEntityRoutes } from './routes/entities.mjs';
 import { registerAttachmentRoutes, uploadLimit } from './routes/attachments.mjs';
 import { registerChangesRoute } from './routes/changes.mjs';
-import { magicMatches } from '../src/data/export.js';
+import { registerImportRoutes } from './routes/import.mjs';
+import { EXPORT_LIMITS, magicMatches } from '../src/data/export.js';
 import { ATTACHMENT_TYPES } from '../src/data/schema.js';
 import { apiError, notFound, onError } from './middleware/errors.mjs';
 import { createCsrf } from './middleware/csrf.mjs';
@@ -72,6 +73,8 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   // Kleines Limit nur für Auth-Routen; die Upload-Route setzt ihr eigenes Limit
   app.use('/api/auth/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => apiError(c, 413, 'PAYLOAD_TOO_LARGE') }));
   for (const path of ENTITY_PATHS) app.use(path, bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
+  // Import-Datei samt Base64-Bildern; die Reserve deckt wie beim Upload nur Rundungsreste
+  app.use('/api/import', bodyLimit({ maxSize: EXPORT_LIMITS.fileBytes + 1024, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments', bodyLimit({ maxSize: uploadLimit(config) + UPLOAD_LIMIT_RESERVE, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments/:id', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
   app.use('/api/attachments/:id/restore', bodyLimit({ maxSize: ENTITY_BODY_LIMIT, onError: (c) => apiError(c, 413, 'QUOTA') }));
@@ -90,6 +93,7 @@ export function createApp({ sql, config, healthTimeoutMs = HEALTH_TIMEOUT_MS, no
   registerEntityRoutes(app, app.deps);
   registerChangesRoute(app, app.deps);
   registerAttachmentRoutes(app, app.deps);
+  registerImportRoutes(app, app.deps);
 
   app.notFound((c) => withHeaders(notFound(c)));
   app.onError((err, c) => withHeaders(onError(err, c)));

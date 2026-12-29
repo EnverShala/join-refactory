@@ -27,7 +27,7 @@ test('Kuerzel-Schalter: Standard an, aus wird gespeichert', async ({ page }) => 
   expect(await page.evaluate(() => localStorage.getItem('join.shortcuts'))).toBeNull();
   await page.locator('#settings-shortcuts').uncheck();
   expect(await page.evaluate(() => localStorage.getItem('join.shortcuts'))).toBe('off');
-  await expect(page.locator('[data-switch-state]')).toHaveText('Aus');
+  await expect(page.locator('#settings-shortcuts ~ [data-switch-state]')).toHaveText('Aus');
   await page.reload();
   await expect(page.locator('#settings-shortcuts')).not.toBeChecked();
 });

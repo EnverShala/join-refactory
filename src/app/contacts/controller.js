@@ -320,10 +320,12 @@ export async function initContacts({ repo, gateway, account, root }) {
     const sent = JSON.stringify(formFields());
     try {
       let saved;
+      let accountStale = false;
       if (target) {
         saved = await updateContact(repo, target, { ...data, version: baseVersion }, { account });
         if (self) {
-          try { await gateway.renameCurrent(data.name); } catch (err) { console.warn('renameCurrent', err); }
+          // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen, sonst lehnt der Server ab.
+          try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
         }
       } else {
         // Kam die Anlage schon an, überschreibt das Nachziehen keine fremden Änderungen (Review WR-01).
@@ -332,7 +334,7 @@ export async function initContacts({ repo, gateway, account, root }) {
       // Inzwischen ein neuer Dialog: nur die Liste nachziehen, ihn nicht anfassen.
       if (session !== formSession) {
         await reloadBehindDialog();
-        toast(t('toast.contactSaved'));
+        toast(t(accountStale ? 'toast.contactSavedAccountStale' : 'toast.contactSaved'));
         return;
       }
       // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
@@ -357,7 +359,7 @@ export async function initContacts({ repo, gateway, account, root }) {
         });
       }
       await refocusRow(saved.id);
-      toast(t('toast.contactSaved'));
+      toast(t(accountStale ? 'toast.contactSavedAccountStale' : 'toast.contactSaved'));
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
       if (anyErr?.code === 'VALIDATION' && session === formSession) showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));

@@ -233,6 +233,7 @@ export default Object.freeze({
   'contacts.save': 'Speichern',
   'contacts.create': 'Anlegen',
   'toast.contactSaved': 'Kontakt gespeichert.',
+  'toast.contactSavedAccountStale': 'Kontakt gespeichert. Der Name deines Kontos konnte nicht angepasst werden. Speichere den Kontakt später noch einmal.',
   'toast.contactDeleted': 'Kontakt gelöscht.',
   'toast.contactRestored': 'Kontakt wiederhergestellt.',
   'board.title': 'Board',

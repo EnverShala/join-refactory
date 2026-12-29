@@ -48,6 +48,8 @@ const focusedCard = (page) => page.evaluate(() => document.activeElement?.closes
 
 /** A legt eine Aufgabe in der ersten Spalte an und hat das Board danach geladen. */
 async function setup(title) {
+  // A soll von fremden Änderungen nichts erfahren, also ruht der Takt des Feeds.
+  await a.page.route(/\/api\/changes\?since=/, (route) => route.abort());
   await a.page.goto('/board');
   await booted(a.page);
   const columns = await columnIds(a.page);

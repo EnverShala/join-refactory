@@ -9,16 +9,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const KB = 1024;
 const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
-// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23); board, dashboard und settings nachkalibriert am 2026-12-26 (Phase 10 Gap-Closure); login am 2026-12-28 um 1 KB angehoben (Review-Fix WR-03/WR-04: Probe-Klassifikation, gesperrtes Formular mit Erneut-versuchen-Knopf); signup am 2026-12-28 um 1 KB angehoben (Login-Fehlerzustände 429-Sperre); board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-03: notify.js und 16 Meldungstexte; Messwerte B gzip: 110351, 60419, 54295, 55474, 55592, 58233; jeweils auf ganze KB aufgerundet plus 1 KB). board am 2026-12-29 auf 115 KB angehoben (Phase 11-05: Fehlerzweige im Servermodus, Messwert 115958 B gzip). board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-10: session-expiry.js im gemeinsamen Boot; Messwerte B gzip mit LF: 117670, 63030, 56065, 57244, 57365, 59963; jeweils auf ganze KB aufgerundet plus 1 KB). board, contacts und dashboard am 2026-12-29 auf Messwert plus 10 % angehoben (Phase 11: Moduswahl, notify, Fehlerpfade; Messwerte B gzip mit LF: 118719, 64078, 57196; mit CRLF-Checkout 119576, 64592, 57646). CSS aller App-Seiten am 2026-12-29 angehoben (Phase 12-04: sync.css, Dialog-Hinweis, Toast-Region; Messwerte B gzip: 23607, settings 24284; jeweils auf ganze KB aufgerundet plus 1 KB).
+// Budgets in Bytes gzip. App- und Auth-Seiten: Messwert plus 10 %, auf ganze KB aufgerundet (gemessen am 2026-12-23); board, dashboard und settings nachkalibriert am 2026-12-26 (Phase 10 Gap-Closure); login am 2026-12-28 um 1 KB angehoben (Review-Fix WR-03/WR-04: Probe-Klassifikation, gesperrtes Formular mit Erneut-versuchen-Knopf); signup am 2026-12-28 um 1 KB angehoben (Login-Fehlerzustände 429-Sperre); board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-03: notify.js und 16 Meldungstexte; Messwerte B gzip: 110351, 60419, 54295, 55474, 55592, 58233; jeweils auf ganze KB aufgerundet plus 1 KB). board am 2026-12-29 auf 115 KB angehoben (Phase 11-05: Fehlerzweige im Servermodus, Messwert 115958 B gzip). board, contacts, dashboard, login, settings und signup am 2026-12-29 angehoben (Phase 11-10: session-expiry.js im gemeinsamen Boot; Messwerte B gzip mit LF: 117670, 63030, 56065, 57244, 57365, 59963; jeweils auf ganze KB aufgerundet plus 1 KB). board, contacts und dashboard am 2026-12-29 auf Messwert plus 10 % angehoben (Phase 11: Moduswahl, notify, Fehlerpfade; Messwerte B gzip mit LF: 118719, 64078, 57196; mit CRLF-Checkout 119576, 64592, 57646). CSS aller App-Seiten am 2026-12-29 angehoben (Phase 12-04: sync.css, Dialog-Hinweis, Toast-Region; Messwerte B gzip: 23607, settings 24284; jeweils auf ganze KB aufgerundet plus 1 KB). board, contacts, index, login, settings und signup am 2026-12-29 angehoben (Phase 12 Welle 2/3: Konflikt-UX, atomares Neurendern, primeSync; Messwerte B gzip mit CRLF-Checkout: 136117, 74361, 15536, 62158, 59685, 64598; jeweils auf ganze KB aufgerundet plus 1 KB; dashboard 62138 passt, sync.js und poller.js zählen als dynamischer Import nicht).
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 const APP_BUDGET_BY_PAGE = {
-  'board.html': { js: 128 * KB, css: 25 * KB },
-  'contacts.html': { js: 69 * KB, css: 25 * KB },
+  'board.html': { js: 134 * KB, css: 25 * KB },
+  'contacts.html': { js: 74 * KB, css: 25 * KB },
   'dashboard.html': { js: 62 * KB, css: 25 * KB },
-  'index.html': { js: 12 * KB, css: 25 * KB },
-  'login.html': { js: 57 * KB, css: 25 * KB },
-  'settings.html': { js: 58 * KB, css: 25 * KB },
-  'signup.html': { js: 60 * KB, css: 25 * KB },
+  'index.html': { js: 17 * KB, css: 25 * KB },
+  'login.html': { js: 62 * KB, css: 25 * KB },
+  'settings.html': { js: 60 * KB, css: 25 * KB },
+  'signup.html': { js: 65 * KB, css: 25 * KB },
 };
 const APP_BUDGET = { js: 0, css: 0 };
 

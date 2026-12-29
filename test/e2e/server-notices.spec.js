@@ -1,6 +1,7 @@
 // Meldungen im Servermodus (SYNC-07, SYNC-08), lokal nachgestellt: repo.remote wird gesetzt und
 // IndexedDB an der Repository-Schicht vorbei geändert.
 import { test, expect } from '@playwright/test';
+import de from '../../src/i18n/de.js';
 import { clearAll, guestBoard, cardOrder, columnIds, waitReady } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
@@ -51,7 +52,7 @@ async function editFirstCard(page) {
 
 const save = (page) => page.locator('#task-dialog [type="submit"]').click();
 
-test('Speichern mit Konflikt: Dialog offen, Rückfrage beim Verwerfen bleibt möglich, erneutes Speichern gelingt', async ({ page }) => {
+test('Speichern mit Konflikt: Dialog offen, Rückfrage beim Verwerfen bleibt möglich, nur "Erneut anwenden" überschreibt', async ({ page }) => {
   const { id } = await editFirstCard(page);
   await tamper(page, 'tasks', id, { title: 'Fremde Änderung' });
   await save(page);
@@ -63,7 +64,11 @@ test('Speichern mit Konflikt: Dialog offen, Rückfrage beim Verwerfen bleibt mö
   await page.locator('#task-dialog [data-action="keep-editing"]').click();
   await expect(page.locator('#task-dialog [data-action="keep-editing"]')).toHaveCount(0);
   await expect(notice(page)).toHaveCount(1);
+  // Ohne Wahl bleibt die alte Basis-Version: erneut Konflikt, kein stilles Überschreiben (D-10).
   await save(page);
+  await expect(notice(page)).toContainText('Jemand anderes hat diese Aufgabe inzwischen geändert.');
+  await expect(page.locator('#task-dialog #title')).toHaveValue('Meine Eingabe');
+  await notice(page).getByRole('button', { name: de['conflict.reapply'] }).click();
   await expect(page.locator('#task-dialog-title')).toHaveText('Meine Eingabe');
 });
 
@@ -127,13 +132,16 @@ async function openContactEdit(page) {
 const contactNotice = (page) => page.locator('#contact-dialog [data-notice="server"]');
 const contactSave = (page) => page.locator('#contact-form [type="submit"]').click();
 
-test('Kontakt mit Konflikt: Dialog bleibt offen, kein stilles Überschreiben, zweites Speichern gelingt', async ({ page }) => {
+test('Kontakt mit Konflikt: Dialog bleibt offen, kein stilles Überschreiben, nur "Erneut anwenden" überschreibt', async ({ page }) => {
   const id = await openContactEdit(page);
   await tamper(page, 'contacts', id, { phone: '+49 30 111' });
   await contactSave(page);
   await expect(contactNotice(page)).toContainText('Jemand anderes hat diesen Kontakt inzwischen geändert.');
   await expect(page.locator('#contact-form [name="name"]')).toHaveValue('Meine Eingabe');
   await contactSave(page);
+  await expect(contactNotice(page)).toContainText('Jemand anderes hat diesen Kontakt inzwischen geändert.');
+  await expect(page.locator('#contact-dialog')).toBeVisible();
+  await contactNotice(page).getByRole('button', { name: de['conflict.reapply'] }).click();
   await expect(page.locator('#contact-dialog')).toBeHidden();
   await expect(page.locator('#contact-detail-title')).toContainText('Meine Eingabe');
 });

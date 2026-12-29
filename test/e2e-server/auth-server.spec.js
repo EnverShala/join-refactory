@@ -233,28 +233,16 @@ test('Abmelden mit noch laufender Datenanfrage meldet keinen Sitzungsablauf', as
   await c.close();
 });
 
-test('Konto löschen ist im Servermodus ausgeblendet', async ({ browser }) => {
+test('Daten-Abschnitt im Servermodus: ohne Alle-löschen und Ersetzen, Konto-löschen-Zeile sichtbar', async ({ browser }) => {
   const { c, p } = await freshUser(browser, 'cr03');
   await p.goto('/settings');
   await booted(p);
-  const del = p.locator('button[data-action="delete-account"]');
-  const clear = p.locator('button[data-action="clear-all"]');
-  await expect(del).toBeHidden();
-  await expect(p.locator('#account-delete-row')).toHaveAttribute('hidden', '');
-  await expect(p.locator('section#daten')).toBeHidden();
-  await expect(clear).toBeHidden();
-  expect(await del.boundingBox()).toBeNull();
-  expect(await clear.boundingBox()).toBeNull();
-
-  // Tastatur: ab dem letzten Element vor dem Datenbereich weitertabben, nie auf eine Löschaktion
-  const last = p.locator('#password-form button[type="submit"]');
-  await last.focus();
-  await expect(last).toBeFocused();
-  for (let i = 0; i < 40; i++) {
-    await p.keyboard.press('Tab');
-    await expect(del).not.toBeFocused();
-    await expect(clear).not.toBeFocused();
-  }
+  await expect(p.locator('section#daten')).toBeVisible();
+  await expect(p.locator('#account-delete-row')).toBeVisible();
+  await expect(p.locator('button[data-action="delete-account"]')).toBeVisible();
+  await expect(p.locator('button[data-action="clear-all"], #clear-dialog')).toHaveCount(0);
+  await expect(p.locator('#import-dialog [data-i18n="data.import.confirm"]')).toHaveCount(0);
+  await expect(p.locator('#import-dialog [data-i18n="data.server.import.confirm"]')).toHaveCount(1);
   await c.close();
 });
 

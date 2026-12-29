@@ -19,9 +19,14 @@ export const DRAFT_KEY = 'join.draft';
 /** Provider -> Konto, unter dem die Seite ihn angemeldet hat. @type {Map<DraftProvider, string | undefined>} */
 const registered = new Map();
 let expired = false;
+let held = false;
+/** Während der Sperre eingegangene 401. @type {object | null} */
+let deferred = null;
 
 export function resetSessionExpiryForTests() {
   expired = false;
+  held = false;
+  deferred = null;
   registered.clear();
 }
 
@@ -112,6 +117,22 @@ function firstDraft(providers) {
 }
 
 /**
+ * Sperre während des bewussten Abmeldens: Eine noch laufende Anfrage bekommt dabei zu Recht eine 401,
+ * das ist kein Sitzungsablauf. Freigeben nur, wenn das Abmelden gescheitert ist; eine zurückgehaltene
+ * 401 wird dann nachgeholt.
+ * @returns {() => void}
+ */
+export function holdSessionExpiry() {
+  held = true;
+  return () => {
+    held = false;
+    const run = deferred;
+    deferred = null;
+    if (run) expireSession(run);
+  };
+}
+
+/**
  * Reaktion auf die erste 401; jede weitere wird ignoriert. Kein Toast, kein Dialog.
  * @param {{
  *   storage?: StorageLike,
@@ -120,8 +141,13 @@ function firstDraft(providers) {
  *   providers?: Iterable<DraftProvider>,
  * }} [deps]
  */
-export function expireSession({ storage, session = { readSession, clearSession }, location = globalThis.location, providers = registered.keys() } = {}) {
+export function expireSession(deps = {}) {
   if (expired) return;
+  if (held) {
+    deferred ??= deps;
+    return;
+  }
+  const { storage, session = { readSession, clearSession }, location = globalThis.location, providers = registered.keys() } = deps;
   expired = true;
   const marker = session.readSession();
   const found = firstDraft(providers);

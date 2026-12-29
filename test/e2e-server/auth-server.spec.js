@@ -202,6 +202,33 @@ test('Abmelden mit bereits ungültiger Sitzung leitet beim ersten Klick zum Logi
   await c.close();
 });
 
+// Plan 11-14: Eine Datenanfrage, deren 401 während des Abmeldens eintrifft, ist kein Sitzungsablauf.
+test('Abmelden mit noch laufender Datenanfrage meldet keinen Sitzungsablauf', async ({ browser }) => {
+  const { c, p } = await freshUser(browser, 'race');
+  let held;
+  const heldRequest = new Promise((resolve) => { held = resolve; });
+  await p.route('**/api/tasks*', (route) => held(route), { times: 1 });
+  const urls = [];
+  p.on('framenavigated', (frame) => { if (frame === p.mainFrame()) urls.push(frame.url()); });
+  await p.route('**/api/auth/logout', async (route) => {
+    // Erst beendet der Server die Sitzung, dann erreicht die wartende Anfrage ihn und bekommt 401.
+    const response = await route.fetch();
+    const answered = p.waitForResponse((r) => r.url().includes('/api/tasks'));
+    await (await heldRequest).continue();
+    expect((await answered).status()).toBe(401);
+    // Der Seite Zeit geben, auf die 401 zu reagieren, bevor die Logout-Antwort ankommt.
+    await new Promise((r) => setTimeout(r, 500));
+    await route.fulfill({ response });
+  });
+  await p.goto('/dashboard');
+  await p.locator('[popovertarget="user-menu"]').click();
+  await p.locator('button[data-action="logout"]').click();
+  await expect(p).toHaveURL(/\/login$/);
+  await ready(p);
+  expect(urls.filter((u) => u.includes('reason=expired'))).toEqual([]);
+  await c.close();
+});
+
 test('Konto löschen ist im Servermodus ausgeblendet', async ({ browser }) => {
   const { c, p } = await freshUser(browser, 'cr03');
   await p.goto('/settings');

@@ -4,7 +4,7 @@ import { h, icon } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
 import { FLASH_KEY, NAV_KEY, SESSION_KEY } from './auth/session.js';
-import { clearDraft } from './session-expiry.js';
+import { clearDraft, holdSessionExpiry } from './session-expiry.js';
 
 /** @param {string} name */
 const initials = (name) => [...name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => [...p][0])].join('').toUpperCase() || '?';
@@ -59,6 +59,7 @@ export function renderShell(account, gateway) {
     button.setAttribute('aria-busy', 'true');
     // Bewusstes Abmelden verwirft einen gesicherten Entwurf (AUTH-14).
     clearDraft();
+    const releaseExpiry = holdSessionExpiry();
     try {
       await gateway.logOut();
     } catch (err) {
@@ -66,6 +67,7 @@ export function renderShell(account, gateway) {
       pending = false;
       button.removeAttribute('aria-busy');
       toast(t(/** @type {any} */ (err)?.code === 'NETWORK' ? 'auth.error.network' : 'error.generic'));
+      releaseExpiry();
       return;
     }
     try {

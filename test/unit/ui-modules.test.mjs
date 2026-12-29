@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const MODULES = ['dom', 'announcer', 'dialog', 'menu', 'toast'];
+const MODULES = ['dom', 'announcer', 'dialog', 'menu', 'toast', 'modal', 'busy'];
 
 for (const name of MODULES) {
   test(`src/ui/${name}.js lässt sich in Node importieren`, async () => {

@@ -31,6 +31,7 @@ import { UnauthenticatedError } from './wire.js';
  *   clearAll: (seed?: any) => Promise<void>,
  *   close: () => void, markClosed: (reason: string) => void,
  *   readonly closed: boolean, instanceId: string, remote?: boolean,
+ *   changes?: (since?: number, opts?: { signal?: AbortSignal }) => Promise<any>,
  * }} RepositoryApi
  */
 
@@ -123,6 +124,16 @@ export class HttpRepository extends EventTarget {
       this.dispatchEvent(new CustomEvent('change', { detail: { entity, op, id, remote: false } }));
     }
     return res?.data;
+  }
+
+  /**
+   * Änderungs-Feed seit `since`; ohne `since` nur der aktuelle Cursor. Nur das Server-Board bietet ihn an.
+   * @param {number} [since]
+   * @param {{ signal?: AbortSignal }} [options]
+   * @returns {Promise<{ cursor: number, changes: Array<{ entity: string, id: string, op: string }>, reset?: true }>}
+   */
+  changes(since, { signal } = {}) {
+    return this.#run(() => this.#read('/api/changes', { query: { since }, signal }));
   }
 
   /** @param {Array<{ title: string, isDone: boolean }>} specs */

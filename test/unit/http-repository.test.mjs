@@ -301,3 +301,69 @@ describe('HttpRepository', () => {
     assert.equal(f.calls.length, 1);
   });
 });
+
+describe('Feed: Abbruch-Signal, Fehlermerkmale und changes()', () => {
+  const client = (f, extra = {}) => createHttpClient({ fetchImpl: f.fetchImpl, instanceId: INSTANCE, ...extra });
+  const replyWith = (status, body, headers) => ({ ...reply(status, body), headers: { get: (name) => headers[name] ?? null } });
+  /** Wie hang, achtet aber auch auf ein schon abgebrochenes Signal. */
+  const hangAbortable = (url, init) => (init.signal.aborted
+    ? Promise.reject(new DOMException('aborted', 'AbortError'))
+    : hang(url, init));
+
+  test('das äußere Signal bricht den fetch ab', async () => {
+    const f = fake(hang);
+    const outer = new AbortController();
+    const p = client(f).request('GET', '/api/changes', { query: { since: 3 }, signal: outer.signal });
+    assert.equal(f.calls[0].url, '/api/changes?since=3');
+    assert.equal(f.calls[0].init.signal.aborted, false);
+    outer.abort();
+    await assert.rejects(p, { code: 'STORAGE_UNAVAILABLE' });
+    assert.equal(f.calls[0].init.signal.aborted, true);
+  });
+
+  test('bereits abgebrochenes Signal: fetch startet abgebrochen, der Fehler kommt an', async () => {
+    const f = fake(hangAbortable);
+    const outer = new AbortController();
+    outer.abort();
+    await assert.rejects(client(f).request('GET', '/api/changes', { signal: outer.signal }), { code: 'STORAGE_UNAVAILABLE' });
+    assert.equal(f.calls[0].init.signal.aborted, true);
+  });
+
+  test('429 trägt status, retryAfter und read', async () => {
+    const f = fake(replyWith(429, null, { 'retry-after': '30' }));
+    await assert.rejects(client(f).request('GET', '/api/changes'), { status: 429, retryAfter: '30', read: true, remote: true });
+  });
+
+  test('Netzfehler: ohne status, read nur bei GET', async () => {
+    const f = fake(new TypeError('fetch failed'));
+    const get = await client(f).request('GET', '/api/tasks').catch((e) => e);
+    assert.equal(get.status, undefined);
+    assert.equal(get.read, true);
+    const put = await client(f).request('PUT', '/api/meta/x', { body: {} }).catch((e) => e);
+    assert.equal(put.read, false);
+  });
+
+  test('2xx ohne JSON und 401 ohne Handler tragen den status', async () => {
+    const portal = { ...reply(200, null), json: async () => { throw new SyntaxError('kein JSON'); } };
+    await assert.rejects(client(fake(portal)).request('GET', '/api/changes'), { status: 200, read: true });
+    await assert.rejects(client(fake(reply(401, null))).request('GET', '/api/changes'), { status: 401, read: true });
+  });
+
+  test('changes() ohne since sendet keinen Parameter, changes(5) sendet since=5', async () => {
+    const f = fake(reply(200, { cursor: 7, changes: [] }));
+    const repo = createHttpRepository({ fetchImpl: f.fetchImpl });
+    assert.deepEqual(await repo.changes(), { cursor: 7, changes: [] });
+    await repo.changes(5);
+    assert.equal(f.calls[0].url, '/api/changes');
+    assert.equal(f.calls[1].url, '/api/changes?since=5');
+    assert.equal(f.calls[1].init.headers['x-join-instance'], repo.instanceId);
+  });
+
+  test('changes() reicht das Signal durch', async () => {
+    const f = fake(hang);
+    const outer = new AbortController();
+    const p = createHttpRepository({ fetchImpl: f.fetchImpl }).changes(1, { signal: outer.signal });
+    outer.abort();
+    await assert.rejects(p, { code: 'STORAGE_UNAVAILABLE', read: true });
+  });
+});

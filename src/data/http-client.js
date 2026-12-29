@@ -12,6 +12,7 @@ import { UnauthenticatedError, networkError, wireToError } from './wire.js';
  * @property {string} [contentType] Content-Type zu `raw`
  * @property {boolean} [blob] Antwort als Blob lesen
  * @property {boolean} [keepalive]
+ * @property {AbortSignal} [signal] bricht den Request zusätzlich zum Timeout ab
  */
 
 /**
@@ -25,7 +26,7 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
    * @param {string} method @param {string} path @param {RequestOptions} [options]
    * @returns {Promise<any>}
    */
-  async function request(method, path, { body, query, raw, contentType, blob, keepalive } = {}) {
+  async function request(method, path, { body, query, raw, contentType, blob, keepalive, signal } = {}) {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined) params.set(k, String(v));
     const qs = params.toString();
@@ -44,18 +45,24 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
     }
     if (keepalive || method === 'DELETE') init.keepalive = true;
 
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+
     // Bild-Übertragungen (Upload und Download) bekommen mehr Zeit.
     const timer = setTimeout(() => controller.abort(), raw !== undefined || blob ? uploadTimeoutMs : timeoutMs);
+    // Merkmale für die Fehlerklassen des Pollers; read unterscheidet Lese- von Schreibfehlern.
+    const read = method === 'GET';
     try {
       let res;
       try {
         res = await (fetchImpl ?? globalThis.fetch.bind(globalThis))(qs ? `${path}?${qs}` : path, init);
       } catch (cause) {
-        throw networkError(cause);
+        throw Object.assign(networkError(cause), { read: method === 'GET' });
       }
       if (res.status === 401) {
         onClosed?.('unauthenticated');
-        if (!onUnauthenticated) throw Object.assign(new UnauthenticatedError(), { remote: true });
+        if (!onUnauthenticated) throw Object.assign(new UnauthenticatedError(), { remote: true, status: 401, read });
         if (!notified) {
           notified = true;
           onUnauthenticated();
@@ -63,16 +70,21 @@ export function createHttpClient({ fetchImpl, instanceId, timeoutMs = 20000, upl
         // Bleibt absichtlich offen: Die Seite wechselt zur Anmeldung, niemand soll einen Fehler melden.
         return new Promise(() => {});
       }
-      if (!res.ok) throw wireToError(res.status, await res.json().catch(() => null));
+      if (!res.ok) {
+        const error = wireToError(res.status, await res.json().catch(() => null));
+        throw Object.assign(error, { status: res.status, retryAfter: res.headers?.get?.('retry-after') ?? null, read: method === 'GET' });
+      }
       if (res.status === 204) return null;
       try {
         return await (blob ? res.blob() : res.json());
       } catch (cause) {
         // Kein JSON trotz 2xx ist ein Serverfehler, alles andere ein Verbindungsabbruch.
-        throw cause instanceof SyntaxError ? wireToError(res.status, null) : networkError(cause);
+        if (cause instanceof SyntaxError) throw Object.assign(wireToError(res.status, null), { status: res.status, read });
+        throw Object.assign(networkError(cause), { read });
       }
     } finally {
       clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
   }
 

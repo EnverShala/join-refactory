@@ -10,7 +10,7 @@ import { validate, showErrors, clearErrors, fromValidationError } from '../../ui
 import { createId, isUuid, PHONE_RE } from '../../data/schema.js';
 import { createOnce } from '../../data/create-once.js';
 import { ConflictError } from '../../data/errors.js';
-import { notify, clearDialogNotice } from '../../ui/notify.js';
+import { notify, clearDialogNotice, appendNoticeText } from '../../ui/notify.js';
 import { guard, isBusy } from '../../ui/busy.js';
 import { reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
@@ -52,6 +52,21 @@ export async function initContacts({ repo, gateway, root }) {
   /** version aus dem letzten Konflikt, nur "erneut anwenden" nutzt sie (D-10). */
   /** @type {number | null} */
   let conflictVersion = null;
+  /** Fremde version, die im offenen Dialog schon gemeldet wurde (D-07). */
+  let reportedVersion = 0;
+  /** Stehender Fremd-Hinweis ohne den Satz zum Verwerfen (noch keine Eingaben). */
+  /** @type {Element | null} */
+  let awaitingHint = null;
+  /** Sperre für fremde Änderungen, setzt die Sync-Schicht (D-05). */
+  let applyGate = () => true;
+  let deferred = false;
+  let applyRound = 0;
+  /** @type {Promise<void>} */
+  let applying = Promise.resolve();
+  let focusMessage = '';
+  /** Hervorgehobene ids mit Ablauf-Timer, übersteht ein Neurendern (D-08). */
+  /** @type {Map<string, ReturnType<typeof setTimeout>>} */
+  const highlights = new Map();
   /** Die Liste wurde bei offenem Dialog neu gerendert: Der Auslöser des Dialogs ist nicht mehr im DOM. */
   let lostTrigger = false;
   const submitBtn = /** @type {HTMLElement} */ (form.querySelector('[type="submit"]'));
@@ -60,7 +75,7 @@ export async function initContacts({ repo, gateway, root }) {
   const phoneFilter = attachInputFilter(/** @type {HTMLInputElement} */ (form.elements.namedItem('phone')), { rule: 'phone', hintKey: 'input.filter.phone' });
 
   const rowFor = (/** @type {string | null} */ id) =>
-    id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${id}"]`)) : null;
+    id ? /** @type {HTMLElement | null} */ (listEl.querySelector(`a.contact-row[data-id="${CSS.escape(id)}"]`)) : null;
 
   async function load() {
     contacts = await repo.contacts.list();
@@ -79,7 +94,7 @@ export async function initContacts({ repo, gateway, root }) {
       for (const c of g.items) {
         const name = h('span', { class: 'contact-name' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
         const a = h('a', {
-          class: 'contact-row', href: `?contact=${c.id}`, 'data-id': c.id, 'aria-controls': 'contact-detail',
+          class: highlights.has(c.id) ? 'contact-row is-remote-changed' : 'contact-row', href: `?contact=${c.id}`, 'data-id': c.id, 'aria-controls': 'contact-detail',
           'aria-current': c.id === selectedId ? 'true' : false,
         },
         h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'data-size': 40, 'aria-hidden': 'true' }, initials(c.name)),
@@ -101,19 +116,19 @@ export async function initContacts({ repo, gateway, root }) {
       detailEl.append(h('p', { class: 'empty-title' }, t('contacts.select')));
       return;
     }
-    const mail = h('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@') }, c.email);
+    const mail = h('a', { href: 'mailto:' + encodeURIComponent(c.email).replace('%40', '@'), 'data-action': 'mail' }, c.email);
     const digits = String(c.phone ?? '').replace(/[^+0-9]/g, '');
-    const tel = digits ? h('a', { href: 'tel:' + digits }, c.phone) : null;
-    const back = h('button', { type: 'button', class: 'btn contact-back', 'data-variant': 'ghost' }, icon('chevron-left'), h('span', {}, t('contacts.back')));
+    const tel = digits ? h('a', { href: 'tel:' + digits, 'data-action': 'tel' }, c.phone) : null;
+    const back = h('button', { type: 'button', class: 'btn contact-back', 'data-variant': 'ghost', 'data-action': 'back' }, icon('chevron-left'), h('span', {}, t('contacts.back')));
     back.addEventListener('click', () => history.back());
-    const title = h('h2', { tabindex: '-1', id: 'contact-detail-title' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
-    const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary' }, icon('pencil'), h('span', {}, t('contacts.edit')));
+    const title = h('h2', { tabindex: '-1', id: 'contact-detail-title', 'data-action': 'title' }, c.name, c.id === selfId ? ` ${t('contacts.you')}` : '');
+    const edit = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary', 'data-action': 'edit' }, icon('pencil'), h('span', {}, t('contacts.edit')));
     edit.addEventListener('click', () => openForm(c, edit));
     const actions = h('div', { class: 'contact-actions' }, edit);
     if (c.id === selfId) {
       actions.append(h('p', { class: 'field-hint' }, t('contacts.selfNote')));
     } else {
-      const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
+      const del = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger', 'data-action': 'delete' }, icon('trash-2'), h('span', {}, t('contacts.delete')));
       del.addEventListener('click', () => remove(c.id));
       actions.append(del);
     }
@@ -186,6 +201,8 @@ export async function initContacts({ repo, gateway, root }) {
     previousPendingId = '';
     pendingBase = 1;
     conflictVersion = null;
+    reportedVersion = 0;
+    awaitingHint = null;
     baseVersion = c?.version;
     lostTrigger = false;
     fillForm(c);
@@ -462,15 +479,150 @@ export async function initContacts({ repo, gateway, root }) {
     renderList();
     applyUrl();
   }
-  repo.addEventListener('change', async (e) => {
-    if (!/** @type {CustomEvent} */ (e).detail?.remote) return;
-    const keep = /** @type {HTMLElement | null} */ (document.activeElement)?.closest?.('a.contact-row')?.getAttribute('data-id');
-    await refresh();
-    if (keep) rowFor(keep)?.focus();
+  /**
+   * Liste und Detail synchron tauschen; Fokus und Scroll bleiben (D-06).
+   * @param {any[]} list @param {string | null} self
+   */
+  function swapContacts(list, self) {
+    const active = /** @type {HTMLElement | null} */ (document.activeElement);
+    const activeRow = active && listEl.contains(active) ? active.closest('a.contact-row') : null;
+    const rowId = activeRow?.getAttribute('data-id') ?? null;
+    const detailKey = active && detailEl.contains(active) ? active.getAttribute('data-action') : null;
+    const order = [...listEl.querySelectorAll('a.contact-row')].map((el) => el.getAttribute('data-id'));
+    const scroll = { x: window.scrollX, y: window.scrollY, list: listEl.scrollTop, detail: detailEl.scrollTop };
+    const exists = (/** @type {string | null} */ id) => list.some((c) => c.id === id);
+    const selectedGone = selectedId !== null && !exists(selectedId);
+    const rowGone = rowId !== null && !exists(rowId);
+    const goneId = rowGone ? rowId : selectedId;
+
+    contacts = list;
+    selfId = self;
+    if (selectedGone) {
+      selectedId = null;
+      history.replaceState(null, '', location.pathname);
+      wrap.dataset.view = 'list';
+    }
+    renderList();
+    renderDetail();
+    // Der Auslöser eines offenen Dialogs ist jetzt nicht mehr im DOM.
+    if (dialog.open) lostTrigger = true;
+    if (selectedGone || rowGone) focusMessage = t('sync.focus.contactGone');
+
+    /** @type {HTMLElement | null} */
+    let target = null;
+    if (rowGone || (detailKey && selectedGone)) {
+      const at = order.indexOf(goneId);
+      const neighbour = [...order.slice(at + 1), ...order.slice(0, Math.max(at, 0)).reverse()].find((id) => exists(id));
+      target = rowFor(neighbour ?? null) ?? $('contact-new');
+    } else if (rowId) target = rowFor(rowId);
+    else if (detailKey) {
+      target = detailEl.querySelector(`[data-action="${CSS.escape(detailKey)}"]`) ?? detailEl.querySelector('h2');
+    }
+    target?.focus({ preventScroll: true });
+    listEl.scrollTop = scroll.list;
+    detailEl.scrollTop = scroll.detail;
+    window.scrollTo(scroll.x, scroll.y);
+  }
+
+  /** Zweiphasig: erst laden, dann Sperre prüfen, dann tauschen. @param {boolean} gated */
+  function applyRemote(gated) {
+    const round = ++applyRound;
+    applying = (async () => {
+      const [list, self] = await Promise.all([repo.contacts.list(), repo.meta.get('selfContactId')]);
+      // Eine neuere Runde hat den frischeren Stand. Ein laufender eigener Schreibvorgang sperrt mit (D-05).
+      if (round !== applyRound) return;
+      deferred = gated && (isBusy(submitBtn) || !applyGate());
+      if (!deferred) swapContacts(list, self ?? null);
+    })();
+    return applying;
+  }
+
+  repo.addEventListener('change', (e) => {
+    const { remote, entity } = /** @type {CustomEvent} */ (e).detail ?? {};
+    // '*': Wiederherstellung aus einem anderen Tab betrifft auch die Kontakte.
+    if (remote && (entity === 'contacts' || entity === '*')) applyRemote(true).catch(reportFailure);
   });
+
+  /** Fremde Änderung am Kontakt im offenen Dialog: nur hinweisen, nie den Inhalt anfassen (D-07). */
+  async function onRemoteChange(/** @type {Event} */ e) {
+    const { entity, ids = [], deleted = [], reset = false } = /** @type {CustomEvent} */ (e).detail ?? {};
+    const id = editingId;
+    if (entity !== 'contacts' || !dialog.open || !id) return;
+    const gone = () => notify(t('server.gone.contact'), { role: 'status' });
+    if (deleted.includes(id)) { gone(); return; }
+    if (!reset && !ids.includes(id)) return;
+    const session = formSession;
+    let current;
+    try {
+      current = await repo.contacts.get(id);
+    } catch (err) {
+      // Andere Fehler zeigt der Verbindungs-Banner, das Speichern prüft die Version ohnehin.
+      if (/** @type {any} */ (err)?.code === 'NOT_FOUND' && session === formSession && dialog.open) gone();
+      return;
+    }
+    if (session !== formSession || !dialog.open) return;
+    if (!(current.version > (baseVersion ?? 0)) || current.version === reportedVersion) return;
+    // Ein stehender Konflikt-Hinweis bietet die Wahl schon an.
+    if (dialog.querySelector('[data-notice="server"][role="alert"]')) return;
+    reportedVersion = current.version;
+    const dirty = JSON.stringify(formFields()) !== snapshot;
+    const notice = notify(t('sync.dialog.changedContact') + (dirty ? ` ${t('sync.dialog.discardHint')}` : ''), {
+      role: 'status',
+      focus: false,
+      actions: [{ label: t('conflict.load'), onSelect: loadCurrent }],
+    });
+    awaitingHint = dirty ? null : notice;
+  }
+  if (repo.remote) repo.addEventListener('remotechange', onRemoteChange);
+
+  // Erste Eingabe nach dem Hinweis: den Verlust nennen, bevor "Stand laden" verwerfen kann.
+  form.addEventListener('input', () => {
+    if (!awaitingHint?.isConnected || JSON.stringify(formFields()) === snapshot) return;
+    appendNoticeText(awaitingHint, t('sync.dialog.discardHint'));
+    awaitingHint = null;
+  });
+
+  /** @param {string[]} ids @param {number} [ms] */
+  function highlightRemote(ids, ms = 2000) {
+    for (const id of ids) {
+      clearTimeout(highlights.get(id));
+      highlights.set(id, setTimeout(() => {
+        highlights.delete(id);
+        rowFor(id)?.classList.remove('is-remote-changed');
+      }, ms));
+      rowFor(id)?.classList.add('is-remote-changed');
+    }
+  }
+
+  /** Einmal abholen; die Sync-Schicht verbindet die Meldung mit ihrer Sammelansage. */
+  function takeFocusMessage() {
+    const message = focusMessage;
+    focusMessage = '';
+    return message;
+  }
+
+  /** Liste und Detail neu laden. Mit gated wartet der Tausch auf die Sperre (Reset). */
+  function reloadAll({ gated = false } = {}) {
+    return applyRemote(gated);
+  }
+
+  /** @param {() => boolean} fn */
+  function setApplyGate(fn) {
+    applyGate = fn;
+  }
+
+  async function retryPending() {
+    if (deferred) await applyRemote(true);
+  }
+
+  /** Ende der laufenden Übernahme; Ladefehler meldet der jeweilige Auslöser. */
+  function settled() {
+    return applying.catch(() => {});
+  }
+
   document.addEventListener('localechange', () => { renderList(); renderDetail(); });
 
   await refresh();
   history.scrollRestoration = 'auto';
-  return { restoreDraft };
+  return { restoreDraft, highlightRemote, takeFocusMessage, reloadAll, setApplyGate, retryPending, settled };
 }

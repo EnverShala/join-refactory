@@ -1,10 +1,8 @@
 // @ts-check
-// ServerAuthGateway: Anmeldung über /api/auth/*. Brücke bis Phase 11: Boarddaten bleiben lokal,
-// der Server-Login schreibt den UUID-Marker und seedet beim ersten Login die lokale Board-DB
-// (der Seed entfällt mit der Server-Datenschicht in Phase 11). Der Sitzungstoken bleibt im HttpOnly-Cookie.
+// ServerAuthGateway: Anmeldung über /api/auth/*. Der Server-Login schreibt nur den UUID-Marker mit
+// mode 'server'; Boarddaten liegen auf dem Server. Der Sitzungstoken bleibt im HttpOnly-Cookie.
 import { AUTH_CODES, AuthError } from './gateway.js';
 import { clearSession, readSession, writeSession } from './session.js';
-import { seedLocalAccount } from './local-gateway.js';
 
 const GUEST_ID = 'guest';
 const KNOWN = new Set(Object.values(AUTH_CODES));
@@ -19,16 +17,19 @@ function errorCode(raw, status) {
 }
 
 /** @param {any} u */
-const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false });
+const toAccount = (u) => ({ id: String(u.id), name: String(u.name), email: String(u.email), isGuest: false, mode: 'server' });
 
 export class ServerAuthGateway {
+  #expired = false;
+
   /**
-   * @param {{ fetchImpl?: typeof fetch, local: any, seed?: (account: any) => Promise<unknown>, session?: { writeSession: typeof writeSession, clearSession: typeof clearSession, readSession: typeof readSession } }} deps
+   * @param {{ fetchImpl?: typeof fetch, local: any, onUnauthenticated?: () => void, session?: { writeSession: typeof writeSession, clearSession: typeof clearSession, readSession: typeof readSession } }} deps
    */
-  constructor({ fetchImpl = globalThis.fetch?.bind(globalThis), local, seed = seedLocalAccount, session = { writeSession, clearSession, readSession } }) {
+  constructor({ fetchImpl = globalThis.fetch?.bind(globalThis), local, onUnauthenticated, session = { writeSession, clearSession, readSession } }) {
     this.fetchImpl = fetchImpl;
     this.local = local;
-    this.seed = seed;
+    /** Sitzungsablauf; auch nachträglich setzbar. Der Handler wechselt die Seite und löscht den Marker selbst. */
+    this.onUnauthenticated = onUnauthenticated;
     this.session = session;
     this.guestName = () => 'Guest';
   }
@@ -45,6 +46,7 @@ export class ServerAuthGateway {
   /**
    * Einziger Request-Pfad. POST/PATCH senden immer JSON (CSRF-Middleware verlangt application/json).
    * @param {string} method @param {string} path @param {unknown} [body]
+   * Mit onUnauthenticated bleibt ein Aufruf bei abgelaufener Sitzung offen (niemand soll einen Fehler melden).
    * @returns {Promise<{ status: number, data: any }>}
    */
   async request(method, path, body) {
@@ -65,8 +67,17 @@ export class ServerAuthGateway {
     if (res.status === 401 && method === 'GET' && path === '/api/auth/me') return { status: 401, data: null };
     if (!res.ok) {
       const code = errorCode(data?.error?.code, res.status);
-      // Sitzung ungültig: nur Marker löschen. Umleitung mit Hinweis und Entwurfserhalt folgt mit AUTH-14 (Phase 11).
-      if (code === AUTH_CODES.UNAUTHENTICATED) this.session.clearSession();
+      if (code === AUTH_CODES.UNAUTHENTICATED) {
+        // Nur der Sitzungsablauf, nicht INVALID_CREDENTIALS. Beim Logout heißt es "bereits abgemeldet".
+        if (this.onUnauthenticated && path !== '/api/auth/logout') {
+          if (!this.#expired) {
+            this.#expired = true;
+            this.onUnauthenticated();
+          }
+          return new Promise(() => {});
+        }
+        this.session.clearSession();
+      }
       const ra = Number(res.headers?.get?.('retry-after'));
       throw new AuthError(code, {
         retryAfter: Number.isFinite(ra) && ra > 0 ? ra : undefined,
@@ -78,11 +89,6 @@ export class ServerAuthGateway {
   /** @param {any} user @param {boolean} remember */
   async #establish(user, remember) {
     const account = toAccount(user);
-    try {
-      await this.seed(account);
-    } catch (cause) {
-      throw new AuthError(AUTH_CODES.STORAGE, { cause });
-    }
     if (!this.session.writeSession({ accountId: account.id, mode: 'server' }, { remember })) throw new AuthError(AUTH_CODES.STORAGE);
     return account;
   }

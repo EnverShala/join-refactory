@@ -32,30 +32,17 @@ async function seedAccountRepo(repo, titles, record) {
 const defaultTitles = () => ['column.default.todo', 'column.default.inProgress', 'column.default.awaitFeedback', 'column.default.done'].map((k) => t(k));
 const browserOpenRepo = (/** @type {string} */ id) => openRepository(id, { channel: false, requestPersistence: false });
 
-/**
- * Lokale Board-DB eines Server-Kontos beim ersten Login anlegen (Brücke bis Phase 11, danach entfällt der Seed).
- * Idempotent: ist selfContactId schon gesetzt, passiert nichts.
- * @param {{ id: string, name: string, email: string }} account
- * @param {{ openRepo?: (id: string) => Promise<any>, titles?: () => string[] }} [deps]
- * @returns {Promise<boolean>} true, wenn gesät wurde
- */
-export async function seedLocalAccount(account, { openRepo = browserOpenRepo, titles = defaultTitles } = {}) {
-  const repo = await openRepo(account.id);
-  try {
-    if (await repo.meta.get('selfContactId')) return false;
-    await seedAccountRepo(repo, titles(), account);
-    return true;
-  } finally {
-    repo.close();
-  }
-}
-
 export class LocalAuthGateway {
+  /** @type {Promise<import('./registry.js').Registry> | null} */
+  #registry = null;
+  #openRegistry;
+
   /**
-   * @param {{ registry: import('./registry.js').Registry, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string, opts?: { onWaiting?: () => void }) => Promise<void> }} deps
+   * Die Registry kommt fertig (`registry`, Tests) oder wird bei Bedarf geöffnet (`openRegistry`).
+   * @param {{ registry?: import('./registry.js').Registry, openRegistry?: () => Promise<import('./registry.js').Registry>, openRepo: (id: string) => Promise<any>, storage?: any, iterations?: number, titles: () => string[], guestName?: () => string, getLocale?: () => string, deleteDb?: (name: string, opts?: { onWaiting?: () => void }) => Promise<void> }} deps
    */
-  constructor({ registry, openRepo, storage, iterations = PBKDF2_ITERATIONS, titles, guestName = () => 'Guest', getLocale: locale = () => 'de', deleteDb }) {
-    this.registry = registry;
+  constructor({ registry, openRegistry, openRepo, storage, iterations = PBKDF2_ITERATIONS, titles, guestName = () => 'Guest', getLocale: locale = () => 'de', deleteDb }) {
+    this.#openRegistry = openRegistry ?? (async () => /** @type {import('./registry.js').Registry} */ (registry));
     this.openRepo = openRepo;
     this.storage = storage;
     this.iterations = iterations;
@@ -63,6 +50,15 @@ export class LocalAuthGateway {
     this.guestName = guestName;
     this.locale = locale;
     this.deleteDb = deleteDb;
+  }
+
+  /** Memoisiert; ein gescheitertes Öffnen darf wiederholt werden. */
+  #reg() {
+    this.#registry ??= this.#openRegistry().catch((e) => {
+      this.#registry = null;
+      throw e;
+    });
+    return this.#registry;
   }
 
   /** @template T @param {() => Promise<T>} fn @returns {Promise<T>} */
@@ -99,9 +95,9 @@ export class LocalAuthGateway {
         createdAt: new Date().toISOString(),
       };
       // Rest eines abgebrochenen Konto-Löschens mit derselben E-Mail zuerst aufräumen (WR-03)
-      const stale = await this.registry.findByEmail(record.emailNorm);
+      const stale = await (await this.#reg()).findByEmail(record.emailNorm);
       if (stale?.deleting) await this.#purge(stale.id);
-      await this.registry.create(record);
+      await (await this.#reg()).create(record);
       try {
         const repo = await this.openRepo(record.id);
         try {
@@ -111,7 +107,7 @@ export class LocalAuthGateway {
         }
       } catch (e) {
         // Kompensation: kein verwaistes Konto ohne Spalten/Self-Kontakt hinterlassen (WR-01)
-        await this.registry.remove(record.id).catch(() => {});
+        await (await this.#reg()).remove(record.id).catch(() => {});
         if (this.deleteDb) await this.deleteDb(dbName(record.id)).catch(() => {});
         throw e;
       }
@@ -124,7 +120,7 @@ export class LocalAuthGateway {
   logIn({ email, password, remember = false }) {
     return this.#guard(async () => {
       const ok = isValidPassword(password);
-      let rec = ok ? await this.registry.findByEmail(normEmail(email)) : undefined;
+      let rec = ok ? await (await this.#reg()).findByEmail(normEmail(email)) : undefined;
       if (rec?.deleting) {
         // abgebrochenes Konto-Löschen abschließen, Konto gilt als nicht vorhanden (WR-03)
         await this.#purge(rec.id).catch(() => {});
@@ -144,7 +140,7 @@ export class LocalAuthGateway {
   /** Löschung eines markierten Kontos abschließen: erst DB, dann Registry. @param {string} id */
   async #purge(id) {
     if (this.deleteDb) await this.deleteDb(dbName(id));
-    await this.registry.remove(id);
+    await (await this.#reg()).remove(id);
   }
 
   async #seedGuest() {
@@ -192,7 +188,7 @@ export class LocalAuthGateway {
     const marker = readSession(this.#stores());
     if (!marker) return null;
     if (marker.accountId === GUEST_ID) return { id: GUEST_ID, name: this.guestName(), email: '', isGuest: true };
-    const rec = await this.#guard(() => this.registry.get(marker.accountId));
+    const rec = await this.#guard(async () => (await this.#reg()).get(marker.accountId));
     if (!rec || rec.deleting) {
       clearSession(this.#stores());
       return null;
@@ -215,14 +211,14 @@ export class LocalAuthGateway {
     if (!marker) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
     if (!this.deleteDb) throw new AuthError(AUTH_CODES.STORAGE);
     const id = marker.accountId;
-    if (id !== GUEST_ID) await this.#guard(() => this.registry.setDeleting(id, true));
+    if (id !== GUEST_ID) await this.#guard(async () => (await this.#reg()).setDeleting(id, true));
     try {
       await this.deleteDb(dbName(id), { onWaiting });
     } catch (cause) {
-      if (id !== GUEST_ID) await this.registry.setDeleting(id, false).catch(() => {});
+      if (id !== GUEST_ID) await (await this.#reg()).setDeleting(id, false).catch(() => {});
       throw new AuthError(AUTH_CODES.STORAGE, { cause });
     }
-    if (id !== GUEST_ID) await this.#guard(() => this.registry.remove(id));
+    if (id !== GUEST_ID) await this.#guard(async () => (await this.#reg()).remove(id));
     clearSession(this.#stores());
     clearBackupPrefs(this.storage ? this.storage.local : globalThis.localStorage, id);
   }
@@ -232,7 +228,7 @@ export class LocalAuthGateway {
     const marker = readSession(this.#stores());
     if (!marker) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
     if (marker.accountId === GUEST_ID) return { id: GUEST_ID, name: this.guestName(), email: '', isGuest: true };
-    const rec = await this.#guard(() => this.registry.rename(marker.accountId, name.trim()));
+    const rec = await this.#guard(async () => (await this.#reg()).rename(marker.accountId, name.trim()));
     if (!rec) throw new AuthError(AUTH_CODES.INVALID_CREDENTIALS);
     return toAccount(rec);
   }
@@ -266,9 +262,8 @@ export function deleteDatabaseWait(name, { timeout = 5000, idb = globalThis.inde
 
 /** Browser-Variante. */
 export async function createAuthGateway() {
-  const registry = await openRegistry();
   return new LocalAuthGateway({
-    registry,
+    openRegistry,
     openRepo: browserOpenRepo,
     getLocale,
     deleteDb: (name, opts) => deleteDatabaseWait(name, opts),

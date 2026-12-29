@@ -5,13 +5,16 @@ import { h } from '../ui/dom.js';
 import { t, plural } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
-import { toast } from '../ui/toast.js';
+import { toast, reattachToastRegion } from '../ui/toast.js';
 import { notify } from '../ui/notify.js';
+import { guard } from '../ui/busy.js';
 import { attachInputFilter } from '../ui/input-filter.js';
 import { isDuplicateColumn } from './label-logic.js';
 import { reportStorageError } from '../app/storage-notice.js';
 
 const NAME_MAX = 40;
+/** @param {any} e Fremde Änderung an der Version, nicht Name oder Nachbar. */
+const isVersionConflict = (e) => e?.code === 'CONFLICT' && (e.reason ?? 'version') === 'version';
 
 /**
  * @param {{ board: HTMLElement, controller: any, repo: any, root?: Document }} ctx
@@ -19,12 +22,19 @@ const NAME_MAX = 40;
 export function initColumns({ board, controller, repo, root = document }) {
   /** @param {string} id */
   const colOf = (id) => controller.getColumns().find((/** @type {any} */ c) => c.id === id);
-  /** @param {any} e Erfüllt nach dem Neuladen, damit der Fokus danach gesetzt werden kann. */
-  async function fail(e) {
+  /** @param {any} e Fehlermeldung ohne Entscheidung; bei offenem Dialog steht sie darin. */
+  function report(e) {
     // Sitzungsablauf meldet die Anmeldung selbst (AUTH-14).
     if (e?.code === 'UNAUTHENTICATED') return;
+    if (!reportStorageError(e)) notify(t('column.error.save'), { role: 'alert' });
+  }
+
+  /** @param {any} e Ohne offenen Dialog: melden und neu laden, erfüllt danach (für den Fokus). */
+  async function fail(e) {
+    if (e?.code === 'UNAUTHENTICATED') return;
     if (e?.code === 'NOT_FOUND') notify(t('server.gone.column'));
-    else if (!reportStorageError(e)) toast(t('column.error.save'));
+    else if (e?.code === 'CONFLICT') notify(t('server.conflict.generic'));
+    else report(e);
     await controller.reload();
   }
 
@@ -54,8 +64,104 @@ export function initColumns({ board, controller, repo, root = document }) {
         h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-dialog-close': '', 'data-keep': '' }, cancelLabel),
         h('button', { type: 'submit', class: 'btn', 'data-variant': apply.danger ? 'danger' : 'primary', 'data-apply': '' }, apply.label)));
     dialog.replaceChildren(form);
+    reattachToastRegion(dialog);
     form.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
     return form;
+  }
+
+  /**
+   * Das Neuladen ersetzt den Auslöser: Landet der Fokus beim Schließen nirgends, auf das Spaltenmenü setzen.
+   * @param {HTMLDialogElement} dialog @param {string} id
+   */
+  function keepFocus(dialog, id) {
+    dialog.addEventListener('close', () => {
+      if (!root.activeElement || root.activeElement === root.body) refocus(id);
+    }, { once: true });
+  }
+
+  /** Die Spalte wurde fremd gelöscht. @param {HTMLDialogElement} dialog @param {string} id */
+  async function columnGone(dialog, id) {
+    dialog.close();
+    await controller.reload();
+    refocus(id);
+    notify(t('server.gone.column'));
+  }
+
+  /**
+   * Umbenennen und WIP: Der Dialog bleibt bis zur Antwort offen, Eingaben und Basisversion bleiben (D-11, D-12).
+   * Nur "erneut anwenden" nutzt die fremde Version.
+   * @param {{ dialog: HTMLDialogElement, form: HTMLElement, input: HTMLInputElement, col: any,
+   *   read: () => (Record<string, any> | null), show: (col: any) => void, done?: (patch: any) => void }} o
+   */
+  function bindSave({ dialog, form, input, col, read, show, done }) {
+    const id = col.id;
+    const ok = /** @type {HTMLButtonElement} */ (form.querySelector('[data-apply]'));
+    let base = col.version;
+    // Der Dialog wird wiederverwendet: Ein spätes Ergebnis darf kein neues Formular treffen.
+    const alive = () => dialog.open && form.isConnected;
+
+    /** @param {number} version */
+    async function save(version) {
+      const patch = read();
+      if (!patch) return;
+      try {
+        await repo.columns.update(id, { version, ...patch });
+        await controller.settled();
+      } catch (error) {
+        const e = /** @type {any} */ (error);
+        if (!alive()) { await fail(e); refocus(id); }
+        else if (e?.code === 'NOT_FOUND') await columnGone(dialog, id);
+        else if (isVersionConflict(e)) conflict(e.currentVersion);
+        else report(e);
+        return;
+      }
+      if (alive()) dialog.close();
+      done?.(patch);
+      refocus(id);
+    }
+
+    /** @param {number | undefined} currentVersion */
+    function reapply(currentVersion) {
+      return guard(ok, async () => {
+        let version = currentVersion;
+        if (version === undefined) {
+          await controller.reload();
+          version = colOf(id)?.version;
+        }
+        if (version === undefined) await columnGone(dialog, id);
+        else await save(version);
+      });
+    }
+
+    async function loadCurrent() {
+      let current;
+      try {
+        current = (await repo.columns.list()).find((/** @type {any} */ c) => c.id === id);
+      } catch (e) { report(e); return; }
+      await controller.reload();
+      if (!alive()) return;
+      if (!current) { await columnGone(dialog, id); return; }
+      base = current.version;
+      show(current);
+      input.focus();
+      notify(t('conflict.loaded'), { role: 'status' });
+    }
+
+    /** @param {number | undefined} currentVersion */
+    function conflict(currentVersion) {
+      notify(t('server.conflict.column'), {
+        title: t('conflict.title'),
+        actions: [
+          { label: t('conflict.reapply'), onSelect: () => reapply(currentVersion) },
+          { label: t('conflict.load'), onSelect: loadCurrent },
+        ],
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      guard(ok, () => save(base));
+    });
   }
 
   /** @param {HTMLInputElement} input @param {HTMLElement} err @param {boolean} bad */
@@ -83,19 +189,18 @@ export function initColumns({ board, controller, repo, root = document }) {
     const form = fill(renameDlg, t('column.rename.title'),
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err)],
       { label: t('column.rename.apply') }, t('quickAdd.close'));
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = input.value.trim();
-      if (invalid(title, id)) { mark(input, err, true); input.focus(); return; }
-      renameDlg.close();
-      try {
-        await repo.columns.update(id, { version: col.version, title });
-        await controller.settled();
-        announce(t('column.announce.renamed', { name: title }));
-      } catch (error) { await fail(error); }
-      refocus(id);
+    bindSave({
+      dialog: renameDlg, form, input, col,
+      read: () => {
+        const title = input.value.trim();
+        if (invalid(title, id)) { mark(input, err, true); input.focus(); return null; }
+        return { title };
+      },
+      show: (current) => { input.value = current.title; mark(input, err, false); },
+      done: ({ title }) => announce(t('column.announce.renamed', { name: title })),
     });
     openDialog(renameDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
+    keepFocus(renameDlg, id);
     input.select();
   }
 
@@ -112,34 +217,52 @@ export function initColumns({ board, controller, repo, root = document }) {
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.wip')), input,
         h('p', { class: 'field-hint', id: `${inputId}-help` }, t('column.wip.help')), err)],
       { label: t('column.wip.apply') }, t('quickAdd.close'));
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const raw = input.value.trim();
-      const n = Number(raw);
-      if (raw !== '' && !(/^\d{1,3}$/.test(raw) && Number.isInteger(n) && n >= 1 && n <= 99)) {
-        mark(input, err, true);
-        input.setAttribute('aria-describedby', `${inputId}-help ${err.id}`);
-        input.focus();
-        return;
-      }
-      wipDlg.close();
-      try {
-        await repo.columns.update(id, { version: col.version, wipLimit: raw === '' ? null : n });
-        await controller.settled();
-      } catch (error) { await fail(error); }
-      refocus(id);
+    bindSave({
+      dialog: wipDlg, form, input, col,
+      read: () => {
+        const raw = input.value.trim();
+        const n = Number(raw);
+        if (raw !== '' && !(/^\d{1,3}$/.test(raw) && Number.isInteger(n) && n >= 1 && n <= 99)) {
+          mark(input, err, true);
+          input.setAttribute('aria-describedby', `${inputId}-help ${err.id}`);
+          input.focus();
+          return null;
+        }
+        return { wipLimit: raw === '' ? null : n };
+      },
+      show: (current) => {
+        input.value = current.wipLimit ? String(current.wipLimit) : '';
+        input.removeAttribute('aria-invalid');
+        input.setAttribute('aria-describedby', `${inputId}-help`);
+      },
     });
     openDialog(wipDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
+    keepFocus(wipDlg, id);
     input.select();
   }
 
+  const focusKeep = () => /** @type {HTMLElement | null} */ (deleteDlg.querySelector('[data-keep]'))?.focus();
+
   /** @param {string} id */
   async function openDelete(id) {
+    const trigger = /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined);
+    if (!(await renderDelete(id))) return;
+    openDialog(deleteDlg, trigger);
+    keepFocus(deleteDlg, id);
+    focusKeep();
+  }
+
+  /**
+   * Füllt den Lösch-Dialog mit frischen Zahlen und Zielspalten.
+   * @param {string} id @param {string} [selected] bisherige Zielwahl
+   * @returns {Promise<boolean>} false, wenn es nichts (mehr) zu löschen gibt
+   */
+  async function renderDelete(id, selected) {
     const col = colOf(id);
-    if (!col) return;
+    if (!col) return false;
     const cols = controller.getColumns();
     const others = cols.filter((/** @type {any} */ c) => c.id !== id);
-    if (!others.length) return;
+    if (!others.length) return false;
     const all = await repo.tasks.list({ columnId: id });
     const active = all.filter((/** @type {any} */ x) => !x.archived).length;
     const archived = all.length - active;
@@ -154,7 +277,8 @@ export function initColumns({ board, controller, repo, root = document }) {
       select = /** @type {HTMLSelectElement} */ (h('select', { id: selId, required: true },
         others.length > 1 ? h('option', { value: '' }, t('column.delete.choose')) : null,
         others.map((/** @type {any} */ c) => h('option', { value: c.id }, c.title))));
-      select.value = others.length > 1 ? '' : others[0].id;
+      const kept = others.some((/** @type {any} */ c) => c.id === selected) ? selected : undefined;
+      select.value = kept ?? (others.length > 1 ? '' : others[0].id);
       body.push(h('div', { class: 'field' }, h('label', { for: selId }, t('column.delete.select')), select));
     }
     const form = fill(deleteDlg, t('column.delete.title', { name: col.title }), body,
@@ -166,23 +290,56 @@ export function initColumns({ board, controller, repo, root = document }) {
       sel.addEventListener('change', sync);
       sync();
     }
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
       const target = select?.value || undefined;
       if (all.length && !target) return;
-      deleteDlg.close();
-      const targetCol = target ? colOf(target) : null;
-      try {
-        await repo.columns.delete(id, { version: col.version, moveTasksTo: target });
-        await controller.settled();
-        toast(all.length
-          ? plural('column.toast.deleted', all.length, { name: col.title, target: targetCol?.title ?? '' })
-          : t('column.toast.deletedEmpty', { name: col.title }));
-      } catch (error) { await fail(error); }
-      refocus(target ?? controller.getColumns()[0]?.id);
+      guard(apply, () => removeColumn(form, col, all.length, target));
     });
-    openDialog(deleteDlg, /** @type {HTMLElement} */ (board.querySelector(`[data-column-menu="${id}"]`) ?? undefined));
-    /** @type {HTMLElement | null} */ (form.querySelector('[data-keep]'))?.focus();
+    return true;
+  }
+
+  /** @param {HTMLElement} form @param {any} col @param {number} count @param {string} [target] */
+  async function removeColumn(form, col, count, target) {
+    const id = col.id;
+    const alive = () => deleteDlg.open && form.isConnected;
+    const targetCol = target ? colOf(target) : null;
+    try {
+      await repo.columns.delete(id, { version: col.version, moveTasksTo: target });
+      await controller.settled();
+    } catch (error) {
+      if (alive()) await deleteFailed(error, id, target);
+      else { await fail(error); refocus(id); }
+      return;
+    }
+    if (alive()) deleteDlg.close();
+    toast(count
+      ? plural('column.toast.deleted', count, { name: col.title, target: targetCol?.title ?? '' })
+      : t('column.toast.deletedEmpty', { name: col.title }));
+    refocus(target ?? controller.getColumns()[0]?.id);
+  }
+
+  /** Lösch-Konflikt (UI-SPEC 7c). @param {any} e @param {string} id @param {string} [target] */
+  async function deleteFailed(e, id, target) {
+    if (e?.code !== 'NOT_FOUND' && e?.code !== 'CONFLICT') { report(e); return; }
+    await controller.reload();
+    if (!deleteDlg.open) return;
+    // NOT_FOUND kann auch die Zielspalte betreffen: dann bleibt der Dialog mit neuen Zielen offen.
+    if (!colOf(id)) { await columnGone(deleteDlg, id); return; }
+    if (!(await renderDelete(id, target))) {
+      deleteDlg.close();
+      refocus(id);
+      notify(t('server.conflict.generic'));
+      return;
+    }
+    notify(t('server.delete.columnConflict'), { role: 'alert', focus: false });
+    focusKeep();
+  }
+
+  /** Aktionen ohne Dialog: das Spaltenmenü ist bis zur Antwort gesperrt (D-13). @param {string} id @param {() => Promise<void>} fn */
+  function guarded(id, fn) {
+    const button = board.querySelector(`[data-column-menu="${id}"]`);
+    return button ? guard(button, fn) : fn();
   }
 
   /** @param {string} id @param {'left' | 'right'} dir */
@@ -229,21 +386,18 @@ export function initColumns({ board, controller, repo, root = document }) {
     const form = h('form', { class: 'column-add-form', novalidate: true },
       h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err),
       h('button', { type: 'submit', class: 'btn', 'data-variant': 'primary' }, t('column.create')));
-    let busy = false;
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (busy) return;
+    const submit = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
+    const create = async () => {
       const title = input.value.trim();
       if (invalid(title)) { mark(input, err, true); input.focus(); return; }
-      busy = true;
       try {
         const created = await repo.columns.create({ title });
         await controller.settled();
         /** @type {HTMLElement | null} */ (board.querySelector(`section.column[data-column-id="${created.id}"] h2`))?.focus();
         announce(t('column.announce.created', { name: title }));
       } catch (error) { await fail(error); }
-      busy = false;
-    });
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); guard(submit, create); });
     form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeAdd(); } });
     slot.replaceChildren(form);
     btn.setAttribute('aria-expanded', 'true');
@@ -261,8 +415,8 @@ export function initColumns({ board, controller, repo, root = document }) {
     /** @type {HTMLElement | null} */ (item.closest('.menu[popover]'))?.hidePopover();
     if (action === 'rename') openRename(id);
     else if (action === 'wip') openWip(id);
-    else if (action === 'done') toggleDone(id);
-    else if (action === 'left' || action === 'right') move(id, action);
+    else if (action === 'done') guarded(id, () => toggleDone(id));
+    else if (action === 'left' || action === 'right') guarded(id, () => move(id, action));
     else if (action === 'delete') openDelete(id).catch(fail);
   });
 

@@ -103,7 +103,8 @@ describe('formatLastUpdated', () => {
 
 /** Sync mit Fake-Seite; zählt jeden Ladevorgang: reloadAll plus die Reaktionen des Board-Listeners. */
 async function boardSync(t) {
-  globalThis.document ??= { getElementById: () => null };
+  // Ansagen suchen seit 14-11 einen offenen modalen Dialog (querySelectorAll).
+  globalThis.document ??= { getElementById: () => null, querySelectorAll: () => [] };
   const calls = [];
   const repo = Object.assign(new EventTarget(), {
     // Wie fetch: Ein Abbruch lässt den Abruf scheitern.

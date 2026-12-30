@@ -63,3 +63,44 @@ test('guard: Textfeld als Sperrobjekt bekommt kein aria-busy/aria-disabled (WR-0
   assert.equal(submit.getAttribute('aria-disabled'), 'true');
   await done;
 });
+
+function fakeControl(localName, type) {
+  const el = Object.assign(fakeButton(), { localName, type });
+  const listeners = new Map();
+  el.addEventListener = (name, fn) => listeners.set(name, fn);
+  el.removeEventListener = (name, fn) => { if (listeners.get(name) === fn) listeners.delete(name); };
+  el.listeners = listeners;
+  el.fire = (name, props = {}) => {
+    const event = { ...props, prevented: false, preventDefault() { this.prevented = true; } };
+    listeners.get(name)?.(event);
+    return event.prevented;
+  };
+  return el;
+}
+
+for (const type of ['checkbox', 'radio']) {
+  test(`guard: ${type} bekommt ARIA-Sperre statt disabled, Klick und Leertaste bleiben wirkungslos (IN-13)`, async () => {
+    const box = fakeControl('input', type);
+    let release = () => {};
+    const run = guard(box, () => new Promise((resolve) => { release = resolve; }));
+    assert.equal(box.getAttribute('aria-disabled'), 'true');
+    assert.equal(box.getAttribute('aria-busy'), 'true');
+    assert.equal('disabled' in box, false);
+    assert.equal(box.fire('click'), true);
+    assert.equal(box.fire('keydown', { key: ' ' }), true);
+    assert.equal(box.fire('keydown', { key: 'Tab' }), false);
+    release();
+    await run;
+    assert.equal(box.attrs.size, 0);
+    assert.equal(box.listeners.size, 0);
+  });
+}
+
+test('guard: Button erhält ARIA-Sperre ohne Ereignisabfang', async () => {
+  const btn = fakeControl('button', 'button');
+  const run = guard(btn, async () => {});
+  assert.equal(btn.getAttribute('aria-disabled'), 'true');
+  assert.equal(btn.listeners.size, 0);
+  await run;
+  assert.equal(btn.attrs.size, 0);
+});

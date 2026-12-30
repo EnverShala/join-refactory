@@ -1,5 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Weitere Engines nur auf Anforderung; je Lauf genau eine (--project), alle teilen sich sonst eine Server-DB.
+const projects = [{ name: 'edge', use: { ...devices['Desktop Chrome'], channel: 'msedge' } }];
+if (process.env.ALL_BROWSERS === '1') {
+  projects.push(
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  );
+}
+
 // Server-E2E (braucht Docker-Test-DB): npm run db:test:up && npm run test:e2e:server
 export default defineConfig({
   testDir: 'test/e2e-server',
@@ -16,5 +25,5 @@ export default defineConfig({
     timeout: 30000,
   },
   use: { baseURL: 'http://127.0.0.1:4174' },
-  projects: [{ name: 'edge', use: { ...devices['Desktop Chrome'], channel: 'msedge' } }],
+  projects,
 });

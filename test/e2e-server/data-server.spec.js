@@ -176,7 +176,9 @@ test('Import: Vorschau, Bestätigen, Meldung; das Team sieht die Daten', async (
   await expect(preview).toContainText(de['data.server.preview.self']);
   await expect(preview).toContainText(de['data.server.preview.sameEmail.one']);
   await expect(preview).toContainText(de['data.server.preview.estimate']);
-  await confirmButton(page).click();
+  // Tastatur, weil WebKit Knöpfe beim Mausklick nicht fokussiert. press() wartet nicht auf „aktiv“.
+  await expect(confirmButton(page)).toBeEnabled();
+  await confirmButton(page).press('Enter');
 
   await expect(dialog(page)).toBeHidden();
   await expect(importButton(page)).toBeFocused();
@@ -339,7 +341,9 @@ test('Anmeldung nach dem Gast-Modus bietet keinen Upload an', async ({ browser }
   await context.close();
 });
 
-test('Rückweg: Server-Export lässt sich im Gast-Board per Ersetzen einspielen', async ({ browser }) => {
+test('Rückweg: Server-Export lässt sich im Gast-Board per Ersetzen einspielen', async ({ browser, browserName }) => {
+  // Wie repository-idb.spec.js: Der Gast-Import schreibt den Anhang als Blob nach IndexedDB.
+  test.skip(browserName === 'webkit', 'Playwright-WebKit (Windows-Build, kein echtes Safari) kann keine Blobs in IndexedDB ablegen');
   const exported = (await parseExport(readFileSync(exportPath, 'utf8'))).data;
   const context = await newContext(browser);
   const page = await context.newPage();

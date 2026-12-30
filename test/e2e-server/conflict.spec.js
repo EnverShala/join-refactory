@@ -517,6 +517,9 @@ test('Busy: während des Speicherns sind weitere Aktivierungen wirkungslos', asy
   expect(patches).toBe(1);
 });
 
+/** Toast nach abgelöstem oder geschlossenem Dialog: nennt die Aufgabe (12-IN-09). */
+const savedLate = (title) => de['task.savedLate'].replace('{title}', title);
+
 /** Hält das PATCH einer Aufgabe an, bis release() kommt (CR-01). */
 async function holdPatch(id) {
   let release;
@@ -553,7 +556,7 @@ test('CR-01: spätes Speicherergebnis öffnet den verworfenen Dialog nicht wiede
   const task = await createTask(`Spät A ${RUN}`);
   const held = await saveThenDiscard(task.id, `Spät A neu ${RUN}`);
   expect((await held.release()).status()).toBe(200);
-  await expect(b.page.locator('#toasts')).toContainText(de['task.saved']);
+  await expect(b.page.locator('#toasts')).toContainText(savedLate(`Spät A neu ${RUN}`));
   await expect(taskDialog()).toBeHidden();
   expect(new URL(b.page.url()).searchParams.has('task')).toBe(false);
   expect((await get(`/api/tasks/${task.id}`)).title).toBe(`Spät A neu ${RUN}`);
@@ -571,7 +574,7 @@ test('CR-01: spätes Speicherergebnis überschreibt den Dialog einer anderen Auf
   await taskDialog().locator('#title').fill(`B Eingabe ${RUN}`);
 
   expect((await held.release()).status()).toBe(200);
-  await expect(taskDialog().locator('.toast-region')).toContainText(de['task.saved']);
+  await expect(taskDialog().locator('.toast-region')).toContainText(savedLate(`Spät A neu ${RUN}`));
   // Bs Formular, Eingaben und Fokus bleiben; kein Hinweis aus der alten Sitzung.
   await expect(taskDialog()).toHaveAttribute('data-mode', 'edit');
   await expect(taskDialog().locator('#title')).toHaveValue(`B Eingabe ${RUN}`);
@@ -604,7 +607,7 @@ test('WR-01: spätes Speicherergebnis nach "Verwerfen" landet in der Ansicht der
 
   expect((await held.release()).status()).toBe(200);
   await expect(taskDialog().locator('#task-dialog-title')).toHaveText(`Bleibt neu ${RUN}`);
-  await expect(taskDialog().locator('.toast-region')).toContainText(de['task.saved']);
+  await expect(taskDialog().locator('.toast-region')).toContainText(savedLate(`Bleibt neu ${RUN}`));
   await expect(edit).toBeFocused();
 
   await edit.click();

@@ -2,7 +2,7 @@
 // "Nichts springt" (SYNC-05): Fremde Änderungen warten auf Drag, Dialog und Eingaben; Fokus und Scroll bleiben.
 import { test, expect } from '@playwright/test';
 import de from '../../src/i18n/de.js';
-import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll } from './helpers.js';
+import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll, pollRounds } from './helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -72,8 +72,7 @@ test('Tippen im Quick-Add: Eingabe und Fokus bleiben, die Karte kommt nach dem V
   const input = b.page.locator(`#quick-${columns[0]}`);
   await input.pressSequentially('Halb getippt');
   const task = await createTask(`Beim Tippen ${RUN}`);
-  await triggerPoll(b.page);
-  await b.page.waitForTimeout(1000);
+  await pollRounds(b.page);
   await expect(input).toHaveValue('Halb getippt');
   await expect(input).toBeFocused();
   await expect(card(task.id)).toHaveCount(0);
@@ -87,8 +86,7 @@ test('offener Dialog: das Board dahinter bleibt, nach dem Schließen kommt die K
   await link(own.id).click();
   await expect(b.page.locator('#task-dialog')).toBeVisible();
   const task = await createTask(`Hinter dem Dialog ${RUN}`);
-  await triggerPoll(b.page);
-  await b.page.waitForTimeout(1000);
+  await pollRounds(b.page);
   await expect(card(task.id)).toHaveCount(0);
   await b.page.locator('#task-dialog [data-action="close-task"]').click();
   await expect(card(task.id)).toHaveCount(1);
@@ -102,8 +100,7 @@ test('Tastatur-Drag: keine Neuzeichnung, nach dem Ablegen übernommen', async ()
   await grab(held.id);
   const node = await card(other.id).elementHandle();
   await rename(other, `Daneben neu ${RUN}`);
-  await triggerPoll(b.page);
-  await b.page.waitForTimeout(1000);
+  await pollRounds(b.page);
   expect(await node.evaluate((el) => el.isConnected)).toBe(true);
   await expect(link(other.id)).toHaveText(`Daneben ${RUN}`);
   await b.page.keyboard.press('Space');
@@ -120,11 +117,14 @@ test('verzögerte Antwort: ein während des Ladens begonnener Drag verhindert de
   });
   await rename(other, `Langsam neu ${RUN}`);
   const loading = b.page.waitForRequest((r) => /\/api\/tasks(\?|$)/.test(r.url()));
+  const loaded = b.page.waitForResponse((r) => /\/api\/tasks(\?|$)/.test(r.url()));
   await triggerPoll(b.page);
   await loading;
   await grab(held.id);
   const node = await card(other.id).elementHandle();
-  await b.page.waitForTimeout(2500);
+  // Erst die verzögerte Antwort, dann weitere Runden: Die Seite hatte Gelegenheit zu tauschen.
+  await (await loaded).finished();
+  await pollRounds(b.page);
   expect(await node.evaluate((el) => el.isConnected)).toBe(true);
   await expect(link(other.id)).toHaveText(`Langsam ${RUN}`);
   await b.page.keyboard.press('Space');

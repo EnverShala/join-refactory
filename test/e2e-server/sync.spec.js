@@ -2,7 +2,7 @@
 // Zwei Nutzer, ein Board (SYNC-04, SYNC-06): B sieht die Änderungen von A ohne Neuladen.
 import { test, expect } from '@playwright/test';
 import de from '../../src/i18n/de.js';
-import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll, setHidden, countRequests } from './helpers.js';
+import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll, setHidden, countRequests, pollRounds, waitTakts, flushAnnouncements } from './helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -57,7 +57,9 @@ test('neue Aufgabe erscheint ohne Neuladen, kurz hervorgehoben und genau einmal 
   await expect(card(task.id)).not.toHaveClass(/is-remote-changed/, { timeout: 3000 });
   const summaries = () => b.page.evaluate((prefix) => window.__said.filter((s) => s.startsWith(prefix)), de['sync.announce.board.other'].split('{n}')[0]);
   await expect.poll(summaries).toHaveLength(1);
-  await b.page.waitForTimeout(1500);
+  // Weitere Runden und eine Marke am Ende der Warteschlange: Eine zweite Sammelansage käme davor.
+  await pollRounds(b.page);
+  await flushAnnouncements(b.page);
   expect(await summaries()).toHaveLength(1);
 });
 
@@ -65,7 +67,7 @@ test('verborgener Tab: keine Abrufe, bei Rückkehr sofort einer (setHidden)', as
   await open('/board');
   await setHidden(b.page, true);
   const count = countRequests(b.page, FEED);
-  await b.page.waitForTimeout(7000);
+  await waitTakts(a.page);
   expect(count()).toBe(0);
   await setHidden(b.page, false);
   await expect.poll(count, { timeout: 1000 }).toBe(1);
@@ -84,7 +86,7 @@ test('verborgener Tab beim Laden: nur der Start-Cursor, kein Takt, bis der Tab s
   const polls = countRequests(page, POLL);
   await page.goto('/board');
   await booted(page);
-  await page.waitForTimeout(7000);
+  await waitTakts(a.page);
   expect(polls()).toBe(0);
   expect(all()).toBe(1);
   await setHidden(page, false);
@@ -128,6 +130,6 @@ test('Einstellungen (/settings) fragen den Feed nicht ab', async () => {
   const count = countRequests(b.page, FEED);
   await open('/settings');
   await triggerPoll(b.page);
-  await b.page.waitForTimeout(7000);
+  await waitTakts(a.page);
   expect(count()).toBe(0);
 });

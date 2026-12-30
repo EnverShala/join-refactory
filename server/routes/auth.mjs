@@ -221,8 +221,11 @@ export function registerAuthRoutes(app, deps) {
     const { id } = c.get('user');
     const name = body.name.trim();
     const [me] = await sql`select contact_id from users where id = ${id}`;
+    // Das Konto kann seit der Sitzungsprüfung gelöscht worden sein (13-IN-02)
+    if (!me) return apiError(c, 401, 'UNAUTHENTICATED');
     let row = me.contact_id ? await renameOwnContact(c, deps, id, me.contact_id, name) : null;
     row ??= (await sql`update users set name = ${name} where id = ${id} returning id, name, email, contact_id`)[0];
+    if (!row) return apiError(c, 401, 'UNAUTHENTICATED');
     return c.json({ user: toUser(row) });
   });
 

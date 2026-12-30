@@ -58,6 +58,46 @@ test('unbekannter Fehler: 500 INTERNAL ohne Details', async () => {
   assert.ok(!r.text.includes('geheim'));
 });
 
+/** Führt fn aus und sammelt jede console.error-Zeile. @param {() => Promise<any>} fn */
+async function captureErrors(fn) {
+  const original = console.error;
+  const lines = [];
+  console.error = (...args) => { lines.push(args.map(String).join(' ')); };
+  try {
+    await fn();
+  } finally {
+    console.error = original;
+  }
+  return lines;
+}
+
+const secretError = () => Object.assign(new Error('geheim a@example.org pw123'), { code: 'EBOOM' });
+
+test('500: genau eine Logzeile aus Methode, Routenmuster, name und code (D-14)', async () => {
+  const app = new Hono();
+  app.onError(onError);
+  app.get('/api/x/:id', () => { throw secretError(); });
+  app.use('/api/y/*', () => { throw secretError(); });
+  app.get('/api/y/:id', (c) => c.json({}));
+  const lines = await captureErrors(async () => {
+    assert.equal((await app.request(`/api/x/${ID}?mail=a@example.org`)).status, 500);
+    // Wirft eine Middleware, steht trotzdem das Muster der Route in der Zeile
+    assert.equal((await app.request(`/api/y/${ID}`)).status, 500);
+  });
+  assert.deepEqual(lines, ['500 GET /api/x/:id Error EBOOM', '500 GET /api/y/:id Error EBOOM']);
+  for (const leak of ['geheim', 'a@example.org', 'pw123', ID]) assert.ok(!lines.join('\n').includes(leak), leak);
+});
+
+test('500 ohne code: nur name; 4xx und 503 erzeugen keine Zeile', async () => {
+  const lines = await captureErrors(async () => {
+    assert.equal((await answer(new NotFoundError('tasks', ID))).status, 404);
+    assert.equal((await answer(new ValidationError([{ field: 'title', code: 'required' }]))).status, 422);
+    assert.equal((await answer(pgError('57P01'))).status, 503);
+    assert.equal((await answer(new TypeError('geheim'))).status, 500);
+  });
+  assert.deepEqual(lines, ['500 GET /x TypeError']);
+});
+
 test('HTTPException aus readJson bleibt 400 INVALID_JSON', async () => {
   const app = new Hono();
   app.onError(onError);

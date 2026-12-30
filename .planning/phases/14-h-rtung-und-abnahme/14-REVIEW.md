@@ -1,8 +1,9 @@
 ---
 phase: 14-h-rtung-und-abnahme
-reviewed: 2026-12-30T12:00:00Z
+reviewed: 2026-12-30T14:00:00Z
 depth: standard
-files_reviewed: 105
+iteration: 2
+files_reviewed: 106
 files_reviewed_list:
   - .env.example
   - accessibility.de.html
@@ -18,6 +19,7 @@ files_reviewed_list:
   - server/main.mjs
   - server/middleware/errors.mjs
   - server/migrations/0010_hardening.sql
+  - server/migrations/0011_account_name_sync.sql
   - server/routes/auth.mjs
   - server/routes/changes.mjs
   - server/routes/entities.mjs
@@ -111,101 +113,65 @@ files_reviewed_list:
   - tools/e2e-server.mjs
 findings:
   critical: 0
-  warning: 3
-  info: 5
-  total: 8
+  warning: 0
+  info: 4
+  total: 4
 status: issues_found
 ---
 
-# Phase 14: Code-Review-Bericht
+# Phase 14: Code-Review-Bericht (Iteration 2)
 
-**Geprüft:** 2026-12-30T12:00:00Z
+**Geprüft:** 2026-12-30T14:00:00Z
 **Tiefe:** standard
-**Geprüfte Dateien:** 105
-**Status:** issues_found
+**Geprüfte Dateien:** 106
+**Status:** issues_found (nur Info)
 
 ## Zusammenfassung
 
-Geprüft wurde der in Phase 14 geänderte Code (`git diff be3c715..HEAD`), vorrangig Produktivcode: Server (Aufräumjob `purge.mjs`, Boden des Änderungsprotokolls, Migration 0010, Sammel-Insert beim Import, Undo-Grenze für Anhänge, 500er-Log), Client (Kontakt-Konflikte in `save-conflict.js`, Import-Dialog mit Sprachwechsel, Sync-Status, Öffnungs-Token im Task-Dialog, Announcer im Dialog, `busy.js` für Checkboxen), CSS, Rechtstexte und die Betriebsdoku. Testcode wurde nur auf Zuverlässigkeit überflogen.
+Geprüft wurde erneut der gesamte Phasenumfang (`git diff be3c715..HEAD`). Schwerpunkt waren die drei Fix-Commits aus Iteration 1 (90ae55e, 88c40d5, ff6e114). Danach folgte ein zweiter Durchgang über den übrigen Produktivcode: Server-Routen, PgEngine-Sammel-Insert, Aufräumjob, 500er-Log, Kontakt-Konflikte, Import-Dialog, Sync und Sync-Status, Task-Dialog mit Öffnungs-Token, Announcer, `busy.js`, Rechtstexte und Hosting-Doku. Testcode habe ich nur auf Zuverlässigkeit überflogen. Server und Tests wurden nicht gestartet.
 
-Insgesamt ist die Härtung sauber umgesetzt. Die Pfade für Rollback (Undo-Grenze nach dem Schreiben unter dem Lock, Import in einer Tx), das Routenmuster statt der URL im 500er-Log und die Bindung später Ergebnisse an die Sitzung (`openSeq`, `isCurrent`) sind schlüssig. Ein Blocker wurde nicht gefunden. Die Warnungen betreffen eine zu grobe Reset-Bedingung im Feed (Lücken in `bigserial`), eine Lücke zwischen `users.name` und dem Kontaktnamen nach Migration 0010 und einen unvollständigen Fix von 13-IN-11 im lokalen Kontomodus. Die in D-25 akzeptierten Punkte (11-IN-06, 12-IN-05, 13-IN-12) sind nicht gemeldet.
+**Bewertung der Fixes:**
 
-## Warnungen
+- **WR-01 (Feed-Reset am Boden), korrekt.** `server/routes/changes.mjs:53-58` liest `floor` aus `change_log_floor` und setzt nur noch bei `since > cursor || since < floor` zurück. Gelöscht wird ausschließlich in `purgeChangeLog` (`server/db/purge.mjs:32-33`). Dort passiert das in derselben Tx wie `update change_log_floor set seq = greatest(seq, maxSeq)`. Einen anderen Pfad, der `change_log` löscht, gibt es nicht (geprüft per Grep über `server/`). Damit ist der Boden ein genaues Kriterium: Einem Client mit `since >= floor` fehlt keine Zeile, einem mit `since < floor` schon. Die Tabelle hat per Constraint genau eine Zeile (`0010_hardening.sql:39-43`), deshalb wird `floor` nie `null`. Der Snapshot-Cursor (`entities.mjs:122`) nutzt denselben Boden. Der Kommentar in `purge.mjs:20-22` ist korrigiert. Die neuen Tests decken eine Lücke in einer frischen DB und eine Lücke nach dem Aufräumen ab, jeweils mit Cursor auf dem Boden und darunter.
+- **WR-02 (Migration 0011), korrekt.** Die neue Migration statt einer Änderung an 0010 ist richtig, weil der Runner Prüfsummen vergleicht. Das Update in `0011_account_name_sync.sql:9-14` hält den Check `char_length(name) between 1 and 60` aus `0005_auth.sql:7` ein. Für Konten, deren Namen ohnehin übereinstimmen, ist es wirkungslos, und bei einem zweiten Lauf ist es idempotent. Dass es jede Abweichung zwischen Konto und verknüpftem Kontakt angleicht und nicht nur die Kürzungen aus 0010, entspricht der Invariante D-05.
+- **WR-03 (lokaler Kontomodus), korrekt.** `src/app/contacts/controller.js:348-352` übernimmt `renamed.name` in dasselbe `account`-Objekt, das `renderShell` hält (`boot-page.js:146`, `pages/contacts.js:12`), und löst `accountchange` aus (`shell.js:53`). Für Gäste liefert `renameCurrent` den Gastnamen. Die Kopfzeile zeigt dort wegen `isGuest` ohnehin „Gast“, eine Regression gibt es also nicht.
 
-### WR-01: Unnötiger Feed-Reset bei Lücken in `change_log.seq`, Kommentar in `purge.mjs` stimmt nicht
-
-**Datei:** `server/routes/changes.mjs:50-55`, `server/db/purge.mjs:19-21`
-**Problem:** `seq` ist `bigserial` (0002_entities.sql:77). Jede zurückgerollte Schreib-Tx verbraucht Sequenzwerte, nachdem der AFTER-Trigger schon eingefügt hat. Solche Rollbacks kommen im Normalbetrieb oft vor, etwa durch `ConflictError` in `syncLinkedAccount`, `too_many` in `restoreWithUndo` (entities.mjs:107) oder eine Validierung im Import nach `insertRows`. Die Reset-Bedingung `since < first - 1` mit `first = coalesce(min(seq), floor + 1)` setzt voraus, dass oberhalb des Bodens keine Lücke liegt. Das behauptet auch der Kommentar in purge.mjs:20 („oberhalb des Bodens entsteht keine Lücke“). Wenn die Sequenzwerte direkt nach `floor` zurückgerollt wurden, ist `min(seq) > floor + 1`. Ein Client, dessen Cursor genau auf `floor` steht, bekommt dann einen Reset, obwohl ihm nichts fehlt. Das Gleiche passiert vor dem ersten Aufräumen in einer frischen DB, wenn die erste Schreib-Tx scheitert (`min = 2`, Cursor `0`). Daten gehen dabei nicht verloren, aber es folgt ein unnötiges volles Neuladen mit Ansage und Hervorhebung.
-**Lösung:** Gelöscht wird nur `seq <= floor`, deshalb ist der Boden selbst das genaue Kriterium:
-```js
-const [{ cursor, floor }] = await tx`select coalesce(max(seq), (select seq from change_log_floor))::int as cursor,
-  (select seq from change_log_floor)::int as floor from change_log`;
-if (since === null) return { cursor, changes: [] };
-if (since > cursor || since < floor) return reset;
-```
-Außerdem den Kommentar in `purge.mjs` korrigieren: Oberhalb des Bodens können Lücken durch Rollbacks entstehen. Der Boden ist trotzdem genau.
-
-### WR-02: Migration 0010 kürzt verknüpfte Kontakte, ohne `users.name` mitzuziehen
-
-**Datei:** `server/migrations/0010_hardening.sql:32-36`
-**Problem:** Die Kontogrenze von 60 Zeichen zählt Codepoints (`pwLen = [...s].length`, src/app/auth/password.js:10, geprüft in entities.mjs:148). Ein Kontoname mit 41 bis 60 Zeichen außerhalb der BMP (z. B. Emoji) ist gültig, belegt aber mehr als 80 UTF-16-Einheiten. Die Migration kürzt den verknüpften Kontakt, `users.name` bleibt aber ungekürzt. Damit ist die Invariante aus D-05 verletzt, nach der der Kontaktname in `users.name` gespiegelt wird. Kopfzeile und Benutzermenü zeigen dann den langen Namen, die Kontaktliste den gekürzten. Das bleibt so, bis jemand den Kontakt mit Namen erneut speichert, und nach 13-IN-08 wird ein PATCH ohne `name` nicht mehr gespiegelt.
-**Lösung:** In derselben Migration verknüpfte Konten nachziehen, z. B. direkt nach dem Update:
-```sql
-update users u set name = c.name
-  from contacts c
- where u.contact_id = c.id and u.name <> c.name;
-```
-Alternativ verknüpfte Kontakte von der Kürzung ausnehmen (`and id not in (select contact_id from users where contact_id is not null)`), weil deren Name ohnehin durch die strengere Kontogrenze gedeckt ist.
-
-### WR-03: 13-IN-11 nur im Servermodus behoben, im lokalen Kontomodus bleibt die Kopfzeile veraltet
-
-**Datei:** `src/app/contacts/controller.js:344-351`
-**Problem:** Im Servermodus setzt der Controller nach dem Umbenennen des eigenen Kontakts `account.name` und löst `accountchange` aus (shell.js:53). Im lokalen Kontomodus (`account.mode !== 'server'`) wird `gateway.renameCurrent()` aufgerufen. Das zurückgegebene Konto wird aber verworfen, und es gibt weder `account.name = …` noch `accountchange`. Kopfzeile, Avatar-Initialen und Benutzermenü zeigen also bis zum Neuladen den alten Namen. Der Defekt aus 13-IN-11 besteht in diesem Modus weiter.
-**Lösung:**
-```js
-if (self && account?.mode !== 'server') {
-  try {
-    const renamed = await gateway.renameCurrent(saved.name);
-    account.name = renamed.name;
-    document.dispatchEvent(new Event('accountchange'));
-  } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
-} else if (self) { … }
-```
+**Zweiter Durchgang:** Neue Blocker oder Warnungen habe ich nicht gefunden. Von den Info-Befunden aus Iteration 1 gelten IN-01, IN-02 und IN-04 unverändert. IN-05 gilt in eingeschränkter Form und ist unten neu formuliert. **IN-03 entfällt.** `frame()` im Task-Dialog ruft `reattachToastRegion` auf (`src/task/dialog.js:98`), und das legt die Dialog-Region jetzt unbedingt an (`src/ui/toast.js:126`). Beim Öffnen eines modalen Dialogs legt sie der MutationObserver an (`toast.js:135-141` über `ensureRegion`, Zeile 115). Der in IN-03 beschriebene Fall, dass eine Region erst beim `announce()` entsteht, kommt damit praktisch nicht mehr vor. Die in D-25 akzeptierten Punkte (11-IN-06, 12-IN-05, 13-IN-12) sind nicht gemeldet.
 
 ## Info
 
 ### IN-01: `exceedsImportLimits` meldet jeden Parse-Fehler als „zu groß“
 
-**Datei:** `src/data/export.js:139-145`, `src/app/export-download.js:58-59`
-**Problem:** Der Probelauf fängt mit `catch {}` alle Fehler ab, auch `ImportError('invalid')` für einzelne Datensätze und echte Programmfehler (TypeError). In allen diesen Fällen erscheint der Toast `data.export.readyTooLarge` („überschreitet die Grenzen … zum Beispiel 50 MB“). Das ist irreführend, wenn tatsächlich ein Altdatensatz die Validierung nicht besteht.
-**Lösung:** Nur `ImportError` als „nicht wieder einlesbar“ werten, andere Fehler weiterwerfen oder loggen. Für `invalid` gegebenenfalls einen eigenen Text verwenden.
+**Datei:** `src/data/export.js:137-145`, `src/app/export-download.js:58-59`
+**Problem:** Der Probelauf fängt mit `catch {}` alle Fehler ab. Dazu gehören `ImportError('invalid')` für einzelne Datensätze und echte Programmfehler wie ein TypeError. In allen diesen Fällen erscheint der Toast `data.export.readyTooLarge`, der von überschrittenen Grenzen spricht, „zum Beispiel 50 MB“. Das führt in die Irre, wenn in Wahrheit ein Altdatensatz die Validierung nicht besteht.
+**Lösung:** Nur `ImportError` als „nicht wieder einlesbar“ werten und andere Fehler loggen oder weiterwerfen. Für `invalid` bei Bedarf einen eigenen Text verwenden:
+```js
+} catch (err) {
+  if (!(err instanceof ImportError)) console.error(err);
+  return true;
+}
+```
 
 ### IN-02: Konflikt `linked` bei einer Neuanlage über `createOnce` läuft ins Leere
 
 **Datei:** `src/app/contacts/save-conflict.js:31-39`
-**Problem:** Der Zweig sucht den Kontakt nur über `ctx.editingId`. Zieht `createOnce` eine schon angekommene Anlage als PATCH nach (`editingId === null`, `pendingId` gesetzt), wird der Kontakt nicht gefunden. Die Meldung erscheint dann, aber E-Mail-Feld und Sperre bleiben unverändert, und erneutes Speichern führt wieder in denselben Konflikt.
-**Lösung:** `ctx.editingId ?? ctx.pendingId` für die Suche verwenden, analog zum Zweig `version`.
-
-### IN-03: Neu angelegte Live-Region im Dialog wird nach 50 ms gefüllt
-
-**Datei:** `src/ui/announcer.js:53-57`
-**Problem:** Existiert im obersten Dialog noch keine Region (z. B. nach `replaceChildren()` in `frame()` des Task-Dialogs), legt `announce()` sie an und füllt sie 50 ms später. Manche Kombinationen aus Screenreader und Browser sagen Inhalte einer gerade erst eingefügten Live-Region nicht an. `toast.js` sorgt zwar meist schon vorher für die Region, ein direkter `announce()` kurz nach dem Neuaufbau ist aber nicht abgedeckt.
-**Lösung:** `ensureDialogAnnouncer(dialog)` auch in `frame()`/`openDialog()` aufrufen oder die Verzögerung nur dann verlängern, wenn die Region gerade neu angelegt wurde.
+**Problem:** Der Zweig sucht den Kontakt nur über `ctx.editingId`. Wenn `createOnce` eine schon angekommene Anlage als PATCH nachzieht, ist `editingId === null` und `pendingId` gesetzt. Der Kontakt wird dann nicht gefunden. Die Meldung erscheint zwar, aber E-Mail-Feld und Sperre bleiben unverändert, und erneutes Speichern führt wieder in denselben Konflikt. Die Zweige `version`, `reapply` und `loadCurrent` verwenden dagegen schon `editingId ?? pendingId`.
+**Lösung:** `ctx.contacts.find((c) => c.id === (ctx.editingId ?? ctx.pendingId))`.
 
 ### IN-04: Undo einer Aufgabe scheitert endgültig, wenn `UPLOAD_MAX_PER_TASK` gesenkt wurde
 
 **Datei:** `server/routes/entities.mjs:102-107`
-**Problem:** Die neue Prüfung gilt auch für `tasks`. Wurde die Grenze nach dem Löschen gesenkt, lässt sich eine Aufgabe mit damals zulässig vielen Anhängen nicht mehr wiederherstellen (VALIDATION `attachments/too_many`), obwohl kein neuer Anhang hinzukommt. Das kommt selten vor, ist aber kein gewolltes Verhalten von 11-IN-01, das auf das Wiederherstellen einzelner Anhänge zielt.
-**Lösung:** Für `entity === 'tasks'` nur prüfen, ob der Snapshot schon über der Grenze lag, oder die Prüfung auf `attachments` beschränken und die Ausnahme dokumentieren.
+**Problem:** Die Prüfung gilt auch für `entity === 'tasks'`. Wurde die Grenze nach dem Löschen gesenkt, lässt sich eine Aufgabe mit damals zulässig vielen Anhängen nicht mehr wiederherstellen (VALIDATION `attachments/too_many`), obwohl kein neuer Anhang hinzukommt. Das ist selten, aber nicht das Ziel von 11-IN-01, das auf das Wiederherstellen einzelner Anhänge zielt.
+**Lösung:** Die Prüfung auf `entity === 'attachments'` beschränken oder für Tasks nur dann werfen, wenn der Snapshot selbst schon über der aktuellen Grenze lag. Die Ausnahme dokumentieren.
 
-### IN-05: `ALL_BROWSERS=1` ohne `--project` startet drei Engines gegen dieselbe Server-DB
+### IN-05: Kommentar verlangt eine Engine je Lauf, die Konfiguration erzwingt das nicht
 
-**Datei:** `playwright.server.config.js:4-11`
-**Problem:** Der Kommentar verlangt genau eine Engine je Lauf, die Konfiguration erzwingt das aber nicht. `ALL_BROWSERS=1 npx playwright test -c playwright.server.config.js` lässt Edge, Firefox und WebKit gegen dieselbe DB laufen. Das macht die Tests unzuverlässig (gegenseitige Daten und Rate-Limits).
-**Lösung:** Bei `ALL_BROWSERS=1` ohne `--project` abbrechen, z. B. per Prüfung von `process.argv`, oder `fullyParallel: false` und `workers: 1` setzen und die Projekte über `dependencies` hintereinander schalten.
+**Datei:** `playwright.server.config.js:3-10`
+**Problem:** Laut Kommentar läuft je Lauf genau eine Engine (`--project`), weil sich alle Engines eine Server-DB teilen. `ALL_BROWSERS=1 npx playwright test -c playwright.server.config.js` ohne `--project` startet trotzdem alle drei Projekte. Wegen `workers: 1` laufen sie zwar nacheinander, aber gegen dieselbe, zwischen den Projekten nicht zurückgesetzte Wegwerf-DB. Bleibt Zustand aus dem Edge-Lauf liegen (Konten, Board-Inhalt, Import-Merker), kann das die folgenden Engines verfälschen.
+**Lösung:** Bei `ALL_BROWSERS=1` ohne `--project` abbrechen, zum Beispiel über eine Prüfung von `process.argv`. Alternativ den Kommentar an das tatsächliche Verhalten anpassen und belegen, dass die Specs nicht vom DB-Zustand abhängen.
 
 ---
 
-_Geprüft: 2026-12-30T12:00:00Z_
+_Geprüft: 2026-12-30T14:00:00Z_
 _Prüfer: Claude (gsd-code-reviewer)_
 _Tiefe: standard_

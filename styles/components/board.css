@@ -111,12 +111,17 @@
       outline-offset: 3px;
     }
 
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--border-control);
+      }
+    }
+
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
       transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
 
       &:hover {
         transform: translateY(-2px);
-        border-color: var(--border-control);
       }
     }
 

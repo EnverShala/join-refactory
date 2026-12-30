@@ -138,6 +138,12 @@
         cursor: pointer;
       }
 
+      @media (hover: hover) {
+        > summary:hover {
+          background: var(--hover);
+        }
+      }
+
       > :not(summary) {
         margin-inline: var(--space-md);
       }
@@ -215,6 +221,12 @@
       min-block-size: 44px;
       font-weight: var(--fw-bold);
       cursor: pointer;
+    }
+
+    @media (hover: hover) {
+      summary:hover {
+        background: var(--hover);
+      }
     }
 
     ul {

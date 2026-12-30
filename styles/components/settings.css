@@ -20,6 +20,12 @@
     &:focus-visible { outline-offset: 4px; }
   }
 
+  @media (hover: hover) {
+    .settings-row input[role="switch"]:not(:disabled):hover {
+      box-shadow: 0 0 0 var(--space-xs) var(--hover);
+    }
+  }
+
   .settings-row--action {
     justify-content: space-between;
     flex-wrap: wrap;

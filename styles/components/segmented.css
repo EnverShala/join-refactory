@@ -25,6 +25,7 @@
     border-radius: var(--radius-sm);
     border: 2px solid transparent;
     color: var(--text);
+    cursor: pointer;
     transition: background-color var(--dur) var(--ease);
 
     input {
@@ -36,8 +37,10 @@
       overflow: hidden;
     }
 
-    &:hover {
-      background-image: linear-gradient(var(--hover), var(--hover));
+    @media (hover: hover) {
+      &:hover {
+        background-image: linear-gradient(var(--hover), var(--hover));
+      }
     }
 
     &:has(:checked) {

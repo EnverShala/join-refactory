@@ -67,6 +67,25 @@
     text-underline-offset: 0.15em;
   }
 
+  @media (hover: hover) {
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  /* Klickbare Nicht-Buttons: Auswahlfelder samt Beschriftung. */
+  :is(select, summary, input:is([type="checkbox"], [type="radio"], [type="file"])),
+  input:is([type="checkbox"], [type="radio"]) ~ label,
+  label:has(input:is([type="checkbox"], [type="radio"])) {
+    cursor: pointer;
+  }
+
+  :is(input, select):disabled,
+  input:disabled ~ label,
+  label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+
   :focus-visible {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: var(--focus-offset);

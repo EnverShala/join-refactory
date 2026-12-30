@@ -89,6 +89,16 @@
     }
   }
 
+  @media (hover: hover) {
+    :is(.choice-card, .choice-row, .choice-chip, .subtask-row label):hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+
+    .thumb:hover {
+      border-color: var(--accent);
+    }
+  }
+
   .choice-list,
   .choice-chips {
     display: flex;

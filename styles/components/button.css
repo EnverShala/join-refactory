@@ -13,6 +13,7 @@
     line-height: var(--lh-label);
     border: 1px solid transparent;
     text-decoration: none;
+    cursor: pointer;
     transition:
       transform var(--dur) var(--ease),
       background-color var(--dur) var(--ease),
@@ -49,11 +50,25 @@
       color: var(--urgent);
     }
 
-    &[data-variant="secondary"]:hover,
     &[data-variant="secondary"][data-demo="hover"],
-    &[data-variant="ghost"]:hover,
-    &[data-variant="ghost"][data-demo="hover"] {
+    &[data-variant="ghost"][data-demo="hover"],
+    &[data-variant="danger"][data-demo="hover"] {
       background-image: linear-gradient(var(--hover), var(--hover));
+    }
+
+    /* Der Primärknopf behält seinen Verlauf unter der Überlagerung. */
+    &[data-variant="primary"][data-demo="hover"] {
+      background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    }
+
+    @media (hover: hover) {
+      &:is([data-variant="secondary"], [data-variant="ghost"], [data-variant="danger"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        background-image: linear-gradient(var(--hover), var(--hover));
+      }
+
+      &[data-variant="primary"]:where(:not(:disabled, [aria-disabled="true"])):hover {
+        background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(135deg, var(--grad-a), var(--grad-b));
+      }
     }
 
     &[data-demo="focus"] {
@@ -62,15 +77,30 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      &[data-variant="primary"]:hover,
       &[data-variant="primary"][data-demo="hover"],
-      &[data-variant="secondary"]:hover,
       &[data-variant="secondary"][data-demo="hover"] {
         transform: translateY(-2px);
       }
     }
 
-    &:active,
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      &:is([data-variant="primary"], [data-variant="secondary"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        transform: translateY(-2px);
+      }
+    }
+
+    /* Nach den Hover-Regeln und gleich spezifisch: greift auch mit der Maus und bei Touch. */
+    &:is([data-variant="secondary"], [data-variant="ghost"], [data-variant="danger"]):where(:not(:disabled, [aria-disabled="true"])):active,
+    &:is([data-variant="secondary"], [data-variant="ghost"], [data-variant="danger"])[data-demo="active"] {
+      background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(var(--hover), var(--hover));
+    }
+
+    &[data-variant="primary"]:where(:not(:disabled, [aria-disabled="true"])):active,
+    &[data-variant="primary"][data-demo="active"] {
+      background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(var(--hover), var(--hover)), linear-gradient(135deg, var(--grad-a), var(--grad-b));
+    }
+
+    &[data-variant]:active,
     &[data-demo="active"] {
       transform: translateY(0);
     }

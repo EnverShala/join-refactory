@@ -1,12 +1,13 @@
-/* global document, indexedDB */
+/* global document, indexedDB, MutationObserver, window */
 // Abschnitt „Daten“ im Server-Modus: Export, Erinnerung, Import „Hinzufügen“, Rückweg in ein Gast-Board.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import de from '../../src/i18n/de.js';
-import { buildExport, parseExport } from '../../src/data/export.js';
+import en from '../../src/i18n/en.js';
+import { buildExport, EXPORT_LIMITS, parseExport } from '../../src/data/export.js';
 import { keysBetween } from '../../src/data/fractional-index.js';
 import { STORE_DEFS } from '../../src/data/schema.js';
-import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll } from './helpers.js';
+import { RUN, CODE, booted, countRequests, newUserContext, testUser, apiAs, triggerPoll } from './helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -66,6 +67,9 @@ async function chooseFile(page, file) {
   await expect(dialog(page)).toBeVisible();
   await dialog(page).locator('#import-file').setInputFiles(file);
 }
+
+/** Sprachwechsel bei offenem Dialog: dieselbe Funktion, die auch die Einstellungen nutzen. */
+const switchLocale = (page, lang) => page.evaluate(async (l) => (await import('/src/app/i18n.js')).setLocale(l), lang);
 
 /** Importdatei mit je einer vorhandenen und neuen Spalte und Label, gleicher E-Mail und eigenem Kontakt. */
 async function makeImport({ column, label, email }) {
@@ -163,7 +167,8 @@ test('Import: Vorschau, Bestätigen, Meldung; das Team sieht die Daten', async (
   await chooseFile(page, jsonFile('team.json', await makeImport({ column, label, email })));
   await expect(dialog(page).locator('[data-import-status]')).toHaveText(de['data.server.import.ready'].replace('{file}', 'team.json'));
   const preview = dialog(page).locator('[data-import-preview]');
-  await expect(preview.locator('dd')).toHaveText(['2', '1', '2', '1']);
+  // „Labels“ zählt nur neue Labels (eines der zwei ist schon vorhanden).
+  await expect(preview.locator('dd')).toHaveText(['2', '1', '1', '1']);
   await expect(preview).toContainText(de['data.server.preview.columnsMatched'].replace('{names}', column));
   await expect(preview).toContainText(de['data.server.preview.columnsNew'].replace('{names}', `Importspalte ${MARK}`));
   await expect(preview).toContainText(de['data.server.preview.labelsMatched'].replace('{names}', label));
@@ -200,17 +205,89 @@ test('Import: ungültige Datei, verlorene Antwort und bereits ausgeführter Impo
     await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"INTERNAL"}}' });
   }, { times: 1 });
   await dialog(page).locator('#import-file').setInputFiles(jsonFile('nochmal.json', file));
-  await confirmButton(page).click();
+  // Tastatur, weil WebKit Knöpfe beim Mausklick nicht fokussiert. press() wartet nicht auf „aktiv“.
+  await expect(confirmButton(page)).toBeEnabled();
+  await confirmButton(page).press('Enter');
   await expect(importError(page)).toHaveText(de['data.server.import.error.unknown']);
   await expect(confirmButton(page)).toBeFocused();
   await expect(dialog(page).locator('[data-import-preview]')).toBeVisible();
   const count = async () => (await list('tasks')).filter((t) => t.title === `Import 2 ${MARK}`).length;
   const before = await count();
 
-  await confirmButton(page).click();
+  await confirmButton(page).press('Enter');
   await expect(importError(page)).toHaveText(de['data.server.import.error.duplicate']);
+  await expect(importError(page)).toContainText('24 Stunden');
+  await expect(dialog(page).locator('#import-file')).toBeFocused();
+  await expect(dialog(page).locator('[data-import-preview]')).toBeHidden();
+  await expect(dialog(page).locator('[data-import-preview] > *')).toHaveCount(0);
+  await expect(dialog(page).locator('[data-import-status]')).toHaveText('');
   await expect(confirmButton(page)).toBeDisabled();
   expect(await count()).toBe(before);
+
+  // Ein Sprachwechsel übersetzt die Meldung und bringt die Vorschau nicht zurück.
+  await switchLocale(page, 'en');
+  await expect(importError(page)).toHaveText(en['data.server.import.error.duplicate']);
+  await expect(importError(page)).toContainText('24 hours');
+  await expect(dialog(page).locator('[data-import-preview]')).toBeHidden();
+  await expect(confirmButton(page)).toBeDisabled();
+});
+
+test('Sprachwechsel bei offener Vorschau und Fehlerbox: neu gezeichnet, ohne Anfrage', async () => {
+  const { page } = a;
+  await open(page, '/settings#daten');
+  // Beide Labels gibt es schon: Die Zeile „Labels“ zeigt 0.
+  const file = await makeImport({ column: (await firstColumn()).title, label: `Vorhanden ${MARK}`, email: 'sprache@example.test' });
+  await chooseFile(page, jsonFile('sprache.json', file));
+  const preview = dialog(page).locator('[data-import-preview]');
+  const status = dialog(page).locator('[data-import-status]');
+  await expect(preview.locator('dd')).toHaveText(['2', '1', '0', '1']);
+  await confirmButton(page).focus();
+
+  // Der Abruf des Änderungs-Feeds läuft im Takt weiter und zählt nicht.
+  const requests = countRequests(page, /\/api\/(?!changes)/);
+  await status.evaluate((el) => {
+    window.liveLog = [];
+    new MutationObserver(() => window.liveLog.push(el.getAttribute('aria-live')))
+      .observe(el, { attributes: true, attributeFilter: ['aria-live'] });
+  });
+  await switchLocale(page, 'en');
+
+  await expect(preview.locator('h3')).toHaveText(en['data.server.preview.title']);
+  await expect(preview.locator('dt').nth(0)).toHaveText(en['data.server.preview.tasks']);
+  await expect(preview.locator('dd')).toHaveText(['2', '1', '0', '1']);
+  await expect(preview).toContainText(en['data.server.preview.estimate']);
+  await expect(status).toHaveText(en['data.server.import.ready'].replace('{file}', 'sprache.json'));
+  await expect(confirmButton(page)).toHaveText(en['data.server.import.confirm']);
+  await expect(confirmButton(page)).toBeFocused();
+  await expect(confirmButton(page)).toBeEnabled();
+  // Stumm während des Neuzeichnens, danach wieder wie vorher.
+  await expect(status).not.toHaveAttribute('aria-live');
+  expect(await page.evaluate(() => window.liveLog[0])).toBe('off');
+  expect(requests()).toBe(0);
+
+  const big = JSON.parse(file);
+  const bytes = Buffer.alloc(EXPORT_LIMITS.attachmentBytes + 1);
+  bytes.set(PNG.subarray(0, 8));
+  Object.assign(big.data.attachments[0], { data: `data:image/png;base64,${bytes.toString('base64')}`, size: bytes.length });
+  await dialog(page).locator('#import-file').setInputFiles(jsonFile('gross.json', JSON.stringify(big)));
+  const message = (dict) => dict['data.server.import.error.attachmentSize']
+    .replace('{file}', 'import.png').replace('{title}', `Import 1 ${MARK}`);
+  await expect(importError(page)).toHaveText(message(en));
+  await switchLocale(page, 'de');
+  await expect(importError(page)).toHaveText(message(de));
+  await expect(preview).toBeHidden();
+});
+
+test('Import-Dialog: volle Breite bis 640 px, sonst 480 px', async () => {
+  const { page } = a;
+  for (const [viewport, expected] of [[{ width: 320, height: 568 }, 320], [{ width: 375, height: 667 }, 375], [{ width: 1440, height: 900 }, 480]]) {
+    await page.setViewportSize(viewport);
+    await open(page, '/settings#daten');
+    await importButton(page).click();
+    await expect(dialog(page)).toBeVisible();
+    expect(await dialog(page).evaluate((el) => el.offsetWidth), `${viewport.width}px`).toBe(expected);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test('Import-Dialog bei 320 px: kompakter Fuß ohne horizontales Scrollen', async () => {

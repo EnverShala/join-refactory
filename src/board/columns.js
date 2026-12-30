@@ -204,7 +204,7 @@ export function initColumns({ board, controller, repo, root = document }) {
     const invalid = (/** @type {string} */ v, /** @type {string} */ ex) => checkName(v, err, ex);
     const form = fill(renameDlg, t('column.rename.title'),
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.nameLabel')), input, err)],
-      { label: t('column.rename.apply') }, t('quickAdd.close'));
+      { label: t('column.rename.apply') }, t('column.dialog.cancel'));
     bindSave({
       dialog: renameDlg, form, input, col,
       read: () => {
@@ -232,7 +232,7 @@ export function initColumns({ board, controller, repo, root = document }) {
     const form = fill(wipDlg, t('column.wip.title'),
       [h('div', { class: 'field' }, h('label', { for: inputId }, t('column.wip')), input,
         h('p', { class: 'field-hint', id: `${inputId}-help` }, t('column.wip.help')), err)],
-      { label: t('column.wip.apply') }, t('quickAdd.close'));
+      { label: t('column.wip.apply') }, t('column.dialog.cancel'));
     bindSave({
       dialog: wipDlg, form, input, col,
       read: () => {

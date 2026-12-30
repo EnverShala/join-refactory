@@ -183,7 +183,9 @@ export function initLabelsDialog({ repo, root = document }) {
 
   /** @param {string} id @param {number | undefined} currentVersion */
   function conflict(id, currentVersion) {
-    notify(t('server.conflict.label'), {
+    // Die Pille zeigt den zuletzt gespeicherten Namen; notify setzt den Text per textContent.
+    const name = rowOf(id)?.querySelector('.label-pill')?.textContent ?? '';
+    notify(t('server.conflict.label', { name }), {
       title: t('conflict.title'),
       actions: [
         { label: t('conflict.reapply'), onSelect: () => reapply(id, currentVersion) },

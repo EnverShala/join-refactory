@@ -570,3 +570,13 @@ Milestone v2.0 ist bereit für `/gsd-audit-milestone`.
 - [ ] Offen für den nächsten Milestone (UI-Review 14, 19/24; Blocker bewusst NICHT behoben): B1 WCAG 1.4.10 bei 320 px: Import-Dialog läuft bei langen Dateinamen ohne Leerzeichen über (Meldung „Anhang zu groß“ 482 px statt 318 px, Statuszeile mit langem Namen der Sicherungsdatei 376 px). Vorschlag: `overflow-wrap: anywhere` plus `min-inline-size: 0` für `.import-error` und die Statuszeile.
 - [ ] Offen für den nächsten Milestone (UI-Review 14, Blocker): B2 WCAG 1.4.10: Label-Konflikt-Hinweis (`.dialog-notice`) läuft bei langem Labelnamen über (386 px statt 234 px), die Label-Zeile auch ohne Hinweis (370 px statt 286 px). Verstößt gegen UI-SPEC §6 (lange Namen umbrechen). Tests nutzen nur kurze Namen; einen Test mit langen Namen ergänzen.
 - [ ] Offen (UI-Review 14, Warnung): Task-Fuß in der Erledigt-Spalte (DE) läuft zwischen 401 und 480 px über (auch 414/430 px); die Regel greift laut Spec nur bis 400 px. Grenze anheben oder Container Query. Visuals 2/4 und Experience Design 2/4; Bericht `14-UI-REVIEW.md`, Screenshots in `.planning/ui-reviews/14-shots/` (nicht versioniert).
+
+## Milestone-Audit v2.0 (2026-12-30)
+
+- [ ] Info: Audit-Status `tech_debt`, keine Blocker. Anforderungen 31/31, Phasen 7/7, Integration 31/31, Flows 8/8 (`.planning/v2.0-MILESTONE-AUDIT.md`). Autonom mit „Continue with tech debt“ abgeschlossen.
+- [ ] Entscheiden (Audit TD-2, SYNC-07/ACC-06): Server-Undo wird nur für Kontakte von der Oberfläche genutzt, Aufgaben löschen clientseitig verzögert; der Server speichert trotzdem bei jeder Löschung 24 h Kopien samt Bilddaten, und `privacy.de.html` (Z. 130) begründet das mit der Rückgängig-Möglichkeit. Text anpassen, Kopien nur für Kontakte anlegen oder Undo anbinden. EN-Fassung mitprüfen.
+- [ ] Offen (Audit TD-3): Routen ohne Aufrufer in der Oberfläche (`PATCH /api/auth/me`, `PATCH`/`GET /api/attachments/:id`, Einzelabrufe Spalten/Labels).
+- [ ] Offen (Audit TD-4): E2E-Kettentest Gast-Export → Server-Import fehlt (der Checker hat ihn per Skript gegen eine Wegwerf-DB belegt).
+- [ ] Offen (Audit TD-5): Nicht referenzierte Exporte prüfen (`isAllowedText`, `readStoredTheme`, `hasExif`, `reattachDialogMetrics`, `$$`, `createMemoryRegistry`, `VERSION` in `migrations.js`).
+- [ ] Offen (Nyquist): Phasen 08, 10, 11 nur partial; bei Bedarf `/gsd-validate-phase`.
+- [ ] Manuelle Abnahme: 23 offene Handprüfungen in `10-` bis `14-HUMAN-UAT.md` (werden mit dem Milestone archiviert).

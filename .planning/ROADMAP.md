@@ -353,14 +353,14 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 14-08-PLAN.md — Aufräumjobs mit runPurge, CHANGE_LOG_RETENTION_DAYS, Boden in Feed und Snapshot
-- [ ] 14-09-PLAN.md — Import-Server: Sammel-Insert, Einzelanhang zu groß, Test ohne feste Pausen
-- [ ] 14-10-PLAN.md — revealInDialog, Konto-löschen-Dialog, Dialog-CSS, dialog-errors.spec (E2E)
-- [ ] 14-11-PLAN.md — Announcer mit Dialog-Live-Region und FIFO, gesperrte Checkboxen per ARIA
-- [ ] 14-12-PLAN.md — Sync/Poller (12-IN-01 bis 04), Übersicht-Knopf
-- [ ] 14-13-PLAN.md — Task-Dialog-IN (Öffnungs-Token, späte Meldungen), Task-Fuß 320 px
-- [ ] 14-14-PLAN.md — Kontakte (CONTACT_LINKED, angezeigte Version, Sitzungsprüfung), Kontoname in der Kopfzeile
-- [ ] 14-15-PLAN.md — Boot-Fehler-Block, „Abbrechen“ im Spalten-Dialog, Labelname im Konflikt
+- [x] 14-08-PLAN.md — Aufräumjobs mit runPurge, CHANGE_LOG_RETENTION_DAYS, Boden in Feed und Snapshot
+- [x] 14-09-PLAN.md — Import-Server: Sammel-Insert, Einzelanhang zu groß, Test ohne feste Pausen
+- [x] 14-10-PLAN.md — revealInDialog, Konto-löschen-Dialog, Dialog-CSS, dialog-errors.spec (E2E)
+- [x] 14-11-PLAN.md — Announcer mit Dialog-Live-Region und FIFO, gesperrte Checkboxen per ARIA
+- [x] 14-12-PLAN.md — Sync/Poller (12-IN-01 bis 04), Übersicht-Knopf
+- [x] 14-13-PLAN.md — Task-Dialog-IN (Öffnungs-Token, späte Meldungen), Task-Fuß 320 px
+- [x] 14-14-PLAN.md — Kontakte (CONTACT_LINKED, angezeigte Version, Sitzungsprüfung), Kontoname in der Kopfzeile
+- [x] 14-15-PLAN.md — Boot-Fehler-Block, „Abbrechen“ im Spalten-Dialog, Labelname im Konflikt
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -405,4 +405,4 @@ Plans:
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
-| 14. Härtung und Abnahme | v2.0 | 7/22 | In Progress|  |
+| 14. Härtung und Abnahme | v2.0 | 15/22 | In Progress|  |

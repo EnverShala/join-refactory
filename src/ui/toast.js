@@ -2,6 +2,7 @@
 import { h, icon } from './dom.js';
 import { t } from '../app/i18n.js';
 import { modalDialogs, topModalDialog } from './modal.js';
+import { ensureDialogAnnouncer } from './announcer.js';
 
 export const MIN_DURATION = 8000;
 export const MAX_TOASTS = 3;
@@ -111,6 +112,7 @@ function ensureRegion(dialog) {
   }
   // Verschiebt nur, wenn nötig: der Dialogfuß kann erst nach dem Öffnen gerendert worden sein.
   placeRegion(dialog, region);
+  ensureDialogAnnouncer(dialog);
   return region;
 }
 
@@ -121,6 +123,7 @@ function ensureRegion(dialog) {
 export function reattachToastRegion(dialog) {
   const region = regions.get(dialog);
   if (region) placeRegion(dialog, region);
+  ensureDialogAnnouncer(dialog);
 }
 
 /**

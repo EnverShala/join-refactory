@@ -13,6 +13,20 @@ import { ConflictError } from './errors.js';
 export const isExists = (error) => /** @type {any} */ (error)?.code === 'CONFLICT' && /** @type {any} */ (error)?.reason === 'exists';
 
 /**
+ * Meldung zu einem späten Fehler (abgelöster Dialog, 12-IN-14): Ist die Aufgabe gelöscht, führt "öffne sie
+ * und versuche es noch einmal" ins Leere. Fehlt nur eine Spalte oder ein Label, gibt es die Aufgabe noch.
+ * @param {unknown} error
+ * @returns {'server.gone.task' | 'task.error.late'}
+ */
+export function lateMessageKey(error) {
+  const err = /** @type {any} */ (error);
+  // Serverantworten ohne entity liefern '' (wire.js).
+  const gone = (err?.code === 'NOT_FOUND' && (!err.entity || err.entity === 'tasks'))
+    || (err?.code === 'CONFLICT' && err.reason === 'gone');
+  return gone ? 'server.gone.task' : 'task.error.late';
+}
+
+/**
  * Fremd gelöscht → ConflictError reason 'gone' (IN-11), nie neu anlegen. Andere Fehler bleiben unverändert.
  * @param {unknown} error
  * @param {string} id

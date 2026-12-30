@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Browserkanal der Chromium-Projekte: lokal Edge, CI setzt PW_CHANNEL=chromium.
+const CHANNEL = process.env.PW_CHANNEL || 'msedge';
 // Weitere Engines nur auf Anforderung; je Lauf genau eine (--project), alle teilen sich sonst eine Server-DB.
-const projects = [{ name: 'edge', use: { ...devices['Desktop Chrome'], channel: 'msedge' } }];
+const projects = [{ name: 'edge', use: { ...devices['Desktop Chrome'], channel: CHANNEL } }];
 if (process.env.ALL_BROWSERS === '1') {
   projects.push(
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

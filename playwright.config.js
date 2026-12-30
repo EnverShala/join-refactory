@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Browserkanal der Chromium-Projekte: lokal Edge, CI setzt PW_CHANNEL=chromium.
+const CHANNEL = process.env.PW_CHANNEL || 'msedge';
 const NO_PERF = /perf-.*\.spec\.js/;
-const projects = [{ name: 'edge', testIgnore: NO_PERF, use: { ...devices['Desktop Chrome'], channel: 'msedge' } }];
+const projects = [{ name: 'edge', testIgnore: NO_PERF, use: { ...devices['Desktop Chrome'], channel: CHANNEL } }];
 if (process.env.ALL_BROWSERS === '1') {
   projects.push(
     { name: 'firefox', testIgnore: NO_PERF, use: { ...devices['Desktop Firefox'] } },
@@ -37,6 +39,6 @@ export default defineConfig({
   projects: [
     ...projects,
     // Perf (Event Timing, Chromium-only): seriell, nie parallel zum Hauptlauf starten.
-    { name: 'perf', testMatch: NO_PERF, fullyParallel: false, use: { ...devices['Desktop Chrome'], channel: 'msedge' } },
+    { name: 'perf', testMatch: NO_PERF, fullyParallel: false, use: { ...devices['Desktop Chrome'], channel: CHANNEL } },
   ],
 });

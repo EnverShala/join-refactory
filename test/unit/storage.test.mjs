@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { storageStatus, requestPersistence, attachPersistence } from '../../src/data/storage.js';
 import { seedDefaultColumns } from '../../src/data/defaults.js';
 

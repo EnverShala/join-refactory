@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository, dbName, openRepository } from '../../src/data/index.js';
+import { dbName, openRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 
 test('dbName akzeptiert gültige Kennungen', () => {
   assert.equal(dbName('guest'), 'join-guest');

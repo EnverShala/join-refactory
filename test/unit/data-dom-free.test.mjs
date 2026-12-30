@@ -24,12 +24,12 @@ const run = (script, env = {}) =>
 
 test('src/data: alle Module importierbar ohne DOM-Globals', () => {
   assert.ok(FILES.length > 0);
-  for (const must of ['repository.js', 'schema.js', 'memory-engine.js']) assert.ok(FILES.includes(must), must);
+  for (const must of ['repository.js', 'schema.js', 'memory-engine.js', 'memory-repository.js']) assert.ok(FILES.includes(must), must);
   const urls = FILES.map((f) => pathToFileURL(DATA_DIR + f).href);
   const script = `${TRAPS}
 const urls = JSON.parse(process.env.DATA_MODULES);
 for (const u of urls) await import(u);
-const { createMemoryRepository } = await import(urls.find((u) => u.endsWith('/index.js')));
+const { createMemoryRepository } = await import(urls.find((u) => u.endsWith('/memory-repository.js')));
 const repo = createMemoryRepository();
 await repo.columns.create({ title: 'Spalte' });
 if ((await repo.columns.list()).length !== 1) throw new Error('Smoke fehlgeschlagen');

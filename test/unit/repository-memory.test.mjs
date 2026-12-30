@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import nodeAssert from 'node:assert/strict';
 import { cases } from '../contract/cases.mjs';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 
 const assert = {
   equal: nodeAssert.equal,

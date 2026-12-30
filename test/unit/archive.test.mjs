@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryRepository } from '../../src/data/index.js';
+import { createMemoryRepository } from '../../src/data/memory-repository.js';
 import { archiveTask, archiveAllDone, unarchive, restoreTask, sortArchived } from '../../src/task/archive-logic.js';
 
 async function setup() {

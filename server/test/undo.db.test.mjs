@@ -186,6 +186,49 @@ describe('REST: Undo über HTTP', { skip: await dbSkipReason() }, () => {
     assert.deepEqual(await bytesOf((await repo.attachments.get(attachments[9].id)).blob), Buffer.alloc(100 * 1024, 10));
   });
 
+  /** Zweite Instanz mit kleiner Upload-Grenze; die Sitzung aus der Datenbank gilt dort mit. */
+  const limitedAda = async () => {
+    const small = makeApiApp({ sql: db.sql, env: { UPLOAD_MAX_PER_TASK: '2' } });
+    return apiFetch(small, await loginAs(small, { name: 'Cleo', email: 'cleo@example.org' }));
+  };
+
+  test('Restore eines Anhangs über UPLOAD_MAX_PER_TASK: 422 too_many, alles bleibt, Token nutzbar', async () => {
+    const cleo = await limitedAda();
+    const { task, attachments } = await taskWithAttachments([png(Buffer.from([1])), png(Buffer.from([2]))]);
+    const { data } = await del(cleo, 'attachments', attachments[0].id);
+    const added = await repo.attachments.create({ taskId: task.id, name: 'neu.png', blob: png(Buffer.from([3])) });
+    const logged = await count('change_log');
+
+    const res = await restore(cleo, 'attachments', attachments[0].id, data.undoId);
+    assert.equal(res.status, 422, JSON.stringify(res.body));
+    assert.deepEqual(res.body.error.fields, [{ field: 'attachments', code: 'too_many' }]);
+    assert.equal(await count('attachments'), 2);
+    assert.equal(await count('attachment_blobs'), 2);
+    assert.equal(await count('undo_blobs'), 1);
+    assert.equal(await count('change_log'), logged);
+
+    // Der Eintrag ist unverbraucht: Sobald wieder Platz ist, gelingt der Restore
+    await repo.attachments.delete(added.id);
+    const back = await restore(cleo, 'attachments', attachments[0].id, data.undoId);
+    assert.equal(back.status, 200, JSON.stringify(back.body));
+    assert.equal(await count('attachments'), 2);
+  });
+
+  test('Restore einer Aufgabe mit mehr Anhängen als UPLOAD_MAX_PER_TASK: 422, nichts kehrt zurück', async () => {
+    const cleo = await limitedAda();
+    const { task } = await taskWithAttachments([1, 2, 3].map((n) => png(Buffer.from([n]))));
+    const { data } = await del(cleo, 'tasks', task.id);
+
+    const res = await restore(cleo, 'tasks', task.id, data.undoId);
+    assert.equal(res.status, 422, JSON.stringify(res.body));
+    assert.deepEqual(res.body.error.fields, [{ field: 'attachments', code: 'too_many' }]);
+    assert.equal(await count('tasks'), 0);
+    assert.equal(await count('attachments'), 0);
+    assert.equal(await count('undo_blobs'), 3);
+    const [row] = await db.sql`select used_at from undo_log where id = ${data.undoId}`;
+    assert.equal(row.used_at, null);
+  });
+
   test('DELETE ohne content-type application/json: 415, nichts wird gelöscht', async () => {
     const { task } = await taskWithAttachments([]);
     // Der Client muss den Header auch bei DELETE ohne Body setzen

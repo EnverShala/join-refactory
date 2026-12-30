@@ -123,6 +123,19 @@ describe('Eigener Kontakt je Konto (DB)', { skip: await dbSkipReason() }, () => 
     assert.deepEqual(await contacts(), before);
   });
 
+  test('PATCH eines verknüpften Kontakts ohne name lässt das Konto unberührt (13-IN-08)', async () => {
+    const { user, call } = await register();
+    // Stände auseinanderziehen: Nur so fiele eine unerwünschte Spiegelung auf; 61 Zeichen
+    // wären zudem für das Konto zu lang und dürfen den Patch nicht blockieren
+    const long = 'K'.repeat(61);
+    await sql`update contacts set name = ${long} where id = ${user.contactId}`;
+    const [{ xmin: rowBefore }] = await sql`select xmin::text from users where id = ${user.id}`;
+    const res = await call(`/api/contacts/${user.contactId}`, json('PATCH', { phone: '123', version: 1 }));
+    assert.equal(res.status, 200);
+    const [row] = await sql`select name, xmin::text from users where id = ${user.id}`;
+    assert.deepEqual({ name: row.name, xmin: row.xmin }, { name: 'Max', xmin: rowBefore });
+  });
+
   /** sql-Proxy: Die erste Abfrage, die auf pattern passt, liefert keine Zeile. */
   const emptyFor = (pattern) => {
     const hook = { hits: 0 };

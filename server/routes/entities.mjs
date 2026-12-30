@@ -99,6 +99,12 @@ export async function restoreWithUndo(c, deps, entity, id, body) {
   const inTx = async (tx, result, mode) => {
     if (mode !== 'readwrite' || !result) return;
     if (!(await consumeUndo(tx, key))) throw new ConflictError(entity, id, { reason: 'exists' });
+    // Upload-Grenze wie beim Anlegen: gezählt wird nach dem Schreiben unter dem Schreib-Lock,
+    // der Wurf rollt alles zurück und der Undo-Eintrag bleibt unverbraucht (11-IN-01).
+    if (entity !== 'tasks' && entity !== 'attachments') return;
+    const taskId = entity === 'tasks' ? result.id : result.taskId;
+    const [{ n }] = await tx`select count(*)::int as n from attachments where task_id = ${taskId}`;
+    if (n > deps.config.uploadMaxPerTask) throw invalid('attachments', 'too_many');
   };
   const { repo, events } = makeRequestRepo(c, deps, { inTx });
   const record = await repo[entity].restoreDeleted(snapshot);
@@ -126,15 +132,17 @@ function readSnapshot({ sql, metaKeys }) {
 
 /**
  * Invarianten verknüpfter Kontakte (D-05) in derselben Tx wie das Update, gleich wer ändert:
- * Die E-Mail bleibt die Konto-E-Mail (sonst 409 CONTACT_LINKED), ein neuer Name wird in users.name
- * gespiegelt und muss dafür die Kontogrenze von 60 Zeichen einhalten. Jeder Wurf rollt zurück.
- * @param {any} tx @param {any} contact @param {'readwrite'|'readonly'} mode
+ * Die E-Mail bleibt die Konto-E-Mail (sonst 409 CONTACT_LINKED). Nur wenn der Patch den Namen
+ * enthält (13-IN-08), wird er in users.name gespiegelt und muss dafür die Kontogrenze von
+ * 60 Zeichen einhalten. Jeder Wurf rollt zurück.
+ * @param {any} tx @param {any} contact @param {'readwrite'|'readonly'} mode @param {boolean} renames
  */
-async function syncLinkedAccount(tx, contact, mode) {
+async function syncLinkedAccount(tx, contact, mode, renames) {
   if (mode !== 'readwrite' || !isUuid(contact?.id)) return;
   const [user] = await tx`select id, name, email_norm from users where contact_id = ${contact.id}`;
   if (!user) return;
   if (normEmail(contact.email ?? '') !== user.email_norm) throw new ConflictError('contacts', contact.id, { reason: 'linked' });
+  if (!renames) return;
   const name = String(contact.name).trim();
   if (name === user.name) return;
   if (pwLen(name) > 60) throw invalid('name', 'too_long');
@@ -227,7 +235,8 @@ export function registerEntityRoutes(app, deps) {
 
     app.patch(`${base}/:id`, async (c) => {
       const body = await readObject(c);
-      const inTx = entity === 'contacts' ? syncLinkedAccount : undefined;
+      const renames = Object.hasOwn(body, 'name');
+      const inTx = entity === 'contacts' ? (tx, result, mode) => syncLinkedAccount(tx, result, mode, renames) : undefined;
       return write(c, deps, (repo) => repo[entity].update(c.req.param('id'), body), { inTx });
     });
 

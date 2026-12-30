@@ -31,6 +31,7 @@ test('Defaults bei minimaler Umgebung, Objekt eingefroren', () => {
   assert.equal(c.cookieSecure, false);
   assert.equal(c.trustProxy, false);
   assert.equal(c.dbPoolMax, 10);
+  assert.equal(c.changeLogRetentionDays, 7);
   assert.ok(Object.isFrozen(c));
 });
 
@@ -83,6 +84,7 @@ test('Zahlen ausserhalb des Bereichs sind Fehler', () => {
     ['UPLOAD_MAX_BYTES', '0'], ['UPLOAD_MAX_BYTES', '52428801'],
     ['UPLOAD_MAX_PER_TASK', '101'],
     ['DB_POOL_MAX', '0'], ['DB_POOL_MAX', '101'],
+    ['CHANGE_LOG_RETENTION_DAYS', '0'], ['CHANGE_LOG_RETENTION_DAYS', '366'], ['CHANGE_LOG_RETENTION_DAYS', 'abc'],
   ];
   for (const [k, v] of faelle) {
     const e = fehler({ ...base, [k]: v });
@@ -106,6 +108,14 @@ test('Grenzwerte werden akzeptiert', () => {
   assert.equal(c.port, 65535);
   assert.equal(c.uploadMaxBytes, 52428800);
   assert.equal(c.dbPoolMax, 100);
+});
+
+test('CHANGE_LOG_RETENTION_DAYS: gültiger Wert, Grenzen und verständliche Meldung', () => {
+  for (const v of ['1', '30', '365']) {
+    assert.equal(loadConfig({ ...base, CHANGE_LOG_RETENTION_DAYS: v }).changeLogRetentionDays, Number(v));
+  }
+  const e = fehler({ ...base, CHANGE_LOG_RETENTION_DAYS: 'abc' });
+  assert.deepEqual(e.errors, ['CHANGE_LOG_RETENTION_DAYS: ganze Zahl zwischen 1 und 365 erwartet (Beispiel: 7)']);
 });
 
 test('COOKIE_SECURE und TRUST_PROXY sind true/false', () => {

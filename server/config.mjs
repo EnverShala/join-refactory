@@ -12,6 +12,7 @@ export const DEFAULTS = Object.freeze({
   COOKIE_SECURE: 'false',
   TRUST_PROXY: 'false',
   DB_POOL_MAX: '10',
+  CHANGE_LOG_RETENTION_DAYS: '7',
 });
 
 const MIN_CODE_LENGTH = 12;
@@ -126,6 +127,7 @@ export function loadConfig(env = process.env) {
   const cookieSecure = bool('COOKIE_SECURE');
   const trustProxy = bool('TRUST_PROXY');
   const dbPoolMax = int('DB_POOL_MAX', 1, 100);
+  const changeLogRetentionDays = int('CHANGE_LOG_RETENTION_DAYS', 1, 365);
 
   if (errors.length) throw new ConfigError(errors);
 
@@ -142,6 +144,7 @@ export function loadConfig(env = process.env) {
     cookieSecure,
     trustProxy,
     dbPoolMax,
+    changeLogRetentionDays,
     warnings: Object.freeze(warnings),
   });
 }

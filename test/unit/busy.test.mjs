@@ -71,7 +71,7 @@ function fakeControl(localName, type) {
   el.removeEventListener = (name, fn) => { if (listeners.get(name) === fn) listeners.delete(name); };
   el.listeners = listeners;
   el.fire = (name, props = {}) => {
-    const event = { ...props, prevented: false, preventDefault() { this.prevented = true; } };
+    const event = { type: name, ...props, prevented: false, preventDefault() { this.prevented = true; } };
     listeners.get(name)?.(event);
     return event.prevented;
   };

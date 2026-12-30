@@ -10,8 +10,20 @@ const ATTRS = ['aria-busy', 'aria-disabled'];
  * aria-busy/aria-disabled, sonst sagt der Screenreader "nicht verfügbar" an (WCAG 4.1.2, WR-03).
  * @param {Element} el
  */
-const isTextField = (el) => el.localName === 'textarea'
-  || (el.localName === 'input' && !['button', 'submit', 'reset'].includes(/** @type {HTMLInputElement} */ (el).type));
+const isTypingField = (el) => el.localName === 'textarea'
+  || (el.localName === 'input' && !['button', 'submit', 'reset', 'checkbox', 'radio'].includes(/** @type {HTMLInputElement} */ (el).type));
+
+/** @param {Element} el */
+const isToggle = (el) => el.localName === 'input' && ['checkbox', 'radio'].includes(/** @type {HTMLInputElement} */ (el).type);
+
+/**
+ * aria-disabled sperrt nicht selbst: Klick und Leertaste an Checkbox und Radio verwerfen.
+ * @param {Event} event
+ */
+function block(event) {
+  if (event.type === 'keydown' && /** @type {KeyboardEvent} */ (event).key !== ' ') return;
+  event.preventDefault();
+}
 
 /** @param {Element} button */
 export function isBusy(button) {
@@ -30,7 +42,8 @@ export function guard(target, fn) {
   if (buttons.some(isBusy)) return undefined;
   for (const button of buttons) {
     running.add(button);
-    if (!isTextField(button)) for (const name of ATTRS) button.setAttribute(name, 'true');
+    if (!isTypingField(button)) for (const name of ATTRS) button.setAttribute(name, 'true');
+    if (isToggle(button)) for (const type of ['click', 'keydown']) button.addEventListener(type, block);
   }
   return (async () => {
     try {
@@ -39,6 +52,7 @@ export function guard(target, fn) {
       for (const button of buttons) {
         running.delete(button);
         for (const name of ATTRS) button.removeAttribute(name);
+        if (isToggle(button)) for (const type of ['click', 'keydown']) button.removeEventListener(type, block);
       }
     }
   })();

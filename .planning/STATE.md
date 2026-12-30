@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-30 — Milestone v2.0 completed and archived
+Last activity: 2026-12-30 - Completed quick task 261230-vz8: GitHub-Actions CI und Deploy nach All-Inkl
 
 ## Performance Metrics
 
@@ -154,6 +154,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 261228-ivr | Offene Punkte Phase 10: Login-429-Sperre und Passwort leeren, Cookie-/Ansage-Tests, Export-Test gehärtet | 2026-12-28 | d310e2c | [261228-ivr-offene-punkte-phase-10](./quick/261228-ivr-offene-punkte-phase-10/) |
 | 261228-lhb | Restpunkte Phase 10: Worker-Default 2 (PW_WORKERS), settled() wartet auf Neurendern | 2026-12-28 | 05f403c | [261228-lhb-restpunkte-phase-10](./quick/261228-lhb-restpunkte-phase-10/) |
 | 261229-ku2 | Statischer Release für All-Inkl: build-release.mjs + .htaccess (CSP, HSTS, Clean-URLs, /api-404), Rechtstexte ausgefüllt, Deploy-Doku | 2026-12-29 | 72bcc47 | [261229-ku2-statischer-release-allinkl](./quick/261229-ku2-statischer-release-allinkl/) |
+| 261230-vz8 | GitHub-Actions-Pipeline: Tests (fast mit Postgres, E2E, Server-E2E, Perf nicht blockierend) und FTPS-Deploy per lftp nach join.enver-shala.de mit Verifikation und Live-Smoke | 2026-12-30 | e754f9f | [261230-vz8-github-actions-ci-und-deploy-nach-all-in](./quick/261230-vz8-github-actions-ci-und-deploy-nach-all-in/) |
 
 ## Session Continuity
 

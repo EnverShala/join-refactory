@@ -37,6 +37,7 @@
     --tint-low: light-dark(oklch(0.455 0.105 158 / 0.14), oklch(0.850 0.130 159 / 0.10));
     --tint-accent: light-dark(oklch(0.466 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.10));
     /* 10 % --accent in --surface (hell, dunkel), Farbton ohne Verschiebung durch das farblose Weiss */
+    /* Fläche einer fremd geänderten Karte (2 s), mit 2px-Rand in --accent; Kontrast im Manifest (card-remote), D-05/D-23 */
     --tint-remote: light-dark(oklch(0.938 0.014 238 / 0.865), oklch(0.330 0.057 256 / 0.73));
     --tint-neutral: light-dark(oklch(0.220 0.042 256 / 0.06), oklch(0.954 0.017 251 / 0.06));
     --shadow-lift: 0 4px 16px light-dark(oklch(0.220 0.042 256 / 0.24), oklch(0 0 0 / 0.5));

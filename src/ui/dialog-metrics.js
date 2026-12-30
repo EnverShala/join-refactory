@@ -25,12 +25,28 @@ function setVar(dialog, name, value) {
   else dialog.style.removeProperty(name);
 }
 
-/** @param {HTMLDialogElement} dialog @param {Watch} watch */
-function measure(dialog, { footer, notice }) {
-  // Nur ein klebender Fuß verdeckt Inhalt.
+/** Nur ein klebender Fuß verdeckt Inhalt. @param {HTMLElement} dialog @param {HTMLElement | null} footer */
+function measureFoot(dialog, footer) {
   const sticky = footer && getComputedStyle(footer).position === 'sticky';
   setVar(dialog, '--dialog-foot-h', sticky ? `${footer.offsetHeight}px` : '0px');
+}
+
+/** @param {HTMLDialogElement} dialog @param {Watch} watch */
+function measure(dialog, { footer, notice }) {
+  measureFoot(dialog, footer);
   setVar(dialog, '--notice-h', notice ? `${notice.offsetHeight}px` : '');
+}
+
+/**
+ * Macht ein Element im Dialog sichtbar, ohne dass der klebende Fuß es verdeckt (WCAG 2.4.11, D-02).
+ * Misst die Fußhöhe synchron, weil der ResizeObserver erst nach dem Scrollen melden würde.
+ * Aufrufen, nachdem Text und Fokus gesetzt sind.
+ * @param {Element} el
+ */
+export function revealInDialog(el) {
+  const dialog = el.closest('dialog');
+  if (dialog) measureFoot(dialog, /** @type {HTMLElement | null} */ (dialog.querySelector(FOOTER)));
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /** Beobachtet den aktuellen Fuß und Hinweis, auch nach replaceChildren(). */

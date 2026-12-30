@@ -5,6 +5,7 @@ import { t, applyI18n } from './i18n.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { guard, isBusy } from '../ui/busy.js';
+import { revealInDialog } from '../ui/dialog-metrics.js';
 import { h, icon } from '../ui/dom.js';
 import { initPasswordToggles } from '../pages/password-toggle.js';
 import { paintLastExport, runExport } from './export-download.js';
@@ -141,6 +142,8 @@ function setup(dialog, { root, account, gateway, repo }) {
     input.setAttribute('aria-invalid', 'true');
     input.setAttribute('aria-describedby', 'delete-password-error');
     input.focus();
+    // Beschriftung, Feld und Fehlertext gemeinsam über den Fuß holen (D-01).
+    revealInDialog(/** @type {Element} */ (input.closest('.field')));
   }
 
   /** @param {any} err */
@@ -153,6 +156,9 @@ function setup(dialog, { root, account, gateway, repo }) {
     if (err?.code === 'INVALID_PASSWORD') return showFieldError(key);
     setText(errorText, key);
     errorBox.hidden = false;
+    // Erst der Fokus ohne eigenes Scrollen, dann die Box sichtbar machen; angesagt wird nur role="alert" (D-01).
+    input.focus({ preventScroll: true });
+    revealInDialog(errorBox);
   }
 
   async function submit() {
@@ -198,6 +204,9 @@ function setup(dialog, { root, account, gateway, repo }) {
           const last = /** @type {HTMLElement | null} */ (root.querySelector('[data-last-export]'));
           if (last) paintLastExport(last, account);
         },
+      }).finally(() => {
+        // Der Toast lässt den Fuß wachsen: den Knopf wieder sichtbar machen, Fokus bleibt (D-04).
+        if (dialog.open) revealInDialog(exportButton);
       });
     }
   }, true);

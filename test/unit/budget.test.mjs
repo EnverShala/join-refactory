@@ -13,7 +13,9 @@ const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 const APP_BUDGET_BY_PAGE = {
   'board.html': { js: 138 * KB, css: 25 * KB },
-  'contacts.html': { js: 76 * KB, css: 25 * KB },
+  // Phase 14 Abnahme, 2026-12-30, gemessen 77372 B gzip JS und 24976 B gzip CSS (CRLF), Grund: Fixes 14-12 bis 14-15 (später Erfolg, CONTACT_LINKED, Boot-Fehlerblock, Dialog-Abstände);
+  // das Nachladen von save-conflict.js (D-11) reichte nicht für 1 KB Reserve, deshalb nach D-12 auf ganze KB aufgerundet plus 1 KB.
+  'contacts.html': { js: 77 * KB, css: 26 * KB },
   'dashboard.html': { js: 64 * KB, css: 25 * KB },
   // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   'index.html': { js: 19 * KB, css: 25 * KB },

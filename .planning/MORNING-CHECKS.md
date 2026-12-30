@@ -306,7 +306,7 @@ Automatisiert belegt (2026-12-29): Feed, Poller, Übernahme, Konflikt-UX, Banner
 ### Infos
 - [ ] Info: Folge-Reads nach fremden Änderungen verlängern die Sitzung weiterhin; ausgenommen ist nur `/api/changes`, die 30-Tage-Grenze bleibt (RESEARCH Open Question 1).
 - [ ] Info: Ein zweiter Tab desselben Nutzers zählt als „von anderen“ (RESEARCH Open Question 3).
-- [ ] Info: Stumme `announce()` in Dialogen sind nur in den berührten Pfaden gelöst, der Rest folgt in Phase 14 (RESEARCH Open Question 2).
+- [ ] Info: Stumme `announce()` in Dialogen sind nur in den berührten Pfaden gelöst, der Rest folgt in Phase 14 (RESEARCH Open Question 2). — erledigt in 14-11
 
 ### Autonome Entscheidungen der Phase (Details oben unter „Phase 12“)
 - [ ] D-01 bis D-03 (Feed, Poller): `/api/changes` mit Reset-Regeln, 5 s ±1 s, Pause im verborgenen Tab; Start-Cursor wird auch verborgen einmal geholt.
@@ -328,10 +328,10 @@ Automatisiert belegt (2026-12-29): Feed, Poller, Übernahme, Konflikt-UX, Banner
 
 ### UI-Review 12 (18/24, beratend) – Kandidaten für Phase 13/14
 Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Copywriting 3, Visuals 3, Color 3, Typography 4, Spacing 3, Experience Design 2). Blocker aus Phase 11 (Hinweis außerhalb des Sichtbereichs, Archiv-„Rückgängig“) sind behoben. Im Lauf nichts geändert.
-- [ ] Prüfen/beheben (BLOCKER, WCAG 2.4.11, Kandidat Phase 13): Konflikt-Hinweis (sticky) plus Dialogfuß verdecken mobil die Formularfelder: 320×568 Hinweis 335 px + Fuß 197 px, nur ca. 11 px Inhalt, fokussiertes Titelfeld unsichtbar; 375×667 fokussierte Beschreibung vollständig verdeckt (`styles/components/dialog.css` Z. 61–75, `styles/components/task-dialog.css`). Empfehlung: Hinweis auch bei `max-height: 700px` / `max-width: 640px` auf `position: static`, Dialogfuß mobil kompakter, `scroll-padding-block-end` an echte Fußhöhe binden, E2E prüft Sichtbarkeit des fokussierten Felds; Schwelle `max-height: 500px` in 12-UI-SPEC korrigieren.
+- [ ] Prüfen/beheben (BLOCKER, WCAG 2.4.11, Kandidat Phase 13): Konflikt-Hinweis (sticky) plus Dialogfuß verdecken mobil die Formularfelder: 320×568 Hinweis 335 px + Fuß 197 px, nur ca. 11 px Inhalt, fokussiertes Titelfeld unsichtbar; 375×667 fokussierte Beschreibung vollständig verdeckt (`styles/components/dialog.css` Z. 61–75, `styles/components/task-dialog.css`). Empfehlung: Hinweis auch bei `max-height: 700px` / `max-width: 640px` auf `position: static`, Dialogfuß mobil kompakter, `scroll-padding-block-end` an echte Fußhöhe binden, E2E prüft Sichtbarkeit des fokussierten Felds; Schwelle `max-height: 500px` in 12-UI-SPEC korrigieren. — erledigt in Phase 13
 - [ ] Prüfen/beheben (Warnung, Kandidat Phase 13): Hinweis auf fremde Änderung verschiebt das fokussierte Feld beim Tippen um 124–152 px, der nachgereichte Zusatzsatz um weitere 32–56 px; `--notice-h` danach veraltet (`src/ui/notify.js`). Empfehlung: Verschiebung per `scrollTop` ausgleichen, `--notice-h` per `ResizeObserver`, Verwerfen-Satz sofort mit ausgeben (Spec 7b anpassen).
-- [ ] Prüfen/beheben (Warnung, Kandidat Phase 14): Boot-Fehler – Box und Button unterschiedlich breit, 24 statt 8 px Abstand, darunter sichtbare Bedienelemente des nicht initialisierten Boards (`src/app/boot-page.js`, `styles/components/sync.css`).
-- [ ] Prüfen/beheben (Warnungen, Kandidat Phase 14): „Jetzt aktualisieren“ auf der Übersicht immer sichtbar statt nur bei ausgeschalteter Automatik (`dashboard.html`, `src/app/sync-status.js`); Label-Konflikttext „dieses Label“ ohne Namen (`src/i18n/de.js`); doppelter Abstand 32 statt 16 px unter dem Hinweis in Spalten-Dialogen (`dialog.css`); Hinweistext mobil zu lang (38–59 % der Höhe, `de.js`/`en.js`).
+- [ ] Prüfen/beheben (Warnung, Kandidat Phase 14): Boot-Fehler – Box und Button unterschiedlich breit, 24 statt 8 px Abstand, darunter sichtbare Bedienelemente des nicht initialisierten Boards (`src/app/boot-page.js`, `styles/components/sync.css`). — erledigt in 14-15 (Nachweis 14-19)
+- [ ] Prüfen/beheben (Warnungen, Kandidat Phase 14): „Jetzt aktualisieren“ auf der Übersicht immer sichtbar statt nur bei ausgeschalteter Automatik (`dashboard.html`, `src/app/sync-status.js`); Label-Konflikttext „dieses Label“ ohne Namen (`src/i18n/de.js`); doppelter Abstand 32 statt 16 px unter dem Hinweis in Spalten-Dialogen (`dialog.css`); Hinweistext mobil zu lang (38–59 % der Höhe, `de.js`/`en.js`). — erledigt in 14-10, 14-12 und 14-15 (Nachweis 14-19); Hinweistexte bleiben nach D-05 ungekürzt
 - [ ] Entscheidung bestätigen (UI-Review 12): neues Token `--tint-remote` (`styles/10-tokens.css`) widerspricht der Spec-Vorgabe „keine neuen Farbwerte“ – Token behalten und Spec nachziehen (empfohlen) oder aus bestehendem Token per `color-mix()` ableiten.
 - [ ] Info (UI-Review 12): Nicht geprüft wurden Screenreader, Firefox/Safari, Forced Colors, reduced motion und die EN-Oberfläche im Browser (nur Edge, echter Server). Screenshots lokal unter `.planning/ui-reviews/12-shots/` (nicht versioniert).
 
@@ -355,7 +355,7 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Sicherungs-Rotation und Log-Fristen beim künftigen Server-Hoster festlegen (A2); der Text verweist nur auf die Vorgaben des Betreibers.
 - [ ] AV-Vertrag mit dem künftigen Server-Hoster schließen und dort im Datenschutztext nennen.
 - [ ] Hinweis auf die flüchtige Verarbeitung von IP-Adresse und E-Mail zur Drosselung prüfen. Der Text sagt „Versuche zählen höchstens eine Stunde“: Alte Einträge werden nicht aktiv geleert und können bis zum Neustart im Arbeitsspeicher liegen (server/middleware/rate-limit.mjs).
-- [ ] Änderungsprotokoll (change_log) hat noch keine Löschfrist (Text: „derzeit nicht automatisch gelöscht“); Frist in Phase 14 festlegen und Text nachziehen.
+- [ ] Änderungsprotokoll (change_log) hat noch keine Löschfrist (Text: „derzeit nicht automatisch gelöscht“); Frist in Phase 14 festlegen und Text nachziehen. — erledigt in 14-06 (Text) und 14-08 (Aufräumjob), Frist 7 Tage
 - [ ] Info: Ein Export über 50 MiB lässt sich nicht wieder importieren (Pitfall 5, gilt auch lokal).
 - [ ] Info: Die neuen Texte sind erst nach erneutem `npm run release` und Upload live.
 - [ ] Info (13-05): Datenschutz und Hilfe beschreiben Import, Export, Kontolöschung und Kontaktverknüpfung, die erst mit den späteren Plänen der Phase 13 gebaut werden; vor der Veröffentlichung Text und Verhalten abgleichen.
@@ -369,14 +369,14 @@ Bericht: `.planning/phases/12-sync-konflikte-und-fehler-ux/12-UI-REVIEW.md` (Cop
 - [ ] Info (13-06): Kontonamen werden zusätzlich auf die Längengrenze des Kontaktnamens geprüft; Umbenennen vergleicht bei gleichzeitiger Kontaktänderung bis zu dreimal neu (Zweig ohne eigenen Test). Stub in `signup-limits.test.mjs` an die Signup-Transaktion angepasst.
 - [ ] Achtung (13-07): `settings.html` hat nur noch 10 B JS-Budget-Reserve (61430/61440 B gzip); neuer Settings-Code in 13-11/13-14 lazy laden oder mit Messwert anheben. Reserven: board 1342 B, signup 402 B.
 - [ ] Info (Ausführung 13, Welle 3): 13-08/13-09 gemergt. Gate: Unit 755/755, Server 456/456; Server-E2E 170/171 – rot einmal `auth-server.spec.js:210` („Abmelden mit noch laufender Datenanfrage“, Seite blieb auf `/dashboard`), dadurch 10 Folgetests nicht gelaufen. Datei einzeln wiederholt: 20/20 grün → Wackeltest unter Last, beobachten.
-- [ ] Achtung (13-08): Import schreibt zeilenweise; bis zu 20 000 Datensätze je Liste erlaubt. 2000 Tasks dauern 2,8 s (Grenze 5 s); sehr große Importe würden den Schreib-Lock deutlich länger halten (parallele Schreiber → 503). Sammel-Inserts als Härtung für Phase 14 vormerken. Belegter Import-Platz → 503 `BUSY` (zählt nicht gegen das Rate-Limit).
+- [ ] Achtung (13-08): Import schreibt zeilenweise; bis zu 20 000 Datensätze je Liste erlaubt. 2000 Tasks dauern 2,8 s (Grenze 5 s); sehr große Importe würden den Schreib-Lock deutlich länger halten (parallele Schreiber → 503). Sammel-Inserts als Härtung für Phase 14 vormerken. Belegter Import-Platz → 503 `BUSY` (zählt nicht gegen das Rate-Limit). — erledigt in 14-09 (Sammel-Inserts)
 - [ ] Info (13-09): Fehlendes/falsch typisiertes Passwortfeld bei `POST /api/auth/delete-account` → 400 `INVALID_INPUT` (wie Passwortwechsel), nicht 422.
 - [ ] Info (Ausführung 13, Welle 4): 13-10 gemergt. Gate: Unit 755/755, Server 456/456, Perf 1/1 (P30 104 ms), statische E2E 593/593.
 - [ ] Entscheidung bestätigen (13-10): Erledigt-Spalte hat vier Fuß-Buttons (UI-SPEC sieht das nicht vor); unter 400 px ist dort auch „Archivieren“ ein Icon-Button, „Bearbeiten“/„Verschieben“ ohne Icon. Lösch-Button im Bearbeiten-Modus in `src/task/form.js` mit angepasst. Task-Dialog lief bei 320 px 62 px über (Unteraufgaben-Eingabe) – behoben.
 - [ ] Manuell prüfen (13-10): Dialoge auf echtem Telefon (Safe-Area, Bildschirmtastatur, sticky Fuß deckend, Hinweis ohne Sprung). Import-Dialog im Server-Modus war in 13-10 noch nicht prüfbar (folgt mit 13-11/13-16).
 - [ ] Info (Ausführung 13, Welle 5): 13-11/13-12 gemergt. Gate: Unit 757/757, Server 456/456, Server-E2E 197/197, statische E2E 593/593.
 - [ ] Entscheidung bestätigen (13-11): Import-Dialog hat keine „Moduswahl“ (lokal gibt es nur „Ersetzen“); im Server-Modus wurde der Bestätigen-Knopf zum primären „Daten hinzufügen“ umgebaut, lokale Texte entfernt. Erzwungenes Schließen während der Anfrage (zweimal Esc) → Fehlerursache als Toast. Export-Erinnerung in der E2E auf `/dashboard` geprüft. Neuer Code nur per `import()`: settings.html 61299/61440 B, dashboard.html 63739/65536 B.
-- [ ] Achtung (13-11, Server-Test): Lastfall `import.db.test.mjs` (2000 Tasks, Grenze 5000 ms) kippte einmal unter Parallel-Last (5199 ms); einzeln 2,8–3,9 s. Grenze ggf. lockern oder Sammel-Inserts (Phase 14).
+- [ ] Achtung (13-11, Server-Test): Lastfall `import.db.test.mjs` (2000 Tasks, Grenze 5000 ms) kippte einmal unter Parallel-Last (5199 ms); einzeln 2,8–3,9 s. Grenze ggf. lockern oder Sammel-Inserts (Phase 14). — erledigt in 14-09 (Sammel-Inserts, Grenze unverändert)
 - [ ] Info (13-12): Board 140373 B (939 B Reserve), contacts 76797 B (1027 B Reserve). Neue Server-Modus-Zweige der Kontakte-Seite werden in 13-15 per E2E abgedeckt.
 - [ ] Info (Ausführung 13, Welle 6): 13-13 gemergt. Gate: Unit 759/759, Server 456/456, statisch `contacts`+`a11y` 236/236, Server-E2E 197/197 (volle statische Suite nach Welle 7).
 - [ ] Info (13-13): Kontakt-Löschen sendet `version`; Konflikt → nachgeladener Dialog „Aktuellen Stand laden“/„Trotzdem löschen“; verknüpfter Kontakt → Toast ohne Dialog. Zusätzlich `styles/components/contacts.css` (Umbruch langer E-Mails im Dialog). contacts.html JS nur noch 299 B Reserve (77525/77824 B). Server-Modus-Zweige folgen per E2E in 13-15; Screenreader auf dem Dialog manuell prüfen.
@@ -431,7 +431,7 @@ Automatisiert belegt (13-16): volle Suite und `npm run release`, axe auf allen n
 - [ ] Info (Ausführung 13, Welle 9): 13-16 gemergt. Im Worktree volle Suite nacheinander grün: Unit 759/759, Server 456/456, Kontrast 734 AA, Perf 1/1, statische E2E 593/593, Server-E2E 226/226, `npm run release` (170 Dateien, 1008,1 kB). Nach Merge test:fast grün. axe (`data-a11y.spec.js`, 13 Fälle) ohne Verstöße.
 - [ ] Info (Tracking 13): `roadmap.update-plan-progress` markierte Phase 13 nach 16/16 automatisch als „Complete“; laut Vorgabe zurückgesetzt auf `[ ]` / „In Progress“ (Abschluss erfolgt separat per `phase.complete`). Zeilenenden der ROADMAP (im Repo CRLF gespeichert) erhalten.
 - [ ] Info (13-16): SUMMARY führt ACC-07 als erledigt, obwohl die Phase laut Roadmap ACC-01..06 abdeckt und der manuelle Teil (Screenreader, Mobilgerät, Forced Colors, 320 px, 200 % Zoom, Zwei-Nutzer-Probe, juristische Prüfung) offen ist – bei der Abnahme prüfen.
-- [ ] Achtung (Budget nach Phase 13): settings.html JS 141 B / CSS 260 B Reserve, contacts.html JS 299 B – Phase 14 muss lazy laden oder mit Messwert anheben.
+- [ ] Achtung (Budget nach Phase 13): settings.html JS 141 B / CSS 260 B Reserve, contacts.html JS 299 B – Phase 14 muss lazy laden oder mit Messwert anheben. — erledigt in 14-02 und 14-22
 
 ### Phase 13 Code-Review, Regression und Verifikation (2026-12-29)
 - [ ] Info (Review 13): 3 Iterationen. Iteration 1: 1 CR, 6 WR (alle behoben). Iteration 2: 2 WR (behoben). Iteration 3: 1 CR, 1 WR (behoben). 13 Info-Befunde offen (IN-01 bis IN-13 in `13-REVIEW.md`), keiner gefährdet ein Erfolgskriterium.
@@ -440,18 +440,18 @@ Automatisiert belegt (13-16): volle Suite und `npm run release`, axe auf allen n
 - [ ] Entscheidung (Review WR-02, Iteration 2 und WR-01, Iteration 3): Import-Upload-Grenzen: höchstens 1 Upload je Konto und 2 serverweit. Das Lese-Zeitlimit liegt bei 240 s (Client wartet 300 s). Bei Zeitüberschreitung antwortet der Server mit `503 READ_TIMEOUT`, bei vollen Plätzen mit `503 BUSY`. Beide Fälle haben eigene Meldungen (DE/EN).
 - [ ] Info (Review IN-12): Ein angemeldetes Konto kann einen der zwei Lese-Plätze dauerhaft belegen. Zwei Konten können so Importe für alle blockieren. Das betrifft nur angemeldete Teammitglieder und ist als Info akzeptiert.
 - [ ] Info (Review CR-01, Iteration 3): Steht die Konto-E-Mail auch bei einem älteren Kontakt, ließ sich der eigene Kontakt vorher nicht speichern. Das ist behoben: Die Dublettenprüfung läuft nur noch, wenn das Feld bearbeitbar ist und die E-Mail geändert wurde.
-- [ ] Achtung (Budget nach Review): contacts.html JS 77777/77824 B (nur noch 47 B Reserve), settings JS 61288/61440 B. Phase 14 muss lazy laden oder das Budget mit Messwert anheben.
+- [ ] Achtung (Budget nach Review): contacts.html JS 77777/77824 B (nur noch 47 B Reserve), settings JS 61288/61440 B. Phase 14 muss lazy laden oder das Budget mit Messwert anheben. — erledigt in 14-02 und 14-22
 - [ ] Info (Test): `dialog-small.spec.js` erwartete bei 1280×720 den vollen Hinweis-Ausgleich. Der Review-Fix WR-04 begrenzt ihn aber bei 8 px unter dem Viewport-Rand. Test angepasst (c614e6e) und ein strenger Fall bei 1280×900 ergänzt.
-- [ ] Wackeltest: `auth-server.spec.js:210` („Abmelden mit noch laufender Datenanfrage …“) fällt unter voller Server-E2E-Last gelegentlich (Welle 3 und Endstand). Einzeln läuft die Spec 20/20, der Test mit `--repeat-each 10` 10/10. In Phase 14 stabilisieren.
+- [ ] Wackeltest: `auth-server.spec.js:210` („Abmelden mit noch laufender Datenanfrage …“) fällt unter voller Server-E2E-Last gelegentlich (Welle 3 und Endstand). Einzeln läuft die Spec 20/20, der Test mit `--repeat-each 10` 10/10. In Phase 14 stabilisieren. — erledigt in 14-01, Nachweis 14-22
 - [ ] Info (Regression Endstand c614e6e): Unit 765/765, Server 463/463, Perf 1/1 (P30 move 56 ms), statische E2E 593/593, Server-E2E 218 bestanden plus Wackeltest (Spec einzeln 20/20). `npm run release` ok (170 Dateien, 1009,6 kB), `release.test.mjs` 9/9.
 - [ ] Verifikation 13: `human_needed`, 6/6 Erfolgskriterien. Handprüfungen in `13-HUMAN-UAT.md` (Screenreader, Mobilgerät, Sichtprüfung, Juristisches, Zwei-Nutzer-Durchlauf). ACC-07 als Ganzes ist laut Verifier auf Phase 14 verschoben. ACC-01 bis 06 stehen in REQUIREMENTS.md noch auf „Pending“ (wird beim Phasenabschluss nachgezogen).
 
 ### UI-Review 13 (19/24, beratend) – Pflichtumfang Phase 14
 Bericht: `.planning/phases/13-konto-team-identit-t-und-datenhoheit/13-UI-REVIEW.md` (Copywriting 3, Visuals 3, Color 4, Typography 4, Spacing 3, Experience Design 2). Aus Phase 12 behoben: verdeckte Felder (Blocker), Layout-Sprung des Hinweises, Kontakt-Löschen ohne `version`. Im Lauf nichts am Code geändert.
-- [ ] Pflicht Phase 14 (BLOCKER, WCAG 2.4.11): Konto-löschen-Dialog – Fehlerbox bei 429/5xx/Netzfehler liegt mobil unter dem Dialogfuß (320×568: 0 px sichtbar, 375×667 nur der obere Rand), `src/app/account-delete-server.js:155`. Empfehlung: nach dem Einblenden `scrollIntoView({ block: 'nearest' })`, E2E prüft Sichtbarkeit.
-- [ ] Pflicht Phase 14 (BLOCKER, WCAG 2.4.11): Import-Dialog – Fehler nach dem Absenden mobil nicht sichtbar (320×568: 0 von 180 px, 375×667: 80 von 156 px), `src/app/data-settings-server.js:158-161` (`showError`). Empfehlung wie oben.
-- [ ] Pflicht Phase 14 (Warnungen 13): falsches Passwort im Löschdialog nur 12 von 63 px sichtbar (`account-delete-server.js:143`); Fokus fällt beim doppelten Import auf `body` (`data-settings-server.js:224`); Import-Dialog mobil linksbündig statt volle Breite (`styles/components/settings.css:60`, Regel auf `min-width: 641px`); Vorschauzeile „Labels“ zählt vorhandene Labels mit (`counts.newLabels`, Spec mitändern); Export-Toast im Löschdialog schneidet „Vorher exportieren“ an; Task-Fuß bei 320 px mit gequetschten Icons (`task-dialog.css`); Kontakt-Konflikt-Dialog 32 statt 16 px nach dem Hinweis (`dialog.css:107`).
-- [ ] Offen aus 12-UI-REVIEW (weiter Phase 14): Boot-Fehler-Layout, dauerhaftes „Jetzt aktualisieren“ auf der Übersicht, `server.conflict.label` ohne Namen, `--tint-remote`, „Eingabe beenden“; 32-px-Abstand im Spalten-Dialog nachmessen.
+- [ ] Pflicht Phase 14 (BLOCKER, WCAG 2.4.11): Konto-löschen-Dialog – Fehlerbox bei 429/5xx/Netzfehler liegt mobil unter dem Dialogfuß (320×568: 0 px sichtbar, 375×667 nur der obere Rand), `src/app/account-delete-server.js:155`. Empfehlung: nach dem Einblenden `scrollIntoView({ block: 'nearest' })`, E2E prüft Sichtbarkeit. — erledigt in 14-10
+- [ ] Pflicht Phase 14 (BLOCKER, WCAG 2.4.11): Import-Dialog – Fehler nach dem Absenden mobil nicht sichtbar (320×568: 0 von 180 px, 375×667: 80 von 156 px), `src/app/data-settings-server.js:158-161` (`showError`). Empfehlung wie oben. — erledigt in 14-16
+- [ ] Pflicht Phase 14 (Warnungen 13): falsches Passwort im Löschdialog nur 12 von 63 px sichtbar (`account-delete-server.js:143`); Fokus fällt beim doppelten Import auf `body` (`data-settings-server.js:224`); Import-Dialog mobil linksbündig statt volle Breite (`styles/components/settings.css:60`, Regel auf `min-width: 641px`); Vorschauzeile „Labels“ zählt vorhandene Labels mit (`counts.newLabels`, Spec mitändern); Export-Toast im Löschdialog schneidet „Vorher exportieren“ an; Task-Fuß bei 320 px mit gequetschten Icons (`task-dialog.css`); Kontakt-Konflikt-Dialog 32 statt 16 px nach dem Hinweis (`dialog.css:107`). — erledigt in 14-10, 14-13 und 14-16 (Nachweis 14-19)
+- [ ] Offen aus 12-UI-REVIEW (weiter Phase 14): Boot-Fehler-Layout, dauerhaftes „Jetzt aktualisieren“ auf der Übersicht, `server.conflict.label` ohne Namen, `--tint-remote`, „Eingabe beenden“; 32-px-Abstand im Spalten-Dialog nachmessen. — erledigt in 14-12 und 14-15 (Nachweis 14-19); `--tint-remote` bleibt als Token
 
 ### Phase 14 (Härtung und Abnahme) – autonome Entscheidungen
 - [ ] Info: Kontext ohne Rückfrage erstellt (`14-CONTEXT.md`, D-01 bis D-30, alle Grauzonen mit Empfehlung).
@@ -467,20 +467,20 @@ Bericht: `.planning/phases/13-konto-team-identit-t-und-datenhoheit/13-UI-REVIEW.
 - [ ] Info (Lauf 14): Ein verwaister `tools/e2e-server.mjs` aus dem UI-Audit 13 (Start 29.12. 23:02) blockierte die Ports 4174/4175 und wurde beendet; keine Wegwerf-DBs übrig.
 - [ ] Info (Ausführung 14, Welle 1): 14-01 bis 14-07 parallel in Worktrees, Merge über `gsd-sdk query worktree.cleanup-wave`; Sonnet-Trailer der Executors per `filter-branch --msg-filter` auf „Claude Opus 5.5“ plus `Claude-Session` umgeschrieben (nichts gepusht). Post-Merge-Gate: Unit 771/771 (Budget grün), Server 474/474, Kontrast 734 AA.
 - [ ] Abweichung (14-01): Lastnachweis des Logout-Race-Tests mit `--repeat-each 30` nur mit 2 statt 4 Workern (Speichervorgabe), 30/30 grün. Gegenprobe „verzögertes /api/meta“ mit fester 1,5-s-Verzögerung in einer Wegwerf-Spec, weil die Planfassung verklemmt; der committete Test hat keine feste Pause.
-- [ ] Info (14-02): Im frischen Worktree war das Budget auf `be3c715` schon rot (contacts.html 78036 > 77824 B, settings.html 61501 > 61440 B), Recherche hatte weniger gemessen. Nach der Entlastung: contacts.html 1836 B, settings.html 1987 B JS-Reserve. Knapp bleiben index.html (250 B JS) und settings.html (260 B CSS) – Endmessung in 14-22.
+- [ ] Info (14-02): Im frischen Worktree war das Budget auf `be3c715` schon rot (contacts.html 78036 > 77824 B, settings.html 61501 > 61440 B), Recherche hatte weniger gemessen. Nach der Entlastung: contacts.html 1836 B, settings.html 1987 B JS-Reserve. Knapp bleiben index.html (250 B JS) und settings.html (260 B CSS) – Endmessung in 14-22. — erledigt in 14-22
 - [ ] Entscheidung (14-03): `test/e2e-server/conflict.spec.js` außerhalb von `files_modified` an den Platzhalter in `server.conflict.label` angepasst; bis 14-15 zeigt der Label-Konflikthinweis leere Anführungszeichen (vom Plan hingenommen).
-- [ ] Achtung (14-04/14-05): Import-Lastfall „2000 Tasks“ (`server/test/import.db.test.mjs`, Grenze 5 s) wurde unter Parallel-Last rot (6,4 / 6,9 s), allein 2,2–4,5 s; im Post-Merge-Gate 2,7 s. Sammel-Inserts folgen in 14-09.
+- [ ] Achtung (14-04/14-05): Import-Lastfall „2000 Tasks“ (`server/test/import.db.test.mjs`, Grenze 5 s) wurde unter Parallel-Last rot (6,4 / 6,9 s), allein 2,2–4,5 s; im Post-Merge-Gate 2,7 s. Sammel-Inserts folgen in 14-09. — erledigt in 14-09
 - [ ] Info (14-04): Migration 0010 kürzt nur den Kontaktnamen (UTF-16, inkl. Leerraum am Ende), nicht `users.name`; bei einem betroffenen verknüpften Konto können beide danach abweichen (berührt 13-IN-08).
 - [ ] Entscheidung (14-05): `PATCH me` schließt zusätzlich die Lücke „Konto kurz vor dem Schreiben gelöscht“ (eigener Testfall). Die Startfehlermeldung in `server/main.mjs` mit `err.message` bleibt als benannte Ausnahme im Logger-Check. Bei Anfragen ohne Route lautet das Muster in der 500-Zeile `/api/*`.
 - [ ] Juristisch bestätigen (14-06): geänderte Rechtstexte (Schlichtungsabschnitt entfernt, freiwilliger Hinweis, 7-Tage-Frist für das Änderungsprotokoll); die Zusage setzt den Aufräumjob aus 14-08 voraus.
 - [ ] Vor erstem VPS-Einsatz prüfen (14-07): nginx- und Caddy-Vorlagen nicht syntaktisch geprüft (`nginx -t`, `caddy validate`), ebenso die mit „[vor Einsatz prüfen]“ markierten Annahmen. Autonome Entscheidung: Sicherungsrotation 14 Tage (Beispiel), Verschlüsselung mit `age`; prüfen, ob die Datenschutzerklärung zur Rotationsfrist passt.
 - [ ] Info (Ausführung 14, Welle 2): 14-08 bis 14-15 parallel in Worktrees gemergt, Trailer umgeschrieben. Post-Merge-Konflikte behoben: Fake-`document` in `sync-logic.test.mjs` braucht seit 14-11 `querySelectorAll`; CSS-Budget von settings.html nach Merge von 14-10 und 14-15 auf 27 KB (Messwert 25652 B gzip). Danach Unit 787/787, Server 482/482, Import-Lastfall 304 ms (Sammel-Inserts aus 14-09).
 - [ ] Entscheidung (14-11): JS-Budget von index.html auf 19 KB angehoben (Messwert 17581 B gzip), vor 14-22. Die verborgene Dialog-Region behält nach dem Schließen den letzten Text (kein `close`-Listener aus Budgetgründen).
-- [ ] Info (14-09): Bis 14-16 zeigt der Client bei zu großem Einzelanhang (422 `attachments`/`too_large`) noch „ungültige Datei“.
+- [ ] Info (14-09): Bis 14-16 zeigt der Client bei zu großem Einzelanhang (422 `attachments`/`too_large`) noch „ungültige Datei“. — erledigt in 14-16
 - [ ] Entscheidung (14-10): Export-Knopf im Löschdialog nach dem Scrollen 14–16 px Abstand zum Fuß (`scroll-margin-block`, wegen Hover-Versatz) statt 8 px.
 - [ ] Entscheidungen bestätigen (14-12): Der „stille“ Fall nach „Jetzt aktualisieren“ wird in `sync.js` behoben (Abruf einmal nachholen, dann neu laden) statt per Erfolgsansage in `sync-status.js`; Banner-Wiederholung vergleicht den sichtbaren Zustand. Offen außerhalb des Plans: Kontakte und Übersicht werten `lookupOnly` nicht aus (mögliches zweites Laden nach Reset/„Jetzt aktualisieren“).
 - [ ] Entscheidung (14-13): `NOT_FOUND` für Spalte/Label/Kontakt meldet weiter `task.error.late`, nur fehlende Aufgabe „Aufgabe gelöscht“. Späte Erfolgsmeldung jetzt `task.savedLate` („„{title}“ wurde gespeichert.“).
-- [ ] Achtung (14-14): contacts.html hat nur noch 1243 B JS-Reserve; `save-conflict.js` wurde noch nicht ausgelagert (D-11, folgt ggf. in 14-22). 11-IN-10 war im Bestand bereits erledigt.
+- [ ] Achtung (14-14): contacts.html hat nur noch 1243 B JS-Reserve; `save-conflict.js` wurde noch nicht ausgelagert (D-11, folgt ggf. in 14-22). 11-IN-10 war im Bestand bereits erledigt. — erledigt in 14-22 (ausgelagert und Budget angehoben)
 - [ ] Manuell prüfen (14-10/14-11): Konto-löschen-Dialog bei 320×568 mit NVDA/VoiceOver (nach 429 nur die Fehlerbox angesagt); Ansagen bei offenem Task-Dialog (Unteraufgabe abhaken, Bild hinzufügen, Theme-/Sprachwechsel) hörbar.
 - [ ] Manuell prüfen (14-12/14-14/14-15): Übersicht mit Automatik aus bzw. Banner (Fokus auf `h1`, wenn der Knopf verschwindet); `CONTACT_LINKED` beim Speichern und neuer Name in Kopfzeile/Menü/Initialen; Boot-Fehlerblock auf allen geschützten Seiten (nur Überschrift, Meldung, Knopf, Fußzeile; unter 640 px Knopf in Blockbreite).
 - [ ] Info (Gate Welle 2): Statische E2E 586/593. labels.spec.js und palette.spec.js direkt angepasst (Locator `:not([data-announcer])`). Die übrigen 5 Fälle (attachments „lightbox und objecturl“, contacts „Telefon: Buchstaben …“, task-dialog „subtask“ und „Unteraufgaben-Limit …“) erwarten die Ansage noch in `#announcer`, seit D-06 (14-11) liegt sie bei offenem Dialog in dessen Region – Nachzug laut Plan in 14-18 (Welle 4). Perf beim ersten Lauf move P30 432 ms (Retry grün), Wiederholung grün (move 48 ms, JS-Anteil 44 ms, Umgebungsprobe 4/12 langsam auf leerer Seite) – Messrauschen.
@@ -498,3 +498,64 @@ Bericht: `.planning/phases/13-konto-team-identit-t-und-datenhoheit/13-UI-REVIEW.
 - [ ] Auffälligkeit (14-20, nicht geändert): Scheitert im Gast-Modus beim Import das Speichern, erscheint „Die Datei konnte nicht gelesen werden“ (`src/app/data-settings.js`, Fehlerzweig von `replaceAll`), obwohl die Datei lesbar war.
 - [ ] Info (Ausführung 14, Welle 7): 14-21 gemergt. ACC-07: axe (WCAG 2.2 AA) über alle neuen Seiten- und Dialog-Zustände in DE/EN × Hell/Dunkel ohne Verstoß – `data-a11y` + `acc07-a11y-pages` 66, `acc07-a11y-dialogs` 45 (nur Edge, laut Plan). Kontrast 734 AA, keine fehlenden Paare. Kein Produktivcode geändert. Fehlversuch beim Konto-Löschen in `data-a11y.spec.js` jetzt gemockt (sonst Login-Limit).
 - [ ] Manuell prüfen (ACC-07): axe misst Kontrast auf Glasflächen nicht zuverlässig (Manifest-Gate gilt); Screenreader- und Sichtprüfungen bleiben manuell.
+
+## Phase 14 Abnahme (Härtung und Abnahme)
+
+Automatisiert belegt (14-22, 2026-12-30): lint ohne Befund, `test:server:full` 485/485 ohne Skips, Unit 790/790, Kontrast 734 AA, Perf 1/1, statische E2E 596/596 (2 Worker), Server-E2E dreimal hintereinander 369/369 ohne Wackler, `two-users.spec.js` in Edge, Firefox und WebKit je 6/6, `npm run release` (173 Dateien, 1032,3 kB) mit `release.test.mjs` 9/9.
+Offen sind die folgenden Handprüfungen und Bestätigungen.
+
+### Screenreader
+- [ ] NVDA + Firefox: Passwortfehler, Importfehler, Import-Duplikat, `CONTACT_LINKED`, Ansagen im offenen Dialog (Unteraufgabe abhaken, Bild hinzufügen, Theme- und Sprachwechsel) und Boot-Fehler je genau einmal angesagt. Bei Doppelansage (`role="alert"` plus Fokus) Rückfall laut 12-UI-SPEC in `src/ui/notify.js`.
+- [ ] VoiceOver + Safari: dieselben Ansagen je genau einmal. Sprachwechsel bei offener Import-Vorschau löst nur die Sprachansage aus.
+
+### Echtes Safari (macOS und iOS)
+- [ ] Zwei-Nutzer-Durchlauf: Sitzungs-Cookie, Blob-Anhänge hochladen und ansehen, Abmelden während laufender Anfragen.
+- [ ] Konto löschen mit falschem Passwort bei eingeblendeter Bildschirmtastatur: Fehlermeldung sichtbar.
+- [ ] Gast-Import mit Anhang (Server-Export per „Ersetzen“ einspielen), in Playwright-WebKit übersprungen.
+- [ ] Safari fokussiert Knöpfe beim Mausklick nicht: Fokusführung in den Dialogen nur per Tastatur beurteilen.
+
+### Touch auf echtem Gerät
+- [ ] Drag-Alternative (Verschieben-Menü) und Drag per Finger; Zielgrößen mindestens 24 px, Task-Fuß bei schmalem Gerät.
+
+### Sichtprüfung
+- [ ] Forced Colors, 320 px und 200 % Zoom: Dialogfehler (Konto löschen, Import), Import-Vorschau, Task-Fuß, Boot-Fehlerblock (8 px Abstand, unter 640 px Knopf in Blockbreite; auch auf Kontakte und Einstellungen).
+- [ ] Kontrast auf Glasflächen (axe misst ihn nicht zuverlässig; das Manifest-Gate `npm run contrast` gilt).
+
+### Juristisch
+- [ ] Freiwillige Barrierefreiheitserklärung ohne Schlichtungsabschnitt bestätigen (D-27).
+- [ ] 7-Tage-Frist des Änderungsprotokolls in der Datenschutzerklärung bestätigen (D-16); Aussage zu Sicherungen mit der gewählten Rotationsfrist abgleichen.
+
+### Nach dem Deploy
+- [ ] Header per `curl -I` nach der Prüfliste in `docs/deploy-allinkl.md`.
+- [ ] Vor dem ersten VPS-Einsatz: `nginx -t` bzw. `caddy validate`; Annahmen der Hosting-Doku gegenprüfen (nginx `error_log`, PostgreSQL-Logparameter, `proxy_request_buffering`).
+
+### Akzeptierte Befunde (D-25)
+- [ ] 11-IN-06 akzeptiert: Jede Task-Löschung kopiert die Anhangs-Bytes für das Rückgängig. Das ist für das Undo der Oberfläche nötig, der Speicher wird nach 24 h freigegeben.
+- [ ] 12-IN-05 akzeptiert: Der Feed hängt am globalen Schreib-Lock (Cursor < 10^9). Bei 7-Tage-Frist und Teamgröße ist keine `bigint`-Umstellung nötig; die Abhängigkeit ist in `server/routes/changes.mjs` kommentiert.
+- [ ] 13-IN-12 akzeptiert: Angemeldete Teammitglieder können die Import-Plätze blockieren. Folge ist nur Nichtverfügbarkeit des Imports.
+
+### Infos
+- [ ] Wackeltest (14-01, 14-22): Ursache war der Test selbst. Unter Last traf die 401 `/api/meta/seeded` statt `/api/tasks`, `heldRequest` hing. Fix nur im Test ohne feste Pause; Lastnachweis `--repeat-each 30` mit 2 Workern (statt 4, Speicher), dazu die drei vollen Server-E2E-Läufe.
+- [ ] D-05: Mobile Hinweistexte bleiben vollständig (nicht gekürzt).
+- [ ] Engine-Ausnahmen (14-20): Gast-Import mit Anhang in WebKit übersprungen. Nicht in Firefox/WebKit gelaufen: `mode`, `sync*`, `dialog-small`, `data-a11y`, `acc07-a11y-*`, `hardening-ui`, `contract`.
+- [ ] Budget-Endwerte (B gzip, CRLF; Messwert/Budget): board 140288/141312, contacts 77372/78848 (CSS 24976/26624), dashboard 62716/65536, index 17581/19456, login 62695/65536, settings 60276/61440 (CSS 25834/27648), signup 65135/66560; statische Seiten 524/2048. CSS der übrigen App-Seiten 24976/25600 (624 B Reserve).
+- [ ] Entscheidung bestätigen (14-22): `save-conflict.js` ausgelagert (D-11); die Reserve reichte damit nicht (452 B), deshalb `contacts.html` auf 77 KB JS und 26 KB CSS angehoben (D-12).
+- [ ] Info (14-22): Commit-Trailer der Phase-14-Executors nennen teils `Claude Sonnet 5.6` (ausführendes Modell, Vorgabe der Laufzeitumgebung) statt der im Auftrag genannten Zeile; vor einem Push bei Bedarf angleichen.
+
+### Autonome Entscheidungen der Phase (zur Bestätigung)
+- [ ] UI-SPEC 1: Ein Helfer mit synchroner Fußmessung statt bloßem `scrollIntoView`.
+- [ ] UI-SPEC 2: Beim Löschdialog geht die Sichtbarkeit der Fehlerbox vor der vollen Sichtbarkeit des Passwortfelds; `attachmentSize` nennt Datei und Aufgabe, sonst generischer Text.
+- [ ] UI-SPEC 3: Bei `IMPORT_DUPLICATE` werden Vorschau und Status entfernt.
+- [ ] UI-SPEC 4: Sprachwechsel zeichnet die Import-Vorschau stumm neu.
+- [ ] UI-SPEC 5: Leere `h1` beim Boot-Fehler der Übersicht erhält den Seitennamen.
+- [ ] UI-SPEC 6: Bei sichtbarem Banner trägt nur der Banner „Jetzt aktualisieren“.
+- [ ] UI-SPEC 7: Ansagen werden zentral in `announcer.js` in den obersten Dialog umgeleitet.
+- [ ] UI-SPEC 8: `CONTACT_LINKED` beim Speichern nutzt den Konflikt-Hinweis mit eigenem Schlüssel.
+- [ ] UI-SPEC 9: Die Meldung zum zu großen Anhang nennt keine Zahl.
+- [ ] UI-SPEC 10: Gesperrte Checkboxen bekommen nur ARIA-Zustände.
+- [ ] UI-SPEC 11: Der freiwillige Hinweis steht unter „Erstellung dieser Erklärung“.
+- [ ] UI-SPEC 12: Keine neuen Farben, Abstände, Schriftgrößen, Icons oder Komponenten.
+- [ ] Wellenschnitt: 22 Pläne in 8 Wellen, Playwright-Läufe über Sperren serialisiert, volle Suite nur in 14-22.
+- [ ] Dateinamen abweichend von der Validierungs-Map: `dialog-announcer.spec.js` (statisch) statt `sync-a11y`, `acc07-a11y-pages.spec.js`, `acc07-a11y-dialogs.spec.js`, `hardening-ui.spec.js`, `migrate-0010.db.test.mjs`.
+
+Milestone v2.0 ist bereit für `/gsd-audit-milestone`.

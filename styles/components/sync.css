@@ -73,10 +73,25 @@
     background-color: var(--tint-accent);
   }
 
-  .boot-error {
+  /* Meldung plus "Erneut versuchen"; inline-size, weil .auth-main die Kinder zentriert. */
+  .boot-error-block {
     display: grid;
     gap: var(--space-sm);
-    margin-block-end: var(--space-sm);
+    justify-items: start;
+    inline-size: 100%;
+    max-inline-size: 640px;
+
+    & .btn {
+      @media (max-width: 640px) {
+        justify-self: stretch;
+      }
+    }
+  }
+
+  .boot-error {
+    display: grid;
+    justify-self: stretch;
+    gap: var(--space-sm);
     padding: var(--space-md);
     border: 2px solid var(--border-control);
     border-radius: var(--radius-md);

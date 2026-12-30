@@ -41,7 +41,8 @@ async function parseFile(text) {
 async function checkAttachments(attachments, { config, verifyImage }) {
   const perTask = new Map();
   for (const { taskId, type, blob } of attachments) {
-    if (blob.size > uploadLimit(config)) throw new QuotaError();
+    // Eigener Fehler statt QUOTA: QUOTA meint nur die zu große Gesamtdatei (13-IN-06).
+    if (blob.size > uploadLimit(config)) throw invalid('attachments', 'too_large');
     const n = (perTask.get(taskId) ?? 0) + 1;
     if (n > config.uploadMaxPerTask) throw invalid('attachments', 'too_many');
     perTask.set(taskId, n);

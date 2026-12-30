@@ -42,6 +42,15 @@ function board() {
 
 const exportText = async (snapshot) => JSON.stringify(await buildExport(snapshot));
 
+/** Wartet, bis ein Upload seinen Lese-Slot belegt hat; das Test-Zeitlimit fängt einen Hänger ab. */
+async function untilInflight(app, signal) {
+  while (app.deps.limiter.inflightSize === 0) {
+    // Ohne Abbruch liefe die Schleife nach dem Zeitlimit weiter und hielte den Prozess offen.
+    signal.throwIfAborted();
+    await new Promise(setImmediate);
+  }
+}
+
 describe('REST: Import', { skip: await dbSkipReason() }, () => {
   let db;
   let app;
@@ -167,7 +176,7 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal((await post(await exportText(board()), { query })).status, 200);
   });
 
-  test('Serverlimits: zu viele Anhänge je Task 422, zu großer Anhang 413', async () => {
+  test('Serverlimits: zu viele Anhänge je Task und zu großer Einzelanhang ergeben 422', async () => {
     const small = apiFetch(smallApp, cookie);
     const many = board();
     const [first] = many.attachments;
@@ -179,7 +188,10 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     const bytes = new Uint8Array(4096);
     bytes.set(PNG);
     big.attachments[0] = { ...big.attachments[0], size: bytes.length, blob: new Blob([bytes], { type: 'image/png' }) };
-    await rejected(await exportText(big), 413, 'QUOTA', { user: small });
+    const tooLarge = await rejected(await exportText(big), 422, 'VALIDATION', { user: small });
+    assert.deepEqual(tooLarge.fields, [{ field: 'attachments', code: 'too_large' }]);
+    // Nur die zu große Gesamtdatei bleibt QUOTA (13-IN-06).
+    await rejected(Buffer.alloc(EXPORT_LIMITS.fileBytes + 1025, 0x20), 413, 'QUOTA', { user: small });
   });
 
   test('importId Pflicht, weitere Query-Angaben werden abgelehnt', async () => {
@@ -231,7 +243,7 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal(limitedApp.deps.limiter.inflightSize, 0);
   });
 
-  test('ein laufender Upload belegt den globalen Import-Slot noch nicht', async () => {
+  test('ein laufender Upload belegt den globalen Import-Slot noch nicht', { timeout: 30000 }, async (t) => {
     const limitedApp = makeApiApp({ sql: db.sql });
     const bytes = new TextEncoder().encode(await exportText(board()));
     let finish;
@@ -248,7 +260,7 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
       // Mit Content-Length reicht bodyLimit den Stream durch, erst die Route liest ihn.
       method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(bytes.length) }, body, duplex: 'half',
     });
-    await new Promise((r) => setTimeout(r, 50));
+    await untilInflight(limitedApp, t.signal);
     const probe = limitedApp.deps.limiter.acquire('import', 1);
     assert.equal(probe.ok, true);
     probe.release();
@@ -273,13 +285,13 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     return { pending, finish };
   }
 
-  test('je Konto wird höchstens ein Import-Body gleichzeitig gelesen, auch chunked (WR-02)', async () => {
+  test('je Konto wird höchstens ein Import-Body gleichzeitig gelesen, auch chunked (WR-02)', { timeout: 30000 }, async (t) => {
     const limitedApp = makeApiApp({ sql: db.sql, limits: { importUser: { limit: 3, windowMs: 60_000 } } });
     const limited = apiFetch(limitedApp, cookie);
     const bytes = new TextEncoder().encode(await exportText(board()));
     for (const length of [true, false]) {
       const first = stalledUpload(limited, bytes, { length });
-      await new Promise((r) => setTimeout(r, 50));
+      await untilInflight(limitedApp, t.signal);
       const second = await post(await exportText(board()), { user: limited });
       assert.equal(second.status, 503);
       assert.equal(second.body.error.code, 'BUSY');
@@ -292,11 +304,11 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     assert.equal(limitedApp.deps.limiter.inflightSize, 0);
   });
 
-  test('serverweit höchstens importReads Bodys gleichzeitig im Einlesen (WR-02)', async () => {
+  test('serverweit höchstens importReads Bodys gleichzeitig im Einlesen (WR-02)', { timeout: 30000 }, async (t) => {
     const limitedApp = makeApiApp({ sql: db.sql, limits: { importReads: 1 } });
     const bea = apiFetch(limitedApp, await loginAs(limitedApp, { name: 'Bea', email: 'bea@example.org' }));
     const first = stalledUpload(apiFetch(limitedApp, cookie), new TextEncoder().encode(await exportText(board())));
-    await new Promise((r) => setTimeout(r, 50));
+    await untilInflight(limitedApp, t.signal);
     const other = await post(await exportText(board()), { user: bea });
     assert.equal(other.status, 503);
     assert.equal(other.body.error.code, 'BUSY');

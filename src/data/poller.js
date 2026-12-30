@@ -4,6 +4,8 @@
 
 /** Obergrenze für die Wartezeit aus Retry-After. */
 const MAX_RETRY_AFTER_MS = 10 * 60 * 1000;
+/** Streuung des Backoffs: ±20 % wie beim Takt, damit Clients nach einem Ausfall nicht im Gleichschritt kommen. */
+const BACKOFF_JITTER = 0.2;
 
 /** @typedef {{ entity: string, id: string, op: string }} Change */
 /** @typedef {{ cursor: number, changes: Change[], reset?: true }} Feed */
@@ -81,6 +83,9 @@ export function createPoller({
 
   const jittered = () => intervalMs + (random() * 2 - 1) * jitterMs;
 
+  /** Auch über maxBackoffMs hinaus gestreut, sonst träfen sich dort alle Clients. @param {number} ms */
+  const spread = (ms) => ms + (random() * 2 - 1) * ms * BACKOFF_JITTER;
+
   function cancelTimer() {
     if (timer !== null) clearTimer(timer);
     timer = null;
@@ -148,7 +153,7 @@ export function createPoller({
       failures++;
       emit(onError, { kind, retryAfterMs, failures, error });
     }
-    const delay = priming ? jittered() : backoffDelay(failures, { intervalMs, maxBackoffMs });
+    const delay = priming ? jittered() : spread(backoffDelay(failures, { intervalMs, maxBackoffMs }));
     return Math.max(delay, notBefore - now());
   }
 

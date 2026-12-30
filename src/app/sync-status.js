@@ -41,7 +41,6 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
   /** Wegen eines modalen Dialogs zurückgehaltene Ansage. @type {{ state: string, text: string } | null} */
   let held = null;
   let bannerText = '';
-  let statusEvents = 0;
   let refreshing = 0;
   /** Läuft, solange der Server eine Wartezeit verlangt. @type {ReturnType<typeof setTimeout> | undefined} */
   let blockTimer;
@@ -74,6 +73,17 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
       if (blocked) el.setAttribute('aria-disabled', 'true');
       else if (el.getAttribute('aria-busy') !== 'true') el.removeAttribute('aria-disabled');
     }
+  }
+
+  /** Übersicht (D-05): Der Knopf der Statuszeile steht nur bei ausgeschalteter Automatik ohne Banner. */
+  function paintRefresh() {
+    if (scope !== 'dashboard') return;
+    const el = $('[data-sync-line] [data-action="sync-refresh"]');
+    if (!el) return;
+    const hide = sync.enabled || shown !== 'ok';
+    const hadFocus = hide && root.activeElement === el;
+    el.hidden = hide;
+    if (hadFocus) $('main h1')?.focus();
   }
 
   /** @param {number | null} ms Wartezeit aus Retry-After oder null */
@@ -123,8 +133,14 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
   /** Banner an den Zustand angleichen; während einer Geste springt nichts (nach moveidle erneut). */
   function render() {
     const { state } = sync.status;
-    if (state === shown || isBusy()) return;
+    if (isBusy()) return;
+    if (state === shown) {
+      // Neue Retry-After-Zeit: nur der Text zieht nach, ohne neue Ansage.
+      if (state !== 'ok') fillBanner();
+      return;
+    }
     shown = state;
+    paintRefresh();
     if (state === 'ok') {
       leaveBanner();
       return;
@@ -144,14 +160,13 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
   }
 
   sync.addEventListener('status', () => {
-    statusEvents++;
     const { state, retryAfterMs } = sync.status;
     block(state === 'rate' ? retryAfterMs : null);
     render();
     paintLine();
   });
   sync.addEventListener('success', paintLine);
-  sync.addEventListener('enabledchange', () => { paintSwitch(); paintLine(); });
+  sync.addEventListener('enabledchange', () => { paintSwitch(); paintLine(); paintRefresh(); });
   root.addEventListener('moveidle', render, true);
   // close blubbert nicht; der Dialog ist erst nach dem Ereignis wirklich aus dem Stapel.
   root.addEventListener('close', () => setTimeout(releaseHeld, 0), true);
@@ -166,11 +181,11 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
     el.addEventListener('click', () => {
       if (blocked) return;
       guard(el, async () => {
-        const before = statusEvents;
+        const before = shown;
         refreshing++;
         try {
-          // Neuer Zustand sagt sich selbst an; steht der Banner schon, wird er wiederholt (D-20).
-          if (!(await sync.refresh()) && statusEvents === before && shown !== 'ok') say(bannerText);
+          // Erfolg und neuer Zustand sagen sich selbst an; steht der Banner schon, wird er wiederholt (D-20).
+          if (!(await sync.refresh()) && shown === before && shown !== 'ok') say(bannerText);
         } finally {
           refreshing--;
         }
@@ -185,6 +200,7 @@ export function initSyncStatus({ sync, scope, root = document, isBusy = () => fa
   if (button) button.hidden = false;
   paintSwitch();
   paintLine();
+  paintRefresh();
   block(sync.status.state === 'rate' ? sync.status.retryAfterMs : null);
   render();
 }

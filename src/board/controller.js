@@ -14,6 +14,16 @@ import { wipState, wipCrossed } from './wip-logic.js';
 import { emptyFilter, isFilterActive, matches } from './filter.js';
 
 
+/**
+ * Was eine Repository-Änderung nachzuladen verlangt. lookupOnly folgt auf ein volles Neuladen (12-IN-01).
+ * @param {{ entity?: string, lookupOnly?: boolean }} detail @returns {'none' | 'tasks' | 'lookups'}
+ */
+export function changeAction({ entity, lookupOnly }) {
+  if (lookupOnly) return 'none';
+  if (entity === 'tasks') return 'tasks';
+  return entity === 'columns' || entity === 'labels' || entity === 'contacts' ? 'lookups' : 'none';
+}
+
 /** @param {{ repo: any, root: Document }} ctx */
 export async function initBoard({ repo, root }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.board'));
@@ -464,15 +474,12 @@ export async function initBoard({ repo, root }) {
 
   repo.addEventListener('change', (/** @type {any} */ e) => {
     if (!e.detail.remote) localPending = true;
-    if (mover.shouldDefer(e.detail)) return;
+    const action = changeAction(e.detail);
+    if (action === 'none' || mover.shouldDefer(e.detail)) return;
     // Fremde Änderungen (auch gebündelt mit `ids`) respektieren das Gate, eigene nicht.
     const opts = e.detail.remote === true ? { gated: true } : {};
-    const { entity } = e.detail;
-    if (entity === 'tasks') {
-      load2(opts);
-    } else if (entity === 'columns' || entity === 'labels' || entity === 'contacts') {
-      load(opts).catch((error) => console.error(error));
-    }
+    if (action === 'tasks') load2(opts);
+    else load(opts).catch((error) => console.error(error));
   });
   let pending = false;
   let pendingGated = false;

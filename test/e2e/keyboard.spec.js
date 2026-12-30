@@ -97,8 +97,10 @@ test('Toast: Rückgängig per Tastatur, Ansage', async ({ page }) => {
 });
 
 test('Toast ohne Aktion: Pause bei Fokus, sonst Ende nach >= 8 s', async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date('2026-01-01T10:00:00') });
   await gotoClean(page, '/styleguide');
+  // Uhr anhalten: Sonst läuft sie in Echtzeit weiter und verbraucht auf langsamen Rechnern die Reserve.
+  await page.clock.pauseAt(new Date('2026-01-01T10:01:00'));
   const toasts = page.locator('#toasts .toast');
   await page.locator('[data-demo-error-toast]').focus();
   await page.keyboard.press('Enter');

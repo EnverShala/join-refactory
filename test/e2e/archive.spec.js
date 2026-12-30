@@ -23,6 +23,16 @@ async function archiveAll(page) {
   await expect(done(page).locator('li[data-task-id]')).toHaveCount(0);
 }
 
+/** Gespeicherte Aufgaben in der Gast-Datenbank. */
+const storedTasks = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('join-guest');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const count = open.result.transaction('tasks').objectStore('tasks').count();
+    count.onsuccess = () => { open.result.close(); resolve(count.result); };
+  };
+}));
+
 test('Alle Erledigten archivieren mit Undo', async ({ page }) => {
   const before = await done(page).locator('li[data-task-id]').count();
   test.skip(before === 0, 'Demo-Board ohne erledigte Aufgaben');
@@ -56,9 +66,12 @@ test('Archiv per URL, Endgültig löschen entfernt nach Toast-Ende', async ({ pa
   await page.goto('/board?archive=1');
   await expect(arch(page)).toBeVisible();
   const rows = arch(page).locator('.archive-row');
+  const stored = await storedTasks(page);
   await rows.first().locator('[data-action="delete-forever"]').click();
   await expect(rows).toHaveCount(before - 1);
   await page.keyboard.press('Escape');
+  // Die verzögerte Löschung läuft asynchron an: Erst wenn sie gespeichert ist, darf navigiert werden.
+  await expect.poll(() => storedTasks(page)).toBe(stored - 1);
   await page.goto('/board?archive=1');
   await expect(arch(page).locator('.archive-row')).toHaveCount(before - 1);
 });

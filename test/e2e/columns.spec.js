@@ -42,6 +42,20 @@ test('Umbenennen per Menü, Reload behält den Namen', async ({ page }) => {
   await expect(col(page, 0).locator('h2')).toHaveText('Backlog');
 });
 
+test('Spalten-Dialoge haben ein Schließen-X, der Fokus geht zurück aufs Spaltenmenü', async ({ page }) => {
+  for (const action of ['rename', 'wip']) {
+    await act(page, 0, action);
+    const close = dlg(page).getByRole('button', { name: 'Dialog schließen' });
+    await expect(close).toBeVisible();
+    const box = await close.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+    await close.click();
+    await expect(dlg(page)).toHaveCount(0);
+    await expect(menuBtn(page, 0)).toBeFocused();
+  }
+});
+
 test('Leerer Name zeigt einen Feldfehler', async ({ page }) => {
   await act(page, 0, 'rename');
   await dlg(page).locator('input').fill('  ');

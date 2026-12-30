@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { asGuestSession } from './helpers.js';
+import { asGuestSession, gotoReady, waitReady } from './helpers.js';
 
 test('geschützte Seite ohne Session leitet zu /login?next', async ({ page }) => {
   await page.goto('/contacts');
@@ -35,16 +35,53 @@ test('Mobil: Bottom-Nav sichtbar, Sidebar nicht', async ({ page }) => {
   await expect(page.locator('nav:visible:not(.legal-foot nav)')).toHaveCount(1);
 });
 
-test('Nav-Klick fokussiert h1, Reload nicht (NAV-02)', async ({ page }) => {
+/** Kein programmatischer Fokus beim Seitenstart: Fokus auf body, das erste Tab trifft den Skip-Link. */
+async function expectFreshFocus(page) {
+  await waitReady(page);
+  await expect(page.locator('main h1')).not.toBeFocused();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip')).toBeFocused();
+}
+
+test('Nav-Klick fokussiert keine h1 (Sidebar), erstes Tab trifft den Skip-Link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await asGuestSession(page);
-  await page.goto('/dashboard');
+  await gotoReady(page, '/dashboard');
   await page.locator('.sidebar').getByRole('link', { name: 'Board' }).click();
   await expect(page).toHaveTitle('Board · Join');
-  await expect(page.locator('main h1')).toBeFocused();
-  await page.reload();
-  await expect(page.locator('main')).toBeVisible();
-  await expect(page.locator('main h1')).not.toBeFocused();
+  await expectFreshFocus(page);
+});
+
+for (const [from, to] of [['/board', '/contacts'], ['/contacts', '/dashboard'], ['/dashboard', '/settings']]) {
+  test(`Nav-Klick fokussiert keine h1 (375 px, nach ${to})`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await asGuestSession(page);
+    await gotoReady(page, from);
+    // Einstellungen stehen nicht in der Bottom-Nav, sondern im Nutzermenü.
+    if (to === '/settings') {
+      await page.locator('[popovertarget="user-menu"]').click();
+      await page.locator('#user-menu a[href="/settings"]').click();
+    } else {
+      await page.locator(`.bottom-nav a[href="${to}"]`).click();
+    }
+    await expect(page).toHaveURL(new RegExp(`${to}$`));
+    await expectFreshFocus(page);
+  });
+}
+
+const outline = (locator) => locator.evaluate((el) => getComputedStyle(el).outlineStyle);
+
+test('Sprungziel #daten: Fokus ohne Rahmen, Buttons behalten den Fokusring', async ({ page }) => {
+  await asGuestSession(page);
+  await gotoReady(page, '/settings#daten');
+  const target = page.locator('#set-data');
+  await expect(target).toBeFocused();
+  expect(await outline(target)).toBe('none');
+  await page.keyboard.press('Tab');
+  const next = page.locator(':focus');
+  expect(await next.evaluate((el) => el.matches('a, button, input, select, textarea, summary'))).toBe(true);
+  expect(await outline(next)).toBe('solid');
 });
 
 test('Skip-Link: erstes Tab, Enter springt zu #main', async ({ page }) => {

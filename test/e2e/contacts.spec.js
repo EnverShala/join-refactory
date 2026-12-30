@@ -210,3 +210,57 @@ test('Kontakt-Name: maxlength 80 bei neuem Kontakt', async ({ page }) => {
   await page.locator('#contact-new').click();
   await expect(page.locator('#c-name')).toHaveJSProperty('maxLength', 80);
 });
+
+test('Kontakt-Dialog: X ohne Änderung schließt sofort, Fokus zurück zum Auslöser', async ({ page }) => {
+  await guest(page);
+  const dlg = page.locator('#contact-dialog');
+  const close = dlg.getByRole('button', { name: 'Dialog schließen' });
+  await page.locator('#contact-new').click();
+  await expect(close).toBeVisible();
+  const box = await close.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(24);
+  expect(box.height).toBeGreaterThanOrEqual(24);
+  await close.click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('#contact-new')).toBeFocused();
+});
+
+test('Kontakt-Dialog: X mit Änderung fragt nach (Weiter bearbeiten, Verwerfen)', async ({ page }) => {
+  await guest(page);
+  const dlg = page.locator('#contact-dialog');
+  const close = dlg.getByRole('button', { name: 'Dialog schließen' });
+  const name = dlg.locator('#c-name');
+  await row(page, 'Anna Beispiel').click();
+  const edit = page.locator('#contact-detail').getByRole('button', { name: 'Bearbeiten' });
+  await edit.click();
+  await name.fill('Anna Geändert');
+  await close.click();
+  const ask = dlg.getByRole('alert').filter({ hasText: 'Es gibt ungespeicherte Änderungen.' });
+  await expect(ask).toBeVisible();
+  await expect(dlg.locator('.dialog-header + .inline-notice[data-discard]')).toHaveCount(1);
+  const keep = ask.getByRole('button', { name: 'Weiter bearbeiten' });
+  await expect(keep).toBeFocused();
+  await close.click();
+  await expect(dlg.locator('.inline-notice[data-discard]')).toHaveCount(1);
+  await keep.click();
+  await expect(ask).toHaveCount(0);
+  await expect(dlg).toBeVisible();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Anna Geändert');
+  await close.click();
+  await dlg.locator('.inline-notice[data-discard]').getByRole('button', { name: 'Änderungen verwerfen' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(edit).toBeFocused();
+  await edit.click();
+  await expect(name).toHaveValue('Anna Beispiel');
+  await expect(dlg.locator('.inline-notice[data-discard]')).toHaveCount(0);
+});
+
+test('Kontakt-Dialog: aria-label des X in Englisch', async ({ page }) => {
+  await guest(page);
+  await page.evaluate(() => localStorage.setItem('join.lang', 'en'));
+  await page.reload();
+  await expect(page.locator('a.contact-row').first()).toBeVisible();
+  await page.locator('#contact-new').click();
+  await expect(page.locator('#contact-dialog').getByRole('button', { name: 'Close dialog' })).toBeVisible();
+});

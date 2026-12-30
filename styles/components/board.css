@@ -292,6 +292,9 @@
 
   .column-dialog form { display: grid; gap: var(--space-sm); }
 
+  /* 16 px zwischen Server-Hinweis und Inhalt (D-04): 8 px Raster-Abstand plus 8 px. */
+  .column-dialog form > .dialog-notice { margin-block-end: var(--space-sm); }
+
   .menu-item[aria-disabled="true"] { opacity: 0.6; }
 
   .board .no-matches {

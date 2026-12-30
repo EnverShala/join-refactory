@@ -76,6 +76,12 @@
     outline: none;
   }
 
+  /* Nicht interaktive Sprungziele (Überschriften, Bereiche, Leerzustand) bekommen keinen Rahmen:
+     WCAG 2.4.7 gilt für bedienbare Komponenten, die Screenreader-Ansage bleibt. */
+  :where(h1, h2, h3, h4, main, section, .empty-state)[tabindex="-1"]:focus {
+    outline: none;
+  }
+
   .tnum {
     font-feature-settings: "tnum";
   }

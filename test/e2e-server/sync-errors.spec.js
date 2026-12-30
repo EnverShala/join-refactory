@@ -2,7 +2,7 @@
 // Sync- und Fehler-UX (SYNC-06): Banner, Statuszeile, Jetzt aktualisieren, Automatik-Schalter, Lese- und Boot-Fehler.
 import { test, expect } from '@playwright/test';
 import de from '../../src/i18n/de.js';
-import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll, setHidden, countRequests } from './helpers.js';
+import { RUN, CODE, booted, newUserContext, testUser, apiAs, triggerPoll, setHidden, countRequests, pollRounds, waitTakts, flushAnnouncements, roundTrip } from './helpers.js';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -41,6 +41,13 @@ const watchAnnouncer = (page) => page.evaluate(() => {
   new MutationObserver(() => { if (region.textContent) window.__said.push(region.textContent); })
     .observe(region, { childList: true, subtree: true, characterData: true });
 });
+/** Hängt die Region des offenen Dialogs an denselben Mitschnitt (D-06). */
+const watchDialog = (page) => page.evaluate(async () => {
+  const { ensureDialogAnnouncer } = await import('/src/ui/announcer.js');
+  const region = ensureDialogAnnouncer(/** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]')));
+  new MutationObserver(() => { if (region.textContent) window.__said.push(region.textContent); })
+    .observe(region, { childList: true, subtree: true, characterData: true });
+});
 const said = (page, text) => page.evaluate((text) => window.__said.filter((s) => s === text).length, text);
 
 /** Ein Abruf, der im Netz scheitert bzw. beantwortet wird; erst danach geht es weiter. */
@@ -67,14 +74,16 @@ test('offline: Banner nach zwei Netzfehlern, je eine Ansage, Entwarnung beim ers
   await expect(banner(page)).toContainText(de['sync.banner.offline']);
   await expect.poll(() => said(page, de['sync.banner.offline'])).toBe(1);
   await pollAndWait(page);
-  await page.waitForTimeout(300);
+  // Der vierte Abruf startet erst, wenn der dritte Fehler verarbeitet ist.
+  await pollAndWait(page);
+  await flushAnnouncements(page);
   expect(await said(page, de['sync.banner.offline'])).toBe(1);
   await page.unroute(FEED_GLOB);
   await triggerPoll(page);
   await expect(banner(page)).toBeHidden();
   await expect.poll(() => said(page, de['sync.announce.restored'])).toBe(1);
-  await triggerPoll(page);
-  await page.waitForTimeout(500);
+  await pollRounds(page);
+  await flushAnnouncements(page);
   expect(await said(page, de['sync.announce.restored'])).toBe(1);
 });
 
@@ -87,7 +96,9 @@ test('offline-Ereignis: Banner sofort; bei offenem Dialog wartet die Ansage bis 
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   await expect(banner(page)).toBeVisible();
-  await page.waitForTimeout(500);
+  // Die Marke landet in der Dialog-Region; eine nicht zurückgehaltene Ansage stünde vorher dort.
+  await watchDialog(page);
+  await flushAnnouncements(page);
   expect(await said(page, de['sync.banner.offline'])).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#task-dialog')).toBeHidden();
@@ -127,7 +138,7 @@ test('429: Banner sofort mit Wartezeit aus Retry-After, Button gesperrt', async 
   await expect(bannerButton(page)).toHaveAttribute('aria-disabled', 'true');
   const count = countRequests(page, FEED);
   await bannerButton(page).click({ force: true });
-  await page.waitForTimeout(500);
+  await roundTrip(page);
   expect(count()).toBe(0);
 });
 
@@ -141,7 +152,7 @@ test('Jetzt aktualisieren im Popover: Fokus bleibt, genau eine Ansage; Fehler ze
   await expect.poll(() => said(page, de['sync.announce.refreshed'])).toBe(1);
   await expect(refresh).toBeFocused();
   await expect(refresh).not.toHaveAttribute('aria-busy', 'true');
-  await page.waitForTimeout(500);
+  await flushAnnouncements(page);
   expect(await said(page, de['sync.announce.refreshed'])).toBe(1);
   await page.route(FEED_GLOB, (route) => route.abort());
   await refresh.click();
@@ -149,9 +160,11 @@ test('Jetzt aktualisieren im Popover: Fokus bleibt, genau eine Ansage; Fehler ze
   await expect.poll(() => said(page, de['sync.banner.offline'])).toBe(1);
 });
 
-test('Automatik aus: keine Abrufe, Tab-Abgleich, Einstellungen und Wiedereinschalten', async () => {
+test('Automatik aus: keine Abrufe, Tab-Abgleich, Einstellungen und Wiedereinschalten', async ({ browser }) => {
   test.setTimeout(90000);
   const { page, context } = user;
+  // Vergleichs-Tab mit eigener Sitzung und eingeschalteter Automatik; sein Takt ersetzt feste Pausen.
+  const control = await newUserContext(browser, BASE, { ...testUser('sync-takt', 'Tina Takt'), code: CODE });
   await open();
   const second = await context.newPage();
   // Der Anmelde-Marker liegt im sessionStorage des ersten Tabs.
@@ -175,10 +188,10 @@ test('Automatik aus: keine Abrufe, Tab-Abgleich, Einstellungen und Wiedereinscha
   });
   await setHidden(page, true);
   await setHidden(page, false);
-  await page.waitForTimeout(7000);
+  await waitTakts(control.page);
   expect(count()).toBe(0);
   await page.locator('#sync-menu [data-action="sync-refresh"]').click();
-  await page.waitForTimeout(1000);
+  await expect(page.locator('#announcer')).toContainText(de['sync.announce.refreshed']);
   expect(count()).toBe(1);
 
   const settings = await context.newPage();
@@ -202,16 +215,16 @@ test('Automatik aus: keine Abrufe, Tab-Abgleich, Einstellungen und Wiedereinscha
     window.joinSync.setEnabled(true);
     window.dispatchEvent(new StorageEvent('storage', { key: 'join.autoRefresh', newValue: 'on' }));
   });
-  await page.waitForTimeout(1000);
+  await roundTrip(page);
   expect(count() - before).toBe(1);
-  await page.waitForTimeout(6000);
+  await waitTakts(control.page);
   expect(secondCount()).toBe(0);
   await setHidden(second, false);
   await expect.poll(secondCount, { timeout: 1000 }).toBe(1);
 
   await settings.locator('#settings-auto-refresh').uncheck();
   await expect(page.locator('#sync-button')).toHaveText(de['sync.button.off']);
-  await Promise.all([second.close(), settings.close()]);
+  await Promise.all([second.close(), settings.close(), control.context.close()]);
 });
 
 test('Übersicht: ohne Automatik bleibt Jetzt aktualisieren; nach dem Banner liegt der Fokus auf der h1', async () => {
@@ -283,7 +296,7 @@ test('Gast: keine Sync-Anzeige und kein Abruf des Feeds', async ({ browser }) =>
   await expect(line(page)).toBeHidden();
   await expect(banner(page)).toBeHidden();
   await triggerPoll(page);
-  await page.waitForTimeout(1500);
+  await roundTrip(page);
   expect(count()).toBe(0);
   await context.close();
 });

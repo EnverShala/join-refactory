@@ -101,3 +101,44 @@ export function countRequests(page, pattern) {
   page.on('request', (request) => { if (pattern.test(request.url())) count++; });
   return () => count;
 }
+
+/**
+ * Feed-Abrufe nacheinander abwarten. Der Poller startet den nächsten erst, wenn er die vorige Antwort
+ * verarbeitet hat; nach der dritten Runde ist eine zuvor entstandene Änderung also sicher angekommen.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function pollRounds(page, rounds = 3) {
+  for (let i = 0; i < rounds; i++) {
+    const answered = page.waitForResponse((r) => /\/api\/changes\?since=/.test(r.url()));
+    await triggerPoll(page);
+    await answered;
+  }
+}
+
+/**
+ * Takt als Signal statt fester Pause: Ein sichtbarer Vergleichs-Tab fragt dreimal von selbst ab. Danach
+ * ist mehr als ein voller Takt (höchstens 6 s) vergangen, auch für jede andere Seite.
+ * @param {import('@playwright/test').Page} control
+ */
+export async function waitTakts(control, takts = 3) {
+  for (let i = 0; i < takts; i++) {
+    await control.waitForResponse((r) => /\/api\/changes\?since=/.test(r.url()), { timeout: 10000 });
+  }
+}
+
+/**
+ * Reiht eine Marke hinter alle anstehenden Ansagen ein (FIFO) und wartet, bis sie in der Region steht.
+ * Eine überzählige Ansage wäre damit schon erschienen.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function flushAnnouncements(page) {
+  const marker = `__ende ${crypto.randomUUID()}`;
+  await page.evaluate(async (text) => (await import('/src/ui/announcer.js')).announceQueued(text), marker);
+  await expect(page.locator('#announcer, dialog[open] > [data-announcer]').filter({ hasText: marker })).toHaveCount(1);
+}
+
+/**
+ * Ein eigener Request der Seite: Alles, was sie vorher abgeschickt hat, ist dann bei Playwright gemeldet.
+ * @param {import('@playwright/test').Page} page
+ */
+export const roundTrip = (page) => page.evaluate(() => fetch('/api/health').then((r) => r.status));

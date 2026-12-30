@@ -95,7 +95,7 @@ test('subtask', async ({ page }) => {
   await dlg(page).getByRole('button', { name: 'Aufgabe speichern' }).click();
   await page.getByRole('link', { name: 'Mit Subs', exact: true }).click();
   await dlg(page).getByLabel('A', { exact: true }).check();
-  await expect(page.locator('#announcer')).toContainText('1 von 2');
+  await expect(dlg(page).locator('[data-announcer]')).toContainText('1 von 2');
   await expect(dlg(page).locator('progress')).toHaveAttribute('value', '1');
 });
 
@@ -195,7 +195,7 @@ test('Unteraufgaben-Limit wird sichtbar und angesagt', async ({ page }) => {
   await input.press('Enter');
   await expect(dlg(page).locator('#subtask-limit')).toBeVisible();
   await expect(dlg(page).locator('.subtask-list li')).toHaveCount(20);
-  await expect(page.locator('#announcer')).toContainText('Höchstens 20 Unteraufgaben');
+  await expect(dlg(page).locator('[data-announcer]')).toContainText('Höchstens 20 Unteraufgaben');
 });
 
 for (const vp of [{ width: 1280, height: 600 }, { width: 390, height: 844 }]) {

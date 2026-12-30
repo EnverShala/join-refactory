@@ -149,16 +149,17 @@
 
   /* Schmal: "Löschen" (und "Archivieren") als Icon-Button; der Text bleibt wie .visually-hidden der zugängliche Name. */
   @media (max-width: 400px) {
-    /* Vier Aktionen (Erledigt-Spalte): Die beiden Text-Buttons brauchen die Breite ihrer dekorativen Icons. */
+    /* Die beiden Text-Buttons brauchen die Breite ihrer dekorativen Icons, bei drei und vier Aktionen (D-04). */
+    .task-footer > .btn:is([data-action="edit-task"], [data-action="move-task"]) > .icon {
+      display: none;
+    }
+
+    /* Vier Aktionen (Erledigt-Spalte): zusätzlich engere Abstände. */
     .task-footer:has(> [data-action="archive-task"]) {
       gap: var(--space-xs);
 
       > .btn {
         padding-inline: var(--space-xs);
-      }
-
-      > .btn:is([data-action="edit-task"], [data-action="move-task"]) > .icon {
-        display: none;
       }
     }
 

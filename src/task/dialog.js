@@ -13,8 +13,9 @@ import { registerDraftProvider, saveDraft } from '../app/session-expiry.js';
 import { notify, clearDialogNotice } from '../ui/notify.js';
 import { modalDialogs } from '../ui/modal.js';
 import { createAttachmentEditor } from './attachments.js';
-import { createId } from '../data/schema.js';
-import { createOnce } from '../data/create-once.js';
+import { createId, isUuid } from '../data/schema.js';
+import { createOnce, lateMessageKey } from '../data/create-once.js';
+import { shortTitle } from '../board/move-logic.js';
 import { ObjectUrlScope } from './object-url-scope.js';
 import { renderTaskForm, readTaskForm, validateTaskForm, renderLabelFieldset } from './form.js';
 
@@ -41,6 +42,8 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
   let editor = null;
   /** Dialogsitzung: steigt bei jedem Neuaufbau und beim Schließen, damit späte Ergebnisse keinen fremden Dialog treffen (CR-01). */
   let session = 0;
+  /** Öffnungs-Token (12-IN-12): Bei mehreren Öffnungen während des Ladens gewinnt die zuletzt gestartete. */
+  let openSeq = 0;
 
   /**
    * Bindet einen asynchronen Ablauf an die laufende Dialogsitzung (CR-01). Jeder Pfad, der nach einem
@@ -212,32 +215,38 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
 
   async function openTask(/** @type {string} */ id, /** @type {HTMLElement | undefined} */ trigger, push = true) {
     if (guardDirty()) return false;
+    const mine = ++openSeq;
+    const latest = () => mine === openSeq;
     let task;
     let failure = null;
     try { task = await repo.tasks.get(id); } catch (error) { failure = /** @type {any} */ (error); }
+    if (!latest()) return false;
     if (!task) {
       setUrl('', true);
       if (failure && failure.code !== 'NOT_FOUND') reportFailure(failure);
       else {
         const column = trigger?.closest('ul.cards')?.getAttribute('data-column-id');
         await board.rerender().catch(reportStorageError);
+        if (!latest()) return false;
         if (column) board.focusCardOrFallback(column, 0);
         notify(t(repo.remote ? 'server.gone.task' : 'task.notFound'));
       }
       return false;
     }
     if (push) setUrl(`?task=${id}`);
-    await renderView(task, trigger);
-    return true;
+    return renderView(task, trigger, undefined, latest);
   }
 
   async function openCreate(/** @type {string | null} */ columnId, /** @type {HTMLElement | undefined} */ trigger, push = true) {
     if (guardDirty()) return;
+    const mine = ++openSeq;
+    const latest = () => mine === openSeq;
     const cols = await columns();
+    if (!latest()) return;
     const col = cols.find((/** @type {any} */ c) => c.id === columnId) ?? cols[0];
     if (!col) return;
     if (push) setUrl(columnId ? `?new=1&column=${col.id}` : '?new=1');
-    await renderEdit(null, col.id, trigger);
+    await renderEdit(null, col.id, trigger, undefined, latest);
   }
 
   registerDraftProvider(() => {
@@ -257,6 +266,14 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
 
   /** Nach der Rückkehr von der Anmeldung (AUTH-14). Speichern prüft gegen die Basis-Version. */
   async function restoreDraft(/** @type {import('../app/session-expiry.js').Draft} */ draft) {
+    const mine = ++openSeq;
+    const latest = () => mine === openSeq;
+    // Von einer späteren Öffnung überholt: Der Entwurf ist schon entnommen, fürs nächste Laden behalten.
+    const superseded = () => {
+      if (latest()) return false;
+      saveDraft(draft);
+      return true;
+    };
     let current = null;
     if (draft.id) {
       try {
@@ -270,17 +287,22 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
         }
       }
     }
+    if (superseded()) return;
     const cols = await columns();
+    if (superseded()) return;
     const columnId = current?.columnId ?? (cols.find((/** @type {any} */ c) => c.id === draft.columnId) ?? cols[0])?.id;
     if (!columnId) return;
     setUrl(current ? `?task=${current.id}` : `?new=1&column=${columnId}`, true);
     if (current) {
-      await renderEdit({ ...current, ...draft.fields, version: draft.baseVersion }, columnId, undefined);
+      await renderEdit({ ...current, ...draft.fields, version: draft.baseVersion }, columnId, undefined, undefined, latest);
+      if (superseded()) return;
       state.stored = current;
     } else {
-      await renderEdit(null, columnId, undefined, draft.fields);
+      await renderEdit(null, columnId, undefined, draft.fields, latest);
+      if (superseded()) return;
       if (!draft.id) {
-        state.pendingId = draft.pendingId ?? state.pendingId;
+        // Aus dem Browser-Speicher: nur eine gültige id übernehmen (12-IN-07).
+        state.pendingId = isUuid(draft.pendingId) ? /** @type {string} */ (draft.pendingId) : state.pendingId;
         state.base = draft.baseVersion ?? null;
       }
     }
@@ -300,7 +322,11 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
     const p = new URLSearchParams(location.search);
     if (p.has('task')) await openTask(/** @type {string} */ (p.get('task')), undefined, false);
     else if (p.get('new') === '1') await openCreate(p.get('column'), undefined, false);
-    else if (dialog.open) dialog.close();
+    else {
+      // Zurück während des Ladens: Die überholte Öffnung darf den Dialog nicht mehr aufmachen.
+      openSeq += 1;
+      if (dialog.open) dialog.close();
+    }
   }
 
   function closeUi() { if (dialog.open) dialog.close(); }
@@ -421,7 +447,12 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
   function reportLate(/** @type {any} */ error, /** @type {string} */ name) {
     board.rerender().catch(reportStorageError);
     if (error?.code === 'UNAUTHENTICATED' || reportStorageError(error)) return;
-    toast(t('task.error.late', { title: name }));
+    toast(t(lateMessageKey(error), { title: name }));
+  }
+
+  /** Später Erfolg nach abgelöstem oder geschlossenem Dialog: nennt die Aufgabe (12-IN-09). */
+  function reportSavedLate(/** @type {string} */ name) {
+    toast(t('task.savedLate', { title: shortTitle(name) }));
   }
 
   /**
@@ -445,6 +476,8 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
     const data = readTaskForm(form);
     // Ab dem erfolgreichen Schreiben sind Fehler Folgefehler und kein gescheitertes Speichern (WR-02).
     let wrote = false;
+    /** @type {import('./attachments.js').AttachmentFailure[]} */
+    let failed = [];
     try {
       if (state.mode === 'create') {
         // Kam der erste Versuch an, zieht createOnce die aktuellen Eingaben als Update nach (Review WR-01).
@@ -473,10 +506,10 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
           state.task = created;
           state.base = created.version;
         }
-        const failed = ed ? await ed.commit(created.id) : [];
+        failed = ed ? await ed.commit(created.id) : [];
         if (!alive()) {
           await board.rerender().catch(reportStorageError);
-          toast(t('task.saved'));
+          reportSavedLate(data.title);
           reportAttachments(failed, true);
           return;
         }
@@ -497,12 +530,12 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
         wrote = true;
         // Scheitert ein späterer Schritt, darf erneutes Speichern keinen Schein-Konflikt melden.
         if (updated && alive()) { state.task = updated; state.base = updated.version; state.stored = null; }
-        const failed = ed ? await ed.commit(id) : [];
+        failed = ed ? await ed.commit(id) : [];
         const shown = updated ?? await repo.tasks.get(id).catch(() => null);
         await board.rerender().catch(reportStorageError);
         if (!alive()) {
           await adoptLate(shown).catch((e) => console.error(e));
-          toast(t('task.saved'));
+          reportSavedLate(data.title);
           reportAttachments(failed, true);
           return;
         }
@@ -519,7 +552,13 @@ export function initTaskDialog({ repo, board, account, root = document, labelsDi
       if (wrote) {
         // Der Server hat gespeichert: melden, was stimmt, und nicht zum erneuten Anlegen auffordern.
         board.rerender().catch(reportStorageError);
-        toast(t('task.saved'));
+        if (alive()) {
+          // Das Formular bleibt stehen (12-IN-11): Der abgeschickte Stand gilt als gespeichert, damit
+          // Schließen nicht nach "Verwerfen" fragt. Spätere Eingaben bleiben ungespeichert.
+          state.snapshot = JSON.stringify(data);
+          toast(t('task.saved'));
+        } else reportSavedLate(data.title);
+        reportAttachments(failed, !alive());
         if (!reportStorageError(error)) console.error(error);
       } else if (!alive()) {
         reportLate(error, data.title);

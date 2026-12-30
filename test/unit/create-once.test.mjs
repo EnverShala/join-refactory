@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createOnce, isExists } from '../../src/data/create-once.js';
+import { createOnce, isExists, lateMessageKey } from '../../src/data/create-once.js';
 import { ConflictError, NotFoundError } from '../../src/data/errors.js';
 import { Repository } from '../../src/data/repository.js';
 import { MemoryEngine } from '../../src/data/memory-engine.js';
@@ -139,4 +139,20 @@ test('createOnce: Netzfehler beim Nachladen wird unverändert weitergereicht', a
   const api = existingApi({ get: async () => { throw offline; } });
   await assert.rejects(() => createOnce(api, { title: 'neu' }, ID), (e) => e === offline);
   assert.deepEqual(api.calls, { create: 1, update: 0 });
+});
+
+test('lateMessageKey: gelöschte Aufgabe (NOT_FOUND oder CONFLICT gone) meldet server.gone.task (12-IN-14)', () => {
+  assert.equal(lateMessageKey(new NotFoundError('tasks', ID)), 'server.gone.task');
+  // Server-Antwort ohne entity (wire.js setzt dann '').
+  assert.equal(lateMessageKey(new NotFoundError('', '')), 'server.gone.task');
+  assert.equal(lateMessageKey(new ConflictError('tasks', ID, { reason: 'gone' })), 'server.gone.task');
+});
+
+test('lateMessageKey: alles andere bleibt task.error.late', () => {
+  assert.equal(lateMessageKey(Object.assign(new Error('x'), { code: 'VALIDATION' })), 'task.error.late');
+  assert.equal(lateMessageKey(new ConflictError('tasks', ID)), 'task.error.late');
+  // Fehlt nur eine Spalte oder ein Label, gibt es die Aufgabe noch.
+  assert.equal(lateMessageKey(new NotFoundError('columns', ID)), 'task.error.late');
+  assert.equal(lateMessageKey(new NotFoundError('labels', ID)), 'task.error.late');
+  assert.equal(lateMessageKey(undefined), 'task.error.late');
 });

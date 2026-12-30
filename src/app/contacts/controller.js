@@ -413,86 +413,36 @@ export async function initContacts({ repo, gateway, account, root }) {
     else if (key === undefined && !reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') say(session, t('error.generic'));
   }
 
+  /** Zugriff der nachgeladenen Konfliktbehandlung auf den Dialogzustand. */
+  const conflictCtx = {
+    repo, form, dialog, submitBtn,
+    get formSession() { return formSession; },
+    get contacts() { return contacts; },
+    get linked() { return linked; },
+    get editingId() { return editingId; },
+    set editingId(v) { editingId = v; },
+    get pendingId() { return pendingId; },
+    set pendingId(v) { pendingId = v; },
+    get conflictVersion() { return conflictVersion; },
+    set conflictVersion(v) { conflictVersion = v; },
+    set previousPendingId(v) { previousPendingId = v; },
+    set pendingBase(v) { pendingBase = v; },
+    set baseVersion(v) { baseVersion = v; },
+    isCurrent, say, sayFailure, reloadBehindDialog, lockFields, fillForm, save,
+  };
+
   /**
-   * Dialog und Eingaben bleiben; erst neu laden, dann melden (UI-SPEC §7a).
-   * Die Basis-Version bleibt: Erneutes Speichern ohne Wahl überschreibt nie (D-10).
+   * Konflikte und fremd Gelöschtes behandelt save-conflict.js (D-11, erst bei Bedarf geladen).
+   * Netz- und Speicherfehler bleiben hier: offline ließe sich das Modul nicht nachladen.
    * @param {any} err @param {number} session
    */
   async function saveFailed(err, session) {
     try {
-      if (err instanceof ConflictError) {
-        await reloadBehindDialog();
-        const current = isCurrent(session);
-        if (err.reason === 'gone') {
-          // Nur bewusstes erneutes Speichern legt neu an, unter neuer id (IN-11).
-          if (current) {
-            previousPendingId = pendingId;
-            pendingId = createId();
-            pendingBase = 1;
-          }
-          say(session, t('server.gone.contact'));
-        } else if (current && err.reason === 'linked') {
-          // Inzwischen mit einem Konto verknüpft (13-IN-09): Serverwert zurück, übrige Eingaben bleiben.
-          const contact = contacts.find((c) => c.id === editingId);
-          if (contact) {
-            linked.add(contact.id);
-            lockFields(true, false);
-            /** @type {any} */ (form.elements).email.value = contact.email;
-          }
-          notify(t('contacts.error.linkedSave'), { title: t('conflict.title') });
-        } else if (current && err.reason === 'version' && (editingId || contacts.some((c) => c.id === pendingId))) {
-          conflictVersion = err.currentVersion ?? null;
-          notify(t('server.conflict.contact'), {
-            title: t('conflict.title'),
-            actions: [
-              { label: t('conflict.reapply'), onSelect: reapply },
-              { label: t('conflict.load'), onSelect: loadCurrent },
-            ],
-          });
-        } else say(session, t('server.conflict.generic'));
-      } else if (err?.code === 'NOT_FOUND') {
-        await reloadBehindDialog();
-        say(session, t('server.gone.contact'));
+      if (err instanceof ConflictError || err?.code === 'NOT_FOUND') {
+        const { handleSaveConflict } = await import('./save-conflict.js');
+        await handleSaveConflict(conflictCtx, err, session);
       } else sayFailure(err, session);
     } catch (error) { sayFailure(error, session); }
-  }
-
-  /** Bewusstes Überschreiben: die aktuellen Formularwerte auf dem fremden Stand speichern. */
-  async function reapply() {
-    const session = formSession;
-    let version = conflictVersion;
-    if (version === null) {
-      try {
-        version = (await repo.contacts.get(editingId ?? pendingId)).version;
-      } catch (err) {
-        await saveFailed(err, session);
-        return;
-      }
-    }
-    if (session !== formSession || !dialog.open || isBusy(submitBtn)) return;
-    if (editingId) baseVersion = version;
-    else pendingBase = /** @type {number} */ (version);
-    await save();
-  }
-
-  /** Eingaben durch den Serverstand ersetzen. */
-  async function loadCurrent() {
-    const session = formSession;
-    let current;
-    try {
-      current = await repo.contacts.get(editingId ?? pendingId);
-    } catch (err) {
-      if (/** @type {any} */ (err)?.code === 'NOT_FOUND') say(session, t('server.gone.contact'), { role: 'status' });
-      else sayFailure(err, session);
-      return;
-    }
-    if (!isCurrent(session)) return;
-    editingId = current.id;
-    pendingId = '';
-    baseVersion = current.version;
-    fillForm(current);
-    /** @type {any} */ (form.elements).name.focus();
-    notify(t('conflict.loaded'), { role: 'status' });
   }
 
   function reportFailure(/** @type {any} */ err) {
@@ -733,7 +683,10 @@ export async function initContacts({ repo, gateway, account, root }) {
     notify(`${t('sync.dialog.changedContact')} ${t('sync.dialog.discardHint')}`, {
       role: 'status',
       focus: false,
-      actions: [{ label: t('conflict.load'), onSelect: loadCurrent }],
+      actions: [{
+        label: t('conflict.load'),
+        onSelect: () => import('./save-conflict.js').then((m) => m.loadCurrent(conflictCtx)).catch(reportFailure),
+      }],
     });
   }
   if (repo.remote) repo.addEventListener('remotechange', onRemoteChange);

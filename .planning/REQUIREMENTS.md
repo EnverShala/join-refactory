@@ -57,7 +57,7 @@ Nutzerentscheidungen 2026-12-24:
 - [x] **ACC-04**: Nutzer kann sein Konto nach Passwortbestätigung löschen: Sitzungen, Konto und verknüpfter Kontakt werden entfernt, Zuweisungen gelöst, gemeinsame Tasks bleiben ohne Urheber; der Dialog erklärt das
 - [x] **ACC-05**: Im Server-Modus können „Alle Daten löschen“ und „Ersetzen“-Import das gemeinsame Board nicht für alle löschen
 - [x] **ACC-06**: Datenschutzerklärung und Hilfe (DE/EN) beschreiben Server-Speicherung, Sitzungs-Cookie, Logs ohne IP, Löschung und Registrierungsmodus (mit Platzhaltern für Betreiberdaten)
-- [ ] **ACC-07**: Alle neuen Oberflächen (Registrierungs-Code, Konto, Konflikt- und Fehlermeldungen, Import-Vorschau) sind DE/EN übersetzt, in beiden Themes kontrastgeprüft und axe-frei
+- [x] **ACC-07**: Alle neuen Oberflächen (Registrierungs-Code, Konto, Konflikt- und Fehlermeldungen, Import-Vorschau) sind DE/EN übersetzt, in beiden Themes kontrastgeprüft und axe-frei
 
 ## Future Requirements
 
@@ -117,7 +117,7 @@ Nutzerentscheidungen 2026-12-24:
 | ACC-04 | Phase 13 | Complete |
 | ACC-05 | Phase 13 | Complete |
 | ACC-06 | Phase 13 | Complete |
-| ACC-07 | Phase 14 | Pending |
+| ACC-07 | Phase 14 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 31 total
@@ -126,4 +126,4 @@ Nutzerentscheidungen 2026-12-24:
 
 ---
 *Requirements defined: 2026-12-24*
-*Last updated: 2026-12-29 nach Abschluss von Phase 13 (ACC-01 bis ACC-06 Complete)*
+*Last updated: 2026-12-30 nach Abschluss von Phase 14 (ACC-07 Complete, 31/31 v2.0-Anforderungen erfüllt)*

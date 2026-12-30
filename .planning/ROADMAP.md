@@ -343,13 +343,13 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 14-01-PLAN.md — Wackeltest auth-server (positives Signal statt Pause), inflightIp für E2E, Lastnachweis repeat-each 30 (E2E)
-- [ ] 14-02-PLAN.md — Budget-Entlastung: Memory-Fabriken aus dem Startgraphen
-- [ ] 14-03-PLAN.md — i18n-Schlüssel der Phase und Test „kein unübersetzter Text“
-- [ ] 14-04-PLAN.md — Migration 0010 (imports-PK je Nutzer, Kontaktnamen UTF-16, change_log_floor)
-- [ ] 14-05-PLAN.md — 500er-Log ohne Personenbezug, Log-Audit-Test, PATCH me 401
-- [ ] 14-06-PLAN.md — Rechtstexte (ohne Schlichtung, 7-Tage-Frist) und zwei externe Linkziele
-- [ ] 14-07-PLAN.md — Hosting-Doku Statischer Release und Servermodus, Abgleichtest mit htaccess.template
+- [x] 14-01-PLAN.md — Wackeltest auth-server (positives Signal statt Pause), inflightIp für E2E, Lastnachweis repeat-each 30 (E2E)
+- [x] 14-02-PLAN.md — Budget-Entlastung: Memory-Fabriken aus dem Startgraphen
+- [x] 14-03-PLAN.md — i18n-Schlüssel der Phase und Test „kein unübersetzter Text“
+- [x] 14-04-PLAN.md — Migration 0010 (imports-PK je Nutzer, Kontaktnamen UTF-16, change_log_floor)
+- [x] 14-05-PLAN.md — 500er-Log ohne Personenbezug, Log-Audit-Test, PATCH me 401
+- [x] 14-06-PLAN.md — Rechtstexte (ohne Schlichtung, 7-Tage-Frist) und zwei externe Linkziele
+- [x] 14-07-PLAN.md — Hosting-Doku Statischer Release und Servermodus, Abgleichtest mit htaccess.template
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -405,4 +405,4 @@ Plans:
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
-| 14. Härtung und Abnahme | v2.0 | 0/22 | Not started | - |
+| 14. Härtung und Abnahme | v2.0 | 7/22 | In Progress|  |

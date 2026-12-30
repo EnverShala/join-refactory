@@ -102,17 +102,23 @@ describe('formatLastUpdated', () => {
 });
 
 /** Sync mit Fake-Seite; zählt jeden Ladevorgang: reloadAll plus die Reaktionen des Board-Listeners. */
-async function boardSync() {
+async function boardSync(t) {
   globalThis.document ??= { getElementById: () => null };
   const calls = [];
   const repo = Object.assign(new EventTarget(), {
-    changes: (since) => new Promise((resolve, reject) => { calls.push({ since, resolve, reject }); }),
+    // Wie fetch: Ein Abbruch lässt den Abruf scheitern.
+    changes: (since, { signal }) => new Promise((resolve, reject) => {
+      calls.push({ since, resolve, reject });
+      signal.addEventListener('abort', () => reject(new Error('abgebrochen')));
+    }),
   });
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible', activeElement: null, querySelector: () => null, querySelectorAll: () => [] });
   const win = Object.assign(new EventTarget(), { navigator: { onLine: true } });
   const loads = [];
   repo.addEventListener('change', (e) => { if (changeAction(e.detail) !== 'none') loads.push(e.detail.entity); });
   const sync = createSync({ repo, scope: 'board', doc, win });
+  // Auch nach einem gescheiterten Test darf kein Takt weiterlaufen.
+  t.after(() => sync.stop());
   const states = [];
   sync.addEventListener('status', () => states.push(sync.status));
   const wait = () => new Promise((r) => setTimeout(r, 10));
@@ -128,60 +134,54 @@ async function boardSync() {
 }
 
 describe('createSync: genau ein Ladevorgang (12-IN-01, 12-IN-02, 12-IN-03)', () => {
-  test('Feed-Reset lädt genau einmal', async () => {
-    const s = await boardSync();
+  test('Feed-Reset lädt genau einmal', async (ctx) => {
+    const s = await boardSync(ctx);
     s.poll();
     await s.answer(9, [], { reset: true });
-    s.sync.stop();
     assert.deepEqual(s.loads, ['reloadAll']);
   });
 
-  test('fremder Änderungsschub lädt genau einmal', async () => {
-    const s = await boardSync();
+  test('fremder Änderungsschub lädt genau einmal', async (ctx) => {
+    const s = await boardSync(ctx);
     s.poll();
     await s.answer(2, [change('labels', 'L1'), change('labels', 'L2')]);
-    s.sync.stop();
     assert.deepEqual(s.loads, ['labels']);
   });
 
-  test('"Jetzt aktualisieren" lädt genau einmal und liefert true', async () => {
-    const s = await boardSync();
+  test('"Jetzt aktualisieren" lädt genau einmal und liefert true', async (ctx) => {
+    const s = await boardSync(ctx);
     const result = s.sync.refresh();
     await s.answer(2, [change('tasks', 'A')]);
     assert.equal(await result, true);
-    s.sync.stop();
     assert.deepEqual(s.loads, ['reloadAll']);
   });
 
-  test('ein von wake() abgelöster Abruf endet nicht still: erneuter Abruf, dann Neuladen', async () => {
-    const s = await boardSync();
+  test('ein von wake() abgelöster Abruf endet nicht still: erneuter Abruf, dann Neuladen', async (ctx) => {
+    const s = await boardSync(ctx);
     const result = s.sync.refresh();
     s.win.dispatchEvent(new Event('online'));
     await s.answer(1);
     await s.answer(1);
     assert.equal(await result, true);
-    s.sync.stop();
     assert.deepEqual(s.loads, ['reloadAll']);
   });
 
-  test('Fehler beim Aktualisieren: false, Zustand gesetzt, kein Ladevorgang', async () => {
-    const s = await boardSync();
+  test('Fehler beim Aktualisieren: false, Zustand gesetzt, kein Ladevorgang', async (ctx) => {
+    const s = await boardSync(ctx);
     const result = s.sync.refresh();
     await s.reject({ status: 500 });
     assert.equal(await result, false);
-    s.sync.stop();
     assert.equal(s.sync.status.state, 'server');
     assert.deepEqual(s.loads, []);
   });
 
-  test('neue Retry-After-Zeit ersetzt die alte und erreicht den Statusabonnenten', async () => {
-    const s = await boardSync();
+  test('neue Retry-After-Zeit ersetzt die alte und erreicht den Statusabonnenten', async (ctx) => {
+    const s = await boardSync(ctx);
     for (const retryAfter of ['30', '60']) {
       const result = s.sync.refresh();
       await s.reject({ status: 429, retryAfter });
       assert.equal(await result, false);
     }
-    s.sync.stop();
     assert.deepEqual(s.states.map((x) => [x.state, x.retryAfterMs]), [['rate', 30000], ['rate', 60000]]);
   });
 });

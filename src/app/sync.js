@@ -60,7 +60,8 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
 
   /** @param {SyncState} next @param {number | null} [wait] */
   function setState(next, wait = null) {
-    if (next === state) return;
+    // Eine neue Retry-After-Zeit ersetzt die alte, auch bei unverändertem Zustand.
+    if (next === state && wait === null) return;
     state = next;
     retryAfterMs = wait;
     emit('status', { ...status(), restored: next === 'ok' });
@@ -120,10 +121,14 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
     } catch { return false; }
   }
 
-  /** Einzige Stelle, die fremde Änderungen an die Seite meldet: höchstens ein Ereignis je Entität. @param {ByEntity} byEntity */
-  function emitChanges(byEntity) {
+  /**
+   * Einzige Stelle, die fremde Änderungen an die Seite meldet: höchstens ein Ereignis je Entität.
+   * lookupOnly: Die Seite ist schon neu geladen, nur Nachschlagetabellen ziehen noch nach.
+   * @param {ByEntity} byEntity @param {{ lookupOnly?: boolean }} [opts]
+   */
+  function emitChanges(byEntity, { lookupOnly = false } = {}) {
     for (const [entity, { ids, deleted }] of byEntity) {
-      repo.dispatchEvent(new CustomEvent('change', { detail: { entity, op: ids.length ? 'update' : 'delete', ids: [...ids, ...deleted], remote: true } }));
+      repo.dispatchEvent(new CustomEvent('change', { detail: { entity, op: ids.length ? 'update' : 'delete', ids: [...ids, ...deleted], remote: true, lookupOnly } }));
     }
   }
 
@@ -151,7 +156,7 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
         buffered = true;
         throw error;
       }
-      emitChanges(lookupEntities());
+      emitChanges(lookupEntities(), { lookupOnly: true });
     } else emitChanges(batch.byEntity);
     collect(batch.byEntity);
   }
@@ -228,12 +233,17 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
     lastError = null;
     clearTimeout(announceTimer);
     try {
-      if (!(await poller.pollNow())) {
-        const error = /** @type {{ kind: SyncState, retryAfterMs: number | null } | null} */ (lastError);
+      let polled = await poller.pollNow();
+      // Ohne Fehler false: ein wake() hat den Abruf abgelöst. Einmal nachholen, sonst endete es still.
+      if (!polled && !lastError) polled = await poller.pollNow();
+      const error = /** @type {{ kind: SyncState, retryAfterMs: number | null } | null} */ (lastError);
+      if (!polled && error) {
         // "Jetzt aktualisieren" meldet den Fehler sofort, ohne Zwei-Fehler-Schwelle.
-        if (error) setState(effective(error.kind), error.retryAfterMs);
+        // Bei "rate" hat onError den Zustand samt Wartezeit schon gemeldet.
+        if (effective(error.kind) !== state) setState(effective(error.kind), error.retryAfterMs);
         return false;
       }
+      // Auch nach erneuter Ablösung wird neu geladen; scheitert das, meldet es der Zweig unten.
       const batch = buffer.take();
       buffered = false;
       try {
@@ -246,7 +256,7 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
         if (kind !== 'auth') setState(effective(kind));
         return false;
       }
-      emitChanges(lookupEntities());
+      emitChanges(lookupEntities(), { lookupOnly: true });
       notifyDialogs([], true);
       await view?.settled?.();
       const ids = [...new Set([...highlightIds, ...(batch.byEntity.get(HIGHLIGHTED[scope])?.ids ?? [])])];
@@ -283,7 +293,12 @@ export function createSync({ repo, scope, doc = document, win = window, now = Da
       bindEnvironment();
       if (enabled) startPoller();
     },
-    /** Lädt alles neu, unabhängig von Gate und Automatik (D-20). */
+    /**
+     * Lädt alles neu, unabhängig von Gate und Automatik (D-20).
+     * true: neu geladen und angesagt. false: gescheitert, der Zustand steht in `status`
+     * (bei abgelaufener Sitzung übernimmt die Umleitung).
+     * @returns {Promise<boolean>}
+     */
     refresh() {
       refreshP ??= refreshNow().finally(() => { refreshP = null; });
       return refreshP;

@@ -1,33 +1,48 @@
 // @ts-check
+// Ziel ist die Region des obersten modalen Dialogs, sonst #announcer (inert dahinter; D-06, UI-SPEC §7).
 import { h } from './dom.js';
+import { topModalDialog } from './modal.js';
 
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let debounceTimer;
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let insertTimer;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let queueTimer;
+/** @type {{ message: string, delay: number }[]} */
+const queue = [];
 
-/** @type {{ message: string, delay: number, timer?: ReturnType<typeof setTimeout> } | null} */
-let queued = null;
+/**
+ * Legt die verborgene Live-Region des Dialogs an, auch nach einem replaceChildren().
+ * @param {HTMLDialogElement} dialog
+ */
+export function ensureDialogAnnouncer(dialog) {
+  return dialog.querySelector(':scope > [data-announcer]')
+    ?? dialog.appendChild(h('div', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'data-announcer': true }));
+}
+
+function region() {
+  const dialog = topModalDialog(document);
+  return dialog ? ensureDialogAnnouncer(dialog) : document.getElementById('announcer');
+}
 
 function scheduleQueued() {
-  const q = /** @type {NonNullable<typeof queued>} */ (queued);
-  q.timer = setTimeout(() => { queued = null; announce(q.message); }, q.delay);
+  clearTimeout(queueTimer);
+  if (queue.length) queueTimer = setTimeout(() => announce(/** @type {{ message: string }} */ (queue.shift()).message), queue[0].delay);
 }
 
 /**
- * Reiht eine Meldung hinter der aktuellen Ansage ein (eigener Eintrag, kein Anhängen an alte Meldungen).
- * Ein zwischenzeitliches announce() verschiebt sie, sodass sie nicht überschrieben wird.
+ * Reiht eine Meldung hinter der aktuellen Ansage ein (FIFO, ohne wartende Dopplung).
  * @param {string} message
  * @param {number} [delay]
  */
 export function announceQueued(message, delay = 700) {
-  if (queued) clearTimeout(queued.timer);
-  queued = { message, delay };
-  scheduleQueued();
+  region();
+  if (!queue.some((q) => q.message === message) && queue.push({ message, delay }) === 1) scheduleQueued();
 }
 
 /**
- * Sagt eine Meldung sofort über die dauerhafte Live-Region an.
+ * Sagt eine Meldung sofort an.
  * Verwirft ausstehende entprellte Meldungen und ältere Einfüge-Timer.
  * @param {string} message
  * @param {{ lang?: string }} [options]
@@ -35,14 +50,11 @@ export function announceQueued(message, delay = 700) {
 export function announce(message, { lang } = {}) {
   clearTimeout(debounceTimer);
   clearTimeout(insertTimer);
-  // Eine nachgereihte Meldung folgt erst nach dieser Ansage statt sie zu verdrängen.
-  if (queued) { clearTimeout(queued.timer); scheduleQueued(); }
-  const region = document.getElementById('announcer');
-  if (!region) return;
-  region.replaceChildren();
-  insertTimer = setTimeout(() => {
-    region.append(h('span', { lang }, message));
-  }, 50);
+  // Eingereihte Meldungen folgen erst danach.
+  scheduleQueued();
+  // Region vor dem Text anlegen; Ziel beim Einfügen neu bestimmen.
+  region()?.replaceChildren();
+  insertTimer = setTimeout(() => region()?.replaceChildren(h('span', { lang }, message)), 50);
 }
 
 /**

@@ -15,7 +15,8 @@ const APP_BUDGET_BY_PAGE = {
   'board.html': { js: 138 * KB, css: 25 * KB },
   'contacts.html': { js: 76 * KB, css: 25 * KB },
   'dashboard.html': { js: 64 * KB, css: 25 * KB },
-  'index.html': { js: 17 * KB, css: 25 * KB },
+  // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
+  'index.html': { js: 19 * KB, css: 25 * KB },
   'login.html': { js: 64 * KB, css: 25 * KB },
   'settings.html': { js: 60 * KB, css: 25 * KB },
   'signup.html': { js: 65 * KB, css: 25 * KB },

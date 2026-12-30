@@ -52,6 +52,53 @@
 
 ---
 
+## Milestone: v2.0 — Backend – gemeinsames Board
+
+**Shipped:** 2026-12-30
+**Phases:** 7 (8–14) | **Plans:** 88
+
+### What Was Built
+- Server-Fundament: Hono, PostgreSQL per Docker Compose, eigener Migrationsrunner (0001–0011), Konfiguration per Umgebung, isolierte Test-DB
+- `PgEngine` mit demselben `Repository` wie das Frontend; Contract-Suite gegen IndexedDB, Postgres und HTTP
+- Echte Authentifizierung mit Sitzungs-Cookie, Argon2id/scrypt, CSRF, Default-deny und Drosselung
+- REST-API, `HttpRepository`, Server-Anhänge und Undo, strikte Gast/Server-Trennung, Sitzungsablauf mit Entwurfserhalt
+- Sync per Polling mit Versionskonflikten, Hinweisen und barrierefreien Fehlerzuständen
+- Konto, Team-Identität, Import/Export, Kontolöschung, Datenschutztexte; Härtung mit i18n-, Kontrast-, axe-, Browser- und Log-Nachweisen
+
+### What Worked
+- Das Repository-Interface aus v1.0 hat sich bewährt: `PgEngine` und `HttpRepository` liefen gegen dieselbe Contract-Suite, die UI musste kaum umgebaut werden
+- Getrennte Test-Ebenen (Unit ohne Docker, Server gegen Test-DB, statische und Server-E2E) mit Wegwerf-Datenbanken hielten den Lauf reproduzierbar
+- Code-Review mit `--fix` in Iterationen fand in jeder Phase echte Fehler (Limiter-Race, Feed-Reset, Kontonamen nach Migration) und schloss sie vor dem Abschluss
+- Das UI-Review nach jeder Phase fand mobile Layoutfehler, die axe nicht sieht; die Blocker aus 12 und 13 wurden in der Folgephase geschlossen
+- Integration-Checker mit echten Flows gegen eine Wegwerf-DB statt nur Code-Lesen
+
+### What Was Inefficient
+- Wackeltests unter Last (z. B. `auth-server.spec.js`) kosteten mehrere Läufe, bis die Ursache im Test selbst lag; Speicher begrenzte die Worker auf 2
+- Budgets (JS/CSS je Seite) mussten mehrfach mit Begründung angehoben werden; die Kontaktseite lief nahe an der Grenze
+- Server-E2E-Läufe dauern ca. 17 Minuten in Edge; Firefox/WebKit liefen nur gezielt
+- Die automatische Erfolgs-Extraktion für MILESTONES.md lieferte erneut Abweichungsnotizen statt One-Liner; Task-Zahlen sind in den Summaries nicht einheitlich erfasst
+- Tests nutzten kurze Testnamen; lange Datei- und Labelnamen fielen erst im UI-Review 14 als Reflow-Blocker auf
+
+### Patterns Established
+- Fehler-Wire-Format `{ error: { code } }` geteilt zwischen Server und Client (`src/data/wire.js`)
+- Ein Datenmodus pro Seitenstart (`openPageRepository`), nie gemischt
+- Migrationen sind unveränderlich; Korrekturen als neue Datei
+- Ansagen zentral über `announcer.js`, im offenen Dialog in den obersten Dialog umgeleitet
+- Zentrale Sammlung autonomer Entscheidungen und Handprüfungen in `MORNING-CHECKS.md`
+
+### Key Lessons
+1. Ein früh festgelegtes, async Repository-Interface mit Contract-Suite macht einen Backend-Tausch planbar und billig
+2. axe und Kontrast-Gates ersetzen keine Layoutprüfung mit realistischen, langen Inhalten; Testdaten mit Extremwerten gehören in die E2E-Fixtures
+3. Wackeltests zuerst im Test selbst suchen (Wartebedingungen statt fester Pausen), bevor Produktcode geändert wird
+4. Was der Server anbietet (z. B. Undo), muss auch von der Oberfläche genutzt oder im Datenschutztext genau beschrieben werden
+
+### Cost Observations
+- Model mix: Orchestrator Opus, Executor/Reviewer/Auditor überwiegend Sonnet (Profil `balanced`)
+- Sessions: mehrere autonome Läufe über 7 Tage
+- Notable: Die Server-E2E-Suite ist der teuerste Einzelschritt; gezielte Spec-Läufe pro Plan, die volle Suite nur im Gate
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -59,13 +106,17 @@
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
 | v1.0 | n/a | 7 | Erster Milestone; autonomer Nachtlauf mit MORNING-CHECKS, Code-Review nach jeder Phase |
+| v2.0 | n/a | 7 | Backend-Milestone; Review mit `--fix`-Iterationen, UI-Review und Integration-Checker gegen Wegwerf-DB |
 
 ### Cumulative Quality
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
 | v1.0 | 502 Unit + 158 E2E (Edge) | nicht gemessen | 0 Laufzeit-Abhängigkeiten |
+| v2.0 | 790 Unit + 487 Server + 596 E2E + 369 Server-E2E (Edge) | nicht gemessen | Frontend 0, Server genau 3 (hono, @hono/node-server, postgres) |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. Noch keine – wird ab v2 durch den Vergleich mehrerer Milestones gefüllt
+1. Zuerst die Abhängigkeitskette bauen (Fundament → Datenschicht → Features → Härtung); keine Phase musste in v1.0 oder v2.0 eine frühere grundlegend umbauen
+2. Code-Review nach jeder Phase mit sofortigem Fix findet in jedem Milestone echte Fehler
+3. Manuelle Prüfungen (Screenreader, Safari, Touch) sammeln sich über Milestones an; sie brauchen einen festen Termin statt Nachlauf

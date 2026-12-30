@@ -66,7 +66,9 @@ Danach:
 1. Code ändern, Tests laufen lassen.
 2. `npm run release`
 3. Den Inhalt von `release/` erneut hochladen und überschreiben, `.htaccess` mit.
-4. Im Code gelöschte Dateien auch auf dem Server löschen, oder das Zielverzeichnis vorher leeren.
+4. Im Code gelöschte Dateien auch auf dem Server löschen, oder das Zielverzeichnis vorher leeren. Der FTP-Benutzer hat kein Löschrecht, Löschen geht nur im KAS-Dateimanager.
+
+Im Normalfall übernimmt das der Workflow aus [§9](#9-automatisches-deployment-github-actions).
 
 HTML, JS, CSS und SVG werden mit `no-cache` bei jedem Aufruf revalidiert. Schrift, PNG und ICO werden 30 Tage gecacht. Bei einer geänderten Schrift oder einem geänderten Rasterbild deshalb den Dateinamen ändern.
 
@@ -80,6 +82,64 @@ HTML, JS, CSS und SVG werden mit `no-cache` bei jedem Aufruf revalidiert. Schrif
 | Sicherheits-Header fehlen | `mod_headers` ist nicht aktiv. |
 | Anmeldeseite meldet ein Problem mit dem Server | `/api/auth/config` liefert nicht 404. Nur eine echte 404 wird als „kein Server“ erkannt. |
 | Endlose Weiterleitung auf HTTPS | SSL ist noch nicht aktiv, oder ein vorgeschalteter Proxy verändert `%{HTTPS}`. |
+
+## 9. Automatisches Deployment (GitHub Actions)
+
+Der Workflow `.github/workflows/ci-deploy.yml` ersetzt den manuellen Upload aus §5.
+
+### Ablauf
+
+1. Push auf `main`: Die Jobs `fast` (Lint, Kontrast, Deps, Unit und Server-Tests mit Postgres), `e2e` und `e2e-server` blockieren das Deploy. Der Job `perf` liefert nur einen Bericht: Die INP-Grenze von 200 ms bleibt, geteilte Runner haben aber schwankende CPU. Verbindlich ist der lokale `npm test`.
+2. Sind die blockierenden Jobs grün, baut `deploy` das Release, lädt es per FTPS hoch, verifiziert den Stand und führt den Smoke-Test (`tools/smoke-live.mjs`) aus.
+3. Pull Requests und der manuelle Start (`workflow_dispatch`) führen nur die Tests aus.
+4. Erneut deployen: beim Push-Lauf „Re-run jobs“ wählen.
+
+In der CI läuft Playwright mit Chromium (`PW_CHANNEL=chromium`), lokal weiterhin mit Edge.
+
+### Secrets anlegen (einmalig, vor dem ersten Push)
+
+1. GitHub → Settings → Environments → Environment `production` anlegen (URL `https://join.enver-shala.de`, optional „Required reviewers“).
+2. Dort drei Environment-Secrets mit genau diesen Namen anlegen:
+
+| Secret | Inhalt |
+|---|---|
+| `FTP_HOST` | `w020189a.kasserver.com` (nur der Hostname, ohne `ftp://`) |
+| `FTP_USER` | FTP-Benutzer, dessen Wurzelverzeichnis der Webroot der Subdomain ist |
+| `FTP_PASSWORD` | dessen Passwort |
+
+Alternativ per CLI, der Wert wird dabei abgefragt und landet nicht in der Shell-Historie: `gh secret set FTP_PASSWORD --env production`.
+
+Die Repo-Variable `FTP_ALLOW_DELETE=true` nur setzen, wenn der FTP-Benutzer ein Löschrecht bekommt. Dann entfernt der Upload alles auf dem Server, was nicht im Release liegt.
+
+### Upload-Details
+
+`scripts/deploy-ftp.sh` nutzt `lftp` mit explizitem TLS und Zertifikatsprüfung, lädt im ersten Durchgang mit zwei parallelen Übertragungen und überschreibt vorhandene Dateien. Der Server bricht einzelne Übertragungen mit „426“ ab. Deshalb wiederholt das Skript den Abgleich (höchstens 8 Durchgänge, danach einzeln), bis ein Durchgang fehlerfrei endet. Zum Schluss prüft ein Dry-Run, dass keine Datei fehlt oder in der Größe abweicht. Ohne `FTP_ALLOW_DELETE` wird nichts gelöscht.
+
+### Fehlerfälle
+
+| Was ist rot? | Folge und Abhilfe |
+|---|---|
+| Ein Test-Job | Es wird nichts hochgeladen. Report-Artefakt des Laufs ansehen. |
+| Upload oder Verifikation | Der Server kann teilweise den neuen Stand haben. „Re-run failed jobs“ wählen. |
+| Zertifikatsfehler | `ssl:verify-certificate` nicht abschalten. Den Hostnamen in `FTP_HOST` prüfen. |
+| Smoke-Test | §6 und §8 durchgehen. |
+| `perf` | Lokal `npm test` laufen lassen. Blockiert das Deploy nicht. |
+
+### Manueller Notfall-Upload
+
+Mit installiertem `lftp` (unter Windows zum Beispiel in WSL):
+
+```bash
+npm run release
+read -r FTP_HOST
+read -r FTP_USER
+read -rs FTP_PASSWORD
+export FTP_HOST FTP_USER FTP_PASSWORD
+bash scripts/deploy-ftp.sh
+node tools/smoke-live.mjs
+```
+
+Ohne `lftp` geht es wie in §5 mit FileZilla, danach ebenfalls `node tools/smoke-live.mjs`.
 
 ## Hinweise
 

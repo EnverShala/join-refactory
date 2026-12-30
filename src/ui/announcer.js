@@ -50,6 +50,7 @@ export function announceQueued(message, delay = 700) {
 export function announce(message, { lang } = {}) {
   clearTimeout(debounceTimer);
   clearTimeout(insertTimer);
+  // Eingereihte Meldungen folgen erst danach.
   scheduleQueued();
   // Region vor dem Text anlegen; Ziel beim Einfügen neu bestimmen.
   region()?.replaceChildren();

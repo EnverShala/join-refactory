@@ -1,5 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createSync } from '../../src/app/sync.js';
+import { changeAction } from '../../src/board/controller.js';
 import { composeAnnouncement, createAnnounceThrottle, createChangeBuffer, formatLastUpdated } from '../../src/app/sync-logic.js';
 
 const change = (entity, id, op = 'upsert') => ({ entity, id, op });
@@ -96,5 +98,90 @@ describe('formatLastUpdated', () => {
     assert.equal(at(59 * 60_000, 'en'), '59 minutes ago');
     assert.equal(at(2 * 3_600_000, 'en'), '2 hours ago');
     assert.equal(at(2 * 3_600_000, 'de'), 'vor 2 Stunden');
+  });
+});
+
+/** Sync mit Fake-Seite; zählt jeden Ladevorgang: reloadAll plus die Reaktionen des Board-Listeners. */
+async function boardSync() {
+  globalThis.document ??= { getElementById: () => null };
+  const calls = [];
+  const repo = Object.assign(new EventTarget(), {
+    changes: (since) => new Promise((resolve, reject) => { calls.push({ since, resolve, reject }); }),
+  });
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible', activeElement: null, querySelector: () => null, querySelectorAll: () => [] });
+  const win = Object.assign(new EventTarget(), { navigator: { onLine: true } });
+  const loads = [];
+  repo.addEventListener('change', (e) => { if (changeAction(e.detail) !== 'none') loads.push(e.detail.entity); });
+  const sync = createSync({ repo, scope: 'board', doc, win });
+  const states = [];
+  sync.addEventListener('status', () => states.push(sync.status));
+  const wait = () => new Promise((r) => setTimeout(r, 10));
+  const answer = async (cursor, changes = [], extra = {}) => { calls.at(-1).resolve({ cursor, changes, ...extra }); await wait(); };
+  const reject = async (props) => { calls.at(-1).reject(Object.assign(new Error('Fehler'), props)); await wait(); };
+  const primed = sync.prime();
+  await answer(1);
+  await primed;
+  sync.attach({ reloadAll: async () => { loads.push('reloadAll'); } });
+  /** Fremder Takt, ohne auf den Timer zu warten. */
+  const poll = () => win.dispatchEvent(new Event('focus'));
+  return { sync, win, calls, loads, states, answer, reject, poll };
+}
+
+describe('createSync: genau ein Ladevorgang (12-IN-01, 12-IN-02, 12-IN-03)', () => {
+  test('Feed-Reset lädt genau einmal', async () => {
+    const s = await boardSync();
+    s.poll();
+    await s.answer(9, [], { reset: true });
+    s.sync.stop();
+    assert.deepEqual(s.loads, ['reloadAll']);
+  });
+
+  test('fremder Änderungsschub lädt genau einmal', async () => {
+    const s = await boardSync();
+    s.poll();
+    await s.answer(2, [change('labels', 'L1'), change('labels', 'L2')]);
+    s.sync.stop();
+    assert.deepEqual(s.loads, ['labels']);
+  });
+
+  test('"Jetzt aktualisieren" lädt genau einmal und liefert true', async () => {
+    const s = await boardSync();
+    const result = s.sync.refresh();
+    await s.answer(2, [change('tasks', 'A')]);
+    assert.equal(await result, true);
+    s.sync.stop();
+    assert.deepEqual(s.loads, ['reloadAll']);
+  });
+
+  test('ein von wake() abgelöster Abruf endet nicht still: erneuter Abruf, dann Neuladen', async () => {
+    const s = await boardSync();
+    const result = s.sync.refresh();
+    s.win.dispatchEvent(new Event('online'));
+    await s.answer(1);
+    await s.answer(1);
+    assert.equal(await result, true);
+    s.sync.stop();
+    assert.deepEqual(s.loads, ['reloadAll']);
+  });
+
+  test('Fehler beim Aktualisieren: false, Zustand gesetzt, kein Ladevorgang', async () => {
+    const s = await boardSync();
+    const result = s.sync.refresh();
+    await s.reject({ status: 500 });
+    assert.equal(await result, false);
+    s.sync.stop();
+    assert.equal(s.sync.status.state, 'server');
+    assert.deepEqual(s.loads, []);
+  });
+
+  test('neue Retry-After-Zeit ersetzt die alte und erreicht den Statusabonnenten', async () => {
+    const s = await boardSync();
+    for (const retryAfter of ['30', '60']) {
+      const result = s.sync.refresh();
+      await s.reject({ status: 429, retryAfter });
+      assert.equal(await result, false);
+    }
+    s.sync.stop();
+    assert.deepEqual(s.states.map((x) => [x.state, x.retryAfterMs]), [['rate', 30000], ['rate', 60000]]);
   });
 });

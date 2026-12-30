@@ -260,6 +260,25 @@ describe('Poller: Backoff und Retry-After', () => {
     assert.equal(c.next(), 5000);
   });
 
+  for (const [random, factor] of [[0, 0.8], [0.5, 1], [1, 1.2]]) {
+    test(`Backoff mit Jitter bei random=${random}: Nennwert mal ${factor}, auch an der Obergrenze`, async () => {
+      const { c, f } = await started({ random: () => random });
+      await c.tick(c.next());
+      for (const nominal of [5000, 10000, 20000, 40000, 60000]) {
+        await f.fail();
+        assert.equal(c.next(), nominal * factor);
+        await c.tick(c.next());
+      }
+    });
+  }
+
+  test('Jitter unterschreitet Retry-After nicht', async () => {
+    const { c, f } = await started({ random: () => 0 });
+    await c.tick(4000);
+    await f.fail({ status: 429, retryAfter: '30' });
+    assert.equal(c.next(), 30000);
+  });
+
   test('nach Netzfehler ruft wake() sofort ab', async () => {
     const { c, f, poller } = await started();
     await c.tick(5000);

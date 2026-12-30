@@ -85,12 +85,15 @@ async function saveRejected(dialog, path) {
   expect((await response).status()).toBe(409);
 }
 
+/** Wörterbuchtext als Muster: Platzhalter wie {name} passen auf jeden Wert. */
+const textPattern = (text) => new RegExp(text.split(/\{\w+\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*?'));
+
 /** Konflikthinweis: Rolle, Texte, beide Aktionen, sichtbar und mit Fokus auf dem Titel (D-12). */
 async function expectConflictNotice(dialog, textKey) {
   const box = notice(dialog);
   await expect(box).toHaveAttribute('role', 'alert');
   await expect(box.locator('.notice-title')).toHaveText(de['conflict.title']);
-  await expect(box).toContainText(de[textKey]);
+  await expect(box).toContainText(textPattern(de[textKey]));
   await expect(box.locator('.notice-actions button')).toHaveText([de['conflict.reapply'], de['conflict.load']]);
   await expect(box.locator('.notice-title')).toBeFocused();
   await expect(box).toBeInViewport();

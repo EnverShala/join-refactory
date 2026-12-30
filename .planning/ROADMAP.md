@@ -381,7 +381,7 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 
-- [ ] 14-21-PLAN.md — axe-Matrix aller neuen Zustände in DE/EN × Hell/Dunkel, Kontrast-Manifest (E2E)
+- [x] 14-21-PLAN.md — axe-Matrix aller neuen Zustände in DE/EN × Hell/Dunkel, Kontrast-Manifest (E2E)
 
 **Wave 8** *(blocked on Wave 7 completion)*
 
@@ -405,4 +405,4 @@ Plans:
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
-| 14. Härtung und Abnahme | v2.0 | 20/22 | In Progress|  |
+| 14. Härtung und Abnahme | v2.0 | 21/22 | In Progress|  |

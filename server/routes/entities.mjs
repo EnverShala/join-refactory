@@ -113,7 +113,7 @@ function readSnapshot({ sql, metaKeys }) {
     result.attachments = rows.map((row) => withoutBlob(fromRow('attachments', row)));
     const meta = await tx`select key, value from meta where key = any(${[...metaKeys.read]})`;
     result.meta = Object.fromEntries(meta.map((m) => [m.key, m.value]));
-    const [{ cursor }] = await tx`select coalesce(max(seq), 0)::int as cursor from change_log`;
+    const [{ cursor }] = await tx`select coalesce(max(seq), (select seq from change_log_floor))::int as cursor from change_log`;
     result.cursor = cursor;
   };
   return new PgEngine(sql, { inTx }).tx(ENTITY_NAMES, 'readonly', async (s) => ({

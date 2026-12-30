@@ -1,10 +1,48 @@
 /* global document, window */
 // Gemeinsame Helfer der Server-E2E (Port 4174 streng, Port 4175 für die Contract-Suite).
 import { expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 export const RUN = Date.now().toString(36);
 export const CODE = 'e2e-team-code';
 export const PASSWORD = 'sehr-langes-passwort-1';
+
+/** axe-Regelsätze für WCAG 2.2 AA (ACC-07). */
+export const A11Y_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/** Alle vier Kombinationen aus Sprache und Theme, als [lang, theme]. */
+export const COMBOS = /** @type {const} */ ([['de', 'light'], ['de', 'dark'], ['en', 'light'], ['en', 'dark']]);
+
+/**
+ * Setzt Sprache und Theme und lädt die aktuelle Seite neu. Die Seite muss schon auf dem Ziel-Origin sein.
+ * @param {import('@playwright/test').Page} page
+ * @param {{ lang: 'de' | 'en', theme: 'light' | 'dark' }} prefs
+ */
+export async function setPrefs(page, { lang, theme }) {
+  const url = page.url();
+  await page.evaluate(([l, t]) => {
+    localStorage.setItem('join.lang', l);
+    localStorage.setItem('join.theme', t);
+  }, [lang, theme]);
+  // Über about:blank, damit auch ein gleicher Anker die Seite neu lädt.
+  await page.goto('about:blank');
+  await page.goto(url);
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/**
+ * axe über die ganze Seite. Hinweis: Kontrast auf Glasflächen prüft zuverlässig nur `npm run contrast`.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} label Zustand und Kombination, steht in der Fehlermeldung
+ */
+export async function scan(page, label) {
+  // Einblendungen beenden, sonst misst axe halbtransparente Farben.
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+  const { violations } = await new AxeBuilder({ page }).withTags(A11Y_TAGS).analyze();
+  const msg = violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary})`).join(' | ')}`).join('\n');
+  expect(violations, `${label}\n${msg}`).toEqual([]);
+}
 
 /** @param {string} tag eindeutige Kennung innerhalb eines Laufs */
 export function testUser(tag, name = 'Erika E2E') {

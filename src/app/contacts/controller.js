@@ -12,7 +12,7 @@ import { createOnce } from '../../data/create-once.js';
 import { ConflictError } from '../../data/errors.js';
 import { notify, clearDialogNotice } from '../../ui/notify.js';
 import { guard, isBusy } from '../../ui/busy.js';
-import { reportStorageError } from '../storage-notice.js';
+import { remoteMessageKey, reportStorageError } from '../storage-notice.js';
 import { registerDraftProvider, saveDraft } from '../session-expiry.js';
 import { selfContactId } from '../self-contact.js';
 import { groupContacts } from './group.js';
@@ -195,6 +195,20 @@ export async function initContacts({ repo, gateway, account, root }) {
     return { name: String(f.name.value), email: String(f.email.value), phone: String(f.phone.value) };
   }
 
+  /** E-Mail fest mit Hinweis als Feldbeschreibung, Name in der Kontogrenze. @param {boolean} lock @param {boolean} self */
+  function lockFields(lock, self) {
+    const f = /** @type {any} */ (form.elements);
+    f.name.maxLength = lock ? 60 : 80;
+    f.email.readOnly = lock;
+    if (lock) f.email.setAttribute('aria-describedby', 'c-email-note');
+    else f.email.removeAttribute('aria-describedby');
+    const note = $('c-email-note');
+    note.hidden = !lock;
+    const noteKey = self ? 'contacts.emailReadonly' : 'contacts.emailReadonlyLinked';
+    note.dataset.i18n = noteKey;
+    note.textContent = t(noteKey);
+  }
+
   /** Formular mit dem Stand eines Kontakts füllen (null: neuer Kontakt). @param {any | null} c */
   function fillForm(c) {
     const self = !!c && c.id === selfId;
@@ -207,13 +221,7 @@ export async function initContacts({ repo, gateway, account, root }) {
     f.name.value = c?.name ?? '';
     f.email.value = c?.email ?? '';
     f.phone.value = c?.phone ?? '';
-    f.name.maxLength = lock ? 60 : 80;
-    f.email.readOnly = lock;
-    const note = $('c-email-note');
-    note.hidden = !lock;
-    const noteKey = self ? 'contacts.emailReadonly' : 'contacts.emailReadonlyLinked';
-    note.dataset.i18n = noteKey;
-    note.textContent = t(noteKey);
+    lockFields(lock, self);
     $('contact-dialog-title').textContent = t(c ? 'contacts.dialog.edit' : 'contacts.dialog.new');
     $('c-submit-label').textContent = t(c ? 'contacts.save' : 'contacts.create');
     snapshot = JSON.stringify(formFields());
@@ -336,20 +344,28 @@ export async function initContacts({ repo, gateway, account, root }) {
         if (self && account?.mode !== 'server') {
           // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen.
           try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
+        } else if (self) {
+          // Kopfzeile und Benutzermenü zeigen den neuen Namen ohne Neuladen (13-IN-11).
+          account.name = saved.name;
+          document.dispatchEvent(new Event('accountchange'));
         }
       } else {
         // Kam die Anlage schon an, überschreibt das Nachziehen keine fremden Änderungen (Review WR-01).
         saved = await createOnce(repo.contacts, data, pendingId || createId(), { baseVersion: pendingBase });
       }
+      // Später Erfolg (Dialog abgelöst oder geschlossen) nennt den Namen (12-IN-09).
+      const late = () => toast(accountStale ? t('toast.contactSavedAccountStale') : t('toast.contactSavedLate', { name: saved.name }));
+      if (session === formSession) {
+        // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
+        snapshot = sent;
+        await load();
+      }
       // Inzwischen ein neuer Dialog: nur die Liste nachziehen, ihn nicht anfassen.
       if (session !== formSession) {
         await reloadBehindDialog();
-        toast(t(accountStale ? 'toast.contactSavedAccountStale' : 'toast.contactSaved'));
+        late();
         return;
       }
-      // Gespeichert: Ein Sitzungsablauf ab hier braucht keinen Entwurf mehr.
-      snapshot = sent;
-      await load();
       if (target) {
         selectedId = saved.id;
       } else if (!mobile()) {
@@ -362,19 +378,39 @@ export async function initContacts({ repo, gateway, account, root }) {
       clearDialogNotice(dialog);
       lostTrigger = false;
       // Während der Anfrage kann der Dialog schon geschlossen worden sein.
-      if (dialog.open) {
+      const closed = !dialog.open;
+      if (!closed) {
         await new Promise((r) => {
           dialog.addEventListener('close', () => setTimeout(r, 0), { once: true });
           dialog.close();
         });
       }
       await refocusRow(saved.id);
-      toast(t(accountStale ? 'toast.contactSavedAccountStale' : 'toast.contactSaved'));
+      if (closed) late();
+      else toast(t(accountStale ? 'toast.contactSavedAccountStale' : 'toast.contactSaved'));
     } catch (err) {
       const anyErr = /** @type {any} */ (err);
-      if (anyErr?.code === 'VALIDATION' && session === formSession) showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
+      if (anyErr?.code === 'VALIDATION' && isCurrent(session)) showErrors(form, fromValidationError(anyErr).map((x) => ({ field: 'c-' + x.field, code: x.field === 'phone' && x.code !== 'required' ? 'phone' : x.code })));
       else await saveFailed(err, session);
     }
+  }
+
+  const isCurrent = (/** @type {number} */ session) => session === formSession && dialog.open;
+
+  /**
+   * Abgelöste Sitzung: als Toast melden, nie als Hinweis im Dialog eines anderen Kontakts (12-IN-10).
+   * @param {number} session @param {string} text @param {Parameters<typeof notify>[1]} [options]
+   */
+  function say(session, text, options) {
+    if (isCurrent(session)) notify(text, options);
+    else toast(text);
+  }
+
+  /** Wie reportStorageError, aber an die Sitzung gebunden. @param {any} err @param {number} session */
+  function sayFailure(err, session) {
+    const key = remoteMessageKey(err);
+    if (key) say(session, t(key));
+    else if (key === undefined && !reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') say(session, t('error.generic'));
   }
 
   /**
@@ -383,12 +419,10 @@ export async function initContacts({ repo, gateway, account, root }) {
    * @param {any} err @param {number} session
    */
   async function saveFailed(err, session) {
-    // Abgelöste Sitzung: als Toast melden, nie als Hinweis im Dialog eines anderen Kontakts (WR-01).
-    const say = (/** @type {string} */ text) => (session === formSession && dialog.open ? notify(text) : toast(text));
     try {
       if (err instanceof ConflictError) {
         await reloadBehindDialog();
-        const current = session === formSession && dialog.open;
+        const current = isCurrent(session);
         if (err.reason === 'gone') {
           // Nur bewusstes erneutes Speichern legt neu an, unter neuer id (IN-11).
           if (current) {
@@ -396,7 +430,16 @@ export async function initContacts({ repo, gateway, account, root }) {
             pendingId = createId();
             pendingBase = 1;
           }
-          say(t('server.gone.contact'));
+          say(session, t('server.gone.contact'));
+        } else if (current && err.reason === 'linked') {
+          // Inzwischen mit einem Konto verknüpft (13-IN-09): Serverwert zurück, übrige Eingaben bleiben.
+          const contact = contacts.find((c) => c.id === editingId);
+          if (contact) {
+            linked.add(contact.id);
+            lockFields(true, false);
+            /** @type {any} */ (form.elements).email.value = contact.email;
+          }
+          notify(t('contacts.error.linkedSave'), { title: t('conflict.title') });
         } else if (current && err.reason === 'version' && (editingId || contacts.some((c) => c.id === pendingId))) {
           conflictVersion = err.currentVersion ?? null;
           notify(t('server.conflict.contact'), {
@@ -406,12 +449,12 @@ export async function initContacts({ repo, gateway, account, root }) {
               { label: t('conflict.load'), onSelect: loadCurrent },
             ],
           });
-        } else say(t('server.conflict.generic'));
+        } else say(session, t('server.conflict.generic'));
       } else if (err?.code === 'NOT_FOUND') {
         await reloadBehindDialog();
-        say(t('server.gone.contact'));
-      } else if (!reportStorageError(err) && err?.code !== 'UNAUTHENTICATED') say(t('error.generic'));
-    } catch (error) { reportFailure(error); }
+        say(session, t('server.gone.contact'));
+      } else sayFailure(err, session);
+    } catch (error) { sayFailure(error, session); }
   }
 
   /** Bewusstes Überschreiben: die aktuellen Formularwerte auf dem fremden Stand speichern. */
@@ -439,11 +482,11 @@ export async function initContacts({ repo, gateway, account, root }) {
     try {
       current = await repo.contacts.get(editingId ?? pendingId);
     } catch (err) {
-      if (/** @type {any} */ (err)?.code === 'NOT_FOUND') notify(t('server.gone.contact'), { role: 'status' });
-      else reportFailure(err);
+      if (/** @type {any} */ (err)?.code === 'NOT_FOUND') say(session, t('server.gone.contact'), { role: 'status' });
+      else sayFailure(err, session);
       return;
     }
-    if (session !== formSession || !dialog.open) return;
+    if (!isCurrent(session)) return;
     editingId = current.id;
     pendingId = '';
     baseVersion = current.version;
@@ -571,7 +614,8 @@ export async function initContacts({ repo, gateway, account, root }) {
     closeDialog = openDeleteConflict({
       root,
       contact: current,
-      currentVersion: err.currentVersion ?? current.version,
+      // Nur gegen die angezeigte Version löschen (13-IN-03).
+      currentVersion: current.version,
       async onLoad() {
         closeConflict();
         try {

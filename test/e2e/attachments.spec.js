@@ -147,7 +147,7 @@ test('lightbox und objecturl', async ({ page }) => {
   await expect(lb.locator('a[download]')).toHaveAttribute('download', /^(a b|zwei)\.(webp|jpg)$/);
   await page.keyboard.press('ArrowRight');
   await expect(lb).toContainText('2 von 2');
-  await expect(page.locator('#announcer')).toContainText('2 von 2');
+  await expect(lb.locator('[data-announcer]')).toContainText('2 von 2');
   await page.keyboard.press('Escape');
   await expect(lb).toBeHidden();
   await expect(dlg(page)).toBeVisible();

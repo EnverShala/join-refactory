@@ -164,7 +164,7 @@ test('Telefon: Buchstaben werden beim Tippen und Einfügen abgewiesen, Hinweis s
   await expect(hint).toBeVisible();
   await expect(hint).toContainText('Nur Ziffern, Leerzeichen');
   await expect(phone).toHaveAttribute('aria-describedby', /c-phone-filter-hint/);
-  await expect(page.locator('#announcer')).toContainText('Nur Ziffern');
+  await expect(page.locator('#contact-dialog [data-announcer]')).toContainText('Nur Ziffern');
   // Nach Verlassen des Felds blendet die nächste erlaubte Eingabe den Hinweis aus.
   await page.getByLabel('Name', { exact: true }).focus();
   await expect(hint).toBeVisible();

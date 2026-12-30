@@ -580,3 +580,27 @@ Milestone v2.0 ist bereit für `/gsd-audit-milestone`.
 - [ ] Offen (Audit TD-5): Nicht referenzierte Exporte prüfen (`isAllowedText`, `readStoredTheme`, `hasExif`, `reattachDialogMetrics`, `$$`, `createMemoryRegistry`, `VERSION` in `migrations.js`).
 - [ ] Offen (Nyquist): Phasen 08, 10, 11 nur partial; bei Bedarf `/gsd-validate-phase`.
 - [ ] Manuelle Abnahme: 23 offene Handprüfungen in `10-` bis `14-HUMAN-UAT.md` (werden mit dem Milestone archiviert).
+
+## Quick-Task 261230-vz8: CI und Deploy mit GitHub Actions (2026-12-30)
+
+Entscheidungen:
+
+- [ ] E-01: `PW_CHANNEL` wählt den Browserkanal, Default `msedge`; die CI nutzt `chromium`.
+- [ ] E-02: `perf` ist ein eigener Job und blockiert das Deploy nicht; die Grenze 200 ms bleibt unverändert.
+- [ ] E-03: Der Job `fast` hat eine echte Postgres und verlangt Server- und DB-Tests (`REQUIRE_SERVER=1`, `REQUIRE_DB=1`).
+- [ ] E-04: Upload mit `lftp` über `scripts/deploy-ftp.sh` statt Marketplace-Action.
+- [ ] E-05: Kein Löschen; nur die Repo-Variable `FTP_ALLOW_DELETE=true` aktiviert `--delete`.
+- [ ] E-06: Deploy nur bei Push auf `main`; `workflow_dispatch` startet nur Tests.
+- [ ] E-07: Actions per Commit-SHA gepinnt (checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2).
+- [ ] E-08: Der Deploy-Job baut das Release selbst aus demselben Commit.
+- [ ] Abweichung vom Plan: lftp wiederholt nach „426“ nicht selbst und schreibt Uploads im Dry-Run als `get -O`. Die geplante Prüfung auf `put` hätte Teil-Uploads als vollständig gemeldet. Jetzt: bis zu 8 Durchgänge, lokale Dateien frisch gestempelt, korrigierte Verifikation (gegen lokalen FTPS-Server mit simulierten 426 getestet).
+
+Deine To-dos:
+
+- [ ] GitHub: Environment `production` anlegen und darin die Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD` setzen (`docs/deploy-allinkl.md` §9).
+- [ ] Selbst pushen (es wurde nicht gepusht) und den ersten Lauf beobachten: Verifikation und Smoke-Test grün?
+- [ ] Gegen den echten All-Inkl-Server ist der Upload noch nicht gelaufen, nur gegen den lokalen Testserver.
+- [ ] Info: actionlint (Docker) ohne Befund, shellcheck sauber, Live-Smoke 9/9 grün (2026-12-30).
+- [ ] Info: Unter Linux im Container geprüft: `test:fast` (Unit 796/796, Server 487/487), Server-E2E 369/369, Perf 1/1 (Filter P30 168 ms, nah an der Grenze 200 ms), statische E2E 596/596 im zweiten vollen Lauf.
+- [ ] Beobachten: Drei E2E-Tests hatten unter Linux-Chromium Zeitrennen (`archive`, `keyboard` Toast-Dauer, `labels` Umbenennen) und wurden stabilisiert (nur Tests). Weitere seltene Wackler sind nicht ausgeschlossen; wegen `failOnFlakyTests` wird der Lauf dann rot, dann „Re-run failed jobs“.
+- [ ] Info (Archiv): Wer innerhalb von Millisekunden nach dem Schließen des Archivs die Seite wechselt, kann die endgültige Löschung abbrechen (Aufgabe bleibt im Archiv). Kein Handlungsdruck.

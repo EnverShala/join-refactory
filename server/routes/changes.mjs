@@ -33,15 +33,26 @@ export function collapse(rows) {
 
 /**
  * Cursor und Zeilen aus EINEM Stand lesen, damit zwischen beiden nichts dazukommt.
+ *
+ * Der Feed verlässt sich auf den globalen Schreib-Lock (Advisory-Lock in PgEngine): Nur er sorgt dafür,
+ * dass seq in Commit-Reihenfolge und damit lückenlos sichtbar wird. Ohne ihn könnte eine kleinere seq
+ * nach einer größeren erscheinen und beim Client fehlen. Beleg: server/test/change-log.db.test.mjs,
+ * „Lock-Invariante: 6 parallele Transaktionen bilden zusammenhängende seq-Blöcke je by“.
+ * Der Cursor bleibt int (SINCE_RE: höchstens 9 Ziffern): Bei 7 Tagen Aufbewahrung und Teamgröße wird
+ * 10^9 nicht erreicht.
+ *
+ * Nach dem Aufräumen (db/purge.mjs) steht das höchste gelöschte seq in change_log_floor; so fällt der
+ * Cursor bei leerem Protokoll nicht auf 0.
  * @param {any} sql @param {number | null} since @param {string | null} me
  */
 function readFeed(sql, since, me) {
   return sql.begin('isolation level repeatable read read only', async (/** @type {any} */ tx) => {
-    const [{ cursor, first }] = await tx`select coalesce(max(seq), 0)::int as cursor, min(seq)::int as first from change_log`;
+    const [{ cursor, first }] = await tx`select coalesce(max(seq), (select seq from change_log_floor))::int as cursor,
+      coalesce(min(seq), (select seq from change_log_floor) + 1)::int as first from change_log`;
     if (since === null) return { cursor, changes: [] };
     const reset = { cursor, changes: [], reset: true };
     // Cursor aus der Zukunft (DB neu aufgesetzt) oder Lücke durch Bereinigen des Logs
-    if (since > cursor || (first !== null && since < first - 1)) return reset;
+    if (since > cursor || since < first - 1) return reset;
     // is distinct from: Zeilen ohne Urheber (by null) bleiben sichtbar. Ohne gültige Instanz wird
     // nichts gefiltert (by is distinct from null würde genau die Zeilen ohne Urheber verwerfen).
     const rows = await tx`select entity, id, op, parent from change_log

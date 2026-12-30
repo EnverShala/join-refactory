@@ -125,6 +125,19 @@ describe('GET /api/changes', { skip: await dbSkipReason() }, () => {
     assert.equal(res.changes.length, 2);
   });
 
+  test('geleertes Protokoll: Cursor vor der Grenze bekommt Reset, Cursor = Boden nicht', async () => {
+    for (let i = 0; i < 4; i++) await insertLog();
+    // Stand nach dem Aufräumlauf: alles gelöscht, höchstes gelöschtes seq als Boden
+    await db.sql`delete from change_log`;
+    await db.sql`update change_log_floor set seq = 4`;
+    assert.deepEqual(await feed(), { cursor: 4, changes: [] });
+    assert.deepEqual(await feed(3), { cursor: 4, changes: [], reset: true });
+    assert.deepEqual(await feed(4), { cursor: 4, changes: [] });
+    const [{ id }] = await db.sql`insert into change_log (entity, id, op) values ('labels', ${randomUUID()}, 'i') returning id`;
+    assert.deepEqual(await feed(4), { cursor: 5, changes: [{ entity: 'labels', id, op: 'upsert' }] });
+    assert.deepEqual(await feed(3), { cursor: 5, changes: [], reset: true });
+  });
+
   test('500 anstehende Zeilen werden geliefert, 501 ergeben reset', async () => {
     await db.sql`insert into change_log (entity, id, op) select 'labels', gen_random_uuid(), 'i' from generate_series(1, 500)`;
     const full = await feed(0);

@@ -126,6 +126,31 @@ describe('Migration 0010: Härtung (Stand 0009)', { skip }, () => {
     assert.deepEqual(await floor(), [{ seq: 0 }]);
   });
 
+  test('(f) 0011 zieht users.name auf den gekürzten verknüpften Kontakt nach (14-WR-02)', async () => {
+    const long = EMOJI.repeat(45); // gültiger Kontoname (45 Codepoints), aber 90 UTF-16-Einheiten
+    const linkedLong = await addContact(long);
+    const linkedShort = await addContact('Anna');
+    const unlinked = await addContact(long);
+    const addLinked = async (email, name, contactId) => {
+      const [row] = await sql`insert into users (name, email, email_norm, password_hash, contact_id)
+        values (${name}, ${email}, ${email}, 'x', ${contactId}) returning id`;
+      return row.id;
+    };
+    const a = await addLinked('a@example.com', long, linkedLong);
+    const b = await addLinked('b@example.com', 'Anna', linkedShort);
+    const c = await addLinked('c@example.com', long, null);
+
+    const res = await runMigrations(sql);
+
+    assert.ok(res.applied.includes('0011_account_name_sync.sql'));
+    const nameOf = async (id) => (await sql`select name from users where id = ${id}`)[0].name;
+    assert.equal((await contact(linkedLong)).name, EMOJI.repeat(40));
+    assert.equal(await nameOf(a), EMOJI.repeat(40), 'Konto spiegelt den gekürzten Kontaktnamen');
+    assert.equal(await nameOf(b), 'Anna');
+    assert.equal(await nameOf(c), long, 'Konto ohne Verknüpfung bleibt unverändert');
+    assert.equal((await contact(unlinked)).name, EMOJI.repeat(40));
+  });
+
   test('(e) ein zweiter Runner-Lauf ändert nichts', async () => {
     const id = await addContact(EMOJI.repeat(41));
     const first = await runMigrations(sql);

@@ -364,8 +364,8 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 14-16-PLAN.md — Import-Dialog: Sichtbarkeit, Duplikat, Breite, Sprachwechsel, Anhangfehler (E2E)
-- [ ] 14-17-PLAN.md — Server-IN entities: Upload-Limit beim Restore, bedingte Namensspiegelung
+- [x] 14-16-PLAN.md — Import-Dialog: Sichtbarkeit, Duplikat, Breite, Sprachwechsel, Anhangfehler (E2E)
+- [x] 14-17-PLAN.md — Server-IN entities: Upload-Limit beim Restore, bedingte Namensspiegelung
 
 **Wave 4** *(blocked on Wave 3 completion)*
 
@@ -405,4 +405,4 @@ Plans:
 | 11. REST-API, HttpRepository und Moduswechsel | v2.0 | 14/14 | Complete    | 2026-12-29 |
 | 12. Sync, Konflikte und Fehler-UX | v2.0 | 13/13 | Complete    | 2026-12-29 |
 | 13. Konto, Team-Identität und Datenhoheit | v2.0 | 16/16 | Complete    | 2026-12-29 |
-| 14. Härtung und Abnahme | v2.0 | 15/22 | In Progress|  |
+| 14. Härtung und Abnahme | v2.0 | 17/22 | In Progress|  |

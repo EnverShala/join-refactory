@@ -1,6 +1,6 @@
 # Deploy auf All-Inkl: join.enver-shala.de
 
-Diese Anleitung bringt die reine Frontend-Version (lokaler Modus, Daten im Browser) auf den All-Inkl-Webspace. Es gibt keinen Server, keine Datenbank und kein PHP. Die Apache-Konfiguration liegt in `scripts/htaccess.template` und wird beim Release als `.htaccess` erzeugt.
+Diese Anleitung bringt die reine Frontend-Version (lokaler Modus, Daten im Browser) auf den All-Inkl-Webspace. Es gibt keinen Server, keine Datenbank und kein PHP. Die Apache-Konfiguration liegt in `scripts/htaccess.template` und wird beim Release als `.htaccess` erzeugt. Der spätere Betrieb mit Node-Server und Datenbank steht im Abschnitt [Servermodus](hosting-headers.md#servermodus-später-vps) der Hosting-Doku.
 
 ## 1. Voraussetzungen
 

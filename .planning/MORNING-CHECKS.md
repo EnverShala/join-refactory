@@ -540,7 +540,7 @@ Offen sind die folgenden Handprüfungen und Bestätigungen.
 - [ ] Engine-Ausnahmen (14-20): Gast-Import mit Anhang in WebKit übersprungen. Nicht in Firefox/WebKit gelaufen: `mode`, `sync*`, `dialog-small`, `data-a11y`, `acc07-a11y-*`, `hardening-ui`, `contract`.
 - [ ] Budget-Endwerte (B gzip, CRLF; Messwert/Budget): board 140288/141312, contacts 77372/78848 (CSS 24976/26624), dashboard 62716/65536, index 17581/19456, login 62695/65536, settings 60276/61440 (CSS 25834/27648), signup 65135/66560; statische Seiten 524/2048. CSS der übrigen App-Seiten 24976/25600 (624 B Reserve).
 - [ ] Entscheidung bestätigen (14-22): `save-conflict.js` ausgelagert (D-11); die Reserve reichte damit nicht (452 B), deshalb `contacts.html` auf 77 KB JS und 26 KB CSS angehoben (D-12).
-- [ ] Info (14-22): Commit-Trailer der Phase-14-Executors nennen teils `Claude Sonnet 5.6` (ausführendes Modell, Vorgabe der Laufzeitumgebung) statt der im Auftrag genannten Zeile; vor einem Push bei Bedarf angleichen.
+- [ ] Info (14-22): Die Executors schrieben „Claude Sonnet 5.6“ als Co-Autor; der Orchestrator hat alle ungepushten Phase-14-Commits vor dem Merge per `filter-branch --msg-filter` auf „Claude Opus 5.5“ plus `Claude-Session` umgeschrieben (nichts gepusht).
 
 ### Autonome Entscheidungen der Phase (zur Bestätigung)
 - [ ] UI-SPEC 1: Ein Helfer mit synchroner Fußmessung statt bloßem `scrollIntoView`.

@@ -116,13 +116,35 @@ describe('GET /api/changes', { skip: await dbSkipReason() }, () => {
     assert.deepEqual(await feed(2), { cursor: 1, changes: [], reset: true });
   });
 
-  test('since vor dem ältesten Eintrag: reset erst unterhalb von min(seq) - 1', async () => {
+  test('since vor dem Boden: reset erst unterhalb von floor', async () => {
     for (let i = 0; i < 4; i++) await insertLog();
+    // Stand nach dem Aufräumlauf: seq <= 2 gelöscht, Boden 2
     await db.sql`delete from change_log where seq <= 2`;
+    await db.sql`update change_log_floor set seq = 2`;
     assert.deepEqual(await feed(1), { cursor: 4, changes: [], reset: true });
     const res = await feed(2);
     assert.equal(res.reset, undefined);
     assert.equal(res.changes.length, 2);
+  });
+
+  test('Lücke oberhalb des Bodens (zurückgerollte Tx) ergibt keinen Reset (14-WR-01)', async () => {
+    // Eine zurückgerollte Schreib-Tx verbraucht seq-Werte: frische DB, erste Tx scheitert
+    await db.sql.begin(async (tx) => {
+      await tx`insert into change_log (entity, id, op) values ('labels', ${randomUUID()}, 'i')`;
+      throw new Error('rollback');
+    }).catch(() => {});
+    const [{ id }] = await insertLog();
+    assert.deepEqual(await feed(0), { cursor: 2, changes: [{ entity: 'labels', id, op: 'upsert' }] });
+    // Nach einem Aufräumlauf: Lücke direkt über dem Boden
+    await db.sql`delete from change_log`;
+    await db.sql`update change_log_floor set seq = 2`;
+    await db.sql.begin(async (tx) => {
+      await tx`insert into change_log (entity, id, op) values ('labels', ${randomUUID()}, 'i')`;
+      throw new Error('rollback');
+    }).catch(() => {});
+    const [next] = await insertLog();
+    assert.deepEqual(await feed(2), { cursor: 4, changes: [{ entity: 'labels', id: next.id, op: 'upsert' }] });
+    assert.deepEqual(await feed(1), { cursor: 4, changes: [], reset: true });
   });
 
   test('geleertes Protokoll: Cursor vor der Grenze bekommt Reset, Cursor = Boden nicht', async () => {

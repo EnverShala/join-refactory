@@ -43,16 +43,19 @@ export function collapse(rows) {
  *
  * Nach dem Aufräumen (db/purge.mjs) steht das höchste gelöschte seq in change_log_floor; so fällt der
  * Cursor bei leerem Protokoll nicht auf 0.
+ * Der Boden ist zugleich das genaue Reset-Kriterium: Gelöscht wird nur seq <= floor. min(seq) taugt
+ * dafür nicht, weil zurückgerollte Schreib-Transaktionen Sequenzwerte verbrauchen (bigserial) und so
+ * oberhalb des Bodens Lücken entstehen, ohne dass dem Client etwas fehlt (14-WR-01).
  * @param {any} sql @param {number | null} since @param {string | null} me
  */
 function readFeed(sql, since, me) {
   return sql.begin('isolation level repeatable read read only', async (/** @type {any} */ tx) => {
-    const [{ cursor, first }] = await tx`select coalesce(max(seq), (select seq from change_log_floor))::int as cursor,
-      coalesce(min(seq), (select seq from change_log_floor) + 1)::int as first from change_log`;
+    const [{ cursor, floor }] = await tx`select coalesce(max(seq), (select seq from change_log_floor))::int as cursor,
+      (select seq from change_log_floor)::int as floor from change_log`;
     if (since === null) return { cursor, changes: [] };
     const reset = { cursor, changes: [], reset: true };
-    // Cursor aus der Zukunft (DB neu aufgesetzt) oder Lücke durch Bereinigen des Logs
-    if (since > cursor || since < first - 1) return reset;
+    // Cursor aus der Zukunft (DB neu aufgesetzt) oder unterhalb des Bodens (Zeilen schon aufgeräumt)
+    if (since > cursor || since < floor) return reset;
     // is distinct from: Zeilen ohne Urheber (by null) bleiben sichtbar. Ohne gültige Instanz wird
     // nichts gefiltert (by is distinct from null würde genau die Zeilen ohne Urheber verwerfen).
     const rows = await tx`select entity, id, op, parent from change_log

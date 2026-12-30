@@ -17,8 +17,9 @@ export async function purgeImports(sql) {
  * Transaktion das höchste gelöschte seq als Boden (change_log_floor). Ohne den Boden fiele der Cursor
  * nach dem Leeren des Protokolls auf 0 zurück.
  * Gelöscht wird über seq <= maxSeq statt erneut über at: at ist der Beginn der Transaktion und steigt
- * nicht zwingend mit seq. So passen Boden und Löschmenge exakt zusammen, und oberhalb des Bodens
- * entsteht keine Lücke.
+ * nicht zwingend mit seq. So passen Boden und Löschmenge exakt zusammen. Oberhalb des Bodens können
+ * trotzdem Lücken liegen (zurückgerollte Transaktionen verbrauchen seq-Werte); der Feed prüft deshalb
+ * gegen den Boden, nicht gegen min(seq).
  * @param {any} sql
  * @param {number} days
  * @returns {Promise<number>} Anzahl gelöschter Zeilen

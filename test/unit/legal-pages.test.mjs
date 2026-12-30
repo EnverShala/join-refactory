@@ -7,7 +7,9 @@ import { CSP_META } from '../../tools/csp.mjs';
 const STATIC_PAGES = ['imprint', 'privacy', 'accessibility'];
 const ALL = ['imprint', 'privacy', 'accessibility', 'help'];
 const NOTICE = 'https://enver-shala.de/legalnotice';
-const ALLOWED_URLS = [NOTICE, 'https://www.baden-wuerttemberg.datenschutz.de', 'https://www.schlichtungsstelle-bgg.de'];
+const ALLOWED_URLS = [NOTICE, 'https://www.baden-wuerttemberg.datenschutz.de'];
+// Stand-Datum je Seite (imprint unverändert)
+const STAND = { imprint: '2026-12-29', privacy: '2026-12-30', accessibility: '2026-12-30' };
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const text = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
 
@@ -40,7 +42,7 @@ for (const name of STATIC_PAGES) {
       assert.doesNotMatch(s, /<!-- PLATZHALTER/);
       assert.doesNotMatch(s, /class="legal-note"/);
       assert.doesNotMatch(text(s), /\[[A-ZÄÖÜ]/);
-      assert.match(s.match(/<p class="legal-date">[^<]*<\/p>/)[0], /2026-12-29/);
+      assert.match(s.match(/<p class="legal-date">[^<]*<\/p>/)[0], new RegExp(STAND[name]));
     });
     test(`${f}: nur erlaubte externe Links, keine Telefonnummer`, () => {
       // Nur die Verweis- und Behördenadressen; die Meta-/Footer-Links sind intern.
@@ -64,12 +66,35 @@ test('privacy: reale Verarbeitung beschrieben', () => {
   }
 });
 
-test('accessibility: Feedback, Schlichtung, Audit, ehrlicher Status', () => {
+test('accessibility: Feedback, Audit, ehrlicher Status', () => {
   for (const [lang, word] of [['de', 'teilweise'], ['en', 'partially']]) {
     const s = read(`accessibility.${lang}.html`);
-    for (const id of ['feedback', 'schlichtung', 'pruefung']) assert.ok(s.includes(`id="${id}"`), `${lang}: ${id}`);
+    for (const id of ['feedback', 'pruefung']) assert.ok(s.includes(`id="${id}"`), `${lang}: ${id}`);
     assert.ok(s.includes(`href="${NOTICE}"`), `${lang}: Feedback-Link`);
     assert.ok(s.includes(word), `${lang}: ${word}`);
+  }
+});
+
+test('accessibility: kein Schlichtungsverfahren, freiwilliger Hinweis (D-27)', () => {
+  for (const [lang, word] of [['de', 'freiwillig'], ['en', 'voluntary']]) {
+    const s = read(`accessibility.${lang}.html`);
+    assert.ok(!s.includes('id="schlichtung"'), `${lang}: id="schlichtung"`);
+    assert.ok(!s.includes('href="#schlichtung"'), `${lang}: Verzeichniseintrag`);
+    assert.ok(!s.includes('schlichtungsstelle'), `${lang}: schlichtungsstelle`);
+    const part = s.slice(s.indexOf('id="erstellung"'), s.indexOf('<h2 id="feedback"'));
+    assert.ok(part.includes(word) && part.includes('href="#feedback"'), `${lang}: Hinweis`);
+    assert.ok(part.includes('2026-12-29'), `${lang}: Erstellungsdatum`);
+  }
+});
+
+test('privacy: Änderungsprotokoll nennt die 7-Tage-Frist (D-16)', () => {
+  for (const [lang, neu, alt] of [
+    ['de', 'nach 7 Tagen automatisch gelöscht', 'derzeit nicht automatisch gelöscht'],
+    ['en', 'deleted automatically after 7 days', 'currently not deleted automatically'],
+  ]) {
+    const s = read(`privacy.${lang}.html`);
+    assert.ok(s.includes(neu), `${lang}: ${neu}`);
+    assert.ok(!s.includes(alt), `${lang}: ${alt}`);
   }
 });
 

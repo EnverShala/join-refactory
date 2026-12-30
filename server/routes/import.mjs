@@ -41,7 +41,8 @@ async function parseFile(text) {
 async function checkAttachments(attachments, { config, verifyImage }) {
   const perTask = new Map();
   for (const { taskId, type, blob } of attachments) {
-    if (blob.size > uploadLimit(config)) throw new QuotaError();
+    // Eigener Fehler statt QUOTA: QUOTA meint nur die zu große Gesamtdatei (13-IN-06).
+    if (blob.size > uploadLimit(config)) throw invalid('attachments', 'too_large');
     const n = (perTask.get(taskId) ?? 0) + 1;
     if (n > config.uploadMaxPerTask) throw invalid('attachments', 'too_many');
     perTask.set(taskId, n);
@@ -74,9 +75,8 @@ async function apply(c, { sql }, file, importId) {
     // Nur ein noch vorhandener Kontakt kommt als Ziel der eigenen Zuweisungen in Frage.
     const own = current.contacts.some((x) => x.id === user?.contact_id) ? user.contact_id : null;
     const plan = planImport(file, current, { ownContactId: own, ownEmail: c.get('user').email });
-    for (const name of STORES) {
-      for (const record of plan[name]) await s[name].put(record);
-    }
+    // Sammel-Insert hält den Schreib-Lock kürzer (Phase 14, D-24).
+    for (const name of STORES) await s[name].insertMany(plan[name]);
     return Object.fromEntries(STORES.map((name) => [name, plan[name].length]));
   });
 }

@@ -122,6 +122,11 @@
     scroll-margin-block: var(--space-sm);
   }
 
+  /* Größer als 8 px: Der Knopf hebt sich beim Hover um 2 px und sinkt nach dem Scrollen zurück (D-04). */
+  .dialog [data-action="export"] {
+    scroll-margin-block: var(--space-md);
+  }
+
   .dialog:has(.dialog-notice) {
     scroll-padding-block-start: var(--notice-h, 0px);
   }

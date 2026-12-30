@@ -30,19 +30,35 @@ export function showBootError(err, { lockForms = false } = {}) {
   let key = 'error.generic';
   if (network) key = 'auth.error.network';
   else if (code === 'STORAGE' || code === 'STORAGE_UNAVAILABLE') key = 'error.storage';
-  const msg = t(key);
-  const box = document.createElement('p');
-  box.setAttribute('role', 'alert');
-  box.className = 'boot-error';
-  box.textContent = msg;
-  const host = document.querySelector('main') ?? document.body;
+  const main = document.querySelector('main');
+  const host = main ?? document.body;
   if (lockForms) for (const el of host.querySelectorAll('form :is(input, button)')) /** @type {HTMLInputElement} */ (el).disabled = true;
+  const block = document.createElement('div');
+  block.className = 'boot-error-block';
+  const box = Object.assign(document.createElement('p'), { className: 'boot-error', textContent: t(key) });
+  box.setAttribute('role', 'alert');
+  box.dataset.i18n = key;
+  block.append(box);
   if (network) {
     const retry = Object.assign(document.createElement('button'), { type: 'button', className: 'btn', textContent: t('auth.error.retry'), onclick: () => location.reload() });
     retry.dataset.variant = 'secondary';
-    host.prepend(retry);
+    retry.dataset.i18n = 'auth.error.retry';
+    block.append(retry);
   }
-  host.prepend(box);
+  const h1 = host.querySelector('h1');
+  // Übersicht vor der Begrüßung: keine leere Überschrift stehen lassen.
+  if (h1 && !h1.textContent?.trim()) {
+    h1.dataset.i18n = 'nav.dashboard';
+    h1.textContent = t('nav.dashboard');
+  }
+  const head = h1?.closest('.page-head');
+  const anchor = head ?? h1;
+  if (anchor) anchor.after(block);
+  else host.prepend(block);
+  if (lockForms || !main) return;
+  // Nicht initialisierte Bedienelemente ausblenden; Überschrift, Meldung und Rechtslinks bleiben.
+  for (const el of /** @type {HTMLCollectionOf<HTMLElement>} */ (main.children)) if (el !== anchor && el !== block && !el.matches('.legal-foot')) el.hidden = true;
+  for (const el of /** @type {HTMLCollectionOf<HTMLElement>} */ (head?.children ?? [])) if (el !== h1) el.hidden = true;
 }
 
 const SERVER_PROBE_PATHS = ['/login', '/signup', '/settings'];

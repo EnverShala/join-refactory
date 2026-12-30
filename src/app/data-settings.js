@@ -16,6 +16,8 @@ const ERROR_KEYS = {
   'version-newer': 'data.import.error.version',
   'too-large': 'data.import.error.size',
   read: 'data.import.error.read',
+  // Wie bisher „keine gültige Join-Sicherung“, sonst fiele der Gast auf „nicht lesbar“ zurück.
+  attachmentSize: 'data.import.error.format',
 };
 
 /**

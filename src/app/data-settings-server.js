@@ -5,6 +5,7 @@ import { t, plural, fmtNumber, getLocale, applyI18n } from './i18n.js';
 import { openDialog } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { guard, isBusy } from '../ui/busy.js';
+import { revealInDialog } from '../ui/dialog-metrics.js';
 import { h, icon } from '../ui/dom.js';
 import { paintLastExport, runExport } from './export-download.js';
 
@@ -51,7 +52,10 @@ export function submitErrorKey(err) {
   if (err?.wire === 'READ_TIMEOUT') return 'data.server.import.error.slow';
   if (err?.code === 'CONFLICT' && err.reason === 'duplicate') return 'data.server.import.error.duplicate';
   if (err?.code === 'QUOTA') return 'data.import.error.size';
-  if (err?.code === 'VALIDATION') return 'data.server.import.error.invalid';
+  if (err?.code === 'VALIDATION') {
+    const attachment = err.fields?.some((/** @type {any} */ f) => f.field === 'attachments' && f.code === 'too_large');
+    return attachment ? 'data.server.import.error.attachmentSizeGeneric' : 'data.server.import.error.invalid';
+  }
   return 'data.server.import.error.unknown';
 }
 
@@ -76,14 +80,14 @@ function listNames(names) {
   return `${names.slice(0, NAME_LIMIT).join(', ')} ${t('data.server.preview.more', { n: fmtNumber(names.length - NAME_LIMIT) })}`;
 }
 
-/** @param {any} plan planImport @param {{ labels: number }} fileCounts */
-function previewNodes(plan, fileCounts) {
+/** @param {any} plan planImport */
+function previewNodes(plan) {
   const title = h('h3', {}, t('data.server.preview.title'));
   const { counts, matched, created } = plan;
   if (!counts.tasks && !counts.contacts && !counts.newLabels && !counts.newColumns && !counts.attachments) {
     return [title, h('p', {}, t('data.server.preview.empty'))];
   }
-  const rows = [['tasks', counts.tasks], ['contacts', counts.contacts], ['labels', fileCounts.labels], ['attachments', counts.attachments]];
+  const rows = [['tasks', counts.tasks], ['contacts', counts.contacts], ['labels', counts.newLabels], ['attachments', counts.attachments]];
   const line = (/** @type {string} */ key, /** @type {string[]} */ names) =>
     (names.length ? h('p', { 'data-names': true }, t(key, { names: listNames(names) })) : null);
   return [
@@ -138,8 +142,11 @@ function initImport({ repo, account, dialog, trigger }) {
   const confirm = /** @type {HTMLButtonElement} */ ($('[data-action="import-confirm"]'));
   const confirmLabel = /** @type {HTMLElement} */ (confirm.querySelector('span'));
   const buttons = [confirm, .../** @type {HTMLElement[]} */ ([...dialog.querySelectorAll('[data-dialog-close]')])];
-  /** @type {{ raw: string, importId: string } | null} */
+  /** Vorschau bleibt für den Sprachwechsel erhalten.
+   * @type {{ raw: string, importId: string, plan: any, fileName: string } | null} */
   let pending = null;
+  /** @type {Record<string, string> | undefined} Platzhalter der sichtbaren Fehlermeldung */
+  let errorParams;
   /** Verwirft Ergebnisse einer inzwischen abgelösten Datei. */
   let generation = 0;
 
@@ -149,15 +156,41 @@ function initImport({ repo, account, dialog, trigger }) {
     status.textContent = '';
     preview.hidden = true;
     preview.replaceChildren();
-    errorBox.hidden = true;
-    errorText.textContent = '';
+    clearError();
     confirm.disabled = true;
   }
 
-  /** @param {string} key */
-  function showError(key) {
-    errorText.textContent = t(key);
+  function clearError() {
+    errorParams = undefined;
+    errorBox.hidden = true;
+    errorText.removeAttribute('data-i18n');
+    errorText.textContent = '';
+  }
+
+  /** Fokus vorher setzen: Danach wird die Box über den klebenden Fuß geholt (D-02).
+   * @param {string} key @param {Record<string, string>} [params] */
+  function showError(key, params) {
+    errorParams = params;
+    rekey(errorText, key);
+    errorText.textContent = t(key, params);
     errorBox.hidden = false;
+    revealInDialog(errorBox);
+  }
+
+  /** Zeichnet nach einem Sprachwechsel neu, ohne Anfrage und ohne zweite Ansage (13-IN-05). */
+  function repaintPreview() {
+    const regions = [status, errorBox];
+    for (const el of regions) el.setAttribute('aria-live', 'off');
+    if (pending) {
+      preview.replaceChildren(...previewNodes(pending.plan));
+      status.textContent = t('data.server.import.ready', { file: pending.fileName });
+    }
+    const key = errorText.getAttribute('data-i18n');
+    if (key) errorText.textContent = t(key, errorParams);
+    // Erst nach dem nächsten Bild wieder laut, sonst liest der Screenreader die Änderung doch vor.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const el of regions) el.removeAttribute('aria-live');
+    }));
   }
 
   async function onFileChosen() {
@@ -168,6 +201,8 @@ function initImport({ repo, account, dialog, trigger }) {
     dialog.setAttribute('aria-busy', 'true');
     try {
       const { parseExport, EXPORT_LIMITS } = await import('../data/export.js');
+      // Meldungen einer abgelösten Dateiwahl werden verworfen (13-IN-01).
+      if (current !== generation) return;
       if (file.size > EXPORT_LIMITS.fileBytes) return showError(FILE_ERRORS['too-large']);
       let raw;
       let parsed;
@@ -175,10 +210,15 @@ function initImport({ repo, account, dialog, trigger }) {
         raw = await file.text().catch(() => { throw Object.assign(new Error('read'), { code: 'read' }); });
         parsed = await parseExport(raw);
       } catch (err) {
-        const code = /** @type {keyof typeof FILE_ERRORS} */ (/** @type {any} */ (err)?.code);
-        if (current === generation) showError(FILE_ERRORS[code] ?? 'data.server.import.error.invalid');
-        return;
+        if (current !== generation) return;
+        const { code, file: name, title } = /** @type {any} */ (err);
+        if (code === 'attachmentSize') {
+          if (name && title) return showError('data.server.import.error.attachmentSize', { file: name, title });
+          return showError('data.server.import.error.attachmentSizeGeneric');
+        }
+        return showError(FILE_ERRORS[/** @type {keyof typeof FILE_ERRORS} */ (code)] ?? 'data.server.import.error.invalid');
       }
+      if (current !== generation) return;
       let plan;
       try {
         const [snapshot, { planImport }] = await Promise.all([repo.snapshot(), import('../data/import-merge.js')]);
@@ -193,10 +233,10 @@ function initImport({ repo, account, dialog, trigger }) {
       }
       const importId = await importIdFor(account.id, raw);
       if (current !== generation) return;
-      preview.replaceChildren(...previewNodes(plan, parsed.counts));
+      preview.replaceChildren(...previewNodes(plan));
       preview.hidden = false;
       // Kennung je Konto und Dateiinhalt: Ein erneuter Versuch wird nicht doppelt angelegt.
-      pending = { raw, importId };
+      pending = { raw, importId, plan, fileName: file.name };
       confirm.disabled = !preview.querySelector('dl');
       status.textContent = t('data.server.import.ready', { file: file.name });
     } finally {
@@ -207,9 +247,14 @@ function initImport({ repo, account, dialog, trigger }) {
   async function submit() {
     if (!pending) return;
     const { raw, importId } = pending;
-    errorBox.hidden = true;
+    clearError();
     fileInput.disabled = true;
-    const timer = setTimeout(() => { confirmLabel.textContent = t('data.server.import.busy'); }, 200);
+    /** @param {string} key */
+    const label = (key) => {
+      rekey(confirmLabel, key);
+      confirmLabel.textContent = t(key);
+    };
+    const timer = setTimeout(() => label('data.server.import.busy'), 200);
     try {
       const result = await repo.importMerge(raw, importId);
       dialog.close();
@@ -220,11 +265,20 @@ function initImport({ repo, account, dialog, trigger }) {
       const key = submitErrorKey(err);
       // Erzwingt der Browser das Schließen (zweimal Esc), darf die Ursache nicht verloren gehen.
       if (!dialog.open) return void toast(t(key));
+      if (key === 'data.server.import.error.duplicate') {
+        // Reihenfolge aus 14-UI-SPEC §2: Der Fokus fällt nie auf body (13-IN-07).
+        fileInput.disabled = false;
+        pending = null;
+        preview.hidden = true;
+        preview.replaceChildren();
+        status.textContent = '';
+        fileInput.focus();
+        confirm.disabled = true;
+      }
       showError(key);
-      if (key === 'data.server.import.error.duplicate') confirm.disabled = true;
     } finally {
       clearTimeout(timer);
-      confirmLabel.textContent = t('data.server.import.confirm');
+      label('data.server.import.confirm');
       fileInput.disabled = false;
     }
   }
@@ -238,9 +292,15 @@ function initImport({ repo, account, dialog, trigger }) {
   }, true);
   dialog.addEventListener('cancel', (event) => { if (isBusy(confirm)) event.preventDefault(); });
   fileInput.addEventListener('change', () => {
-    onFileChosen().catch((err) => { console.error(err); showError('data.import.error.read'); });
+    const run = onFileChosen();
+    const current = generation;
+    run.catch((err) => {
+      console.error(err);
+      if (current === generation) showError('data.import.error.read');
+    });
   });
   dialog.addEventListener('close', () => {
+    document.removeEventListener('localechange', repaintPreview);
     fileInput.value = '';
     dialog.removeAttribute('aria-busy');
     reset();
@@ -249,6 +309,7 @@ function initImport({ repo, account, dialog, trigger }) {
   /** @param {HTMLElement} opener */
   return (opener) => {
     openDialog(dialog, opener);
+    document.addEventListener('localechange', repaintPreview);
     fileInput.focus();
   };
 }

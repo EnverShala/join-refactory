@@ -41,7 +41,8 @@ export async function runExport({
     if (account.mode === 'server' && account.contactId) snapshot.meta = { ...snapshot.meta, selfContactId: account.contactId };
     const doc = await buildExport(snapshot);
     const file = exportFileName(new Date());
-    const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
+    const json = JSON.stringify(doc);
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = root.createElement('a');
     a.href = url;
@@ -54,7 +55,8 @@ export async function runExport({
     writeLastExport(localStorage, account.id, new Date().toISOString());
     onExported?.();
     // Zu große Sicherung trotzdem ausliefern, aber sofort sagen, dass Join sie nicht wieder einliest.
-    toast(t(exceedsImportLimits(doc, blob.size) ? 'data.export.readyTooLarge' : 'data.export.ready', { file }));
+    const tooLarge = await exceedsImportLimits(json, blob.size);
+    toast(t(tooLarge ? 'data.export.readyTooLarge' : 'data.export.ready', { file }));
   } catch (err) {
     console.error(err);
     toast(t(errorKey));

@@ -76,24 +76,71 @@ async function select(tx, store, q) {
   }
 }
 
-/** Upsert einer Zeile; Spalten und Tabelle stammen aus fester Zuordnung. */
-async function upsert(tx, store, record) {
+/** Lehnt Text ab, den Postgres nicht unverändert speichern kann. @param {any} record */
+function assertWellFormed(record) {
   const badField = findIllFormedField(record);
   if (badField !== null) throw new ValidationError([{ field: badField, code: 'invalid' }]);
+}
+
+/** Geprüfte Zeile für das Schreiben; subtasks gehen als jsonb an den Treiber. */
+function writableRow(tx, store, record) {
+  const row = toRow(store, record);
+  if (store === 'tasks') row.subtasks = tx.json(row.subtasks);
+  return row;
+}
+
+/** Zeilen je Mehrzeilen-Insert; bei 14 Spalten (tasks) weit unter 65534 Parametern. */
+const ROW_CHUNK = 1000;
+/** Anhänge je Insert; klein, damit nicht zu viele Bytes zugleich im Speicher liegen. */
+const BLOB_CHUNK = 10;
+
+/**
+ * Sammel-Insert ausschließlich neuer IDs (kein Upsert), je Datensatz geprüft wie in upsert.
+ * Die Row-Trigger (change_log) feuern unverändert für jede Zeile.
+ * @param {any} tx @param {string} store @param {any[]} records
+ */
+async function insertRows(tx, store, records) {
+  records.forEach(assertWellFormed);
+  const rows = records.map((r) => writableRow(tx, store, r));
+  for (let i = 0; i < rows.length; i += ROW_CHUNK) {
+    await tx`insert into ${tx(TABLES[store])} ${tx(rows.slice(i, i + ROW_CHUNK), ...COLUMNS[store])}`;
+  }
+  if (store !== 'attachments') return;
+  for (let i = 0; i < records.length; i += BLOB_CHUNK) {
+    const blobs = await Promise.all(records.slice(i, i + BLOB_CHUNK)
+      .map(async (r) => ({ attachment_id: r.id, data: await blobBytes(r) })));
+    await tx`insert into attachment_blobs ${tx(blobs, 'attachment_id', 'data')}`;
+  }
+}
+
+/** meta-Eintrag als Schlüssel und jsonb-Text; reservierte Schlüssel sind gesperrt. @param {any} record */
+function metaValues(record) {
+  assertWellFormed(record);
+  if (RESERVED_META_KEYS.includes(record.key)) throw new Error('reserved meta key');
+  return { key: record.key, value: JSON.stringify(record.value ?? null) };
+}
+
+/** @param {any} tx @param {any} record */
+async function insertMeta(tx, record) {
+  const { key, value } = metaValues(record);
+  await tx`insert into meta (key, value) values (${key}, ${value}::text::jsonb)`;
+}
+
+/** Upsert einer Zeile; Spalten und Tabelle stammen aus fester Zuordnung. */
+async function upsert(tx, store, record) {
   if (store === 'meta') {
-    if (RESERVED_META_KEYS.includes(record.key)) throw new Error('reserved meta key');
-    const value = JSON.stringify(record.value ?? null);
-    await tx`insert into meta (key, value) values (${record.key}, ${value}::text::jsonb)
+    const { key, value } = metaValues(record);
+    await tx`insert into meta (key, value) values (${key}, ${value}::text::jsonb)
       on conflict (key) do update set value = excluded.value`;
     return;
   }
+  assertWellFormed(record);
   // Blob-Bytes vor dem ersten Insert lesen und an size binden (WR-02, Iteration 2):
   // Der CHECK attachments_size_max prüft nur die Spalte size, die Bytes begrenzt
   // attachment_blobs_size_max (0004). Gleichheit über zwei Tabellen prüft die Engine.
   // Der Blob-Typ wird bewusst verworfen, fromRow baut den Blob mit row.type neu.
   const data = store === 'attachments' ? await blobBytes(record) : null;
-  const row = toRow(store, record);
-  if (store === 'tasks') row.subtasks = tx.json(row.subtasks);
+  const row = writableRow(tx, store, record);
   const cols = COLUMNS[store];
   const updateCols = cols.filter((c) => c !== 'id');
   await tx`insert into ${tx(TABLES[store])} ${tx(row, ...cols)}
@@ -161,6 +208,16 @@ function makeStores(tx, storeNames, writable) {
         const key = record?.[def.keyPath];
         if (key === undefined || key === null) throw new Error('missing key');
         await upsert(tx, name, record);
+      },
+      /** Fügt nur neue Datensätze ein; eine vorhandene ID ist ein Fehler. @param {any[]} records */
+      async insertMany(records) {
+        if (!writable) throw new Error('readonly transaction');
+        if (records.some((r) => r?.[def.keyPath] === undefined || r[def.keyPath] === null)) {
+          throw new Error('missing key');
+        }
+        if (name !== 'meta') return insertRows(tx, name, records);
+        // meta hat eigene Regeln (reservierte Schlüssel, jsonb) und nur wenige Einträge.
+        for (const record of records) await insertMeta(tx, record);
       },
       async delete(key) {
         if (!writable) throw new Error('readonly transaction');

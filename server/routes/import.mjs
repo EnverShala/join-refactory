@@ -74,9 +74,8 @@ async function apply(c, { sql }, file, importId) {
     // Nur ein noch vorhandener Kontakt kommt als Ziel der eigenen Zuweisungen in Frage.
     const own = current.contacts.some((x) => x.id === user?.contact_id) ? user.contact_id : null;
     const plan = planImport(file, current, { ownContactId: own, ownEmail: c.get('user').email });
-    for (const name of STORES) {
-      for (const record of plan[name]) await s[name].put(record);
-    }
+    // Sammel-Insert hält den Schreib-Lock kürzer (Phase 14, D-24).
+    for (const name of STORES) await s[name].insertMany(plan[name]);
     return Object.fromEntries(STORES.map((name) => [name, plan[name].length]));
   });
 }

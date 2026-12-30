@@ -344,6 +344,10 @@ export async function initContacts({ repo, gateway, account, root }) {
         if (self && account?.mode !== 'server') {
           // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen.
           try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
+        } else if (self) {
+          // Kopfzeile und Benutzermenü zeigen den neuen Namen ohne Neuladen (13-IN-11).
+          account.name = saved.name;
+          document.dispatchEvent(new Event('accountchange'));
         }
       } else {
         // Kam die Anlage schon an, überschreibt das Nachziehen keine fremden Änderungen (Review WR-01).

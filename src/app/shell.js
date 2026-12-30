@@ -49,6 +49,8 @@ export function renderShell(account, gateway) {
   }
   paint();
   document.addEventListener('localechange', paint);
+  // Eigener Kontakt umbenannt (13-IN-11): still neu zeichnen, ohne Ansage und Fokuswechsel.
+  document.addEventListener('accountchange', paint);
 
   let pending = false;
   document.querySelector('button[data-action="logout"]')?.addEventListener('click', async (e) => {

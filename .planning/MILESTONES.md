@@ -21,7 +21,7 @@
 - Versionierter Code: JS 28 337, MJS 18 432, CSS 3 849, HTML 1 729, SQL 288 Zeilen; `src/` ca. 16 000, `test/` ca. 20 300, `server/` ca. 9 400
 - Tests: 790 Unit, 487 Server (Test-DB, ohne Skips), 596 statische E2E, 369 Server-E2E (Edge), 734 Kontrastpaare AA; Release 173 Dateien, ca. 1 029 kB
 - Zeitraum: 2026-12-24 → 2026-12-30 (7 Tage)
-- Git-Bereich: `feat(08-01)` (84e7164) → `feat(14-08)` (151d5ea), Abschluss mit Audit 1200e23
+- Git-Bereich: `feat(08-01)` (84e7164) → `feat(14-08)` (151d5ea), Abschluss mit Audit 334fb74
 
 **Audit:** `tech_debt`, keine Blocker. Requirements 31/31, Phasen 7/7, Integration 31/31, Flows 8/8 (siehe `milestones/v2.0-MILESTONE-AUDIT.md`).
 

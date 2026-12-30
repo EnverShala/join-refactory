@@ -111,6 +111,17 @@
     margin-block-end: 0;
   }
 
+  /* 16 px nach dem Hinweis (D-04): sein Außenabstand reicht, der Inhalt legt nichts drauf. */
+  .dialog-notice + .dialog-body {
+    padding-block-start: 0;
+  }
+
+  /* Fehlerbox und Feld halten Abstand zum klebenden Fuß, wenn revealInDialog() sie holt (D-02). */
+  .dialog .import-error,
+  .dialog .field {
+    scroll-margin-block: var(--space-sm);
+  }
+
   .dialog:has(.dialog-notice) {
     scroll-padding-block-start: var(--notice-h, 0px);
   }

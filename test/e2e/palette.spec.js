@@ -111,7 +111,7 @@ test('Theme- und Sprachbefehl wirken', async ({ page }) => {
 test('Unsinn-Eingabe zeigt "Keine Treffer"', async ({ page }) => {
   await openPalette(page);
   await page.keyboard.type('qqzzxx');
-  await expect(pal(page).locator('[role="status"]:not(.toast-region)')).toContainText('Keine Treffer für „qqzzxx“');
+  await expect(pal(page).locator('[role="status"]:not(.toast-region):not([data-announcer])')).toContainText('Keine Treffer für „qqzzxx“');
 });
 
 test('"Aufgabe anlegen" auf den Kontakten führt zum Anlegen-Dialog auf dem Board', async ({ page }) => {

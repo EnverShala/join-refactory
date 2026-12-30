@@ -20,14 +20,17 @@ const LISTS = ['columns', 'labels', 'contacts', 'tasks', 'attachments'];
 
 export class ImportError extends Error {
   /**
-   * @param {'too-large'|'read'|'format'|'version-newer'|'invalid'} code
+   * @param {'too-large'|'read'|'format'|'version-newer'|'invalid'|'attachmentSize'} code
    * @param {string} [path]
+   * @param {{ file?: string, title?: string }} [ref] Bezug eines zu großen Anhangs; nie Teil der Meldung
    */
-  constructor(code, path) {
+  constructor(code, path, { file, title } = {}) {
     super(path ? `${code}: ${path}` : code);
     this.name = 'ImportError';
     this.code = code;
     this.path = path;
+    this.file = file;
+    this.title = title;
   }
 }
 
@@ -90,6 +93,14 @@ export function dataUrlToBlob(url, { maxBytes = EXPORT_LIMITS.attachmentBytes } 
   return { blob: new Blob([bytes], { type: m[1] }), bytes: bytes.length };
 }
 
+/** Dekodierte Größe einer Bild-Data-URL, sonst 0. @param {unknown} url */
+function dataUrlBytes(url) {
+  const m = typeof url === 'string' ? DATA_URL_RE.exec(url) : null;
+  if (!m) return 0;
+  const padding = m[2].endsWith('==') ? 2 : m[2].endsWith('=') ? 1 : 0;
+  return Math.floor((m[2].length * 3) / 4) - padding;
+}
+
 /**
  * @param {{ columns: any[], labels: any[], contacts: any[], tasks: any[], attachments: any[], meta: Record<string, any> }} snapshot
  * @param {{ now?: Date, toDataUrl?: (b: Blob) => Promise<string> }} [options]
@@ -119,16 +130,18 @@ export async function buildExport(snapshot, { now = new Date(), toDataUrl = blob
 }
 
 /**
- * true, wenn sich ein Export wegen der Import-Grenzen nicht wieder einlesen ließe (Größe, Anzahl je
- * Entität, Anhänge je Aufgabe). Der Export entsteht trotzdem, der Aufrufer warnt nur.
- * @param {any} doc buildExport(...) @param {number} bytes Größe der serialisierten Datei
+ * true, wenn sich ein Export nicht wieder einlesen ließe. Probelauf mit denselben Prüfungen wie beim
+ * Import (13-IN-10). Der Export entsteht trotzdem, der Aufrufer warnt nur.
+ * @param {string} text serialisierte Datei @param {number} bytes ihre Größe
  */
-export function exceedsImportLimits(doc, bytes) {
-  if (bytes > EXPORT_LIMITS.fileBytes || LISTS.some((name) => doc.data[name].length > EXPORT_LIMITS.perEntity)) return true;
-  /** @type {Map<string, number>} */
-  const perTask = new Map();
-  for (const a of doc.data.attachments) perTask.set(a.taskId, (perTask.get(a.taskId) ?? 0) + 1);
-  return [...perTask.values()].some((n) => n > EXPORT_LIMITS.attachmentsPerTask);
+export async function exceedsImportLimits(text, bytes) {
+  if (bytes > EXPORT_LIMITS.fileBytes) return true;
+  try {
+    await parseExport(text);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -231,6 +244,12 @@ export async function parseExport(text, { steps = STEPS, maxChars = EXPORT_LIMIT
       let rec = list[i];
       if (name === 'attachments' && isPlain(rec)) {
         const { data: url, ...rest } = rec;
+        // Eigener Grund mit Datei und Aufgabe statt „ungültige Datei“ (13-IN-06).
+        if (dataUrlBytes(url) > EXPORT_LIMITS.attachmentBytes) {
+          const title = data.tasks.find((/** @type {any} */ t) => t.id === rest.taskId)?.title;
+          const file = typeof rest.name === 'string' ? rest.name : undefined;
+          throw new ImportError('attachmentSize', `attachments[${i}].data`, { file, title });
+        }
         const dec = dataUrlToBlob(url);
         if (!dec) throw new ImportError('invalid', `attachments[${i}].data`);
         if (rest.size !== undefined && rest.size !== dec.bytes) throw new ImportError('invalid', `attachments[${i}].size`);

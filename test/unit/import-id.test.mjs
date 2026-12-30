@@ -19,3 +19,10 @@ test('submitErrorKey: ausgelastet und zu langsamer Upload mit eigener Meldung (R
   assert.equal(submitErrorKey({ code: 'STORAGE_UNAVAILABLE' }), 'data.server.import.error.unknown');
   assert.equal(submitErrorKey({ status: 429, wire: 'RATE_LIMITED' }), 'data.server.import.error.rate');
 });
+
+test('submitErrorKey: zu großer Einzelanhang ist nicht „Datei zu groß“ (13-IN-06)', () => {
+  const fields = [{ field: 'attachments', code: 'too_large' }];
+  assert.equal(submitErrorKey({ code: 'VALIDATION', fields }), 'data.server.import.error.attachmentSizeGeneric');
+  assert.equal(submitErrorKey({ code: 'VALIDATION', fields: [] }), 'data.server.import.error.invalid');
+  assert.equal(submitErrorKey({ code: 'QUOTA' }), 'data.import.error.size');
+});

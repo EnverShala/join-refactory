@@ -57,7 +57,10 @@
     & p { margin: 0; }
   }
 
-  #import-dialog { inline-size: min(480px, calc(100vw - 32px)); }
+  /* Darunter volle Breite als Bottom-Sheet wie alle Dialoge (D-04). */
+  @media (min-width: 641px) {
+    #import-dialog { inline-size: min(480px, calc(100vw - 32px)); }
+  }
 
   #delete-dialog ul {
     display: grid;

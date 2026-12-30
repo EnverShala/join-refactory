@@ -190,6 +190,12 @@ describe('REST: Import', { skip: await dbSkipReason() }, () => {
     big.attachments[0] = { ...big.attachments[0], size: bytes.length, blob: new Blob([bytes], { type: 'image/png' }) };
     const tooLarge = await rejected(await exportText(big), 422, 'VALIDATION', { user: small });
     assert.deepEqual(tooLarge.fields, [{ field: 'attachments', code: 'too_large' }]);
+    // Schon die Prüfung der Datei meldet Anhänge über dem Exportlimit auf dieselbe Weise.
+    const huge = Buffer.alloc(EXPORT_LIMITS.attachmentBytes + 1);
+    huge.set(PNG);
+    big.attachments[0] = { ...big.attachments[0], size: huge.length, blob: new Blob([huge], { type: 'image/png' }) };
+    const overLimit = await rejected(await exportText(big), 422, 'VALIDATION');
+    assert.deepEqual(overLimit.fields, [{ field: 'attachments', code: 'too_large' }]);
     // Nur die zu große Gesamtdatei bleibt QUOTA (13-IN-06).
     await rejected(Buffer.alloc(EXPORT_LIMITS.fileBytes + 1025, 0x20), 413, 'QUOTA', { user: small });
   });

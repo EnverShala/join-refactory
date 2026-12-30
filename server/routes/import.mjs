@@ -33,6 +33,8 @@ async function parseFile(text) {
   } catch (e) {
     if (!(e instanceof ImportError)) throw e;
     if (e.code === 'too-large') throw new QuotaError();
+    // Gleiche Wire-Form wie das Serverlimit in checkAttachments (13-IN-06).
+    if (e.code === 'attachmentSize') throw invalid('attachments', 'too_large');
     throw invalid(e.path ?? '_', e.code);
   }
 }

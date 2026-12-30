@@ -20,15 +20,41 @@ async function codeOf(mutate, opts) {
   assert.fail('expected ImportError');
 }
 
-test('exceedsImportLimits: Größe, Anzahl je Entität und Anhänge je Aufgabe', () => {
-  const doc = (data = {}) => ({ data: { columns: [], labels: [], contacts: [], tasks: [], attachments: [], ...data } });
-  assert.equal(exceedsImportLimits(doc(), 100), false);
-  assert.equal(exceedsImportLimits(doc(), EXPORT_LIMITS.fileBytes), false);
-  assert.equal(exceedsImportLimits(doc(), EXPORT_LIMITS.fileBytes + 1), true);
-  assert.equal(exceedsImportLimits(doc({ labels: Array.from({ length: EXPORT_LIMITS.perEntity + 1 }, () => ({})) }), 100), true);
-  const many = (n) => Array.from({ length: n }, () => ({ taskId: 't1' }));
-  assert.equal(exceedsImportLimits(doc({ attachments: many(EXPORT_LIMITS.attachmentsPerTask) }), 100), false);
-  assert.equal(exceedsImportLimits(doc({ attachments: many(EXPORT_LIMITS.attachmentsPerTask + 1) }), 100), true);
+/** @param {Parameters<typeof makeExport>[0]} [options] @param {(d: any) => void} [mutate] */
+async function exceeds(options = { tasks: 1 }, mutate = () => {}, bytes) {
+  const doc = makeExport(options);
+  mutate(doc);
+  const text = JSON.stringify(doc);
+  return exceedsImportLimits(text, bytes ?? Buffer.byteLength(text));
+}
+
+test('exceedsImportLimits: Größe, Anzahl je Entität und Anhänge je Aufgabe', async () => {
+  assert.equal(await exceeds(), false);
+  assert.equal(await exceeds(undefined, undefined, EXPORT_LIMITS.fileBytes), false);
+  assert.equal(await exceeds(undefined, undefined, EXPORT_LIMITS.fileBytes + 1), true);
+  assert.equal(await exceeds(undefined, (d) => { d.data.labels = Array.from({ length: EXPORT_LIMITS.perEntity + 1 }, () => ({})); }), true);
+  assert.equal(await exceeds({ tasks: 1, attachments: EXPORT_LIMITS.attachmentsPerTask }), false);
+  assert.equal(await exceeds({ tasks: 1, attachments: EXPORT_LIMITS.attachmentsPerTask + 1 }), true);
+});
+
+test('exceedsImportLimits: Probelauf erkennt Feldgrenzen und zu große Anhänge (13-IN-10)', async () => {
+  assert.equal(await exceeds(undefined, (d) => { d.data.tasks[0].title = 'x'.repeat(121); }), true);
+  assert.equal(await exceeds({ tasks: 1, attachments: 1 }, oversize), true);
+});
+
+/** Macht den ersten Anhang ein Byte größer als erlaubt. @param {any} doc */
+function oversize(doc) {
+  const bytes = Buffer.alloc(EXPORT_LIMITS.attachmentBytes + 1);
+  bytes.set([0x89, 0x50, 0x4e, 0x47]);
+  Object.assign(doc.data.attachments[0], { data: `data:image/png;base64,${bytes.toString('base64')}`, size: bytes.length });
+}
+
+test('Anhang über attachmentBytes → ImportError attachmentSize mit file und title', async () => {
+  const e = await codeOf((d) => { oversize(d); d.data.attachments[0].name = 'riesig.png'; d.data.tasks[0].title = 'Urlaub'; d.data.attachments[0].taskId = d.data.tasks[0].id; });
+  assert.equal(e.code, 'attachmentSize');
+  assert.equal(e.file, 'riesig.png');
+  assert.equal(e.title, 'Urlaub');
+  assert.ok(!e.message.includes('riesig') && !e.message.includes('Urlaub'));
 });
 
 test('exportFileName: lokales Datum nullgepolstert', () => {

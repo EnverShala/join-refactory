@@ -144,7 +144,8 @@ for (const lang of /** @type {const} */ (['de', 'en'])) {
     await page.setViewportSize(VIEWPORTS[0]);
     await openDeleteDialog(page, lang);
     await dialog(page).evaluate((el) => { el.scrollTop = 0; });
-    const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
+    // Tastatur, weil WebKit Knöpfe beim Mausklick nicht fokussiert.
+    const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).press('Enter')]);
     await expect(dialog(page).locator('.toast-region .toast p'))
       .toHaveText(DICTS[lang]['data.export.ready'].replace('{file}', download.suggestedFilename()));
     await expect(exportButton(page)).toBeFocused();

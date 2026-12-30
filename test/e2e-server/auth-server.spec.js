@@ -399,6 +399,8 @@ test('Login: 429 sperrt per aria-disabled und gibt nach Retry-After still frei',
   // Klick und Enter werden ignoriert: keine Anfrage, Meldung und Fokus bleiben.
   await summary.evaluate((el) => { el.dataset.seit = 'erste'; });
   await submit.click({ force: true });
+  // Tastatur, weil WebKit Knöpfe beim Mausklick nicht fokussiert.
+  await submit.press('Enter');
   await expect(submit).toBeFocused();
   await p.keyboard.press('Enter');
   await p.locator('#password').press('Enter');

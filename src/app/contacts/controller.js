@@ -342,8 +342,15 @@ export async function initContacts({ repo, gateway, account, root }) {
         saved = await updateContact(repo, target, { ...data, version: baseVersion }, { account });
         // Im Server-Modus spiegelt PATCH /api/contacts den Namen schon in derselben Tx (Review WR-01).
         if (self && account?.mode !== 'server') {
-          // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen.
-          try { await gateway.renameCurrent(saved.name); } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
+          // Den tatsächlich gespeicherten (ggf. gekürzten) Namen übernehmen; die Kopfzeile zieht im
+          // lokalen Kontomodus ebenfalls ohne Neuladen nach (14-WR-03).
+          try {
+            const renamed = await gateway.renameCurrent(saved.name);
+            if (account && renamed?.name) {
+              account.name = renamed.name;
+              document.dispatchEvent(new Event('accountchange'));
+            }
+          } catch (err) { console.warn('renameCurrent', err); accountStale = true; }
         } else if (self) {
           // Kopfzeile und Benutzermenü zeigen den neuen Namen ohne Neuladen (13-IN-11).
           account.name = saved.name;

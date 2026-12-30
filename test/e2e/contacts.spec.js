@@ -148,6 +148,9 @@ test('Eigenes Konto: (Du), kein Löschen, E-Mail schreibgeschützt, Namensänder
   await page.locator('#c-name').fill('Selma Neu');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.locator('#contact-dialog')).toBeHidden();
+  // Kopfzeile zieht im lokalen Kontomodus ohne Neuladen nach (14-WR-03)
+  await expect(page.locator('[data-user-name]')).toHaveText('Selma Neu');
+  await expect(page.locator('[data-avatar]')).toHaveText('SN');
   await page.reload();
   await expect(page.locator('[data-user-name]')).toHaveText('Selma Neu');
 });

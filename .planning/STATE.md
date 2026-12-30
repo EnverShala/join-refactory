@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Backend – gemeinsames Board
-status: milestone_complete
-stopped_at: Milestone complete (Phase 14 was final phase)
-last_updated: 2026-12-30T06:20:00.413Z
-last_activity: 2026-12-30 -- Phase 14 abgeschlossen, Milestone v2.0 bereit zum Audit
+status: Awaiting next milestone
+stopped_at: Milestone v2.0 abgeschlossen und archiviert (Tag v2.0)
+last_updated: "2026-12-30T06:44:48.397Z"
+last_activity: 2026-12-30 — Milestone v2.0 completed and archived
 progress:
   total_phases: 7
   completed_phases: 7
@@ -18,19 +18,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-29)
+See: .planning/PROJECT.md (updated 2026-12-30)
 
 **Core value:** Ein extrem schnelles, barrierefreies Kanban-Board (WCAG 2.2 AA / BITV), auf dem ein Team Aufgaben zuverlässig anlegen, verschieben und verfolgen kann, ohne Framework-Ballast.
-**Current focus:** Milestone complete
+**Current focus:** Nächsten Milestone planen (`/gsd-new-milestone`)
 
 ## Current Position
 
-Phase: 14
-Plan: 22/22 abgeschlossen
-Status: Milestone complete
-Last activity: 2026-12-30
-
-Progress: [██████████] 100% (7 von 7 Phasen)
+Phase: Milestone v2.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-30 — Milestone v2.0 completed and archived
 
 ## Performance Metrics
 
@@ -67,20 +65,12 @@ Progress: [██████████] 100% (7 von 7 Phasen)
 
 ### Decisions
 
-Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Key Decisions). Für v2 wichtig:
+Vollständiges Entscheidungsprotokoll mit Ergebnis in `.planning/PROJECT.md` (Key Decisions); Milestone-Entscheidungen in `.planning/milestones/v2.0-ROADMAP.md` (Milestone Summary). Für den nächsten Milestone wichtig:
 
-- Repository-Interface (inklusive `delete()`-Snapshot und `restoreDeleted()`) muss vom HttpRepository 1:1 nachgebildet werden
-- `moveTask` arbeitet ohne Version (Last-Write-Wins); mit mehreren Nutzern optimistisches Locking nachziehen
+- Dieselbe Fachlogik läuft über IndexedDB, `PgEngine` und `HttpRepository`; neue Features zuerst im `Repository` und in der Contract-Suite
 - Saubere URLs ohne `.html`/Hash; Prod-Server braucht `try_files $uri $uri.html` und die Header aus `docs/hosting-headers.md`
-- v2.0 Phasenfolge: Fundament (8) → PgEngine + Contract-Suite (9) → Auth (10) → REST/HttpRepository/Anhänge/Undo (11) → Sync/Konflikte (12) → Konto/Import/Export (13) → Härtung (14)
-- v2.0: Server nutzt `src/data/*` direkt (kein Umzug nach `shared/`), eigenes `server/package.json` ohne Workspace, Hard Delete + `undo_log`, `change_log`-Polling, `moveTask` immer mit `version`
-- v2.0: Registrierung per `REGISTRATION=open|code|closed`, Standard `code`; Gast bleibt lokale Demo, ein Modus pro Seitenstart
-- [Phase ?]: 09-04: Spaltenreihenfolge im Test über Engine-Index byColumn geprüft; replaceAll prüft Erledigt-Invariante erst beim Commit
-- [Phase ?]: Phase 10-01: Argon2id m=19456,t=2,p=1 mit scrypt-Fallback, Sitzungstoken nur als sha256, Cookie zentral in server/auth/cookie.mjs
-- [Phase ?]: 10-03: Signup-Code-Feld 'code', sha256+timingSafeEqual; createApp akzeptiert store und hasher
-- [Phase ?]: 10-04: Seed der lokalen Board-DB idempotent ueber selfContactId; Servermodus-Probe nur auf login/signup/settings oder bei Nicht-Gast-Marker
-- [Phase ?]: 10-05: Passwort-Formular lazy per import(), [hidden]-Regel in utilities-Layer
-- [Phase ?]: 10-06: Server-E2E in eigener Konfiguration (Port 4174), Wegwerf-DB per globalTeardown gelöscht
+- Migrationen werden nie nachträglich geändert (Runner vergleicht Prüfsummen); Korrekturen als neue Datei (Beispiel 0011)
+- Server-Undo existiert, die Oberfläche nutzt es nur für Kontakte (Audit TD-2, Entscheidung offen)
 
 ### Pending Todos
 
@@ -88,14 +78,43 @@ None yet.
 
 ### Blockers/Concerns
 
-- Rechtstexte und Betreiberdaten (Impressum, Datenschutz, Barrierefreiheit) brauchen Befüllung und juristische Prüfung vor Veröffentlichung (42 Platzhalter, `npm run build` bricht bis dahin ab)
-- Screenreader-Verhalten (NVDA, VoiceOver) nur per Realtest klärbar; Ergebnis muss in die Barrierefreiheitserklärung
-- Safari-Eviction von IndexedDB: Export/Import ist das Sicherheitsnetz, echtes Safari ungetestet
+- Reflow-Blocker aus 14-UI-REVIEW (lange Datei- und Labelnamen bei 320 px, WCAG 1.4.10) vor einer öffentlichen Team-Version beheben
+- Rechtstexte juristisch prüfen lassen (Team-Version mit Server, 7-Tage-Frist des Änderungsprotokolls, Aussage zu Sicherungen); Datenschutztext zu Undo-Kopien klären (TD-2)
+- Screenreader-Verhalten (NVDA, VoiceOver), echtes Safari/iOS und Touch nur per Realtest klärbar
+- Hosting (API-04) noch nicht umgesetzt: nginx/Caddy validieren, Backup-Wiederherstellung testen, Produktiv-Cookie unter HTTPS prüfen
 - Lighthouse-Performance auf ruhigem Rechner nachmessen (QLT-01)
 
 ## Deferred Items
 
-Items acknowledged and deferred at milestone close on 2026-12-23:
+Items acknowledged and deferred at milestone close on 2026-12-30 (v2.0):
+
+| Category | Item | Status |
+|----------|------|--------|
+| debug | knowledge-base | unknown (keine aktive Debug-Session, nur Wissensablage) |
+| quick_task | 261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-gbw-board-feinschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-lxn-board-nachbesserung | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-mk7-eingabe-feinschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-n7y-glas-design-shell | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261223-p1c-glas-nachschliff | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261228-1to-e2e-suite-gruen-nach-phase-10 | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261228-ivr-offene-punkte-phase-10 | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261228-lhb-restpunkte-phase-10 | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| quick_task | 261229-ku2-statischer-release-allinkl | missing (Status-Feld fehlt; laut Tabelle unten erledigt) |
+| uat_gap | Phase 10: 10-HUMAN-UAT.md (3 offene Szenarien) | partial |
+| uat_gap | Phase 11: 11-HUMAN-UAT.md (4 offene Szenarien) | partial |
+| uat_gap | Phase 12: 12-HUMAN-UAT.md (5 offene Szenarien) | partial |
+| uat_gap | Phase 13: 13-HUMAN-UAT.md (5 offene Szenarien) | partial |
+| uat_gap | Phase 14: 14-HUMAN-UAT.md (7 offene Szenarien) | partial |
+| verification_gap | Phase 10: 10-VERIFICATION.md | human_needed |
+| verification_gap | Phase 11: 11-VERIFICATION.md | human_needed |
+| verification_gap | Phase 12: 12-VERIFICATION.md | human_needed |
+| verification_gap | Phase 13: 13-VERIFICATION.md | human_needed |
+| verification_gap | Phase 14: 14-VERIFICATION.md | human_needed |
+
+Die Handprüfungen und offenen Punkte sind in `.planning/MORNING-CHECKS.md` gesammelt. Die HUMAN-UAT-Dateien liegen nach dem Cleanup unter `.planning/milestones/v2.0-phases/`.
+
+### Deferred at v1.0 close (2026-12-23)
 
 | Category | Item | Status |
 |----------|------|--------|
@@ -138,11 +157,11 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ## Session Continuity
 
-Last session: 2026-12-29T22:21:58.776Z
-Stopped at: Phase 14 abgeschlossen (Verifikation human_needed 5/5, UI-Review 19/24)
-Resume file: .planning/phases/14-h-rtung-und-abnahme/14-VERIFICATION.md
+Last session: 2026-12-30
+Stopped at: Milestone v2.0 abgeschlossen, archiviert und lokal getaggt (v2.0, nicht gepusht)
+Resume file: .planning/MORNING-CHECKS.md
 
 ## Operator Next Steps
 
-- Nachlauf v1.0: `.planning/MORNING-CHECKS.md` abarbeiten (Rechtstexte, NVDA/VoiceOver, Touch, Safari, Lighthouse)
-- Phase 8 starten: `/gsd:plan-phase 8`
+- `.planning/MORNING-CHECKS.md` abarbeiten (Reflow-Blocker, TD-2, Handprüfungen)
+- Nächsten Milestone starten: `/gsd-new-milestone`

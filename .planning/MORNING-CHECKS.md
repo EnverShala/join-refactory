@@ -573,7 +573,7 @@ Milestone v2.0 ist bereit für `/gsd-audit-milestone`.
 
 ## Milestone-Audit v2.0 (2026-12-30)
 
-- [ ] Info: Audit-Status `tech_debt`, keine Blocker. Anforderungen 31/31, Phasen 7/7, Integration 31/31, Flows 8/8 (`.planning/v2.0-MILESTONE-AUDIT.md`). Autonom mit „Continue with tech debt“ abgeschlossen.
+- [ ] Info: Audit-Status `tech_debt`, keine Blocker. Anforderungen 31/31, Phasen 7/7, Integration 31/31, Flows 8/8 (`.planning/milestones/v2.0-MILESTONE-AUDIT.md`). Autonom mit „Continue with tech debt“ abgeschlossen.
 - [ ] Entscheiden (Audit TD-2, SYNC-07/ACC-06): Server-Undo wird nur für Kontakte von der Oberfläche genutzt, Aufgaben löschen clientseitig verzögert; der Server speichert trotzdem bei jeder Löschung 24 h Kopien samt Bilddaten, und `privacy.de.html` (Z. 130) begründet das mit der Rückgängig-Möglichkeit. Text anpassen, Kopien nur für Kontakte anlegen oder Undo anbinden. EN-Fassung mitprüfen.
 - [ ] Offen (Audit TD-3): Routen ohne Aufrufer in der Oberfläche (`PATCH /api/auth/me`, `PATCH`/`GET /api/attachments/:id`, Einzelabrufe Spalten/Labels).
 - [ ] Offen (Audit TD-4): E2E-Kettentest Gast-Export → Server-Import fehlt (der Checker hat ihn per Skript gegen eine Wegwerf-DB belegt).

@@ -1,5 +1,42 @@
 # Milestones
 
+## v2.0 Backend – gemeinsames Board (Shipped: 2026-12-30)
+
+**Delivered:** Ein schlankes Node-Backend (Hono, PostgreSQL, echte Sitzungen) ersetzt für angemeldete Nutzer die lokale IndexedDB; ein Team arbeitet gemeinsam an einem Board mit Versionskonflikten, Hintergrund-Abgleich und Server-Anhängen, der Gast-Zugang bleibt eine lokale Demo.
+
+**Phases completed:** 7 Phasen (8–14), 88 Pläne
+
+**Key accomplishments:**
+
+- Server-Fundament mit genau drei Laufzeit-Abhängigkeiten (hono, @hono/node-server, postgres), eigenem SQL-Migrationsrunner (Checksumme, Advisory-Lock, 0001–0011), Docker Compose mit Dev- und Test-DB und same-origin-Betrieb unter unveränderter CSP `default-src 'self'`
+- `PgEngine` führt das unveränderte Frontend-`Repository` auf PostgreSQL aus; die Contract-Suite läuft gegen IndexedDB, Postgres und über HTTP (`HttpRepository`)
+- Echte Authentifizierung: Registrierung `open`/`code`/`closed`, Sitzung im `__Host-`-HttpOnly-Cookie mit Token-Hash, Argon2id/scrypt, gleichförmige Login-Antworten, Drosselung ohne IP-Speicherung, CSRF und Default-deny, Passwortwechsel beendet andere Sitzungen, Sitzungsablauf mit Entwurfserhalt
+- Gemeinsames Board: REST-API mit Versionsprüfung (409 mit verständlichem Konflikt-Hinweis), atomares Verschieben mit Rollback und Ansage, Server-Undo, Bildanhänge mit Magic-Byte-Prüfung, strikte Trennung Gast/Server
+- Sync per Polling über `/api/changes` (Cursor, Echo-Filter, Pause im verborgenen Tab, keine Störung laufender Bearbeitung), dezente Hervorhebung und gebündelte Ansagen, abschaltbar (WCAG 2.2.2), sichtbare und angesagte Offline-/Serverfehler
+- Datenhoheit im Servermodus: eigener Kontakt bei Registrierung, Import als Hinzufügen mit Vorschau und alles oder nichts, Export `join-export` v1, Konto löschen mit Passwort; Datenschutz und Hilfe DE/EN; alle neuen Oberflächen übersetzt, kontrastgeprüft und axe-frei (ACC-07)
+
+**Stats:**
+
+- 660 Commits seit v1.0 (davon 112 `feat(...)`), 747 Dateien geändert, +70 164 / −2 118 Zeilen; ohne `.planning/`: 285 Dateien, +28 088 / −854
+- Versionierter Code: JS 28 337, MJS 18 432, CSS 3 849, HTML 1 729, SQL 288 Zeilen; `src/` ca. 16 000, `test/` ca. 20 300, `server/` ca. 9 400
+- Tests: 790 Unit, 487 Server (Test-DB, ohne Skips), 596 statische E2E, 369 Server-E2E (Edge), 734 Kontrastpaare AA; Release 173 Dateien, ca. 1 029 kB
+- Zeitraum: 2026-12-24 → 2026-12-30 (7 Tage)
+- Git-Bereich: `feat(08-01)` (84e7164) → `feat(14-08)` (151d5ea), Abschluss mit Audit 1200e23
+
+**Audit:** `tech_debt`, keine Blocker. Requirements 31/31, Phasen 7/7, Integration 31/31, Flows 8/8 (siehe `milestones/v2.0-MILESTONE-AUDIT.md`).
+
+### Known Gaps
+
+Alle 31 v2.0-Requirements sind erfüllt. Als Tech-Debt akzeptiert und für den nächsten Milestone offen:
+
+- Zwei Reflow-Blocker aus dem UI-Review 14 (lange Datei- und Labelnamen bei 320 px, WCAG 1.4.10), Task-Fuß 401–480 px
+- Audit TD-2: Server-Undo wird nur für Kontakte genutzt, der Datenschutztext begründet die 24-h-Kopien mit Undo
+- 23 Handprüfungen (Screenreader, echtes Safari/iOS, Touch, Zoom, zwei Browser, juristisch, Betrieb)
+
+Known deferred items at close: 21 (siehe STATE.md, Abschnitt „Deferred Items“). Manuelle Prüfungen sind in `.planning/MORNING-CHECKS.md` gesammelt.
+
+---
+
 ## v1.0 Frontend v1 – Tiefsee (Shipped: 2026-12-23)
 
 **Delivered:** Vollständiges, barrierefreies Kanban-Frontend in Vanilla HTML/CSS/JS im neuen Design „Tiefsee“, mit IndexedDB-Datenschicht hinter einem austauschbaren async Repository, DE/EN, Dunkel/Hell und ohne Laufzeit-Abhängigkeiten.

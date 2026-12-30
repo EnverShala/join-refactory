@@ -38,12 +38,13 @@ test('Umbenennen per Feld und Tab speichert mit Ansage', async ({ page }) => {
   const target = dlg(page).locator('.label-row').filter({ hasText: 'Release' }).locator('input[type="text"]');
   await target.fill('Launch');
   await target.press('Tab');
-  await expect(dlg(page).locator('[role="status"]:not(.toast-region):not([data-announcer])')).toContainText('gespeichert');
+  // Auch das Anlegen sagt "… gespeichert" an: erst die Ansage zum neuen Namen belegt das Umbenennen.
+  await expect(dlg(page).locator('[role="status"]:not(.toast-region):not([data-announcer])')).toContainText('Label Launch gespeichert');
   await page.keyboard.press('Escape');
   await page.reload();
   await page.locator('.board:not([aria-busy="true"])').waitFor();
   await openManage(page);
-  await expect(dlg(page).locator('.label-row input[type="text"]').evaluateAll((els) => els.map((e) => e.value))).resolves.toContain('Launch');
+  await expect.poll(() => dlg(page).locator('.label-row input[type="text"]').evaluateAll((els) => els.map((e) => e.value))).toContain('Launch');
 });
 
 test('Farbwechsel per Pfeiltaste speichert', async ({ page }) => {

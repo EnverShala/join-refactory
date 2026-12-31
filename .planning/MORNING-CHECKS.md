@@ -618,3 +618,14 @@ Deine To-dos:
 - [ ] Entscheidung bestätigen (E-07, angepasst): Zwischen 401 und 480 px sind die Icons von Bearbeiten, Verschieben und Archivieren ausgeblendet.
 - [ ] Entscheidung bestätigen (E-08/E-09): Primär- und Danger-Knöpfe haben eine Hover-Ebene, :active zwei. Das Kalender-Icon reagiert auf Hover über dem ganzen Datumsfeld, weil Edge :hover am Pseudo-Element nicht anwendet.
 - [ ] Info: CSS-Budget der App-Seiten auf 27 KB angehoben. Reserve jetzt knapp bei contacts (111 B) und settings (132 B).
+
+## Quick-Task 261231-d7c: Mobile-Feinschliff (2026-12-31)
+
+- [ ] Entscheidung bestätigen (E-01): Bottom-Nav mit `minmax(0, 1fr)`, gestreckten Links, Icons oben auf einer Linie und zentriertem Text; mehrzeilige Labels wachsen nach unten. Bei max. 360 px zusätzlich 13 px Schrift und kein Spaltenabstand, weil „hinzufügen“ (77,3 px bei 14 px) sonst im Wort getrennt wird (Zelle 70,5 px).
+- [ ] Info (E-02): Ursache Palette: kein Backdrop-Handler und kein Schließen-Knopf, auf iOS ohne Tastatur kein Esc. Lösung: eigene pointerdown/click-Listener am Dialog plus X-Knopf. Bewusst ohne `closedby="any"`: Im WebKit-Test schloss der Dialog damit schon während der Touch-Geste, und der Tipp klickte nach unten durch (`/board?new=1`).
+- [ ] Entscheidung bestätigen (E-03): Board-Toolbar ist bei max-width 860px (Shell-Grenze statt ca. 768 px) oder max-height 600px nicht sticky; `scroll-padding` dort ohne Toolbar-Zuschlag.
+- [ ] Entscheidung bestätigen (E-04): Fußzeile unter 640 px ohne Abstand, `padding-inline` 6px, Schrift 13 px (14 px passte nicht: 346,7 px bei 342 px Platz); Umbruch bei 320 px erlaubt.
+- [ ] Info: CSS-Budget nur für contacts.html (26 auf 28 KB, gemessen 26842 B gzip CRLF) und settings.html (27 auf 29 KB, gemessen 27845 B) angehoben. Die übrigen App-Seiten liegen mit 26842 B unter 27 KB (Reserve 806 B).
+- [ ] Info: WebKit ist gelaufen, der neue Block „Mobil mit Touch“ ist dort grün (4/4). Schon vorher rot (auf Base c5ffa3f belegt): palette.spec.js „n öffnet auf dem Board den Dialog, im Suchfeld wird nur n getippt“. Mit prüfen, ob die Taste `n` in Safari am Mac den Dialog öffnet.
+- [ ] Info: DB-Server-Tests übersprungen (kein Test-Postgres erreichbar); Servercode unverändert.
+- [ ] Nach dem nächsten Deploy auf dem echten iPhone (Safari) prüfen: Palette per Tipp außerhalb und per X schließen, Optik der Bottom-Nav, Scrollen im Board, Fußzeile in einer Zeile. Hinweis: nicht gepusht, Deploy erst nach eigenem Push.

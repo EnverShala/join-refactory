@@ -497,6 +497,7 @@ export default Object.freeze({
   'palette.cmd.langDe': 'Switch language to German',
   'palette.noResults': 'No results for “{input}”. Try a different term.',
   'palette.open': 'Open commands (Ctrl+K)',
+  'palette.close': 'Close command palette',
   'palette.results.one': '{n} result',
   'palette.results.other': '{n} results',
   'shortcuts.title': 'Keyboard shortcuts',

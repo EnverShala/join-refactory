@@ -8,19 +8,27 @@
     overflow: hidden;
 
     @media (max-width: 640px) {
-      margin: 64px auto auto;
-      inline-size: min(560px, calc(100vw - 2 * var(--space-md)));
       max-inline-size: calc(100vw - 2 * var(--space-md));
-      border-radius: var(--radius-xl);
     }
   }
 
+  .palette-head {
+    display: flex;
+    align-items: center;
+    border-block-end: 1px solid var(--border-control);
+  }
+
+  .palette-close {
+    flex-shrink: 0;
+    margin-inline-end: var(--space-xs);
+  }
+
   .palette-input {
-    inline-size: 100%;
+    flex: 1;
+    min-inline-size: 0;
     min-block-size: 52px;
     padding: var(--space-sm) var(--space-md);
     border: 0;
-    border-block-end: 1px solid var(--border-control);
     background: transparent;
     color: var(--text);
     font: inherit;

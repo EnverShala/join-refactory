@@ -167,6 +167,25 @@ export function initPalette({ account, root = document }) {
     dialog.close();
   }
 
+  /**
+   * Tap auf den Backdrop schließt, mit eigenen Listenern direkt am Dialog (iOS stellt click sonst nicht zu).
+   * Kein closedby="any": WebKit schließt damit schon während der Geste und klickt nach unten durch.
+   * Start und Ende müssen außerhalb liegen.
+   * @param {HTMLDialogElement} d
+   */
+  function bindLightDismiss(d) {
+    const outside = (/** @type {MouseEvent} */ ev) => {
+      const r = d.getBoundingClientRect();
+      return ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom);
+    };
+    let startedOutside = false;
+    d.addEventListener('pointerdown', (ev) => { startedOutside = outside(ev); });
+    d.addEventListener('click', (ev) => {
+      if (startedOutside && outside(ev)) d.close();
+      startedOutside = false;
+    });
+  }
+
   function build() {
     input = /** @type {HTMLInputElement} */ (h('input', {
       type: 'text', class: 'palette-input', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-list',
@@ -175,10 +194,15 @@ export function initPalette({ account, root = document }) {
     }));
     list = h('ul', { id: 'palette-list', role: 'listbox', class: 'palette-list', 'aria-labelledby': 'palette-title' });
     status = h('p', { role: 'status', class: 'palette-status visually-hidden' });
+    const closeBtn = h('button', {
+      type: 'button', class: 'btn palette-close', 'data-variant': 'ghost', 'data-icon-only': true, 'aria-label': t('palette.close'),
+    }, icon('x', { size: 20 }));
+    closeBtn.addEventListener('click', () => dialog?.close());
     dialog = /** @type {HTMLDialogElement} */ (h('dialog', { class: 'dialog palette', 'aria-labelledby': 'palette-title' },
       h('h2', { id: 'palette-title', class: 'visually-hidden' }, t('palette.title')),
-      input, list, status));
+      h('div', { class: 'palette-head' }, input, closeBtn), list, status));
     document.body.append(dialog);
+    bindLightDismiss(dialog);
 
     input.addEventListener('input', render);
     input.addEventListener('keydown', (ev) => {
@@ -205,6 +229,7 @@ export function initPalette({ account, root = document }) {
     document.addEventListener('localechange', () => {
       if (!dialog) return;
       input.placeholder = t('palette.placeholder');
+      closeBtn.setAttribute('aria-label', t('palette.close'));
       dialog.querySelector('#palette-title')?.replaceChildren(t('palette.title'));
     });
   }

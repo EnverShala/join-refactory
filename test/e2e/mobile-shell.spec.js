@@ -1,7 +1,7 @@
 // Mobil-Feinschliff (Quick 261231-d7c): Bottom-Nav, nicht klebende Board-Toolbar, Fokusschutz
 // unter dem Header und kompakte Fußzeile. Alle Prüfungen sind reine Geometrie.
 import { test, expect } from '@playwright/test';
-import { asGuestSession, gotoClean, guestBoard, waitReady } from './helpers.js';
+import { asGuestSession, gotoClean, guestBoard, readPixels, waitReady } from './helpers.js';
 
 const PHONE = { width: 390, height: 844 };
 
@@ -167,4 +167,78 @@ test('F: letzter Fußzeilen-Link liegt über der Bottom-Nav', async ({ page }) =
   const nav = await page.locator('.bottom-nav').boundingBox();
   const last = await page.locator('footer.legal-foot a').last().boundingBox();
   expect(last.y + last.height).toBeLessThanOrEqual(nav.y);
+});
+
+/** Maße des Verlaufs hinter dem Header (.app::before). */
+const fade = (page) => page.evaluate(() => {
+  const s = getComputedStyle(document.querySelector('.app'), '::before');
+  return {
+    position: s.position, display: s.display, image: s.backgroundImage, events: s.pointerEvents,
+    top: parseFloat(s.top), left: parseFloat(s.left), bottom: parseFloat(s.top) + parseFloat(s.height),
+  };
+});
+
+/** Langer, knallroter Inhalt: Er darf in der Lücke über dem Header nicht zu sehen sein. */
+const addRedFiller = (page) => page.evaluate(() => {
+  const f = document.createElement('div');
+  f.style.blockSize = '3000px';
+  f.style.background = 'rgb(255, 0, 0)';
+  document.querySelector('main').prepend(f);
+  window.scrollTo(0, 300);
+});
+
+/** Fokus per Tab auf einen Karten-Link und oben ausrichten: frei unter Header und Verlauf (2.4.11). */
+async function expectFocusBelowFade(page) {
+  await addRedFiller(page);
+  const link = page.locator('li[data-task-id] .card-title a').first();
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  await link.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const box = await link.boundingBox();
+  const head = await page.locator('.app-header').boundingBox();
+  const f = await fade(page);
+  expect(f.bottom).toBeGreaterThanOrEqual(head.y + head.height);
+  expect(box.y).toBeGreaterThanOrEqual(head.y + head.height);
+  expect(box.y).toBeGreaterThanOrEqual(f.bottom);
+  const sp = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart));
+  expect(sp).toBeGreaterThanOrEqual(f.bottom);
+}
+
+test('G: Header mobil: Lücke darüber ist abgedeckt', async ({ page, context }) => {
+  await page.setViewportSize(PHONE);
+  await guestBoard(page);
+  await addRedFiller(page);
+  const png = await page.screenshot({ clip: { x: 0, y: 0, width: PHONE.width, height: 6 } });
+  const { data } = await readPixels(context, png);
+  let red = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 180 && data[i + 1] < 80 && data[i + 2] < 80) red += 1;
+  expect(red, 'durchscheinende Pixel über dem Header').toBe(0);
+  const head = await page.locator('.app-header').boundingBox();
+  const f = await fade(page);
+  expect(f.position).toBe('fixed');
+  expect(f.image).toContain('linear-gradient');
+  expect(f.events).toBe('none');
+  expect(f.top).toBe(0);
+  expect(f.left).toBe(0);
+  expect(f.bottom).toBeGreaterThanOrEqual(head.y + head.height);
+});
+
+test('G2: Fokus liegt nicht unter dem Verlauf', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await guestBoard(page);
+  await expectFocusBelowFade(page);
+});
+
+test('G3: Desktop: Verlauf nur über der Hauptspalte, Sidebar bedienbar, Fokus frei', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await guestBoard(page);
+  const side = await page.locator('.app > .sidebar').boundingBox();
+  const f = await fade(page);
+  expect(f.position).toBe('fixed');
+  expect(f.left).toBeGreaterThanOrEqual(side.x + side.width);
+  await expectFocusBelowFade(page);
+  await page.locator('.app > .sidebar a[href="/dashboard"]').click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });

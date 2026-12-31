@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoClean, gotoReady } from './helpers.js';
+import { asGuestSession, gotoClean, gotoReady } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
@@ -10,6 +10,16 @@ const style = (loc, prop) => loc.first().evaluate((el, p) => getComputedStyle(el
 
 test('Emulation aktiv', async ({ page }) => {
   expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+});
+
+test('Verlauf hinter dem Header entfaellt', async ({ page }) => {
+  await asGuestSession(page);
+  await gotoReady(page, '/dashboard');
+  const before = await page.locator('.app').evaluate((el) => {
+    const s = getComputedStyle(el, '::before');
+    return { content: s.content, display: s.display };
+  });
+  expect(before.display).toBe('none');
 });
 
 test('backdrop-filter entfaellt', async ({ page }) => {

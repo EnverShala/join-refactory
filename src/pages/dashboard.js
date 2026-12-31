@@ -36,7 +36,7 @@ function nextUpSection(entries, now) {
         h('span', { class: 'next-up-meta' },
           h('span', { class: 'badge', 'data-priority': task.priority },
             icon(PRIO_ICON[/** @type {'urgent'|'medium'|'low'} */ (task.priority)] ?? 'equal', { size: 16 }), t(`priority.${task.priority}`)),
-          dueBadge(date, { now }))))))
+          dueBadge(date, { now, withDate: true }))))))
     : h('div', { class: 'next-up-empty' }, icon('illu-calendar', { size: 64 }),
       h('p', {}, t('dashboard.nextUp.empty')),
       h('a', { class: 'btn', 'data-variant': 'secondary', href: '/board?new=1' }, t('action.createTask')));

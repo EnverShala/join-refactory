@@ -150,6 +150,9 @@ test('Next-Up: ueberfaellige zuerst, hoechstens drei, ohne Erledigte und Archivi
   await expect(badge.locator('time')).toHaveText(date);
   await expect(badge.locator('.visually-hidden')).toHaveText(', überfällig');
   await expect(items.nth(2).locator('.badge[data-due="overdue"]')).toHaveCount(0);
+  // Idee 4: Next-Up zeigt auch bei "Bald"/"Heute" das Datum (Karten bleiben beim Wort).
+  const soonDate = await page.evaluate((s) => new Intl.DateTimeFormat('de', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${s}T00:00:00`)), iso(1));
+  await expect(items.nth(2).locator('.badge[data-due="soon"] time')).toHaveText(`Bald, ${soonDate}`);
 });
 
 test('Next-Up leer: Hinweis mit Handlung Aufgabe anlegen', async ({ page }) => {

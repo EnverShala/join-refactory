@@ -287,6 +287,7 @@
   .board[data-density="compact"] {
     & .card-task { padding: var(--space-sm) var(--space-md); gap: var(--space-xs); }
     & .card-desc, & .card-progress, & .card-labels { display: none; }
+    & .card-title { min-block-size: var(--target); }
   }
 
   .quick-add {

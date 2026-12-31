@@ -42,6 +42,15 @@ async function moveByMenu(page, id, column) {
   await page.locator('#move-menu').getByRole('menuitem', { name: column }).click();
 }
 
+/** Zahl der Karten, bei denen der Menüknopf über Beschreibung oder Fußzeile liegt. */
+const covered = (page) => page.locator('.card-task').evaluateAll((cards) => cards.filter((c) => {
+  const btn = c.querySelector('.card-menu-btn').getBoundingClientRect();
+  return [...c.querySelectorAll('.card-desc, .badge, .avatar-stack')].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.left < btn.right && r.right > btn.left && r.top < btn.bottom && r.bottom > btn.top;
+  });
+}).length);
+
 /** Legt eine überfällige Aufgabe in der ersten Spalte an und wartet auf das Board. */
 const addOverdue = (page) => page.evaluate(async (dueDate) => {
   const cols = await window.joinBoard.repo.columns.list();
@@ -181,6 +190,7 @@ test('Kompakt aus den Einstellungen: nur Titel, Priorität, Datum und Avatare, a
   await page.setViewportSize(MOBILE);
   await guestBoard(page);
   await expect(page.locator('.card-desc').first()).toBeVisible();
+  expect(await covered(page)).toBe(0);
   await page.goto('/settings');
   await page.locator('html[data-ready]').waitFor({ state: 'attached' });
   await page.getByLabel('Kompakt').check({ force: true });
@@ -196,6 +206,7 @@ test('Kompakt aus den Einstellungen: nur Titel, Priorität, Datum und Avatare, a
     await expect(first.locator('.badge[data-priority]')).toBeVisible();
     await expect(page.locator('.card-task time').first()).toBeVisible();
     await expect(page.locator('.card-task .avatar-stack').first()).toBeVisible();
+    expect(await covered(page)).toBe(0);
   };
   await check();
   await page.reload();

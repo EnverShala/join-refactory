@@ -267,6 +267,11 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
       if (focus === 'link') /** @type {HTMLElement | null} */ (fresh?.querySelector('a'))?.focus();
       else if (focus === 'menu') /** @type {HTMLElement | null} */ ((fresh?.querySelector('.card-menu-btn') ?? fresh?.querySelector('a')))?.focus();
       fresh?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // Erfolgsmoment beim Erledigen; Timeout statt animationend, ohne Animation käme kein Ereignis.
+      if (source !== 'undo' && columnId !== origin.columnId && getColumns().find((c) => c.id === columnId)?.isDone) {
+        fresh?.setAttribute('data-celebrate', '');
+        setTimeout(() => fresh?.removeAttribute('data-celebrate'), 900);
+      }
 
       const m = cardIds(columnId).length;
       if (source === 'undo') announce(t('move.undone'));

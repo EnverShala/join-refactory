@@ -1,15 +1,14 @@
 // @ts-check
 // Reiner Renderer: Spalten und Karten per h(), nur textContent (T-04-12).
 import { h, icon } from '../ui/dom.js';
-import { t, plural, fmtDate } from '../app/i18n.js';
+import { t, plural } from '../app/i18n.js';
 import { hueFor, initials } from '../app/contacts/avatar.js';
-import { dueStatus } from './due.js';
+import { dueBadge } from './due-badge.js';
 import { subtaskProgress, avatarOverflow, labelOverflow } from './card-logic.js';
 import { wipState } from './wip-logic.js';
 
 const DOTS = ['todo', 'progress', 'feedback', 'done'];
 const PRIO_ICON = { urgent: 'chevrons-up', medium: 'equal', low: 'chevrons-down' };
-const DUE_ICON = { overdue: 'triangle-alert', today: 'clock', soon: 'calendar', later: 'calendar' };
 
 /**
  * @param {any} task
@@ -36,14 +35,6 @@ export function renderCard(task, lookups, { now = new Date(), isDone = false } =
       h('span', { class: 'card-progress-text' }, icon('list-checks', { size: 16 }), t('task.progress', { x: done, y: total })))
     : null;
 
-  const status = task.dueDate ? dueStatus(task.dueDate, now, { done: isDone }) : null;
-  const dueText = status && status !== 'later' ? t(`due.${status}`) : null;
-  const dueBadge = task.dueDate
-    ? h('span', { class: 'badge', 'data-due': status },
-      icon(DUE_ICON[/** @type {'overdue'|'today'|'soon'|'later'} */ (status)] ?? 'calendar', { size: 16 }),
-      h('time', { datetime: task.dueDate }, dueText ?? fmtDate(new Date(`${task.dueDate}T00:00:00`))))
-    : null;
-
   const stack = people.length
     ? h('span', { class: 'avatar-stack' },
       av.visible.map((/** @type {any} */ c) => h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'aria-hidden': 'true' }, initials(c.name))),
@@ -62,7 +53,7 @@ export function renderCard(task, lookups, { now = new Date(), isDone = false } =
     h('div', { class: 'card-foot', id: footId },
       h('span', { class: 'badge', 'data-priority': task.priority },
         icon(PRIO_ICON[/** @type {'urgent'|'medium'|'low'} */ (task.priority)] ?? 'equal', { size: 16 }), t(`priority.${task.priority}`)),
-      dueBadge, stack));
+      dueBadge(task.dueDate, { now, done: isDone }), stack));
 }
 
 /**

@@ -525,6 +525,7 @@ export default Object.freeze({
   'settings.keyboard': 'Keyboard',
   'settings.theme': 'System / Light / Dark',
   'settings.density': 'Density',
+  'settings.density.desc': 'Compact shows only title, priority, due date and assignees on cards.',
   'settings.shortcuts.label': 'Use single-key shortcuts',
   'settings.shortcuts.desc': 'n, / and ? only work outside input fields. Ctrl/⌘+K is always active.',
   'settings.shortcuts.on': 'Single-key shortcuts enabled.',

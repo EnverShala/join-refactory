@@ -525,6 +525,7 @@ export default Object.freeze({
   'settings.keyboard': 'Tastatur',
   'settings.theme': 'System / Hell / Dunkel',
   'settings.density': 'Dichte',
+  'settings.density.desc': 'Kompakt zeigt auf Karten nur Titel, Priorität, Fälligkeit und Zuweisung.',
   'settings.shortcuts.label': 'Einzeltasten-Kürzel verwenden',
   'settings.shortcuts.desc': 'n, / und ? funktionieren nur außerhalb von Eingabefeldern. Strg/⌘+K bleibt immer aktiv.',
   'settings.shortcuts.on': 'Einzeltasten-Kürzel aktiviert.',

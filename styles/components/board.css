@@ -286,8 +286,7 @@
   :root[data-density="compact"] .board,
   .board[data-density="compact"] {
     & .card-task { padding: var(--space-sm) var(--space-md); gap: var(--space-xs); }
-    & .card-desc, & .card-progress progress { display: none; }
-    & .card-progress-text .icon { display: inline; }
+    & .card-desc, & .card-progress, & .card-labels { display: none; }
   }
 
   .quick-add {

@@ -633,3 +633,4 @@ Deine To-dos:
 ## Quick-Task 261231-fn7: Mobile-Nachbesserung (2026-12-31)
 
 - [ ] Entscheidung bestätigen (E-01): Bottom-Nav-Inhalt je Zelle als Block vertikal zentriert (`justify-content: center`); die Icons liegen dadurch nicht mehr auf einer Linie (ersetzt d7c E-01). Ursache: `.bottom-item` ist eine Flex-Spalte ohne `justify-content`; gemessen bei 390 und 320 px: oben 4 px, unten 22,2 px Abstand zum Link-Rand.
+- [ ] Info (E-05): CI-Job e2e installiert jetzt zusätzlich WebKit für `iphone-touch.spec.js` (längere Laufzeit, geschätzt ca. 1 min); nach dem nächsten Push prüfen, dass e2e und deploy grün sind.

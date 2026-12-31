@@ -1,26 +1,65 @@
 // @ts-check
 import { bootPage } from '../app/boot-page.js';
 import { openPageRepository, primeSync } from '../app/page-repo.js';
-import { computeStats, greetingKey } from '../app/dashboard-stats.js';
-import { t, plural, fmtDate, fmtNumber } from '../app/i18n.js';
+import { computeStats, greetingKey, nextUp } from '../app/dashboard-stats.js';
+import { t, plural, pluralKey, getLocale, fmtDate, fmtNumber } from '../app/i18n.js';
+import { dueBadge } from '../board/due-badge.js';
 import { h, icon } from '../ui/dom.js';
 import { readLastExport, readSnooze, snoozeReminder, shouldRemind } from '../app/backup-prefs.js';
 
 /** @param {string} id */
 const boardUrl = (id) => `/board?column=${encodeURIComponent(id)}`;
 
+/** @param {string} iso */
+const fmtIso = (iso) => fmtDate(new Date(`${iso}T00:00:00`));
+
 /**
- * @param {{ href?: string | null, wide?: boolean, value: string, label: string, iconName?: string, danger?: boolean, note?: string }} o
+ * Sichtbar: Zahl und Kurzlabel (für Screenreader verborgen). Der Name ist ein ganzer Satz, der den
+ * sichtbaren Text enthält (2.5.3), damit die Zahl nicht doppelt vorgelesen wird.
+ * @param {{ href: string, value: string, label: string, name: string, iconName?: string, danger?: boolean }} o
  */
-function tile({ href, wide, value, label, iconName, danger, note }) {
-  const kids = [
-    h('span', { class: 'stat-value', 'data-danger': danger || null }, iconName ? icon(iconName, { size: 24 }) : null, value),
-    h('span', { class: 'stat-label' }, label),
-    note ? h('span', { class: 'stat-note' }, note) : null,
-  ];
-  if (!href) return h('div', { class: 'stat-tile' }, ...kids);
-  // Sichtbarer Text bleibt Teil des Namens (2.5.3), der Hinweis kommt als verborgener Zusatz.
-  return h('a', { class: 'stat-tile', href, 'data-wide': wide || null }, ...kids, h('span', { class: 'visually-hidden' }, `, ${t('dashboard.tileHint')}`));
+function tile({ href, value, label, name, iconName, danger }) {
+  return h('a', { class: 'stat-tile', href },
+    h('span', { class: 'stat-value', 'data-danger': danger || null, 'aria-hidden': 'true' }, iconName ? icon(iconName, { size: 24 }) : null, value),
+    h('span', { class: 'stat-label', 'aria-hidden': 'true' }, label),
+    h('span', { class: 'visually-hidden' }, `${name}, ${t('dashboard.tileHint')}`));
+}
+
+const PRIO_ICON = { urgent: 'chevrons-up', medium: 'equal', low: 'chevrons-down' };
+
+/** @param {ReturnType<typeof nextUp>} entries @param {Date} now */
+function nextUpSection(entries, now) {
+  const body = entries.length
+    ? h('ol', { class: 'next-up-list' }, entries.map(({ task, date }) => h('li', {},
+      h('a', { class: 'next-up-item', href: `/board?task=${encodeURIComponent(task.id)}` },
+        h('span', { class: 'next-up-title' }, task.title),
+        h('span', { class: 'next-up-meta' },
+          h('span', { class: 'badge', 'data-priority': task.priority },
+            icon(PRIO_ICON[/** @type {'urgent'|'medium'|'low'} */ (task.priority)] ?? 'equal', { size: 16 }), t(`priority.${task.priority}`)),
+          dueBadge(date, { now }))))))
+    : h('div', { class: 'next-up-empty' },
+      h('p', {}, t('dashboard.nextUp.empty')),
+      h('a', { class: 'btn', 'data-variant': 'secondary', href: '/board?new=1' }, t('action.createTask')));
+  return h('section', { class: 'next-up', 'aria-labelledby': 'next-up-title' },
+    h('h2', { id: 'next-up-title' }, t('dashboard.nextUp.title')), body);
+}
+
+/** Setzt die Platzhalter einer Übersetzung als Elemente ein. @param {string} text @param {Record<string, Node>} nodes */
+const withNodes = (text, nodes) => text.split(/(\{\w+\})/).map((part) => nodes[part] ?? part);
+
+/** @param {ReturnType<typeof computeStats>} s */
+function progressSection(s) {
+  const { done, total } = s.progress;
+  const totalNode = h('span', { 'data-total': '' }, fmtNumber(total));
+  if (!s.doneColumnId) {
+    return h('section', { class: 'dash-progress' },
+      h('p', {}, withNodes(t(pluralKey(getLocale(), 'dashboard.total', total), { n: '{n}' }), { '{n}': totalNode })),
+      h('p', { class: 'stat-note' }, t('dashboard.noDoneColumn')));
+  }
+  const text = t('dashboard.progress', { x: '{x}', y: '{y}' });
+  return h('section', { class: 'dash-progress' },
+    h('p', { id: 'dash-progress-label' }, withNodes(text, { '{x}': h('span', { 'data-done': '' }, fmtNumber(done)), '{y}': totalNode })),
+    h('progress', { value: done, max: Math.max(total, 1), 'aria-labelledby': 'dash-progress-label' }));
 }
 
 /** @param {any[]} tasks @param {any[]} columns */
@@ -28,43 +67,36 @@ function buildTiles(tasks, columns) {
   const now = new Date();
   const s = computeStats(tasks, columns, now);
   const open = s.total - s.done;
-  /** @type {HTMLElement[]} */
-  const tiles = [];
   const nd = s.nextUrgentDeadline;
-  tiles.push(tile({
-    href: '/board?priority=urgent',
-    wide: true,
-    value: fmtNumber(s.urgent),
-    label: nd ? t('dashboard.urgent', { n: fmtNumber(s.urgent), date: fmtDate(new Date(`${nd.date}T00:00:00`)) }) : t('dashboard.urgentNoDue', { n: fmtNumber(s.urgent) }),
-  }));
-  tiles.push(tile({
-    href: '/board?due=overdue',
-    value: fmtNumber(s.overdue),
-    label: t('dashboard.overdue', { n: fmtNumber(s.overdue) }),
-    iconName: s.overdue > 0 ? 'triangle-alert' : undefined,
-    danger: s.overdue > 0,
-  }));
-  tiles.push(tile({ href: '/board', value: fmtNumber(s.total), label: plural('dashboard.total', s.total) }));
-  tiles.push(tile({
-    href: s.doneColumnId ? boardUrl(s.doneColumnId) : null,
-    value: fmtNumber(s.done),
-    label: t('dashboard.done', { n: fmtNumber(s.done) }),
-    note: s.doneColumnId ? undefined : t('dashboard.noDoneColumn'),
-  }));
-  if (nd) {
-    tiles.push(tile({
-      href: `/board?task=${encodeURIComponent(nd.task.id)}`,
-      value: fmtDate(new Date(`${nd.date}T00:00:00`)),
-      label: nd.task.title,
+  const urgent = fmtNumber(s.urgent);
+  const overdue = fmtNumber(s.overdue);
+  const kpis = h('div', { class: 'stat-kpis' },
+    tile({
+      href: '/board?priority=urgent',
+      value: urgent,
+      label: nd ? t('dashboard.urgentLabel', { date: fmtIso(nd.date) }) : t('dashboard.urgentLabelNoDue'),
+      name: nd ? t('dashboard.urgent', { n: urgent, date: fmtIso(nd.date) }) : t('dashboard.urgentNoDue', { n: urgent }),
+    }),
+    tile({
+      href: '/board?due=overdue',
+      value: overdue,
+      label: t('dashboard.overdueLabel'),
+      name: t('dashboard.overdue', { n: overdue }),
+      iconName: s.overdue > 0 ? 'triangle-alert' : undefined,
+      danger: s.overdue > 0,
     }));
-  }
-  for (const c of s.perColumn) {
-    tiles.push(tile({
+  const perColumn = h('div', { class: 'stat-columns' }, s.perColumn.map((c) => {
+    const n = fmtNumber(c.count);
+    const max = c.wipLimit ? fmtNumber(c.wipLimit) : null;
+    const name = plural('dashboard.columnSr', c.count, { column: c.title });
+    return tile({
       href: boardUrl(c.id),
-      value: c.wipLimit ? `${fmtNumber(c.count)} / ${fmtNumber(c.wipLimit)}` : fmtNumber(c.count),
-      label: t('dashboard.column', { n: fmtNumber(c.count), column: c.title }),
-    }));
-  }
+      value: max ? `${n} / ${max}` : n,
+      label: c.title,
+      name: max ? `${name}, ${t('column.wip.text', { n, max })}` : name,
+    });
+  }));
+  const tiles = [nextUpSection(nextUp(tasks, columns, now), now), kpis, progressSection(s), perColumn];
   return { tiles, s, open };
 }
 
@@ -96,7 +128,7 @@ bootPage({
 
     async function render() {
       const [tasks, columns] = await Promise.all([repo.tasks.list(), repo.columns.list()]);
-      const focusHref = document.activeElement?.closest?.('a.stat-tile')?.getAttribute('href');
+      const focusHref = document.activeElement?.closest?.('a.stat-tile, a.next-up-item')?.getAttribute('href');
       heading.textContent = t(greetingKey(new Date()), { name });
       const { tiles, s, open } = buildTiles(tasks, columns);
       const empty = s.total === 0;
@@ -113,7 +145,7 @@ bootPage({
       clearTimeout(timer);
       stats.removeAttribute('data-loading');
       stats.setAttribute('aria-busy', 'false');
-      if (focusHref) /** @type {HTMLElement | null} */ (stats.querySelector(`a.stat-tile[href="${CSS.escape(focusHref)}"]`))?.focus();
+      if (focusHref) /** @type {HTMLElement | null} */ (stats.querySelector(`:is(a.stat-tile, a.next-up-item)[href="${CSS.escape(focusHref)}"]`))?.focus();
     }
 
     let queued = false;

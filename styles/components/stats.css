@@ -11,8 +11,8 @@
   .stats {
     container-type: inline-size;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-    gap: var(--space-md);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
 
     @media (min-width: 1024px) {
       gap: var(--space-lg);
@@ -22,40 +22,54 @@
       min-block-size: 200px;
       opacity: 0.6;
     }
+  }
 
-    & > .empty-state {
-      grid-column: 1 / -1;
+  .stat-kpis,
+  .stat-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+
+    @container (min-width: 720px) {
+      gap: var(--space-md);
     }
+  }
+
+  .stat-columns {
+    @container (min-width: 720px) {
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+  }
+
+  .stat-tile,
+  .next-up,
+  .dash-progress {
+    min-inline-size: 0;
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px) saturate(1.2);
+    overflow-wrap: anywhere;
   }
 
   .stat-tile {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: var(--space-xs);
-    min-block-size: 96px;
-    padding: var(--space-md);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    backdrop-filter: blur(12px) saturate(1.2);
+    min-block-size: 72px;
     color: var(--text);
     text-decoration: none;
 
+    @container (min-width: 720px) {
+      gap: var(--space-xs);
+      min-block-size: 96px;
+      padding: var(--space-md);
+    }
+
     @media (hover: hover) {
-      &:is(a):hover {
+      &:hover {
         background: var(--tint-neutral);
-      }
-    }
-
-    &:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    @container (min-width: 640px) {
-      &[data-wide] {
-        grid-column: span 2;
       }
     }
 
@@ -65,6 +79,7 @@
       gap: var(--space-sm);
       font-size: var(--fs-display);
       font-weight: 700;
+      line-height: 1.2;
 
       &[data-danger] {
         & .icon {
@@ -73,21 +88,110 @@
       }
     }
 
-    & .stat-label,
-    & .stat-note {
+    & .stat-label {
       color: var(--muted);
       font-size: var(--fs-label);
     }
   }
 
+  .next-up {
+    & h2 {
+      font-size: var(--fs-body);
+      font-weight: 700;
+    }
+  }
+
+  .next-up-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    column-gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+      min-inline-size: 0;
+    }
+  }
+
+  .next-up-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-block-size: 44px;
+    padding-block: var(--space-xs);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    text-decoration: none;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--tint-neutral);
+      }
+    }
+  }
+
+  .next-up-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+
+    & .badge {
+      padding-block: 0;
+    }
+  }
+
+  .stat-tile,
+  .next-up-item {
+    &:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .next-up-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    color: var(--muted);
+    font-size: var(--fs-label);
+  }
+
+  .dash-progress {
+    font-size: var(--fs-label);
+
+    & .stat-note {
+      color: var(--muted);
+    }
+
+    & progress {
+      display: block;
+      block-size: 12px;
+      margin-block-start: var(--space-xs);
+    }
+
+    & progress::-webkit-progress-value { background: var(--accent); }
+    & progress::-moz-progress-bar { background: var(--accent); }
+  }
+
   @media (forced-colors: active) {
-    .stat-tile {
+    .stat-tile,
+    .next-up,
+    .dash-progress {
       border: 1px solid CanvasText;
     }
 
-    .stat-tile:focus-visible {
+    .stat-tile:focus-visible,
+    .next-up-item:focus-visible {
       outline-color: Highlight;
     }
+
+    .dash-progress progress { border-color: CanvasText; }
+    .dash-progress progress::-webkit-progress-value { background: Highlight; }
+    .dash-progress progress::-moz-progress-bar { background: Highlight; }
   }
 
   .export-reminder {

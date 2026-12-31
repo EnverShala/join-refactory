@@ -38,7 +38,6 @@ const SAME_IN_BOTH = new Set([
   'label.color.cyan',
   'label.color.orange',
   'move.positionGroup',
-  'dashboard.column',
   'filter.label',
   'filter.activeCount',
   'palette.group.navigation',

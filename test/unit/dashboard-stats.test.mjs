@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { greetingKey, computeStats } from '../../src/app/dashboard-stats.js';
+import { greetingKey, computeStats, nextUp } from '../../src/app/dashboard-stats.js';
 
 const at = (h, m) => new Date(2026, 11, 23, h, m);
 const now = new Date(2026, 11, 23, 9, 0);
@@ -76,4 +76,48 @@ test('WR-06: nächste dringende Frist nur aus dringenden offenen Tasks', () => {
   ], cols, now);
   assert.equal(s.nextDeadline.task.id, 'low');
   assert.equal(s.nextUrgentDeadline.task.id, 'u1');
+});
+
+test('nextUp: nur offene aktive Tasks mit Datum, Überfällige zuerst, höchstens 3', () => {
+  const list = [
+    T('later', 'c1', { dueDate: '2026-12-30' }),
+    T('old', 'c1', { dueDate: '2026-12-01' }),
+    T('today', 'c1', { dueDate: '2026-12-23' }),
+    T('soon', 'c1', { dueDate: '2026-12-24' }),
+    T('done', 'c2', { dueDate: '2026-11-01' }),
+    T('arch', 'c1', { dueDate: '2026-11-01', archived: true }),
+    T('nodate', 'c1'),
+  ];
+  const r = nextUp(list, cols, now);
+  assert.deepEqual(r.map((e) => e.task.id), ['old', 'today', 'soon']);
+  assert.deepEqual(r.map((e) => [e.date, e.overdue, e.days]), [['2026-12-01', true, -22], ['2026-12-23', false, 0], ['2026-12-24', false, 1]]);
+});
+
+test('nextUp: gleiches Datum nach Priorität, dann Titel', () => {
+  const d = { dueDate: '2026-12-24' };
+  const list = [
+    T('low', 'c1', { ...d, priority: 'low', title: 'A' }),
+    T('medB', 'c1', { ...d, title: 'B' }),
+    T('medA', 'c1', { ...d, title: 'A' }),
+    T('urg', 'c1', { ...d, priority: 'urgent', title: 'Z' }),
+  ];
+  assert.deepEqual(nextUp(list, cols, now, 4).map((e) => e.task.id), ['urg', 'medA', 'medB', 'low']);
+});
+
+test('nextUp: Tagesgrenze lokal, ohne Kandidaten leer, limit', () => {
+  const night = new Date(2026, 11, 23, 0, 5);
+  const [y] = nextUp([T('y', 'c1', { dueDate: '2026-12-22' })], cols, night);
+  assert.equal(y.overdue, true);
+  const [h] = nextUp([T('h', 'c1', { dueDate: '2026-12-23' })], cols, night);
+  assert.equal(h.overdue, false);
+  assert.equal(h.days, 0);
+  assert.deepEqual(nextUp([T('a', 'c1'), T('b', 'c2', { dueDate: '2026-12-01' })], cols, night), []);
+  const five = ['a', 'b', 'c', 'd', 'e'].map((id) => T(id, 'c1', { dueDate: '2026-12-24', title: id }));
+  assert.equal(nextUp(five, cols, now).length, 3);
+});
+
+test('computeStats: Fortschritt, auch ohne Aufgaben ohne NaN', () => {
+  assert.deepEqual(computeStats([], cols, now).progress, { done: 0, total: 0, percent: 0 });
+  const s = computeStats([T('a', 'c1'), T('b', 'c1'), T('c', 'c2'), T('d', 'c2', { archived: true })], cols, now);
+  assert.deepEqual(s.progress, { done: 1, total: 3, percent: 33 });
 });

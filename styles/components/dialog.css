@@ -39,6 +39,11 @@
     }
   }
 
+  /* iOS: macht den Backdrop zusätzlich klickbar (Light-Dismiss in ui/dialog.js). */
+  dialog::backdrop {
+    cursor: pointer;
+  }
+
   .dialog-header {
     display: flex;
     justify-content: space-between;

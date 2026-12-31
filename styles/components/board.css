@@ -37,7 +37,8 @@
       grid-auto-columns: 85%;
       scroll-snap-type: x mandatory;
 
-      & > .column { scroll-snap-align: start; }
+      /* Auch "Spalte hinzufügen" braucht einen Snap-Punkt, sonst rastet das Board davor wieder ein. */
+      & > :is(.column, .column-add) { scroll-snap-align: start; }
     }
 
     & .column {

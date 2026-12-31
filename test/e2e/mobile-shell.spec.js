@@ -21,8 +21,15 @@ const navGeometry = (page) => page.evaluate(() => [...document.querySelectorAll(
   };
   const a = li.querySelector('a.bottom-item');
   const span = a.querySelector('span');
+  const icon = box(a.querySelector('.icon'));
+  const label = box(span);
+  // Inhaltsblock der Zelle: Vereinigung aus Icon und Beschriftung.
+  const x = Math.min(icon.x, label.x);
+  const y = Math.min(icon.y, label.y);
+  const w = Math.max(icon.x + icon.w, label.x + label.w) - x;
+  const h = Math.max(icon.y + icon.h, label.y + label.h) - y;
   return {
-    li: box(li), a: box(a), icon: box(a.querySelector('.icon')), span: box(span),
+    li: box(li), a: box(a), icon, span: label, block: { x, y, w, h, cx: x + w / 2 },
     align: getComputedStyle(a).textAlign, lineHeight: parseFloat(getComputedStyle(span).lineHeight),
     overflow: a.scrollWidth - a.clientWidth,
   };
@@ -30,6 +37,16 @@ const navGeometry = (page) => page.evaluate(() => [...document.querySelectorAll(
 
 const spread = (values) => Math.max(...values) - Math.min(...values);
 const near = (a, b, label) => expect(Math.abs(a - b), `${label}: ${a} / ${b}`).toBeLessThanOrEqual(1);
+
+/** Quick 261231-fn7: Block zentriert statt Icon-Linie (Nutzer-Feedback). */
+function expectCentered(items) {
+  for (const [n, i] of items.entries()) {
+    const top = i.block.y - i.a.y;
+    const bottom = i.a.y + i.a.h - (i.block.y + i.block.h);
+    expect(Math.abs(top - bottom), `Zelle ${n} oben ${top} / unten ${bottom}`).toBeLessThanOrEqual(2);
+    near(i.block.cx, i.a.cx, `Block ${n} Mitte`);
+  }
+}
 
 async function attachNavShot(page, width) {
   const path = test.info().outputPath(`bottom-nav-${width}.png`);
@@ -43,7 +60,7 @@ test('A: Bottom-Nav 390px: gleiche Zellen, volle Hervorhebung, zentriert', async
   await attachNavShot(page, 390);
   expect(items).toHaveLength(4);
   expect(spread(items.map((i) => i.li.w)), 'Zellbreiten').toBeLessThanOrEqual(1);
-  expect(spread(items.map((i) => i.icon.cy)), 'Icon-Linie').toBeLessThanOrEqual(1);
+  expectCentered(items);
   for (const [n, i] of items.entries()) {
     for (const k of ['x', 'y', 'w', 'h']) near(i.a[k], i.li[k], `Link ${n} ${k}`);
     near(i.icon.cx, i.a.cx, `Icon ${n} Mitte`);
@@ -60,6 +77,7 @@ test('A2: Bottom-Nav 320px: kein Überlauf, keine Trennung im Wort', async ({ pa
   await open(page, '/dashboard', { width: 320, height: 700 });
   const items = await navGeometry(page);
   await attachNavShot(page, 320);
+  expectCentered(items);
   expect(spread(items.map((i) => i.li.w)), 'Zellbreiten').toBeLessThanOrEqual(1);
   for (const [n, i] of items.entries()) {
     expect(i.overflow, `Link ${n}`).toBeLessThanOrEqual(0);

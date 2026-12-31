@@ -448,6 +448,8 @@ export async function initBoard({ repo, root }) {
     }
     if (target.closest('[data-quick-close]')) { closeQuick(); return; }
     if (target.closest('[data-action="reload-board"]')) { load(); return; }
+    // Gleicher Weg wie der Knopf der Filterleiste; der setzt auch den Fokus ins Suchfeld.
+    if (target.closest('[data-action="reset-filter-inline"]')) { /** @type {HTMLElement | null} */ (root.querySelector('.board-toolbar [data-action="reset-filter"]'))?.click(); return; }
     const link = /** @type {HTMLAnchorElement | null} */ (target.closest('.card-task a'));
     if (link && !(/** @type {MouseEvent} */ (e)).ctrlKey && !(/** @type {MouseEvent} */ (e)).metaKey && !(/** @type {MouseEvent} */ (e)).shiftKey && (/** @type {MouseEvent} */ (e)).button === 0) {
       e.preventDefault();
@@ -558,7 +560,9 @@ export async function initBoard({ repo, root }) {
       total += lis.length;
       const ul = sec.querySelector('ul.cards');
       ul?.querySelector(':scope > li.no-matches')?.remove();
-      if (active && lis.length && !vis && ul) ul.append(h('li', { class: 'no-matches' }, t('board.noMatches')));
+      if (active && lis.length && !vis && ul) ul.append(h('li', { class: 'no-matches' }, icon('illu-search', { size: 64 }),
+        h('p', { class: 'no-matches-text' }, t('board.noMatches')),
+        h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-action': 'reset-filter-inline' }, t('filter.reset'))));
       const chip = sec.querySelector('.column-head > .chip');
       if (chip) {
         chip.querySelector('[data-of]')?.remove();

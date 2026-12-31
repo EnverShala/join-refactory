@@ -129,4 +129,4 @@ export const PAIRS = [
 ];
 
 // Nur Deko, WCAG 1.4.11 nicht gefordert.
-export const DECORATIVE = ['line', 'shadow-grad', 'side-edge'];
+export const DECORATIVE = ['line', 'shadow-grad', 'side-edge', 'head-fade'];

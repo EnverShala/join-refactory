@@ -15,6 +15,8 @@
     --side: light-dark(oklch(0.985 0.004 248 / 0.80), oklch(0.240 0.042 259 / 0.82));
     --side-active: light-dark(oklch(0.466 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.12));
     --side-edge: light-dark(oklch(1 0 0 / 0.70), oklch(1 0 0 / 0.10));
+    /* Verlauf hinter dem Header: --bg mit 80 % Deckkraft */
+    --head-fade: light-dark(oklch(0.962 0.009 248 / 0.8), oklch(0.182 0.031 261 / 0.8));
     --blob-a: light-dark(oklch(0.698 0.133 232 / 0.12), oklch(0.698 0.133 232 / 0.14));
     --blob-b: light-dark(oklch(0.640 0.190 273 / 0.09), oklch(0.640 0.190 273 / 0.12));
     --backdrop: oklch(0.182 0.031 261 / 0.6);

@@ -161,6 +161,8 @@
     gap: var(--space-sm);
     color: var(--muted);
     font-size: var(--fs-label);
+
+    & p { flex: 1 1 10rem; }
   }
 
   .dash-progress {

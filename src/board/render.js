@@ -69,7 +69,7 @@ export function renderColumn(column, tasks, lookups, { index, total = 4, now = n
     h('span', { class: 'visually-hidden' }, ` ${plural('board.count', tasks.length).replace(/^\S+\s*/, '')}`));
   const items = tasks.length
     ? tasks.map((tk) => h('li', { 'data-task-id': tk.id, 'data-version': tk.version }, renderCard(tk, lookups, { now, isDone: !!column.isDone })))
-    : [h('li', { class: 'empty' }, icon('info', { size: 24 }),
+    : [h('li', { class: 'empty' }, icon('illu-tasks', { size: 64 }),
       h('strong', {}, t('board.empty.generic.heading')), h('p', {}, t('board.empty.generic.body')),
       h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-quick-open': column.id }, t('board.empty.action')))];
 

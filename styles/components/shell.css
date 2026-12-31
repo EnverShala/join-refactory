@@ -35,6 +35,31 @@
     }
   }
 
+  /* Verlauf in Seitenfarbe hinter dem schwebenden Header: In der Lücke darüber läuft kein Inhalt
+     sichtbar durch. Er endet bei scroll-padding-block-start (head + 2 * gap), fokussierte Elemente
+     liegen also frei darunter (2.4.11). Ab 861 px nur über der Hauptspalte. */
+  .app::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto calc(var(--side-w) + 2 * var(--shell-gap));
+    block-size: calc(var(--shell-head-h) + 2 * var(--shell-gap) + env(safe-area-inset-top));
+    z-index: 9;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--bg) 0 var(--shell-gap), var(--head-fade) calc(100% - var(--shell-gap)), transparent);
+
+    @media (max-width: 860px) {
+      inset-inline-start: 0;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      background: linear-gradient(to bottom, var(--bg) calc(100% - var(--shell-gap)), transparent);
+    }
+
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+
   .app-header {
     position: sticky;
     inset-block-start: var(--shell-gap);
@@ -182,6 +207,11 @@
     .app-header {
       margin-inline: var(--shell-gap);
       padding-inline: var(--space-md);
+      backdrop-filter: blur(24px) saturate(1.5);
+
+      @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+        backdrop-filter: none;
+      }
 
       @media (max-width: 640px) {
         gap: var(--space-xs);

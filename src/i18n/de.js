@@ -220,6 +220,7 @@ export default Object.freeze({
   'contacts.select': 'Kontakt auswählen',
   'contacts.empty': 'Noch keine Kontakte',
   'contacts.emptyHint': 'Lege den ersten Kontakt an.',
+  'contacts.add': 'Kontakt hinzufügen',
   'contacts.phone': 'Telefon',
   'contacts.optional': 'Optional',
   'contacts.emailReadonly': 'Die E-Mail-Adresse deines Kontos kann hier nicht geändert werden.',

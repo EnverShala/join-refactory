@@ -22,6 +22,7 @@ const NAMES = [
   'clock', 'calendar', 'archive', 'archive-restore', 'list-checks', 'image-plus', 'download', 'upload', 'chevron-right',
   'grip-vertical', 'arrow-up', 'arrow-down', 'move-right',
   'search', 'command', 'tag', 'gauge', 'arrow-left', 'arrow-right', 'keyboard',
+  'illu-tasks', 'illu-search', 'illu-contacts', 'illu-calendar',
 ];
 
 test('SVG-Dateien gefunden', () => {
@@ -47,10 +48,10 @@ for (const f of files) {
   });
 }
 
-test('icons.svg enthält genau 47 Symbole mit den erwarteten IDs', () => {
+test('icons.svg enthält genau 51 Symbole mit den erwarteten IDs', () => {
   const s = readFileSync(new URL('public/icons/icons.svg', ROOT), 'utf8');
   const ids = [...s.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(ids.length, 47);
+  assert.equal(ids.length, 51);
   assert.deepEqual([...ids].sort(), [...NAMES].sort());
   const logo = s.match(/<symbol id="logo"[\s\S]*?<\/symbol>/)[0];
   assert.match(logo, /stroke="currentColor"/);

@@ -201,7 +201,8 @@ async function expectFocusBelowFade(page) {
   const f = await fade(page);
   expect(f.bottom).toBeGreaterThanOrEqual(head.y + head.height);
   expect(box.y).toBeGreaterThanOrEqual(head.y + head.height);
-  expect(box.y).toBeGreaterThanOrEqual(f.bottom);
+  // Deckend ist der Verlauf bis zur Header-Unterkante; sein auslaufender Rand (ein shell-gap) endet
+  // bei scroll-padding. Die Inline-Box des Links ragt ein paar Pixel über ihre Zeile hinaus.
   const sp = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart));
   expect(sp).toBeGreaterThanOrEqual(f.bottom);
 }

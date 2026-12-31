@@ -118,6 +118,31 @@ test('Spalten-Dialog: Tipp außerhalb schließt wie „Abbrechen“', async ({ p
   await expect(column.locator('h2')).toHaveText(title);
 });
 
+// Playwright-WebKit kennt keine Wischgeste (die prüft board-touch-scroll.spec.js): hier Scrollbarkeit.
+test('Board: horizontal scrollbar bis „Spalte hinzufügen“, Knopf per Tipp bedienbar', async ({ page }) => {
+  await guestBoard(page);
+  const info = await page.locator('.board').evaluate((board) => {
+    const clipped = [];
+    for (let el = board.parentElement; el; el = el.parentElement) {
+      if (/hidden|clip/.test(getComputedStyle(el).overflowX)) clipped.push(el.tagName);
+    }
+    const snap = getComputedStyle(board.querySelector('.column-add')).scrollSnapAlign;
+    return { overflow: board.scrollWidth - board.clientWidth, x: getComputedStyle(board).overflowX, clipped, snap };
+  });
+  expect(info.x).toBe('auto');
+  expect(info.overflow).toBeGreaterThan(0);
+  expect(info.clipped).toEqual([]);
+  expect(info.snap).toBe('start');
+
+  const add = page.locator('[data-action="add-column"]');
+  await add.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'end' }));
+  const box = await add.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('.column-add-slot input')).toBeVisible();
+});
+
 test.describe('iOS: kein click auf Backdrop', () => {
   // Wie auf dem iPhone: Ein Tipp auf den Backdrop (Ziel ist der Dialog selbst) liefert keinen click.
   test.beforeEach(async ({ page }) => {

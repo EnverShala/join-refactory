@@ -64,11 +64,12 @@
         <label class="segmented-option"><input type="radio" name="settings-theme" value="light"><span data-i18n="theme.light">Hell</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
         <label class="segmented-option"><input type="radio" name="settings-theme" value="dark"><span data-i18n="theme.dark">Dunkel</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
       </fieldset>
-      <fieldset class="segmented" data-density-settings>
+      <fieldset class="segmented" data-density-settings aria-describedby="settings-density-desc">
         <legend data-i18n="settings.density">Dichte</legend>
         <label class="segmented-option"><input type="radio" name="settings-density" value="comfortable" checked><span data-i18n="density.comfortable">Bequem</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
         <label class="segmented-option"><input type="radio" name="settings-density" value="compact"><span data-i18n="density.compact">Kompakt</span><svg class="icon segmented-check" data-size="20" aria-hidden="true" focusable="false"><use href="/public/icons/icons.svg#check"></use></svg></label>
       </fieldset>
+      <p class="field-hint" id="settings-density-desc" data-i18n="settings.density.desc">Kompakt zeigt auf Karten nur Titel, Priorität, Fälligkeit und Zuweisung.</p>
     </section>
     <section class="settings-group" aria-labelledby="set-language">
       <h2 id="set-language" data-i18n="settings.language">Sprache</h2>

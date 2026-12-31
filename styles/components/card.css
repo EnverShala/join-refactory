@@ -156,6 +156,15 @@
     scroll-margin-inline: 24px;
   }
 
+  /* Erfolgsmoment: nur transform und box-shadow, kein Layout-Sprung. */
+  @media (prefers-reduced-motion: no-preference) {
+    li[data-celebrate] > .card-task { animation: done-pulse var(--dur-pulse) ease-out; }
+
+    @keyframes done-pulse {
+      40% { transform: scale(1.03); box-shadow: 0 0 0 4px var(--dot-done); }
+    }
+  }
+
   .card-task {
     touch-action: pan-x pan-y;
     -webkit-touch-callout: none;
@@ -164,6 +173,9 @@
     & .card-title {
       padding-inline-end: 40px;
     }
+
+    /* Ohne Labels hält der Titel die Höhe des Menüknopfs frei, sonst liegt der Knopf über der Fußzeile. */
+    & .card-grip + .card-title { min-block-size: var(--target); }
 
     & .card-menu-btn {
       position: absolute;

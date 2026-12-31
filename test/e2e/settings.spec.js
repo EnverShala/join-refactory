@@ -22,6 +22,12 @@ test('Dichte kompakt wirkt sofort und ueberlebt Reload', async ({ page }) => {
   await expect(page.getByLabel('Kompakt')).toBeChecked();
 });
 
+test('Dichte-Gruppe beschreibt die kompakte Ansicht', async ({ page }) => {
+  const group = page.locator('[data-density-settings]');
+  await expect(group).toHaveAttribute('aria-describedby', 'settings-density-desc');
+  await expect(page.locator('#settings-density-desc')).toContainText('Kompakt zeigt auf Karten nur Titel');
+});
+
 test('Kuerzel-Schalter: Standard an, aus wird gespeichert', async ({ page }) => {
   await expect(page.locator('#settings-shortcuts')).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('join.shortcuts'))).toBeNull();

@@ -79,7 +79,7 @@
       gap: var(--space-sm);
       font-size: var(--fs-display);
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.1;
 
       &[data-danger] {
         & .icon {
@@ -112,6 +112,10 @@
     & li {
       min-inline-size: 0;
     }
+
+    & li + li {
+      border-block-start: 1px solid var(--line);
+    }
   }
 
   .next-up-item {
@@ -120,7 +124,6 @@
     justify-content: center;
     gap: 2px;
     min-block-size: 44px;
-    padding-block: var(--space-xs);
     border-radius: var(--radius-sm);
     color: var(--text);
     text-decoration: none;
@@ -227,6 +230,29 @@
 
     @media (forced-colors: active) {
       border-color: CanvasText;
+    }
+
+    /* Schmal: kompakt, damit die Spaltenkarten ohne Scrollen sichtbar bleiben. */
+    @media (max-width: 480px) {
+      gap: 0 var(--space-sm);
+      justify-content: space-between;
+      padding: var(--space-sm);
+      font-size: var(--fs-label);
+
+      & .icon { display: none; }
+
+      & a,
+      & .btn {
+        min-block-size: 44px;
+        padding-inline: 0;
+        font-size: var(--fs-label);
+      }
+    }
+  }
+
+  @media (max-width: 480px) {
+    #main:has(> .export-reminder) {
+      gap: var(--space-sm);
     }
   }
 }

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { asGuestSession, clearAll, guestBoard } from './helpers.js';
 
 const iso = (offset) => {
@@ -66,8 +67,11 @@ test('Kachelwerte stimmen, archivierte Tasks zaehlen nicht', async ({ page }) =>
   await page.goto('/dashboard');
   await expect(tile(page, 'dringend, nächste Frist')).toContainText(/^\s*2/);
   await expect(tile(page, '1 überfällig')).toContainText(/^\s*1/);
-  await expect(tile(page, 'Aufgaben gesamt')).toContainText(/^\s*4/);
-  await expect(tile(page, '1 erledigt')).toContainText(/^\s*1/);
+  await expect(page.locator('.dash-progress [data-done]')).toHaveText('1');
+  await expect(page.locator('.dash-progress [data-total]')).toHaveText('4');
+  const bar = page.getByRole('progressbar', { name: '1 von 4 erledigt' });
+  await expect(bar).toHaveAttribute('value', '1');
+  await expect(bar).toHaveAttribute('max', '4');
   const date = await page.evaluate((s) => new Intl.DateTimeFormat('de', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${s}T00:00:00`)), iso(1));
   await expect(tile(page, 'dringend, nächste Frist')).toContainText(date);
 });
@@ -100,27 +104,75 @@ test('Spaltenkachel fuehrt zur hervorgehobenen Spalte', async ({ page }) => {
   await expect(page.locator(`section.column[data-column-id="${cols[1]}"]`)).toHaveAttribute('data-highlight', '');
 });
 
-test('Kachel Naechste Frist oeffnet den Task-Dialog', async ({ page }) => {
+test('Spaltenkacheln zeigen die Zahl nur einmal und haben einen ganzen Satz als Namen', async ({ page }) => {
+  await setup(page, full);
+  await page.goto('/dashboard');
+  const columns = page.locator('.stat-columns a.stat-tile');
+  await expect(columns).toHaveCount(4);
+  await expect(page.getByRole('link', { name: /^\s*\d+ Aufgaben? in .+, öffnet gefiltertes Board/ })).toHaveCount(4);
+  await expect(columns.nth(0).locator('.stat-value')).toHaveText('1');
+  await expect(columns.nth(1).locator('.stat-value')).toHaveText('2');
+  const titles = await page.evaluate(async () => {
+    const { openPageRepository } = await import('/src/app/page-repo.js');
+    const repo = await openPageRepository({ id: 'guest', isGuest: true });
+    return (await repo.columns.list()).map((c) => c.title);
+  });
+  for (const [i, el] of (await columns.all()).entries()) {
+    await expect(el.locator('.stat-label')).toHaveText(titles[i]);
+    await expect(el.locator('.stat-label')).not.toContainText(/\d/);
+  }
+});
+
+test('Next-Up-Eintrag oeffnet den Task-Dialog', async ({ page }) => {
   const { ids } = await setup(page, full);
   await page.goto('/dashboard');
-  await page.locator(`a.stat-tile[href="/board?task=${ids[0]}"]`).click();
+  await page.locator(`a.next-up-item[href="/board?task=${ids[0]}"]`).click();
   await expect(page.locator('dialog[open]')).toBeVisible();
   await expect(page.locator('dialog[open]')).toContainText('Dringend Morgen');
+});
+
+test('Next-Up: ueberfaellige zuerst, hoechstens drei, ohne Erledigte und Archivierte', async ({ page }) => {
+  const { ids } = await setup(page, [
+    { title: 'Spaet', dueDate: iso(20) },
+    { title: 'Bald', dueDate: iso(1) },
+    { title: 'Alt', dueDate: iso(-9) },
+    { title: 'Gestern', dueDate: iso(-1), col: 1 },
+    { title: 'Fertig', dueDate: iso(-30), col: 3 },
+    { title: 'Weg', dueDate: iso(-30), archived: true },
+  ]);
+  await page.goto('/dashboard');
+  const items = page.locator('a.next-up-item');
+  await expect(items.locator('.next-up-title')).toHaveText(['Alt', 'Gestern', 'Bald']);
+  await expect(items.first()).toHaveAttribute('href', `/board?task=${ids[2]}`);
+  const badge = items.first().locator('.badge[data-due="overdue"]');
+  await expect(badge.locator('svg.icon use')).toHaveAttribute('href', /#triangle-alert$/);
+  const date = await page.evaluate((s) => new Intl.DateTimeFormat('de', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${s}T00:00:00`)), iso(-9));
+  await expect(badge.locator('time')).toHaveText(date);
+  await expect(badge.locator('.visually-hidden')).toHaveText(', überfällig');
+  await expect(items.nth(2).locator('.badge[data-due="overdue"]')).toHaveCount(0);
+});
+
+test('Next-Up leer: Hinweis mit Handlung Aufgabe anlegen', async ({ page }) => {
+  await setup(page, [{ title: 'Ohne Datum' }]);
+  await page.goto('/dashboard');
+  await expect(page.locator('.next-up-empty')).toContainText('Keine offenen Aufgaben mit Fälligkeitsdatum.');
+  await expect(page.locator('.next-up-empty').getByRole('link', { name: 'Aufgabe anlegen' })).toHaveAttribute('href', '/board?new=1');
 });
 
 test('Ohne Erledigt-Spalte gibt es einen Hinweis statt Link', async ({ page }) => {
   await setup(page, full);
   await page.evaluate(async () => { await window.joinBoard.repo.setDoneColumn(null); });
   await page.goto('/dashboard');
-  await expect(page.locator('.stat-tile .stat-note')).toHaveText('Keine Erledigt-Spalte');
-  await expect(page.locator('div.stat-tile')).toHaveCount(1);
+  await expect(page.locator('.dash-progress .stat-note')).toHaveText('Keine Erledigt-Spalte');
+  await expect(page.locator('.dash-progress [data-total]')).toHaveText('4');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
 
 test('Kacheln haben zugaengliche Namen und genug Hoehe', async ({ page }) => {
   await setup(page, full);
   await page.goto('/dashboard');
-  const tiles = page.locator('a.stat-tile');
-  await expect(tiles.first()).toContainText(/öffnet gefiltertes Board/);
+  const tiles = page.locator('a.stat-tile, a.next-up-item');
+  await expect(page.locator('a.stat-tile').first()).toContainText(/öffnet gefiltertes Board/);
   for (const el of await tiles.all()) {
     expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
@@ -129,7 +181,7 @@ test('Kacheln haben zugaengliche Namen und genug Hoehe', async ({ page }) => {
 test('Aenderung aus zweitem Tab aktualisiert die Kennzahlen', async ({ page, context }) => {
   await setup(page, full);
   await page.goto('/dashboard');
-  await expect(tile(page, 'Aufgaben gesamt')).toContainText(/^\s*4/);
+  await expect(page.locator('.dash-progress [data-total]')).toHaveText('4');
   const other = await context.newPage();
   await asGuestSession(other);
   await other.goto('/board');
@@ -139,7 +191,7 @@ test('Aenderung aus zweitem Tab aktualisiert die Kennzahlen', async ({ page, con
     const cols = await r.columns.list();
     await r.tasks.create({ title: 'Aus Tab zwei', columnId: cols[0].id });
   });
-  await expect(tile(page, 'Aufgaben gesamt')).toContainText(/^\s*5/);
+  await expect(page.locator('.dash-progress [data-total]')).toHaveText('5');
 });
 
 test.describe('Export-Erinnerung', () => {
@@ -181,4 +233,71 @@ test.describe('Export-Erinnerung', () => {
     await expect(page.locator('.stats a.stat-tile').first()).toBeVisible();
     await expect(reminder(page)).toBeHidden();
   });
+});
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+test.describe('Mobil 390x844', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  /** Positionen bei scrollY 0: Kacheln, Next-Up, Container und Oberkante der Bottom-Nav. */
+  async function boxes(page) {
+    await page.goto('/dashboard');
+    await expect(page.locator('.stat-columns a.stat-tile')).toHaveCount(4);
+    await page.evaluate(() => document.fonts.ready);
+    return page.evaluate(() => {
+      const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, width: r.width }; };
+      return {
+        scrollY,
+        tiles: [...document.querySelectorAll('.stat-columns a.stat-tile')].map(box),
+        next: box(document.querySelector('.next-up')),
+        stats: box(document.querySelector('.stats')),
+        nav: box(document.querySelector('.bottom-nav')),
+      };
+    });
+  }
+
+  test('Spaltenkarten im 2x2-Raster unter Next-Up, alles ohne Scrollen sichtbar', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('join.lastExport.guest', new Date().toISOString()));
+    const { scrollY, tiles: [a, b, c, d], next, stats, nav } = await boxes(page);
+    await expect(page.locator('[data-export-reminder]')).toBeHidden();
+    expect(scrollY).toBe(0);
+    expect(Math.abs(a.top - b.top)).toBeLessThanOrEqual(2);
+    expect(Math.abs(c.top - d.top)).toBeLessThanOrEqual(2);
+    expect(b.left).toBeGreaterThan(a.left);
+    expect(Math.abs(c.left - a.left)).toBeLessThanOrEqual(2);
+    expect(c.top).toBeGreaterThanOrEqual(a.bottom);
+    expect(next.bottom).toBeLessThanOrEqual(a.top);
+    expect(Math.abs(next.width - stats.width)).toBeLessThanOrEqual(1);
+    expect(d.bottom).toBeLessThanOrEqual(nav.top);
+  });
+
+  test('auch mit sichtbarer Export-Erinnerung endet die vierte Spaltenkarte ueber der Bottom-Navigation', async ({ page }) => {
+    const { tiles, nav } = await boxes(page);
+    await expect(page.locator('[data-export-reminder]')).toBeVisible();
+    expect(tiles[3].bottom).toBeLessThanOrEqual(nav.top);
+    for (const el of await page.locator('[data-export-reminder]').locator('a, button').all()) {
+      expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  for (const theme of ['dark', 'light']) {
+    for (const [name, specs, marker] of [
+      ['mit ueberfaelligem Eintrag', full, 'a.next-up-item .badge[data-due="overdue"]'],
+      ['mit leerem Next-Up', [{ title: 'Ohne Datum' }], '.next-up-empty'],
+    ]) {
+      test(`axe ${theme}: Uebersicht ${name}`, async ({ page }) => {
+        await setup(page, specs);
+        await page.addInitScript((t) => localStorage.setItem('join.theme', t), theme);
+        await page.goto('/dashboard');
+        await expect(page.locator(marker)).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.evaluate(() => document.getAnimations().forEach((x) => x.finish()));
+        const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+        expect(violations, violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`).join('\n')).toEqual([]);
+      });
+    }
+  }
 });

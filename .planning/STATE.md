@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-31 - Completed quick task 261231-d7c: Mobile-Feinschliff nach iPhone-Feedback
+Last activity: 2026-12-31 - Completed quick task 261231-fn7: Mobile-Nachbesserung nach erneutem iPhone-Feedback
 
 ## Performance Metrics
 
@@ -158,6 +158,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 261230-wa5 | UI-Feinschliff nach Nutzer-Feedback: kein h1-Fokus beim Seitenstart (initNavFocus entfernt, randloser Fokus für nicht interaktive Sprungziele), Schließen-X in Kontakt- und Spalten-Dialogen, Hover-/Cursor-/Fokus-Audit inkl. Kalender-Icon, Reflow-Blocker aus UI-Review 14 behoben | 2026-12-31 | 6e22438 | Needs Review | [261230-wa5-ui-feinschliff-fokus-hover-reflow](./quick/261230-wa5-ui-feinschliff-fokus-hover-reflow/) |
 | 261231-2bj | Flaky E2E-Test safeNext stabilisiert: ein Test pro next-Wert statt Schleife mit Storage-Löschen während laufendem Boot (Guard-Redirect konkurrierte mit page.goto), kein App-Bug | 2026-12-31 | 12e0130 |  | [261231-2bj-flaky-e2e-test-safenext-stabilisieren](./quick/261231-2bj-flaky-e2e-test-safenext-stabilisieren/) |
 | 261231-d7c | Mobile-Feinschliff nach iPhone-Feedback: Bottom-Nav-Highlight füllt ganze Zelle (minmax(0,1fr), gestreckte Zellen), Befehlspalette per Backdrop-Tap und X-Knopf schließbar (iOS: modales dialog ohne Light-Dismiss, kein Esc), Board-Toolbar ≤860px/≤600px Höhe nicht sticky, Fußzeile mobil 13px einzeilig | 2026-12-31 | ed22f38 | Needs Review | [261231-d7c-mobile-feinschliff-nach-iphone-feedback-](./quick/261231-d7c-mobile-feinschliff-nach-iphone-feedback-/) |
+| 261231-fn7 | Mobile-Nachbesserung nach erneutem iPhone-Feedback: Bottom-Nav-Inhalt je Zelle vertikal zentriert, zentrales Light-Dismiss für alle modalen Dialoge (touchend mit 10-px-Schwelle, kein Durchklicken, Verwerfen-Nachfrage wie X), Board mobil bis „Spalte hinzufügen“ wischbar (Snap-Punkt), CI installiert WebKit | 2026-12-31 | 535e6e6 | Needs Review | [261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z](./quick/261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z/) |
 
 ## Session Continuity
 

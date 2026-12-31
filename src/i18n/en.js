@@ -447,6 +447,7 @@ export default Object.freeze({
   'board.filteredEmpty': 'No tasks match your filters. Reset the filters or change your search.',
   'board.hiddenByFilter': 'Task created, hidden by filter',
   'board.countOf': 'of {total}',
+  'board.jump.label': 'Columns',
   'label.manage': 'Manage labels',
   'label.create': 'Create label',
   'label.nameLabel': 'Label name',

@@ -447,6 +447,7 @@ export default Object.freeze({
   'board.filteredEmpty': 'Keine Aufgaben passen zu deinen Filtern. Setze die Filter zurück oder ändere die Suche.',
   'board.hiddenByFilter': 'Aufgabe angelegt, durch Filter ausgeblendet',
   'board.countOf': 'von {total}',
+  'board.jump.label': 'Spalten',
   'label.manage': 'Labels verwalten',
   'label.create': 'Label anlegen',
   'label.nameLabel': 'Name des Labels',

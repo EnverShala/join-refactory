@@ -10,6 +10,7 @@ import { reportStorageError } from '../app/storage-notice.js';
 import { notify } from '../ui/notify.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
+import { initColumnJump } from './column-jump.js';
 import { wipState, wipCrossed } from './wip-logic.js';
 import { emptyFilter, isFilterActive, matches } from './filter.js';
 
@@ -28,6 +29,7 @@ export function changeAction({ entity, lookupOnly }) {
 export async function initBoard({ repo, root }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.board'));
   const deleteQueue = createDeleteQueue(repo);
+  const jump = initColumnJump({ nav: root.querySelector('.column-jump'), board });
   /** @type {any[]} */ let columns = [];
   const lookups = { labels: new Map(), contacts: new Map() };
   /** @type {string | null} */ let quickColumn = null;
@@ -565,6 +567,7 @@ export async function initBoard({ repo, root }) {
         if (active) chip.append(h('span', { class: 'visually-hidden', 'data-of': '' }, ` ${t('board.countOf', { total: lis.length })}`));
       }
     }
+    jump?.sync();
     const detail = { visible, total };
     root.dispatchEvent(new CustomEvent('board:filtered', { detail }));
     return detail;

@@ -17,6 +17,56 @@
     }
   }
 
+  /* Sprungleiste nur dort, wo das Board seitlich gewischt wird. */
+  .column-jump {
+    display: none;
+
+    @media (max-width: 640px) {
+      display: block;
+      position: relative;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      & ul { display: flex; gap: var(--space-xs); margin: 0; padding: var(--space-xs); list-style: none; }
+
+      & button {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-block-size: var(--target-touch);
+        padding-inline: var(--space-md);
+        border: 2px solid var(--border-control);
+        border-radius: var(--target-touch);
+        background: var(--surface-solid);
+        color: var(--text);
+        font: inherit;
+        font-size: var(--fs-label);
+        font-weight: var(--fw-bold);
+        white-space: nowrap;
+        cursor: pointer;
+
+        @media (hover: hover) {
+          &:hover { background: var(--hover); }
+        }
+
+        &:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+        /* Nicht nur Farbe (1.4.1): zusätzlich Unterstrich. */
+        &[aria-current="true"] {
+          border-color: var(--accent);
+          background: var(--tint-accent);
+          color: var(--accent);
+          text-decoration: underline 2px;
+          text-underline-offset: 4px;
+
+          @media (forced-colors: active) {
+            border-color: Highlight;
+          }
+        }
+      }
+    }
+  }
+
   .board {
     display: grid;
     grid-auto-flow: column;

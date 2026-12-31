@@ -91,6 +91,12 @@
     }
   }
 
+  @media (hover: hover) {
+    .contact-row:not([aria-current="true"]):hover {
+      background: var(--hover);
+    }
+  }
+
   .contact-head {
     display: flex;
     align-items: center;

@@ -214,6 +214,7 @@ export async function initContacts({ repo, gateway, account, root }) {
     const self = !!c && c.id === selfId;
     // Mit Konto verknüpft (auch fremd): E-Mail fest, Name in der Kontogrenze; der Server erzwingt es.
     const lock = self || (!!c && linked.has(c.id));
+    clearDiscardAsk();
     clearErrors(form);
     form.reset();
     phoneFilter.reset();
@@ -278,7 +279,36 @@ export async function initContacts({ repo, gateway, account, root }) {
 
   $('contact-new').addEventListener('click', (e) => openForm(null, /** @type {HTMLElement} */ (e.currentTarget)));
 
+  const clearDiscardAsk = () => dialog.querySelector('[data-discard]')?.remove();
+
+  /** Rückfrage unter dem Dialogkopf: Titel und Schließen-X bleiben oben (D-11). */
+  function askDiscard() {
+    if (dialog.querySelector('[data-discard]')) return;
+    const session = formSession;
+    const keep = h('button', { type: 'button', class: 'btn', 'data-variant': 'secondary' }, t('task.dirty.keep'));
+    const drop = h('button', { type: 'button', class: 'btn', 'data-variant': 'danger' }, t('task.dirty.discard'));
+    keep.addEventListener('click', () => {
+      if (session !== formSession) return;
+      clearDiscardAsk();
+      /** @type {any} */ (form.elements).name.focus();
+    });
+    drop.addEventListener('click', () => {
+      if (session === formSession) dialog.close();
+    });
+    const notice = h('div', { class: 'inline-notice', role: 'alert', 'data-discard': true },
+      h('p', {}, t('task.dirty')), h('div', { class: 'notice-actions' }, keep, drop));
+    dialog.querySelector('.dialog-header')?.after(notice);
+    keep.focus();
+  }
+
+  // Bewusst ohne data-dialog-close: Der globale Handler würde ohne Rückfrage schließen.
+  dialog.querySelector('[data-action="close-contact"]')?.addEventListener('click', () => {
+    if (JSON.stringify(formFields()) === snapshot) dialog.close();
+    else askDiscard();
+  });
+
   dialog.addEventListener('close', () => {
+    clearDiscardAsk();
     if (!lostTrigger) return;
     lostTrigger = false;
     setTimeout(() => (rowFor(editingId) ?? $('contact-new')).focus(), 0);

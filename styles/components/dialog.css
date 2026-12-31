@@ -105,6 +105,8 @@
     z-index: 3;
     background: var(--surface-solid);
     margin-block-end: var(--space-md);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   .dialog-body > .dialog-notice {

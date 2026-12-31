@@ -1,7 +1,7 @@
 // @ts-check
 // Spaltenverwaltung im Board: Menüaktionen, Dialoge, Spalte hinzufügen (CUS-01/02/03, D-02).
 // Namen nur per h()/textContent (T-06-11), Eingaben vor dem Repository validiert (T-06-12).
-import { h } from '../ui/dom.js';
+import { h, icon } from '../ui/dom.js';
 import { t, plural } from '../app/i18n.js';
 import { announce } from '../ui/announcer.js';
 import { openDialog } from '../ui/dialog.js';
@@ -72,14 +72,16 @@ export function initColumns({ board, controller, repo, root = document }) {
    */
   function fill(dialog, title, body, apply, cancelLabel) {
     const form = h('form', { novalidate: true, method: 'dialog' },
-      h('h2', { id: `${dialog.id}-title` }, title),
+      h('div', { class: 'dialog-header' },
+        h('h2', { id: `${dialog.id}-title` }, title),
+        h('button', { type: 'button', class: 'btn dialog-close', 'data-variant': 'ghost', 'data-icon-only': true, 'data-dialog-close': '', 'aria-label': t('dialog.close') }, icon('x'))),
       h('div', { class: 'dialog-body' }, body),
       h('div', { class: 'dialog-footer' },
         h('button', { type: 'button', class: 'btn', 'data-variant': 'ghost', 'data-dialog-close': '', 'data-keep': '' }, cancelLabel),
         h('button', { type: 'submit', class: 'btn', 'data-variant': apply.danger ? 'danger' : 'primary', 'data-apply': '' }, apply.label)));
     dialog.replaceChildren(form);
     reattachToastRegion(dialog);
-    form.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
+    for (const closer of form.querySelectorAll('[data-dialog-close]')) closer.addEventListener('click', () => dialog.close());
     return form;
   }
 

@@ -79,6 +79,13 @@ export const PAIRS = [
   // tint-accent) deckt das Chip-Paar der Tönungen bereits mit 4,5 ab (IN-01).
   { fg: 'on-grad', on: GRAD, min: 4.5 },
   { fg: 'on-danger', on: ['danger'], min: 4.5 },
+  // Knöpfe (button.css): Hover legt eine, :active zwei --hover-Ebenen auf die Fläche.
+  { fg: 'on-grad', on: GRAD, min: 4.5, overlay: 'hover' },
+  { fg: 'on-grad', on: GRAD, min: 4.5, overlay: ['hover', 'hover'] },
+  { fg: 'on-danger', on: ['danger'], min: 4.5, overlay: 'hover' },
+  { fg: 'on-danger', on: ['danger'], min: 4.5, overlay: ['hover', 'hover'] },
+  { fg: 'text', on: GLASS, min: 4.5, overlay: ['hover', 'hover'] },
+  { fg: 'urgent', on: GLASS, min: 4.5, overlay: ['hover', 'hover'] },
   { fg: 'on-avatar', on: AVATARS, min: 4.5 },
   ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['col', 'col-glow'], min: 3 })),
   // Board (Phase 4): Badges auf Tint, Karte und Spalte (surface-solid), Progress gegen Track.

@@ -89,6 +89,16 @@
     }
   }
 
+  @media (hover: hover) {
+    :is(.choice-card, .choice-row, .choice-chip, .subtask-row label):hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
+
+    .thumb:hover {
+      border-color: var(--accent);
+    }
+  }
+
   .choice-list,
   .choice-chips {
     display: flex;
@@ -185,6 +195,21 @@
     }
   }
 
+  /* 401 bis 480 px: Vier Aktionen passen nur ohne die dekorativen Icons der Text-Buttons. */
+  @media (400px < width <= 480px) {
+    .task-footer:has(> [data-action="archive-task"]) {
+      gap: var(--space-xs);
+
+      > .btn {
+        padding-inline: var(--space-xs);
+      }
+
+      > .btn:not([data-action="delete-task"]) > .icon {
+        display: none;
+      }
+    }
+  }
+
   .attach-empty {
     margin: 0;
     color: var(--muted);
@@ -196,6 +221,7 @@
     padding: var(--space-md);
     border: 2px solid var(--border-control);
     border-radius: var(--radius-md);
+    overflow-wrap: anywhere;
 
     .notice-actions {
       display: flex;

@@ -100,6 +100,12 @@
       visibility: hidden;
     }
 
+    @media (hover: hover) {
+      &:hover {
+        background-image: linear-gradient(var(--hover), var(--hover));
+      }
+    }
+
     &:has(:checked) {
       outline: 3px solid var(--text);
       outline-offset: 2px;

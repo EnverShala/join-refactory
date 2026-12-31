@@ -76,6 +76,15 @@ test('Archiv per URL, Endgültig löschen entfernt nach Toast-Ende', async ({ pa
   await expect(arch(page).locator('.archive-row')).toHaveCount(before - 1);
 });
 
+test('Leeres Archiv: das fokussierte Sprungziel hat keinen Rahmen', async ({ page }) => {
+  await page.goto('/board?archive=1');
+  const empty = arch(page).locator('[data-archive-empty]');
+  await expect(empty).toBeVisible();
+  await empty.focus();
+  await expect(empty).toBeFocused();
+  expect(await empty.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+});
+
 test('WR-10: Hinweis bei leerer Erledigt-Spalte hängt per aria-describedby am Menüeintrag', async ({ page }) => {
   if (await done(page).locator('li[data-task-id]').count()) {
     await archiveAll(page);

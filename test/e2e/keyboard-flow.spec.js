@@ -60,14 +60,14 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 800 
     await tabTo(page, 'button[type="submit"]');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/dashboard$/);
-    // Die Nav-Links stehen statisch im HTML; den Klick-Merker für den h1-Fokus gibt es erst nach dem Boot.
+    // Erst nach dem Boot ist die Seite verdrahtet.
     await waitReady(page);
 
     // Navigation zu Kontakte
     await tabTo(page, 'a[href="/contacts"]');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/contacts/);
-    await expect(page.locator('h1')).toBeFocused();
+    await expect(page.locator('h1')).not.toBeFocused();
     await expect(page.locator('a.contact-row').first()).toBeVisible();
 
     // Anlegen

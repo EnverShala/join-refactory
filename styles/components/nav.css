@@ -35,8 +35,10 @@
     line-height: var(--lh-label);
     text-decoration: none;
 
-    &:hover {
-      background: var(--hover);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--hover);
+      }
     }
 
     &:focus-visible {
@@ -96,6 +98,13 @@
     .icon {
       inline-size: 24px;
       block-size: 24px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--hover);
+        color: var(--text);
+      }
     }
 
     &:focus-visible {

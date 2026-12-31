@@ -35,6 +35,45 @@
     textarea {
       padding-block: var(--space-sm);
     }
+
+    /* Kalender-Icon: eigenes Ziel (24 px), fokussiert wird das Feld selbst. */
+    input::-webkit-calendar-picker-indicator {
+      inline-size: var(--space-md);
+      block-size: var(--space-md);
+      padding: var(--space-xs);
+      border-radius: var(--radius-sm);
+      opacity: 0.85;
+      cursor: pointer;
+    }
+  }
+
+  input[type="file"]::file-selector-button {
+    margin-inline-end: var(--space-sm);
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .field input::-webkit-calendar-picker-indicator {
+      transition: background-color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+    }
+  }
+
+  /* Edge wendet :hover direkt am Pseudo-Element nicht an, daher Hover über das Feld. */
+  @media (hover: hover) {
+    .field input:hover::-webkit-calendar-picker-indicator {
+      background-color: var(--hover);
+      opacity: 1;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background-image: linear-gradient(var(--hover), var(--hover));
+    }
   }
 
   .field-hint {
@@ -76,6 +115,17 @@
       &[aria-invalid="true"] {
         border: 2px solid CanvasText;
       }
+    }
+
+    input[type="file"]::file-selector-button {
+      border-color: ButtonText;
+    }
+  }
+
+  @media (forced-colors: active) and (hover: hover) {
+    .field input:hover::-webkit-calendar-picker-indicator,
+    input[type="file"]::file-selector-button:hover {
+      outline: 1px solid Highlight;
     }
   }
 }

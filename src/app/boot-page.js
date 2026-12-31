@@ -14,7 +14,7 @@ import { detectServerMode, serverUnreachable } from './auth/server-mode.js';
 import { FLASH_KEY, readSession } from './auth/session.js';
 import { expireSession, loginUrlFor } from './session-expiry.js';
 import { initLegalLinks } from './legal-links.js';
-import { renderShell, initNavFocus } from './shell.js';
+import { renderShell } from './shell.js';
 
 /**
  * Boot-Fehler (z. B. IndexedDB gesperrt): Seite sichtbar machen und Fehler zeigen statt weißer Seite (CR-02).
@@ -145,7 +145,6 @@ export async function bootPage({ guard, onReady }) {
     }
     renderShell(account, gateway);
     document.documentElement.removeAttribute('data-guard');
-    initNavFocus();
     try {
       const [{ initPalette }, { initShortcuts }] = await Promise.all([import('./palette.js'), import('./shortcuts.js')]);
       initShortcuts({ palette: initPalette({ account }) });

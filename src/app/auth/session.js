@@ -4,7 +4,6 @@
 // das optionale mode: 'server' (Server-Login) stoert dort nicht.
 
 export const SESSION_KEY = 'join.session';
-export const NAV_KEY = 'join.nav';
 export const FLASH_KEY = 'join.flash';
 export const ROUTES = ['/dashboard', '/board', '/contacts', '/help', '/settings'];
 const ID_RE = /^[a-z0-9-]{1,64}$/;

@@ -78,11 +78,16 @@ test("url() nur auf /public/, kein http", () => {
   }
 });
 
-test("outline: none nur in :focus:not(:focus-visible)", () => {
+// Zweite zulässige Stelle: nicht interaktive Sprungziele (exakter Selektor, keine pauschale tabindex-Erlaubnis).
+const NO_RING_TARGETS = ':where(h1, h2, h3, h4, main, section, .empty-state)[tabindex="-1"]:focus';
+
+test("outline: none nur in :focus:not(:focus-visible) und bei nicht interaktiven Sprungzielen", () => {
   for (const f of files) {
     for (const m of f.css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
       if (/outline\s*:\s*none/.test(m[2])) {
-        assert.match(m[1].trim(), /^:focus:not\(:focus-visible\)$/, `${f.rel}: ${m[1].trim()}`);
+        // Kommentare vor dem Selektor gehören nicht zum Selektor.
+        const selector = m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(";").pop().trim();
+        assert.ok([":focus:not(:focus-visible)", NO_RING_TARGETS].includes(selector), `${f.rel}: ${selector}`);
       }
     }
   }

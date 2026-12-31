@@ -20,6 +20,12 @@
     &:focus-visible { outline-offset: 4px; }
   }
 
+  @media (hover: hover) {
+    .settings-row input[role="switch"]:not(:disabled):hover {
+      box-shadow: 0 0 0 var(--space-xs) var(--hover);
+    }
+  }
+
   .settings-row--action {
     justify-content: space-between;
     flex-wrap: wrap;
@@ -51,10 +57,18 @@
     border: 2px solid var(--urgent);
     border-radius: var(--radius-md);
     color: var(--text);
+    min-inline-size: 0;
 
     &[hidden] { display: none; }
     & .icon { flex: none; color: var(--urgent); }
-    & p { margin: 0; }
+    & p { margin: 0; min-inline-size: 0; }
+  }
+
+  /* Lange Dateinamen ohne Leerzeichen brechen um (Reflow 320 px). */
+  .import-error p,
+  .note p,
+  [data-import-summary] {
+    overflow-wrap: anywhere;
   }
 
   /* Darunter volle Breite als Bottom-Sheet wie alle Dialoge (D-04). */

@@ -1,9 +1,9 @@
 // @ts-check
-// Befüllt die statische Shell (Name, Avatar, Gast-Chip), Logout, Nav-Fokus, Multi-Tab-Logout.
+// Befüllt die statische Shell (Name, Avatar, Gast-Chip), Logout, Multi-Tab-Logout.
 import { h, icon } from '../ui/dom.js';
 import { toast } from '../ui/toast.js';
 import { t } from './i18n.js';
-import { FLASH_KEY, NAV_KEY, SESSION_KEY } from './auth/session.js';
+import { FLASH_KEY, SESSION_KEY } from './auth/session.js';
 import { clearDraft, holdSessionExpiry } from './session-expiry.js';
 
 /** @param {string} name */
@@ -86,25 +86,4 @@ export function renderShell(account, gateway) {
     if (e.newValue === null) location.replace('/login');
     else location.reload();
   });
-}
-
-/** Fokus auf h1 nur nach Klick in der App-Navigation (NAV-02). */
-export function initNavFocus() {
-  document.addEventListener('click', (e) => {
-    if (/** @type {Element} */ (e.target).closest?.('.nav-item, .bottom-item')) {
-      try {
-        sessionStorage.setItem(NAV_KEY, '1');
-      } catch {
-        // gesperrt
-      }
-    }
-  });
-  try {
-    if (sessionStorage.getItem(NAV_KEY)) {
-      sessionStorage.removeItem(NAV_KEY);
-      /** @type {HTMLElement | null} */ (document.querySelector('main h1'))?.focus({ preventScroll: true });
-    }
-  } catch {
-    // gesperrt
-  }
 }

@@ -62,6 +62,12 @@
     border-radius: var(--radius-md);
     cursor: pointer;
 
+    @media (hover: hover) {
+      &:hover {
+        background: var(--hover);
+      }
+    }
+
     &[aria-selected="true"] {
       background: var(--tint-neutral);
       border-inline-start-color: var(--border-control);

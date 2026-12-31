@@ -460,7 +460,8 @@ test('Spalte umbenennen 375×812: Dialog bleibt offen, Hinweis am Anfang, beide 
 
   await saveRejected(dialog, path);
   await expectConflictNotice(dialog, 'server.conflict.column');
-  await expect(dialog.locator('.dialog-body > [data-notice="server"]:first-child')).toHaveCount(1);
+  // Der Spalten-Dialog hat einen Kopf mit Schließen-X: Der Hinweis steht direkt dahinter (D-11).
+  await expect(dialog.locator('.dialog-header + [data-notice="server"]')).toHaveCount(1);
   await expect(input).toHaveValue(`Von B ${RUN}`);
   await saveRejected(dialog, path);
   expect((await storedColumn(column.id)).title).toBe(`Von A ${RUN}`);

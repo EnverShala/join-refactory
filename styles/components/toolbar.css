@@ -81,6 +81,12 @@
       font-weight: var(--fw-bold);
       cursor: pointer;
 
+      @media (hover: hover) {
+        &:hover {
+          background-image: linear-gradient(var(--hover), var(--hover));
+        }
+      }
+
       &[data-active] {
         border-color: var(--border-control);
         background: var(--tint-neutral);
@@ -119,9 +125,14 @@
       padding-inline: var(--space-sm);
       border-radius: var(--radius-md);
 
-      &:hover,
       &:has(:focus-visible) {
         background: var(--hover);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--hover);
+        }
       }
     }
   }

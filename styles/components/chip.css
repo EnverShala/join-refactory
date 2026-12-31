@@ -51,6 +51,7 @@
     font-size: var(--fs-label);
     font-weight: var(--fw-bold);
     line-height: 1;
+    overflow-wrap: anywhere;
 
     &[data-color="cyan"] {
       --pill-bg: var(--label-cyan-bg);

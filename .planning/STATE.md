@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-30 - Completed quick task 261230-vz8: GitHub-Actions CI und Deploy nach All-Inkl
+Last activity: 2026-12-31 - Completed quick task 261230-wa5: UI-Feinschliff (Fokus, Schließen-X, Hover-Audit, Reflow)
 
 ## Performance Metrics
 
@@ -142,19 +142,20 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 
 ### Quick Tasks Completed
 
-| # | Description | Date | Commit | Directory |
-|---|-------------|------|--------|-----------|
-| 261222-ty6 | Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays | 2026-12-22 | dafea93 | [261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko](./quick/261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko/) |
-| 261223-gbw | Board-Feinschliff: Spaltenköpfe, Avatar-Stapel, Board-Steuerung | 2026-12-23 | 3e65b64 | [261223-gbw-board-feinschliff](./quick/261223-gbw-board-feinschliff/) |
-| 261223-lxn | Board-Nachbesserung: Spaltentitel umbrechen, Haken statt Erledigt-Chip | 2026-12-23 | 0eb4cd5 | [261223-lxn-board-nachbesserung](./quick/261223-lxn-board-nachbesserung/) |
-| 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
-| 261223-n7y | Glas-Design: schwebende Sidebar, Top-Bar, Bottom-Nav, Hintergrund-Farbflächen | 2026-12-23 | dc212f2 | [261223-n7y-glas-design-shell](./quick/261223-n7y-glas-design-shell/) |
-| 261223-p1c | Glas-Nachschliff: Board-Toolbar als Glasfläche, Nutzername mobil ausgeblendet | 2026-12-23 | 17a1ac7 | [261223-p1c-glas-nachschliff](./quick/261223-p1c-glas-nachschliff/) |
-| 261228-1to | E2E-Suite grün nach Phase 10: Auth-Karte eindeutig, Probe-404 ausgenommen, Interaktion erst nach Boot | 2026-12-28 | c7a206d | [261228-1to-e2e-suite-gruen-nach-phase-10](./quick/261228-1to-e2e-suite-gruen-nach-phase-10/) |
-| 261228-ivr | Offene Punkte Phase 10: Login-429-Sperre und Passwort leeren, Cookie-/Ansage-Tests, Export-Test gehärtet | 2026-12-28 | d310e2c | [261228-ivr-offene-punkte-phase-10](./quick/261228-ivr-offene-punkte-phase-10/) |
-| 261228-lhb | Restpunkte Phase 10: Worker-Default 2 (PW_WORKERS), settled() wartet auf Neurendern | 2026-12-28 | 05f403c | [261228-lhb-restpunkte-phase-10](./quick/261228-lhb-restpunkte-phase-10/) |
-| 261229-ku2 | Statischer Release für All-Inkl: build-release.mjs + .htaccess (CSP, HSTS, Clean-URLs, /api-404), Rechtstexte ausgefüllt, Deploy-Doku | 2026-12-29 | 72bcc47 | [261229-ku2-statischer-release-allinkl](./quick/261229-ku2-statischer-release-allinkl/) |
-| 261230-vz8 | GitHub-Actions-Pipeline: Tests (fast mit Postgres, E2E, Server-E2E, Perf nicht blockierend) und FTPS-Deploy per lftp nach join.enver-shala.de mit Verifikation und Live-Smoke | 2026-12-30 | e754f9f | [261230-vz8-github-actions-ci-und-deploy-nach-all-in](./quick/261230-vz8-github-actions-ci-und-deploy-nach-all-in/) |
+| # | Description | Date | Commit | Status | Directory |
+|---|-------------|------|--------|--------|-----------|
+| 261222-ty6 | Fundament-Nachbesserung: Logo-Größe und Kontrast Doppel-Overlays | 2026-12-22 | dafea93 |  | [261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko](./quick/261222-ty6-fundament-nachbesserung-logo-gr-e-und-ko/) |
+| 261223-gbw | Board-Feinschliff: Spaltenköpfe, Avatar-Stapel, Board-Steuerung | 2026-12-23 | 3e65b64 |  | [261223-gbw-board-feinschliff](./quick/261223-gbw-board-feinschliff/) |
+| 261223-lxn | Board-Nachbesserung: Spaltentitel umbrechen, Haken statt Erledigt-Chip | 2026-12-23 | 0eb4cd5 |  | [261223-lxn-board-nachbesserung](./quick/261223-lxn-board-nachbesserung/) |
+| 261223-mk7 | Eingabe-Feinschliff: Eingabefilter Telefon/WIP, Feldregeln, Task-Dialog-Hinweise, Auth-Footer, Gastmodus mobil | 2026-12-23 | f0bde0f |  | [261223-mk7-eingabe-feinschliff](./quick/261223-mk7-eingabe-feinschliff/) |
+| 261223-n7y | Glas-Design: schwebende Sidebar, Top-Bar, Bottom-Nav, Hintergrund-Farbflächen | 2026-12-23 | dc212f2 |  | [261223-n7y-glas-design-shell](./quick/261223-n7y-glas-design-shell/) |
+| 261223-p1c | Glas-Nachschliff: Board-Toolbar als Glasfläche, Nutzername mobil ausgeblendet | 2026-12-23 | 17a1ac7 |  | [261223-p1c-glas-nachschliff](./quick/261223-p1c-glas-nachschliff/) |
+| 261228-1to | E2E-Suite grün nach Phase 10: Auth-Karte eindeutig, Probe-404 ausgenommen, Interaktion erst nach Boot | 2026-12-28 | c7a206d |  | [261228-1to-e2e-suite-gruen-nach-phase-10](./quick/261228-1to-e2e-suite-gruen-nach-phase-10/) |
+| 261228-ivr | Offene Punkte Phase 10: Login-429-Sperre und Passwort leeren, Cookie-/Ansage-Tests, Export-Test gehärtet | 2026-12-28 | d310e2c |  | [261228-ivr-offene-punkte-phase-10](./quick/261228-ivr-offene-punkte-phase-10/) |
+| 261228-lhb | Restpunkte Phase 10: Worker-Default 2 (PW_WORKERS), settled() wartet auf Neurendern | 2026-12-28 | 05f403c |  | [261228-lhb-restpunkte-phase-10](./quick/261228-lhb-restpunkte-phase-10/) |
+| 261229-ku2 | Statischer Release für All-Inkl: build-release.mjs + .htaccess (CSP, HSTS, Clean-URLs, /api-404), Rechtstexte ausgefüllt, Deploy-Doku | 2026-12-29 | 72bcc47 |  | [261229-ku2-statischer-release-allinkl](./quick/261229-ku2-statischer-release-allinkl/) |
+| 261230-vz8 | GitHub-Actions-Pipeline: Tests (fast mit Postgres, E2E, Server-E2E, Perf nicht blockierend) und FTPS-Deploy per lftp nach join.enver-shala.de mit Verifikation und Live-Smoke | 2026-12-30 | e754f9f |  | [261230-vz8-github-actions-ci-und-deploy-nach-all-in](./quick/261230-vz8-github-actions-ci-und-deploy-nach-all-in/) |
+| 261230-wa5 | UI-Feinschliff nach Nutzer-Feedback: kein h1-Fokus beim Seitenstart (initNavFocus entfernt, randloser Fokus für nicht interaktive Sprungziele), Schließen-X in Kontakt- und Spalten-Dialogen, Hover-/Cursor-/Fokus-Audit inkl. Kalender-Icon, Reflow-Blocker aus UI-Review 14 behoben | 2026-12-31 | 6e22438 | Needs Review | [261230-wa5-ui-feinschliff-fokus-hover-reflow](./quick/261230-wa5-ui-feinschliff-fokus-hover-reflow/) |
 
 ## Session Continuity
 

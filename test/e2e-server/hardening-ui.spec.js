@@ -292,6 +292,41 @@ test('Label-Konflikt: der Hinweis nennt den Labelnamen', async () => {
 
 // --- Kontakte (13-IN-09, 13-IN-03, 13-IN-11) ---
 
+/** Reflow 320 px (1.4.10): Der Dialog läuft nicht in die Breite. */
+async function expectNoDialogOverflow(dialog) {
+  const m = await dialog.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(m[0], JSON.stringify(m)).toBeLessThanOrEqual(m[1]);
+}
+
+test('Label-Konflikt 320 px: ein langer Name ohne Leerzeichen bricht um', async () => {
+  await muteFeed();
+  const label = await record('labels', { name: 'W'.repeat(24), color: 'cyan' });
+  await b.page.setViewportSize({ width: 320, height: 568 });
+  await open('/board');
+  await b.page.locator('.board-toolbar [data-action="manage-labels"]').click();
+  const dialog = b.page.locator('#labels-dialog');
+  await expect(dialog.locator('#label-new-name')).toBeFocused();
+  await apiAs(a, 'PATCH', `/api/labels/${label.id}`, { name: 'M'.repeat(24), version: label.version });
+  const input = dialog.locator(`[data-label-id="${label.id}"] input[type="text"]`);
+  await input.fill('Q'.repeat(24));
+  await input.press('Tab');
+  await expect(notice(dialog)).toContainText('W'.repeat(24));
+  await expectNoDialogOverflow(dialog);
+});
+
+test('Import 320 px im Servermodus: langer Dateiname bricht um', async () => {
+  await b.page.setViewportSize({ width: 320, height: 568 });
+  await open('/settings#daten');
+  await b.page.locator('[data-action="import"]').click();
+  const dialog = b.page.locator('#import-dialog');
+  await expect(dialog).toBeVisible();
+  const name = `IMG_20261230_101532_HDR_PORTRAIT_edited_${'x'.repeat(40)}.json`;
+  await dialog.locator('#import-file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(dialog.locator('.import-error')).toBeVisible();
+  await dialog.locator('[data-import-error]').evaluate((el, value) => { el.textContent = value; }, name);
+  await expectNoDialogOverflow(dialog);
+});
+
 test('CONTACT_LINKED beim Speichern: Hinweis, E-Mail readonly mit Serverwert, erneutes Speichern gelingt', async () => {
   const id = await myContactId(a);
   const before = await storedContact(id);

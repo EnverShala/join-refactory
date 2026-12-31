@@ -13,6 +13,7 @@ const STATIC_RE = /^(imprint|privacy|accessibility|help)\.(de|en)\.html$/;
 const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 // 2026-12-30, Quick 261230-wa5 (Hover-Audit): Hover-, Active- und Cursor-Regeln samt Kalender-Icon und Datei-Knopf. CSS-Messwert 26344 B gzip (CRLF-Checkout)
 // für board, dashboard, index, login und signup; auf ganze KB aufgerundet plus 1 KB.
+// Abnahme Quick 261230-wa5 (mit Reflow-Regeln): 26513 B (contacts unter 26 KB), settings 27516 B (unter 27 KB); keine weitere Anhebung.
 const APP_BUDGET_BY_PAGE = {
   'board.html': { js: 138 * KB, css: 27 * KB },
   // Phase 14 Abnahme, 2026-12-30, gemessen 77372 B gzip JS und 24976 B gzip CSS (CRLF), Grund: Fixes 14-12 bis 14-15 (später Erfolg, CONTACT_LINKED, Boot-Fehlerblock, Dialog-Abstände);

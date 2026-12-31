@@ -567,9 +567,9 @@ Milestone v2.0 ist bereit für `/gsd-audit-milestone`.
 - [ ] Entscheiden (Verifikation 14): Lastnachweis des Wackeltests (14-01) lief mit 2 statt 4 Workern (30/30, plus dreimal volle Server-E2E grün) – per Override annehmen (Vorlage in `14-VERIFICATION.md`) oder `--repeat-each 30` mit 4 Workern bei freiem Speicher nachholen.
 - [ ] Warnung (Verifikation 14, nicht blockierend): „Registrierung geschlossen“, „Login falsch“ und Fehler beim Passwortwechsel werden von keinem axe-Test gescannt; Passwortwechsel-Bereich und Stärke-Hinweis nur im Standard-Theme (Nachmessung des Verifiers ohne Verstoß, aber kein dauerhafter Test).
 - [ ] Warnung (Verifikation 14, nicht blockierend): Kontakte und Übersicht werten `lookupOnly` nicht aus und laden nach Feed-Reset oder „Jetzt aktualisieren“ zweimal; 12-IN-01 ist nur auf dem Board umgesetzt.
-- [ ] Offen für den nächsten Milestone (UI-Review 14, 19/24; Blocker bewusst NICHT behoben): B1 WCAG 1.4.10 bei 320 px: Import-Dialog läuft bei langen Dateinamen ohne Leerzeichen über (Meldung „Anhang zu groß“ 482 px statt 318 px, Statuszeile mit langem Namen der Sicherungsdatei 376 px). Vorschlag: `overflow-wrap: anywhere` plus `min-inline-size: 0` für `.import-error` und die Statuszeile.
-- [ ] Offen für den nächsten Milestone (UI-Review 14, Blocker): B2 WCAG 1.4.10: Label-Konflikt-Hinweis (`.dialog-notice`) läuft bei langem Labelnamen über (386 px statt 234 px), die Label-Zeile auch ohne Hinweis (370 px statt 286 px). Verstößt gegen UI-SPEC §6 (lange Namen umbrechen). Tests nutzen nur kurze Namen; einen Test mit langen Namen ergänzen.
-- [ ] Offen (UI-Review 14, Warnung): Task-Fuß in der Erledigt-Spalte (DE) läuft zwischen 401 und 480 px über (auch 414/430 px); die Regel greift laut Spec nur bis 400 px. Grenze anheben oder Container Query. Visuals 2/4 und Experience Design 2/4; Bericht `14-UI-REVIEW.md`, Screenshots in `.planning/ui-reviews/14-shots/` (nicht versioniert).
+- [x] (behoben in Quick 261230-wa5) Offen für den nächsten Milestone (UI-Review 14, 19/24; Blocker bewusst NICHT behoben): B1 WCAG 1.4.10 bei 320 px: Import-Dialog läuft bei langen Dateinamen ohne Leerzeichen über (Meldung „Anhang zu groß“ 482 px statt 318 px, Statuszeile mit langem Namen der Sicherungsdatei 376 px). Vorschlag: `overflow-wrap: anywhere` plus `min-inline-size: 0` für `.import-error` und die Statuszeile.
+- [x] (behoben in Quick 261230-wa5) Offen für den nächsten Milestone (UI-Review 14, Blocker): B2 WCAG 1.4.10: Label-Konflikt-Hinweis (`.dialog-notice`) läuft bei langem Labelnamen über (386 px statt 234 px), die Label-Zeile auch ohne Hinweis (370 px statt 286 px). Verstößt gegen UI-SPEC §6 (lange Namen umbrechen). Tests nutzen nur kurze Namen; einen Test mit langen Namen ergänzen.
+- [x] (behoben in Quick 261230-wa5) Offen (UI-Review 14, Warnung): Task-Fuß in der Erledigt-Spalte (DE) läuft zwischen 401 und 480 px über (auch 414/430 px); die Regel greift laut Spec nur bis 400 px. Grenze anheben oder Container Query. Visuals 2/4 und Experience Design 2/4; Bericht `14-UI-REVIEW.md`, Screenshots in `.planning/ui-reviews/14-shots/` (nicht versioniert).
 
 ## Milestone-Audit v2.0 (2026-12-30)
 
@@ -580,3 +580,17 @@ Milestone v2.0 ist bereit für `/gsd-audit-milestone`.
 - [ ] Offen (Audit TD-5): Nicht referenzierte Exporte prüfen (`isAllowedText`, `readStoredTheme`, `hasExif`, `reattachDialogMetrics`, `$$`, `createMemoryRegistry`, `VERSION` in `migrations.js`).
 - [ ] Offen (Nyquist): Phasen 08, 10, 11 nur partial; bei Bedarf `/gsd-validate-phase`.
 - [ ] Manuelle Abnahme: 23 offene Handprüfungen in `10-` bis `14-HUMAN-UAT.md` (werden mit dem Milestone archiviert).
+
+## Quick 261230-wa5 (UI-Feinschliff)
+
+- [ ] NVDA + Firefox: Seitenwechsel ohne h1-Fokus prüfen (Titel wird angesagt, erstes Tab trifft den Skip-Link).
+- [ ] Kalender-Icon in Hell, Dunkel und Forced Colors auf echtem Gerät ansehen. Die Hover-Fläche (6 % Deckkraft) war im Screenshot kaum wahrnehmbar.
+- [ ] 320 px im Servermodus visuell: Import-Dialog mit langem Dateinamen und Label-Konflikthinweis.
+- [ ] Erledigt-Spalte: Task-Fuß auf echtem 414/430-px-Gerät.
+- [ ] Forced Colors: Hover-Rahmen an Kalender-Icon und Datei-Knopf.
+- [ ] Entscheidung bestätigen (E-01): NAV-02 (h1-Fokus nach Nav-Klick) ist aufgehoben.
+- [ ] Entscheidung bestätigen (E-02): Nicht interaktive Sprungziele haben keinen Fokusrahmen, die Fehlerzusammenfassung behält ihn.
+- [ ] Entscheidung bestätigen (E-03/E-04): Nur der Kontakt-Dialog fragt beim X nach ungespeicherten Änderungen, die Spalten-Dialoge schließen wie „Abbrechen“.
+- [ ] Entscheidung bestätigen (E-07, angepasst): Zwischen 401 und 480 px sind die Icons von Bearbeiten, Verschieben und Archivieren ausgeblendet.
+- [ ] Entscheidung bestätigen (E-08/E-09): Primär- und Danger-Knöpfe haben eine Hover-Ebene, :active zwei. Das Kalender-Icon reagiert auf Hover über dem ganzen Datumsfeld, weil Edge :hover am Pseudo-Element nicht anwendet.
+- [ ] Info: CSS-Budget der App-Seiten auf 27 KB angehoben. Reserve jetzt knapp bei contacts (111 B) und settings (132 B).

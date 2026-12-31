@@ -57,10 +57,18 @@
     border: 2px solid var(--urgent);
     border-radius: var(--radius-md);
     color: var(--text);
+    min-inline-size: 0;
 
     &[hidden] { display: none; }
     & .icon { flex: none; color: var(--urgent); }
-    & p { margin: 0; }
+    & p { margin: 0; min-inline-size: 0; }
+  }
+
+  /* Lange Dateinamen ohne Leerzeichen brechen um (Reflow 320 px). */
+  .import-error p,
+  .note p,
+  [data-import-summary] {
+    overflow-wrap: anywhere;
   }
 
   /* Darunter volle Breite als Bottom-Sheet wie alle Dialoge (D-04). */

@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-31 - Completed quick task 261231-fn7: Mobile-Nachbesserung nach erneutem iPhone-Feedback
+Last activity: 2026-12-31 - Completed quick task 261231-l5w: Design-Paket Mobil (Dashboard, Board-Tabs, kompakte Karten, Leerzustände, Erfolgsmoment)
 
 ## Performance Metrics
 
@@ -159,6 +159,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 261231-2bj | Flaky E2E-Test safeNext stabilisiert: ein Test pro next-Wert statt Schleife mit Storage-Löschen während laufendem Boot (Guard-Redirect konkurrierte mit page.goto), kein App-Bug | 2026-12-31 | 12e0130 |  | [261231-2bj-flaky-e2e-test-safenext-stabilisieren](./quick/261231-2bj-flaky-e2e-test-safenext-stabilisieren/) |
 | 261231-d7c | Mobile-Feinschliff nach iPhone-Feedback: Bottom-Nav-Highlight füllt ganze Zelle (minmax(0,1fr), gestreckte Zellen), Befehlspalette per Backdrop-Tap und X-Knopf schließbar (iOS: modales dialog ohne Light-Dismiss, kein Esc), Board-Toolbar ≤860px/≤600px Höhe nicht sticky, Fußzeile mobil 13px einzeilig | 2026-12-31 | ed22f38 | Needs Review | [261231-d7c-mobile-feinschliff-nach-iphone-feedback-](./quick/261231-d7c-mobile-feinschliff-nach-iphone-feedback-/) |
 | 261231-fn7 | Mobile-Nachbesserung nach erneutem iPhone-Feedback: Bottom-Nav-Inhalt je Zelle vertikal zentriert, zentrales Light-Dismiss für alle modalen Dialoge (touchend mit 10-px-Schwelle, kein Durchklicken, Verwerfen-Nachfrage wie X), Board mobil bis „Spalte hinzufügen“ wischbar (Snap-Punkt), CI installiert WebKit | 2026-12-31 | 535e6e6 | Needs Review | [261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z](./quick/261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z/) |
+| 261231-l5w | Design-Paket Mobil (10 Ideen): Dashboard ohne Doppelzahlen im 2×2-Raster, Fortschrittsbalken, „Als Nächstes fällig“ (3 Einträge, Deep-Link), Board-Sprungleiste mit aria-current beim Wischen, kompakte Karten (Einstellung Dichte), Überfällig mit Icon+sr-Text, Erfolgs-Puls in Erledigt, ruhiger Header per Verlauf, Leerzustände mit Sprite-Illustration und Handlung | 2026-12-31 | 1bb52b3 | Needs Review | [261231-l5w-design-paket-mobil-dashboard-board-tabs](./quick/261231-l5w-design-paket-mobil-dashboard-board-tabs/) |
 
 ## Session Continuity
 

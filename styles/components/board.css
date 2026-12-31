@@ -24,6 +24,8 @@
     @media (max-width: 640px) {
       display: block;
       position: relative;
+      /* Rückt an Filterleiste und Board, damit die Karten weniger tief beginnen. */
+      margin-block: calc(-1 * var(--space-sm));
       overflow-x: auto;
       scrollbar-width: none;
 

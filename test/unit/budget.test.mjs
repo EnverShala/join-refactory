@@ -16,7 +16,7 @@ const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 // Abnahme Quick 261230-wa5 (mit Reflow-Regeln): 26513 B (contacts unter 26 KB), settings 27516 B (unter 27 KB); keine weitere Anhebung.
 const APP_BUDGET_BY_PAGE = {
   // 2026-12-31, Quick 261231-l5w (Design-Paket Mobil, Board): Sprungleiste (column-jump.js), Fälligkeits-Badge auf Karten, Erfolgsmoment und kompakte Ansicht.
-  // Messwerte B gzip (CRLF) vorher/nachher: board JS 141217/143557, CSS der App-Seiten 27473/28027; auf ganze KB aufgerundet plus 1 KB (contacts und settings passen).
+  // Messwerte B gzip (CRLF) vorher/nachher: board JS 141217/143557, CSS der App-Seiten 27473/28092; auf ganze KB aufgerundet plus 1 KB (contacts und settings passen).
   'board.html': { js: 142 * KB, css: 29 * KB },
   // Phase 14 Abnahme, 2026-12-30, gemessen 77372 B gzip JS und 24976 B gzip CSS (CRLF), Grund: Fixes 14-12 bis 14-15 (später Erfolg, CONTACT_LINKED, Boot-Fehlerblock, Dialog-Abstände);
   // das Nachladen von save-conflict.js (D-11) reichte nicht für 1 KB Reserve, deshalb nach D-12 auf ganze KB aufgerundet plus 1 KB.

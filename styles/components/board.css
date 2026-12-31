@@ -360,6 +360,10 @@
   .menu-item[aria-disabled="true"] { opacity: 0.6; }
 
   .board .no-matches {
+    display: grid;
+    gap: var(--space-xs);
+    justify-items: center;
+    text-align: center;
     padding: var(--space-md);
     color: var(--muted);
     list-style: none;

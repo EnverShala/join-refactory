@@ -99,7 +99,9 @@ export async function initContacts({ repo, gateway, account, root }) {
   function renderList() {
     listEl.replaceChildren();
     if (!contacts.length) {
-      listEl.append(h('div', { class: 'empty-state' }, h('p', { class: 'empty-title' }, t('contacts.empty')), h('p', {}, t('contacts.emptyHint'))));
+      const add = h('button', { type: 'button', class: 'btn', 'data-variant': 'primary', 'data-action': 'empty-add-contact' }, t('contacts.add'));
+      add.addEventListener('click', () => $('contact-new').click());
+      listEl.append(h('div', { class: 'empty-state' }, icon('illu-contacts', { size: 64 }), h('p', { class: 'empty-title' }, t('contacts.empty')), h('p', {}, t('contacts.emptyHint')), add));
       return;
     }
     for (const g of groupContacts(contacts)) {

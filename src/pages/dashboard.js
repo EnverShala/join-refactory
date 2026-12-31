@@ -37,7 +37,7 @@ function nextUpSection(entries, now) {
           h('span', { class: 'badge', 'data-priority': task.priority },
             icon(PRIO_ICON[/** @type {'urgent'|'medium'|'low'} */ (task.priority)] ?? 'equal', { size: 16 }), t(`priority.${task.priority}`)),
           dueBadge(date, { now }))))))
-    : h('div', { class: 'next-up-empty' },
+    : h('div', { class: 'next-up-empty' }, icon('illu-calendar', { size: 64 }),
       h('p', {}, t('dashboard.nextUp.empty')),
       h('a', { class: 'btn', 'data-variant': 'secondary', href: '/board?new=1' }, t('action.createTask')));
   return h('section', { class: 'next-up', 'aria-labelledby': 'next-up-title' },
@@ -137,7 +137,7 @@ bootPage({
       paintReminder();
       subtitle.textContent = plural('dashboard.subtitle', open);
       stats.replaceChildren(...(empty
-        ? [h('div', { class: 'empty-state' }, icon('info', { size: 24 }),
+        ? [h('div', { class: 'empty-state' }, icon('illu-tasks', { size: 64 }),
           h('h2', {}, t('dashboard.empty.heading')),
           h('p', {}, t('dashboard.empty.body')),
           h('a', { class: 'btn', 'data-variant': 'primary', href: '/board?new=1' }, t('action.createTask')))]

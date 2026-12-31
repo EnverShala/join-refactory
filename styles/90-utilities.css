@@ -55,5 +55,11 @@
       inline-size: 36px;
       block-size: 36px;
     }
+
+    /* Illustrationen der Leerzustände */
+    &[data-size="64"] {
+      inline-size: 64px;
+      block-size: 64px;
+    }
   }
 }

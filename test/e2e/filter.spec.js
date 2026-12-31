@@ -88,7 +88,7 @@ test('Spalte ohne Treffer zeigt Hinweis, Zähler zeigt sichtbare Zahl', async ({
   await search(page).fill('xyzzy');
   const cols = await columnIds(page);
   const other = page.locator(`section.column[data-column-id="${cols[1]}"]`);
-  await expect(other.locator('li.no-matches')).toHaveText('Keine Treffer in dieser Spalte');
+  await expect(other.locator('li.no-matches .no-matches-text')).toHaveText('Keine Treffer in dieser Spalte');
   await expect(other).toBeVisible();
   const first = page.locator(`section.column[data-column-id="${cols[0]}"] .column-head > .chip`);
   await expect(first).toContainText('1');

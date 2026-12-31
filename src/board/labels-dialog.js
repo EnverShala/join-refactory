@@ -302,7 +302,7 @@ export function initLabelsDialog({ repo, root = document }) {
       dlg.close();
     }));
     dlg.addEventListener('close', () => { dlg.remove(); if (trigger.isConnected) trigger.focus(); else /** @type {HTMLElement | null} */ (createForm.querySelector('#label-new-name'))?.focus(); }, { once: true });
-    dlg.showModal();
+    openDialog(dlg);
     keep.focus();
   }
 

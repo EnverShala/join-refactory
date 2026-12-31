@@ -2,7 +2,7 @@
 // Kontaktseite: Liste, Detail, Dialog, Löschen/Undo, Deep-Link (CON-01..04, NAV-04).
 import { h, icon } from '../../ui/dom.js';
 import { t } from '../i18n.js';
-import { openDialog } from '../../ui/dialog.js';
+import { bindLightDismiss, openDialog } from '../../ui/dialog.js';
 import { toast } from '../../ui/toast.js';
 import { announce } from '../../ui/announcer.js';
 import { attachInputFilter } from '../../ui/input-filter.js';
@@ -302,10 +302,12 @@ export async function initContacts({ repo, gateway, account, root }) {
   }
 
   // Bewusst ohne data-dialog-close: Der globale Handler würde ohne Rückfrage schließen.
-  dialog.querySelector('[data-action="close-contact"]')?.addEventListener('click', () => {
+  const closeLikeX = () => {
     if (JSON.stringify(formFields()) === snapshot) dialog.close();
     else askDiscard();
-  });
+  };
+  dialog.querySelector('[data-action="close-contact"]')?.addEventListener('click', closeLikeX);
+  bindLightDismiss(dialog, closeLikeX);
 
   dialog.addEventListener('close', () => {
     clearDiscardAsk();

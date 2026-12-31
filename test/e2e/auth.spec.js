@@ -104,20 +104,24 @@ test('Angemeldet bleiben wählt localStorage, sonst sessionStorage', async ({ pa
   expect(await page.evaluate(() => sessionStorage.getItem('join.session'))).not.toBeNull();
 });
 
-test('?next wird über safeNext beachtet', async ({ page }) => {
-  await signUp(page);
-  await logOut(page);
-  for (const [next, expected] of [['%2Fcontacts', /\/contacts$/], ['%2F%2Fevil.com', /\/dashboard$/]]) {
+// Ein Test pro next-Wert: Storage-Löschen während des noch laufenden Boots löste die Guard-Weiterleitung aus.
+for (const [next, expected, target] of [
+  ['%2Fcontacts', /\/contacts$/, '/contacts'],
+  ['%2F%2Fevil.com', /\/dashboard$/, '/dashboard'],
+]) {
+  test(`?next wird über safeNext beachtet: ${next} -> ${target}`, async ({ page }) => {
+    await signUp(page);
+    await logOut(page);
     await page.goto(`/login?next=${next}`);
     await page.locator('form[data-ready]').waitFor({ state: 'attached' });
-  await page.getByLabel('E-Mail').fill(USER.email);
+    await page.getByLabel('E-Mail').fill(USER.email);
     await page.locator('#password').fill(USER.password);
     await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
     await expect(page).toHaveURL(expected);
-    // contacts.js folgt in 03-08, daher Session direkt löschen statt Menü
-    if (next === '%2Fcontacts') await page.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
-  }
-});
+    // Die Zielseite muss vollständig booten und darf nicht nachträglich weiterleiten.
+    await waitReady(page);
+  });
+}
 
 test('Gast: Demo-Daten und Gast-Chip', async ({ page }) => {
   await gotoReady(page, '/login');

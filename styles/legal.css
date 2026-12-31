@@ -51,6 +51,13 @@
       letter-spacing: var(--tracking-tight);
       color: var(--text);
       text-decoration: none;
+      border-radius: var(--radius-md);
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--hover);
+        }
+      }
     }
 
     nav {

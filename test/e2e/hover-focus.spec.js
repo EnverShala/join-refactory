@@ -64,6 +64,13 @@ test('Hover: Kontaktzeile, Ghost-Knopf und Nav-Eintrag ändern ihre Fläche', as
   const rowIdle = await style(row, 'backgroundColor');
   await row.hover();
   await expect.poll(() => style(row, 'backgroundColor')).not.toBe(rowIdle);
+
+  // Logo-Link auf Hilfe- und Rechtsseiten (ohne Unterstreichung) bekommt eine Hover-Fläche.
+  await page.goto('/help.de');
+  const brand = page.locator('.legal-brand');
+  const brandIdle = await style(brand, 'backgroundColor');
+  await brand.hover();
+  await expect.poll(() => style(brand, 'backgroundColor')).not.toBe(brandIdle);
 });
 
 test('Primärknopf: Hover und Active legen Ebenen über den Verlauf, auch ohne Bewegung', async ({ page }) => {

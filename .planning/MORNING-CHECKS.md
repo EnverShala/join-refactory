@@ -643,3 +643,12 @@ Deine To-dos:
 - [ ] Nach dem Deploy auf dem echten iPhone: Board bis „Spalte hinzufügen“ wischen, Spalte anlegen, Long-Press-Drag einer Karte.
 - [ ] Info: Volle statische E2E-Suite (`--project=edge --workers=2`) 651 bestanden, 0 übersprungen, 0 fehlgeschlagen, 0 wackelig; `test:fast` grün (Unit 796/796, Budgets unverändert); Server-Tests ohne DB 178/178, DB-Tests übersprungen (kein Test-Postgres, Servercode unverändert). WebKit (palette, mobile-shell, CDP-Specs): 26 bestanden, 10 übersprungen (CDP), 1 bekannter Fehler aus d7c („n öffnet auf dem Board den Dialog“).
 - [ ] Info: Die Touch-Specs liefen nur unter Windows. Nach dem Push im CI-Lauf (Linux, Chromium und WebKit) prüfen, dass `board-touch-scroll`, `dialog-touch-dismiss` und `iphone-touch` grün sind.
+
+## Quick-Task 261231-l5w: Design-Paket Mobil (2026-12-31)
+
+- [ ] Entscheidung bestätigen (E-01): Die Übersichts-Kacheln „gesamt“, „erledigt“ und „nächste Frist“ entfallen. An ihre Stelle treten der Fortschritt „X von Y erledigt“ und die Liste „Als Nächstes fällig“; ohne Erledigt-Spalte bleibt die Gesamtzahl mit Hinweis.
+- [ ] Entscheidung bestätigen (E-02): „Als Nächstes fällig“ zeigt höchstens 3 offene Aufgaben mit Datum, Überfällige zuerst (frühestes Datum vorn), bei Gleichstand Priorität, dann Titel. Auf breiten Ansichten stehen die Einträge in Spalten; Next-Up und Kennzahlen bleiben untereinander.
+- [ ] Entscheidung bestätigen (E-03): Warnfarbe ist das vorhandene `--urgent`, keine neue Farbe. Überfällige zeigen Datum, Warn-Icon und Screenreader-Text „überfällig“.
+- [ ] Entscheidung bestätigen (E-04): Bis 480 px ist die Export-Erinnerung verdichtet (ohne Info-Icon, kleinere Schrift, Link und Knopf mit 44 px) und der Seitenabstand der Übersicht 8 statt 16 px. So endet die vierte Spaltenkarte auch mit Erinnerung über der Bottom-Navigation (390×844: DE 738 px bei 753 px). Bei langen Texten darf der Knopf umbrechen.
+- [ ] Info: Budgets unverändert, alle Seiten im Rahmen. Die Reserve ist knapp: dashboard JS 65425 von 65536 B (111 B), CSS der App-Seiten 27473 von 27648 B (175 B), settings 28476 von 29696 B.
+- [ ] Nach dem Deploy auf dem echten iPhone die Übersicht prüfen (Hell und Dunkel, mit und ohne Export-Erinnerung, ohne Scrollen bis zur letzten Spaltenkarte; Safari-Leisten verkleinern die sichtbare Höhe).

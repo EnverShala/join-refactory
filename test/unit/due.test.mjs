@@ -23,3 +23,11 @@ test('Erledigt ist nie überfällig', () => {
   assert.equal(dueStatus('2026-12-01', now, { done: true }), 'later');
   assert.equal(dueStatus(null, now, { done: true }), 'none');
 });
+
+test('Tagesgrenze um Mitternacht: heute wird erst um 00:00 überfällig', () => {
+  const before = new Date(2026, 11, 23, 23, 59);
+  const after = new Date(2026, 11, 24, 0, 0);
+  assert.equal(dueStatus('2026-12-23', before), 'today');
+  assert.equal(dueStatus('2026-12-23', after), 'overdue');
+  assert.equal(dueStatus('2026-12-23', before, { done: true }), 'later');
+});

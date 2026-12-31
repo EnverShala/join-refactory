@@ -120,6 +120,9 @@ export const PAIRS = [
   { fg: 'muted', on: ['card-remote', 'card-remote-glow'], min: 4.5, margin: 0.05 },
   { fg: 'accent', on: ['card-remote', 'card-remote-glow', 'solid', 'col', 'col-glow'], min: 3 },
   { fg: 'muted', on: GLASS, min: 4.5, overlay: 'tint-accent' },
+  // Übersicht: Füllung des Fortschrittsbalkens gegen die Spur (1.4.11). Das überfällige Datum in
+  // „Als Nächstes fällig“ (urgent auf Glas plus tint-urgent) decken die tones-Paare oben ab.
+  { fg: 'accent', on: GLASS, min: 3, overlay: 'hover' },
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: ['glass-in-col', 'glass-in-col-glow'], min: 3 })),

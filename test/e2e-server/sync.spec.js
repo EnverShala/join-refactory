@@ -118,7 +118,7 @@ test('Kontakte (/contacts): fremde Änderung aktualisiert und hebt die Zeile her
 
 test('Übersicht (/dashboard): die Zahlen steigen ohne Neuladen', async () => {
   await open('/dashboard');
-  const total = b.page.locator('.stats a.stat-tile[href="/board"] .stat-value');
+  const total = b.page.locator('.stats .dash-progress [data-total]');
   const before = Number(await total.textContent());
   await createTask(`Sync Zahl ${RUN}`);
   await triggerPoll(b.page);

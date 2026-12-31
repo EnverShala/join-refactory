@@ -629,3 +629,7 @@ Deine To-dos:
 - [ ] Info: WebKit ist gelaufen, der neue Block „Mobil mit Touch“ ist dort grün (4/4). Schon vorher rot (auf Base c5ffa3f belegt): palette.spec.js „n öffnet auf dem Board den Dialog, im Suchfeld wird nur n getippt“. Mit prüfen, ob die Taste `n` in Safari am Mac den Dialog öffnet.
 - [ ] Info: DB-Server-Tests übersprungen (kein Test-Postgres erreichbar); Servercode unverändert.
 - [ ] Nach dem nächsten Deploy auf dem echten iPhone (Safari) prüfen: Palette per Tipp außerhalb und per X schließen, Optik der Bottom-Nav, Scrollen im Board, Fußzeile in einer Zeile. Hinweis: nicht gepusht, Deploy erst nach eigenem Push.
+
+## Quick-Task 261231-fn7: Mobile-Nachbesserung (2026-12-31)
+
+- [ ] Entscheidung bestätigen (E-01): Bottom-Nav-Inhalt je Zelle als Block vertikal zentriert (`justify-content: center`); die Icons liegen dadurch nicht mehr auf einer Linie (ersetzt d7c E-01). Ursache: `.bottom-item` ist eine Flex-Spalte ohne `justify-content`; gemessen bei 390 und 320 px: oben 4 px, unten 22,2 px Abstand zum Link-Rand.

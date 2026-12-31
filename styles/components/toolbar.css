@@ -15,6 +15,10 @@
     box-shadow: inset 0 0 0 1px var(--side-edge), var(--shadow-float);
     backdrop-filter: blur(16px) saturate(1.4);
 
+    @media (max-width: 860px), (max-height: 600px) {
+      position: static;
+    }
+
     @supports not (backdrop-filter: blur(1px)) {
       background: var(--surface-solid);
     }

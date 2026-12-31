@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { clearAll, waitReady } from './helpers.js';
 
 const pal = (page) => page.locator('dialog.palette');
@@ -184,4 +185,74 @@ test('Strg+K stapelt sich nicht über einen Task-Dialog mit Eingaben (CR-01)', a
   await expect(pal(page)).toBeHidden();
   await expect(page.locator('dialog[open]')).toHaveCount(1);
   await expect(title).toHaveValue('Ungespeichert');
+});
+
+// Quick 261231-d7c: Auf Touch ohne Tastatur gibt es kein Esc, Backdrop-Tap und X müssen schließen.
+test.describe('Mobil mit Touch', () => {
+  test.use({ hasTouch: true });
+
+  const opener = (page) => page.locator('[data-action="open-palette"]');
+
+  async function tapOpen(page) {
+    await opener(page).tap();
+    await expect(pal(page)).toBeVisible();
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  test('Tap auf den Backdrop schließt, ohne durchzuklicken', async ({ page }) => {
+    const link = await page.locator('.bottom-nav a[href="/contacts"]').boundingBox();
+    await tapOpen(page);
+    await page.touchscreen.tap(link.x + link.width / 2, link.y + link.height / 2);
+    await expect(pal(page)).toBeHidden();
+    await expect(opener(page)).toBeFocused();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test('Tap in die Palette und Ziehen nach außen schließen nicht', async ({ page }) => {
+    await tapOpen(page);
+    await combo(page).tap();
+    await pal(page).getByText('Navigation', { exact: true }).tap();
+    await expect(pal(page)).toBeVisible();
+    const box = await combo(page).boundingBox();
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5, 820);
+    await page.mouse.up();
+    await expect(pal(page)).toBeVisible();
+  });
+
+  test('X-Knopf ist benannt (DE/EN), groß genug und schließt', async ({ page }) => {
+    await tapOpen(page);
+    const close = pal(page).getByRole('button', { name: 'Befehlspalette schließen' });
+    await expect(close).toBeVisible();
+    const box = await close.boundingBox();
+    const outer = await pal(page).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+    expect(box.x).toBeGreaterThanOrEqual(outer.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+    expect(box.y).toBeGreaterThanOrEqual(outer.y);
+    await close.tap();
+    await expect(pal(page)).toBeHidden();
+    await expect(opener(page)).toBeFocused();
+    await tapOpen(page);
+    await pal(page).getByRole('option', { name: 'Sprache auf Englisch wechseln' }).tap();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await tapOpen(page);
+    await pal(page).getByRole('button', { name: 'Close command palette' }).tap();
+    await expect(pal(page)).toBeHidden();
+  });
+
+  test('axe: offene Palette mobil ohne Verstöße', async ({ page }) => {
+    await tapOpen(page);
+    await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    const msg = violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`).join('\n');
+    expect(violations, msg).toEqual([]);
+  });
 });

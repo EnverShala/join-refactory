@@ -71,20 +71,33 @@
   .bottom-nav {
     ul {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-xs);
       margin: 0;
       padding: 0;
       list-style: none;
     }
+
+    li {
+      display: flex;
+    }
+
+    /* 320 px: "hinzufügen" passt erst mit 13 px und ohne Abstand in eine Zelle. */
+    @media (max-width: 360px) {
+      ul { gap: 0; }
+      span { font-size: 13px; }
+    }
   }
 
   .bottom-item {
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 2px;
+    min-inline-size: 0;
+    text-align: center;
+    overflow-wrap: break-word;
     position: relative;
     min-block-size: 44px;
     padding-block: var(--space-xs);
@@ -94,6 +107,10 @@
     font-weight: var(--fw-bold);
     line-height: var(--lh-label);
     text-decoration: none;
+
+    span {
+      max-inline-size: 100%;
+    }
 
     .icon {
       inline-size: 24px;

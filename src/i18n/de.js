@@ -497,6 +497,7 @@ export default Object.freeze({
   'palette.cmd.langDe': 'Sprache auf Deutsch wechseln',
   'palette.noResults': 'Keine Treffer für „{input}“. Probiere einen anderen Begriff.',
   'palette.open': 'Befehle öffnen (Strg+K)',
+  'palette.close': 'Befehlspalette schließen',
   'palette.results.one': '{n} Treffer',
   'palette.results.other': '{n} Treffer',
   'shortcuts.title': 'Tastenkürzel',

@@ -270,8 +270,18 @@
   }
 
   @media (max-width: 639px) {
-    .legal-foot a {
-      min-block-size: 44px;
+    .legal-foot {
+      padding-inline: var(--space-sm);
+
+      ul {
+        gap: 0;
+      }
+
+      a {
+        min-block-size: 44px;
+        padding-inline: 6px;
+        font-size: 13px;
+      }
     }
   }
 }

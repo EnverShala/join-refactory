@@ -1,6 +1,7 @@
 // @ts-check
 // Theme-/Sprachwahl. Speichern ausschliesslich im change-Handler einer aktiven Nutzerwahl.
 import { setLocale } from './i18n.js';
+import { fxOk } from '../ui/dom.js';
 
 export const THEMES = ['dark', 'light', 'system'];
 const KEY = { theme: 'join.theme' };
@@ -138,13 +139,20 @@ function syncGroups(root, pref, current) {
   }
 }
 
+/** Theme-Welle vom gewählten Label, sonst sofort. @param {HTMLInputElement} el */
+function switchTheme(el) {
+  const v = el.value;
+  if (!document.startViewTransition || !fxOk()) return setTheme(v);
+  import('../ui/theme-wave.js').then((m) => m.themeWave(v, el.closest('label') ?? el, setTheme), () => setTheme(v));
+}
+
 /** @param {ParentNode} [root] */
 export function initPrefs(root = document) {
   syncGroups(root, 'theme', currentThemeChoice());
   syncGroups(root, 'lang', document.documentElement.lang);
   for (const set of root.querySelectorAll('[data-pref="theme"]')) {
     set.addEventListener('change', (event) => {
-      setTheme(/** @type {HTMLInputElement} */ (event.target).value);
+      switchTheme(/** @type {HTMLInputElement} */ (event.target));
     });
   }
   for (const set of root.querySelectorAll('[data-pref="lang"]')) {

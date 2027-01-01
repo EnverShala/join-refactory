@@ -56,7 +56,6 @@
       background-image: linear-gradient(var(--hover), var(--hover));
     }
 
-    /* Der Primärknopf behält seinen Verlauf unter der Überlagerung. */
     &[data-variant="primary"][data-demo="hover"] {
       background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(135deg, var(--grad-a), var(--grad-b));
     }
@@ -89,7 +88,6 @@
       }
     }
 
-    /* Nach den Hover-Regeln und gleich spezifisch: greift auch mit der Maus und bei Touch. */
     &:is([data-variant="secondary"], [data-variant="ghost"], [data-variant="danger"]):where(:not(:disabled, [aria-disabled="true"])):active,
     &:is([data-variant="secondary"], [data-variant="ghost"], [data-variant="danger"])[data-demo="active"] {
       background-image: linear-gradient(var(--hover), var(--hover)), linear-gradient(var(--hover), var(--hover));
@@ -117,11 +115,51 @@
       inline-size: var(--target);
     }
 
+    &[data-shine] {
+      position: relative;
+      isolation: isolate;
+
+      @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference) {
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          border-radius: inherit;
+          pointer-events: none;
+          background: linear-gradient(110deg, transparent 40%, var(--shine) 50%, transparent 60%) -100% 0 / 250% 100% no-repeat;
+          animation: shine var(--dur-shine) var(--ease) 300ms backwards;
+        }
+
+        @media (hover: hover) {
+          &:hover::after {
+            animation: shine var(--dur-shine) var(--ease) 300ms backwards, shine-again var(--dur-shine) var(--ease);
+          }
+        }
+
+        &:focus-visible::after {
+          animation: shine var(--dur-shine) var(--ease) 300ms backwards, shine-again var(--dur-shine) var(--ease);
+        }
+      }
+    }
+
     @media (forced-colors: active) {
       border: 1px solid ButtonText;
       background: ButtonFace;
       color: ButtonText;
       box-shadow: none;
+    }
+  }
+
+  @keyframes shine {
+    from {
+      background-position: 200% 0;
+    }
+  }
+
+  @keyframes shine-again {
+    from {
+      background-position: 200% 0;
     }
   }
 }

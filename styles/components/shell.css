@@ -41,9 +41,6 @@
     }
   }
 
-  /* Verlauf in Seitenfarbe hinter dem schwebenden Header: In der Lücke darüber läuft kein Inhalt
-     sichtbar durch. Er endet bei scroll-padding-block-start (head + 2 * gap), fokussierte Elemente
-     liegen also frei darunter (2.4.11). Ab 861 px nur über der Hauptspalte. */
   .app::before {
     content: "";
     position: fixed;
@@ -84,7 +81,6 @@
     }
   }
 
-  /* Glas der Shell und der Filterleiste, -webkit- für iOS < 18 */
   .sidebar,
   .app-header,
   .bottom-nav,
@@ -142,7 +138,6 @@
         display: inline;
       }
 
-      /* wie .visually-hidden: weiter vorlesbar, nicht sichtbar */
       & .guest-long {
         position: absolute;
         inline-size: 1px;
@@ -208,7 +203,6 @@
         }
       }
 
-      /* Sehr schmal: Wortmarke wie .visually-hidden ausblenden, Logo bleibt, Platz für Gastmodus und Menü. */
       @media (max-width: 360px) {
         .brand > span {
           position: absolute;
@@ -227,8 +221,6 @@
     }
   }
 
-  /* Schmal: Nutzername wie .visually-hidden ausblenden (kein Ellipsis). Der Avatar-Button behält
-     seinen Namen über den sr-only-Hinweis und den weiterhin vorlesbaren Namen, Zielgröße 44 px. */
   @media (max-width: 480px) {
     .app-header [popovertarget="user-menu"] {
       min-inline-size: 44px;
@@ -307,5 +299,17 @@
     .app-header { view-transition-name: shell-head; }
     .bottom-nav { view-transition-name: shell-nav; }
     .sidebar { view-transition-name: shell-side; }
+  }
+
+  :root[data-vt="theme"] {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    & :is(.app-header, .bottom-nav, .sidebar) {
+      view-transition-name: none;
+    }
   }
 }

@@ -51,8 +51,13 @@ export function icon(name, { size = 20 } = {}) {
   return svg;
 }
 
+/** Effekte erlaubt (gleiche Bedingung wie die Media Query der Effekte im CSS). */
+export function fxOk() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference)').matches;
+}
+
 /** @param {string} sel @param {ParentNode} [root] */
-export const $ = (sel, root = document) => root.querySelector(sel);
+export const $ =(sel, root = document) => root.querySelector(sel);
 
 /** @param {string} sel @param {ParentNode} [root] */
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

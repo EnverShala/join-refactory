@@ -1,7 +1,8 @@
 // QLT-01-Regressionswaechter: gzip-Bytes von JS und CSS je Seite (statischer Ressourcengraph).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,12 @@ const APP_BUDGET_BY_PAGE = {
   // 2027-01-01, Quick 270101-rt8 Plan 02 (Ticker, Spotlight, Blur Fade lazy): nur fxOk-Import, import() und Einmal-Aufruf in
   // dashboard.js; dashboard-fx.js und seine Module zählen als dynamischer Import nicht. JS-Messwert vorher/nachher 65810/65950 B
   // gzip (CRLF), Fehlbetrag 30 B plus 98 B Puffer.
-  'dashboard.html': { js: 64 * KB + 512, css: APP_CSS },
+  // 2027-01-01, Gap-Fix 270101-rt8 (E-45): Der Satz oben stimmt nur für den Ausführungspfad. dashboard.html lud die fünf
+  // Effekt-Module per modulepreload eager (3013 B gzip), measure() zählte modulepreload nicht. Jetzt zählt es mit: vorher
+  // 68954 B gzip (CRLF). Verschlankt: die fünf Module in dashboard-fx.js zusammengelegt (1862 statt 3013 B), ein Preload mit
+  // fxOk-Media (Chromium, Firefox, WebKit beachten media bei modulepreload; gezählt wird trotzdem der Worst Case). Nachher
+  // 67782 B, Fehlbetrag 1734 B plus 58 B Puffer.
+  'dashboard.html': { js: 66 * KB + 256, css: APP_CSS },
   // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   'index.html': { js: 19 * KB, css: APP_CSS },
   'login.html': { js: 64 * KB, css: APP_CSS },
@@ -77,16 +83,27 @@ function collect(file, seen) {
   }
 }
 
-function measure(htmlName) {
-  const htmlFile = path.join(ROOT, htmlName);
-  const html = readFileSync(htmlFile, 'utf8');
-  const seen = new Set();
-  for (const m of html.matchAll(SRC_RE)) collect(resolveRef(m[1], htmlFile), seen);
+// Alles, was die Seite beim Laden sofort holt: <script src>, Stylesheets und modulepreload (Gap-Fix 270101-rt8 E-45;
+// ein modulepreload holt das Modul eager, auch wenn der import() nie läuft). Das media-Attribut wird bewusst
+// ignoriert, das Budget zählt den Worst Case. Nur import() ohne Preload zählt weiterhin nicht.
+export function pageRefs(html) {
+  const refs = [...html.matchAll(SRC_RE)].map((m) => m[1]);
   for (const tag of html.matchAll(LINK_RE)) {
-    if (!/rel\s*=\s*["']stylesheet["']/i.test(tag[0])) continue;
+    if (!/\brel\s*=\s*["'][^"']*\b(?:stylesheet|modulepreload)\b/i.test(tag[0])) continue;
     const href = /href\s*=\s*["']([^"']+)["']/i.exec(tag[0]);
-    if (href) collect(resolveRef(href[1], htmlFile), seen);
+    if (href) refs.push(href[1]);
   }
+  return refs;
+}
+
+function graph(htmlFile) {
+  const seen = new Set();
+  for (const ref of pageRefs(readFileSync(htmlFile, 'utf8'))) collect(resolveRef(ref, htmlFile), seen);
+  return seen;
+}
+
+function measure(htmlName) {
+  const seen = graph(path.join(ROOT, htmlName));
   const sum = { js: 0, css: 0 };
   for (const f of seen) {
     const kind = f.endsWith('.js') ? 'js' : f.endsWith('.css') ? 'css' : null;
@@ -111,3 +128,22 @@ for (const page of pages) {
     }
   });
 }
+
+test('modulepreload zählt samt statischer Importe, preload und icon nicht', () => {
+  const html = '<script type="module" src="/a.js"></script><link rel="modulepreload" href="/fx.js" media="(prefers-reduced-motion: no-preference)">'
+    + '<link rel="stylesheet" href="/s.css"><link rel="preload" href="/f.woff2" as="font"><link rel="icon" href="/i.svg">';
+  assert.deepEqual(pageRefs(html), ['/a.js', '/fx.js', '/s.css']);
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'budget-'));
+  try {
+    writeFileSync(path.join(dir, 'p.html'), '<link rel="modulepreload" href="./fx.js">');
+    writeFileSync(path.join(dir, 'fx.js'), "import { x } from './dep.js';\nexport const y = x;\n");
+    writeFileSync(path.join(dir, 'dep.js'), 'export const x = 1;\n');
+    assert.deepEqual([...graph(path.join(dir, 'p.html'))].map((f) => path.basename(f)), ['fx.js', 'dep.js']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('dashboard.html: vorgeladene Effekt-Module stehen im gemessenen Graphen', () => {
+  assert.ok(graph(path.join(ROOT, 'dashboard.html')).has(path.join(ROOT, 'src/pages/dashboard-fx.js')));
+});

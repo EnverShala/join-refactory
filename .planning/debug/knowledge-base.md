@@ -12,3 +12,10 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Files changed:** src/board/move.js, src/board/controller.js, package.json, test/e2e/perf-inp.spec.js, test/e2e/archive.spec.js, test/e2e/columns.spec.js
 ---
 
+## ci-53205544515-welle-menue — Theme-Welle startet außerhalb des Labels, Zielhöhe 43.99997, Touch-INP Menü über 200 ms (nur CI)
+- **Date:** 2027-01-01
+- **Error patterns:** theme-wave, Welle, start.x, boundingBox, popover, toggle, beforetoggle, overlay, allow-discrete, backdrop-filter, Containing Block, menu-left, 43.99997, Blur Fade, translate, ripple, perf-inp-touch, Segmented Control, import() Reihenfolge, View Transition übersprungen
+- **Root cause:** Menüs wurden erst im asynchronen toggle positioniert (bis dahin left 0); die overlay-Einblend-Transition hielt das offene Menü in Chromium Frames lang im Header (Containing Block per backdrop-filter). Test maß Zielgröße mitten in einer translate-Animation. Ripple arbeitete im Frame der Tap-Antwort. Getrennte import() der Theme-Welle lösten nicht in Klickreihenfolge auf.
+- **Fix:** positionBeforeOpen in beforetoggle mit Messklasse (.menu-measure, max-content), overlay/display nur beim Schließen transitionieren, Ripple nach dem Paint, gemeinsames import()-Promise, Callback setzt den letzten Wert; Test beendet Animationen vor dem Messen.
+- **Files changed:** src/ui/menu.js, src/board/controller.js, src/board/toolbar.js, src/ui/ripple.js, src/app/prefs.js, src/ui/theme-wave.js, styles/components/menu.css, test/e2e/empty-states.spec.js, test/unit/budget.test.mjs
+---

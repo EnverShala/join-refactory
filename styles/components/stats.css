@@ -107,7 +107,7 @@
 
     @media (hover: hover) {
       &:hover {
-        background: var(--tint-neutral);
+        background: linear-gradient(var(--tint-neutral) 0 0), var(--surface);
       }
     }
 

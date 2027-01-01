@@ -28,8 +28,10 @@ const APP_BUDGET_BY_PAGE = {
   // 2027-01-01, Quick 270101-kiq Plan 02 (lebendigere Karten: Prioritätskante, Avatar-Stapel, Fortschrittsring, Drag-Anheben,
   // Zielspalten-Overlay): CSS-Messwert 28793 B gzip (CRLF), vorher 28481; nach Verschlanken (doppelte Karten-Transition und
   // Avatar-Größe, Kommentare) weiter über 28 KB, daher auf ganze KB aufgerundet (29 KB, Reserve 903 B). settings.html analog.
-  'contacts.html': { js: 77 * KB, css: APP_CSS },
-  'dashboard.html': { js: 64 * KB, css: APP_CSS },
+  // 2027-01-01, Quick 270101-rt8 Plan 01 (Paket Glanz): fxOk() in dom.js (gemeinsam für alle App-Seiten). JS-Messwert
+  // vorher/nachher B gzip (CRLF): contacts 78748/78882, dashboard 65521/65655; Fehlbetrag 34 bzw. 119 B plus Puffer.
+  'contacts.html': { js: 77 * KB + 128, css: APP_CSS },
+  'dashboard.html': { js: 64 * KB + 160, css: APP_CSS },
   // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   'index.html': { js: 19 * KB, css: APP_CSS },
   'login.html': { js: 64 * KB, css: APP_CSS },

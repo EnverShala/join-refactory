@@ -1,5 +1,4 @@
 @layer components {
-  /* Safe-Area ohne App-Shell (index, login, signup) */
   body:not(:has(.app)) {
     padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   }
@@ -21,7 +20,6 @@
     justify-content: center;
     padding: var(--space-lg) var(--space-md);
 
-    /* Der Flex-Container ist die innere Liste (.cluster), nicht der Footer. */
     & ul {
       justify-content: center;
     }

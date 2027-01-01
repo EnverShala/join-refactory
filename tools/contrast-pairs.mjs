@@ -77,6 +77,7 @@ const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid', ...UND
 const GLASS = SURFACES.filter((s) => s !== 'bg' && s !== 'bg-glow');
 const GRAD = ['grad-a', 'grad-b', 'grad-mid'];
 const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`);
+const SPOT = ['glass', 'glass-glow', 'glass-blob-a', 'glass-blob-b', ...AURORA.map((a) => `glass-${a}`)];
 
 const tones = ['urgent', 'medium', 'low', 'accent'];
 export const PAIRS = [
@@ -179,6 +180,17 @@ export const PAIRS = [
   { fg: 'urgent', on: ['solid'], min: 4.5, overlay: 'tint-accent' },
   { fg: 'border-control', on: ['solid'], min: 3, overlay: 'tint-accent' },
   ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['solid'], min: 3, overlay: 'tint-accent' })),
+  // Paket Glanz (Quick 270101-rt8): Shimmer auf dem Primärknopf in Ruhe, Hover und :active, jeweils mit Glanzspitze.
+  // Glanz unter dem Text: ::after liegt per isolation/z-index -1 zwischen Verlauf und Text, Overlay gilt nur für die Fläche.
+  // Der Fokusring (outline-color: var(--text)) liegt außerhalb des Knopfes, der Glanz (inset 0) nie darunter: kein Paar.
+  { fg: 'on-grad', on: GRAD, min: 4.5, overlay: 'shine' },
+  { fg: 'on-grad', on: GRAD, min: 4.5, overlay: ['hover', 'shine'] },
+  { fg: 'on-grad', on: GRAD, min: 4.5, overlay: ['hover', 'hover', 'shine'] },
+  // Spotlight der Kacheln (Plan 02): Kachel-Hover (--tint-neutral über dem Kachelglas) plus Lichtkegel --spot.
+  // Das Hover behält --surface (stats.css), ohne Glas läge muted auf der Aurora dunkel bei 4,05. danger-fill (Warn-Icon
+  // der Überfällig-Kachel) fehlt bewusst: Es ergänzt nur das sichtbare Label, schon auf glass-aurora dunkel 2,51.
+  ...['text', 'muted'].map((fg) => ({ fg, on: SPOT, min: 4.5, margin: 0.05, overlay: ['tint-neutral', 'spot'] })),
+  { fg: 'border-control', on: SPOT, min: 3, overlay: ['tint-neutral', 'spot'] },
 ];
 
 // Nur Deko, WCAG 1.4.11 nicht gefordert.

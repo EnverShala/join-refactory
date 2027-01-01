@@ -21,14 +21,18 @@ const APP_BUDGET_BY_PAGE = {
   // Phase 14 Abnahme, 2026-12-30, gemessen 77372 B gzip JS und 24976 B gzip CSS (CRLF), Grund: Fixes 14-12 bis 14-15 (später Erfolg, CONTACT_LINKED, Boot-Fehlerblock, Dialog-Abstände);
   // das Nachladen von save-conflict.js (D-11) reichte nicht für 1 KB Reserve, deshalb nach D-12 auf ganze KB aufgerundet plus 1 KB.
   // 2026-12-31, Quick 261231-d7c (Mobil-Feinschliff): Bottom-Nav, Fußzeile, Toolbar und Schließen-Knopf der Palette; CSS-Messwert 26842 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
-  'contacts.html': { js: 77 * KB, css: 28 * KB },
+  // 2027-01-01, Quick 270101-kiq Plan 02 (lebendigere Karten: Prioritätskante, Avatar-Stapel, Fortschrittsring, Drag-Anheben,
+  // Zielspalten-Overlay): CSS-Messwert 28793 B gzip (CRLF), vorher 28481; nach Verschlanken (doppelte Karten-Transition und
+  // Avatar-Größe, Kommentare) weiter über 28 KB, daher auf ganze KB aufgerundet (29 KB, Reserve 903 B). settings.html analog.
+  'contacts.html': { js: 77 * KB, css: 29 * KB },
   'dashboard.html': { js: 64 * KB, css: 29 * KB },
   // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   'index.html': { js: 19 * KB, css: 29 * KB },
   'login.html': { js: 64 * KB, css: 29 * KB },
   // Phase 14 Welle 2 (Merge 14-10 + 14-15): Dialog-Abstände und Boot-Fehlerblock; CSS-Messwert 25652 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   // 2026-12-31, Quick 261231-d7c (Mobil-Feinschliff): wie contacts.html; CSS-Messwert 27845 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
-  'settings.html': { js: 60 * KB, css: 29 * KB },
+  // 2027-01-01, Quick 270101-kiq Plan 02: wie contacts.html; CSS-Messwert 29796 B gzip (CRLF), vorher 29484; 30 KB (Reserve 924 B).
+  'settings.html': { js: 60 * KB, css: 30 * KB },
   'signup.html': { js: 65 * KB, css: 29 * KB },
 };
 const APP_BUDGET = { js: 0, css: 0 };

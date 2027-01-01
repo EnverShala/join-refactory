@@ -300,4 +300,12 @@
       }
     }
   }
+
+  /* Weicher Seitenwechsel (Enhancement), Dauer aus dnd.css; die Shell bleibt stehen. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    .app-header { view-transition-name: shell-head; }
+    .bottom-nav { view-transition-name: shell-nav; }
+    .sidebar { view-transition-name: shell-side; }
+  }
 }

@@ -19,7 +19,9 @@ const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 // 124 B Puffer, daher CSS der App-Seiten (ohne settings) 29 KB + 128 B. settings.html passt (30703 von 30720 B).
 // 2027-01-01, Quick 270101-rt8 Plan 01 (Paket Glanz: Border Beam, Shimmer, Theme-Welle): CSS-Messwert vorher/nachher
 // 29701/29740 B gzip (CRLF), verschlankt: zwölf reine Kommentarzeilen in button.css, auth.css und shell.css; keine Anhebung.
-const APP_CSS = 29 * KB + 128;
+// 2027-01-01, Quick 270101-rt8 Plan 02 (Ticker, Spotlight, Blur Fade lazy): tabular-nums und der Lichtkegel der Kachel in
+// stats.css; CSS-Messwert vorher/nachher 29740/29832 B gzip (CRLF), Fehlbetrag 8 B plus 120 B Puffer. settings passt (30835 von 30848 B).
+const APP_CSS = 29 * KB + 256;
 const APP_BUDGET_BY_PAGE = {
   // 2026-12-31, Quick 261231-l5w (Design-Paket Mobil, Board): Sprungleiste (column-jump.js), Fälligkeits-Badge auf Karten, Erfolgsmoment und kompakte Ansicht.
   // Messwerte B gzip (CRLF) vorher/nachher: board JS 141217/143557, CSS der App-Seiten 27473/28092; auf ganze KB aufgerundet plus 1 KB (contacts und settings passen).
@@ -34,7 +36,10 @@ const APP_BUDGET_BY_PAGE = {
   // Theme-Umschalter in prefs.js (theme-wave.js zählt als dynamischer Import nicht). JS-Messwert vorher/nachher B gzip (CRLF):
   // contacts 78748/79037, dashboard 65521/65810; Fehlbetrag 189 bzw. 274 B plus 99 bzw. 110 B Puffer. Die übrigen Seiten passen.
   'contacts.html': { js: 77 * KB + 288, css: APP_CSS },
-  'dashboard.html': { js: 64 * KB + 384, css: APP_CSS },
+  // 2027-01-01, Quick 270101-rt8 Plan 02 (Ticker, Spotlight, Blur Fade lazy): nur fxOk-Import, import() und Einmal-Aufruf in
+  // dashboard.js; dashboard-fx.js und seine Module zählen als dynamischer Import nicht. JS-Messwert vorher/nachher 65810/65950 B
+  // gzip (CRLF), Fehlbetrag 30 B plus 98 B Puffer.
+  'dashboard.html': { js: 64 * KB + 512, css: APP_CSS },
   // Phase 14 (14-11): Dialog-Ansagen, FIFO und ARIA-Sperre (D-06, IN-06, IN-13); Messwert 17581 B gzip (CRLF), auf ganze KB aufgerundet plus 1 KB.
   'index.html': { js: 19 * KB, css: APP_CSS },
   'login.html': { js: 64 * KB, css: APP_CSS },

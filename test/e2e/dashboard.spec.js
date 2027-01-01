@@ -238,6 +238,58 @@ test.describe('Export-Erinnerung', () => {
   });
 });
 
+// Quick 270101-kiq Plan 03: Satz zu heute fälligen Aufgaben im Untertitel (zwei Sätze).
+test.describe('Heute faellig', () => {
+  const due = (page) => page.locator('.dashboard-subtitle [data-due-today]');
+  /** Mittag des heutigen Tages, damit iso(0) im Browser sicher "heute" ist. */
+  async function noon(page) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    await page.clock.setFixedTime(d);
+  }
+
+  test('nichts heute faellig', async ({ page }) => {
+    await setup(page, [{ title: 'Morgen', dueDate: iso(1) }, { title: 'Gestern', dueDate: iso(-1) }]);
+    await noon(page);
+    await page.goto('/dashboard');
+    await expect(due(page)).toHaveText('Heute ist nichts fällig.');
+    await expect(page.locator('.dashboard-subtitle')).toHaveText('2 offene Aufgaben. Heute ist nichts fällig.');
+  });
+
+  test('eine Aufgabe heute faellig', async ({ page }) => {
+    await setup(page, [{ title: 'Heute Eins', dueDate: iso(0) }, { title: 'Morgen', dueDate: iso(1) }]);
+    await noon(page);
+    await page.goto('/dashboard');
+    await expect(due(page)).toHaveText('1 Aufgabe ist heute fällig.');
+  });
+
+  const three = [
+    { title: 'Heute A', dueDate: iso(0) },
+    { title: 'Heute B', dueDate: iso(0), col: 1 },
+    { title: 'Heute C', dueDate: iso(0), priority: 'urgent' },
+    { title: 'Heute archiviert', dueDate: iso(0), archived: true },
+    { title: 'Heute erledigt', dueDate: iso(0), col: 3 },
+  ];
+
+  test('drei heute faellig, archivierte und erledigte zaehlen nicht', async ({ page }) => {
+    await setup(page, three);
+    await noon(page);
+    await page.goto('/dashboard');
+    await expect(due(page)).toHaveText('3 Aufgaben sind heute fällig.');
+    await expect(page.locator('.dashboard-subtitle')).toHaveText('3 offene Aufgaben. 3 Aufgaben sind heute fällig.');
+  });
+
+  test('EN nach Neuladen: 3 tasks are due today', async ({ page }) => {
+    await setup(page, three);
+    await noon(page);
+    // Die Übersicht rendert bei localechange nicht neu: Sprache setzen und neu laden.
+    await page.evaluate(() => localStorage.setItem('join.lang', 'en'));
+    await page.goto('/dashboard');
+    await expect(due(page)).toHaveText('3 tasks are due today.');
+    await expect(page.locator('.dashboard-subtitle')).toHaveText('3 open tasks. 3 tasks are due today.');
+  });
+});
+
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test.describe('Mobil 390x844', () => {

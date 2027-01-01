@@ -53,7 +53,7 @@ export function computeStats(tasks, columns, now = new Date()) {
     count: active.filter((t) => t.columnId === c.id).length,
     wipLimit: c.wipLimit ?? null,
   }));
-  /** Nächste noch nicht überfällige Frist unter den gegebenen Tasks. @param {typeof open} list */
+  /** Nächste nicht überfällige Frist. @param {typeof open} list */
   const nextDue = (list) => {
     /** @type {{ task: any, date: string } | null} */
     let next = null;

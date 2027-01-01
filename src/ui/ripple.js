@@ -5,8 +5,8 @@ import { fxOk, h } from './dom.js';
 const TARGETS = '.btn, .nav-item, .bottom-item, .menu-item';
 
 /**
- * Ein passiver pointerdown-Listener für die ganze Seite. Die DOM-Arbeit läuft im nächsten Frame,
- * damit die Handler-Zeit der Interaktion (INP) minimal bleibt. Kein preventDefault, kein Fokus.
+ * Ein passiver pointerdown-Listener für die ganze Seite. Die DOM-Arbeit läuft erst nach dem nächsten Paint,
+ * nicht im Frame der Antwort auf den Tap (INP). Kein preventDefault, kein Fokus.
  * fxOk() wird je Tap geprüft, so greift ein Wechsel von reduzierter Bewegung oder Kontrast sofort.
  * @param {Document} root
  */
@@ -16,7 +16,7 @@ export function installRipple(root) {
     const el = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest?.(TARGETS) ?? null);
     if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
     const { clientX: x, clientY: y } = e;
-    requestAnimationFrame(() => wave(el, x, y));
+    requestAnimationFrame(() => setTimeout(wave, 0, el, x, y));
   }, { passive: true });
 }
 

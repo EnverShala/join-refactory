@@ -4,14 +4,16 @@
     inset-block-start: 0;
     inset-inline-start: 0;
     inline-size: var(--drag-w);
-    transform: translate(var(--drag-x), var(--drag-y)) scale(1.02);
+    translate: var(--drag-x) var(--drag-y);
+    rotate: 2deg;
+    scale: 1.02;
     pointer-events: none;
     z-index: 1000;
     background: var(--surface-solid);
     border: 2px solid var(--border-control);
     border-radius: 16px;
     box-shadow: var(--shadow-lift);
-    will-change: transform;
+    will-change: translate;
     margin: 0;
     list-style: none;
   }
@@ -45,9 +47,11 @@
     touch-action: none;
   }
 
-  section.column[data-drop-target] {
+  .board section.column[data-drop-target] {
     outline: 2px solid var(--border-control);
     outline-offset: -2px;
+
+    &, & .column-head { background-image: linear-gradient(var(--tint-accent), var(--tint-accent)); }
   }
 
   li[data-grabbed] {
@@ -68,8 +72,11 @@
 
   @media (prefers-reduced-motion: reduce) {
     .drag-ghost {
-      transform: translate(var(--drag-x), var(--drag-y));
+      translate: var(--drag-x) var(--drag-y);
+      rotate: none;
+      scale: none;
       transition: none;
+      animation: none;
     }
 
     ::view-transition-group(*),
@@ -80,6 +87,12 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .drag-ghost { animation: drag-lift var(--dur) var(--ease); }
+
+    @keyframes drag-lift {
+      from { rotate: 0deg; scale: 1; }
+    }
+
     ::view-transition-group(*) {
       animation-duration: var(--dur);
       animation-timing-function: var(--ease);
@@ -101,8 +114,10 @@
       border: 2px solid CanvasText;
     }
 
-    section.column[data-drop-target] {
-      outline: 2px solid CanvasText;
+    .board section.column[data-drop-target] {
+      outline: 2px solid Highlight;
+
+      &, & .column-head { background-image: none; }
     }
   }
 }

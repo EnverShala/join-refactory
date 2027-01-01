@@ -338,6 +338,8 @@ export default Object.freeze({
   'label.default.technical': 'Technical',
   'label.default.design': 'Design',
   'board.assigned': 'Assigned: {names}',
+  'board.assignedMore.one': '{n} more',
+  'board.assignedMore.other': '{n} more',
   'board.columnMenu': 'Column menu {column}',
   'board.moreLabels': 'More labels: {n}',
   'board.subtasks': 'Subtasks',

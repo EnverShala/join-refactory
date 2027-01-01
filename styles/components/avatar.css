@@ -42,7 +42,13 @@
     }
 
     .avatar + .avatar {
-      margin-inline-start: -2px;
+      margin-inline-start: -8px;
+    }
+
+    .chip {
+      min-block-size: 28px;
+      margin-inline-start: var(--space-xs);
+      border-radius: 14px;
     }
   }
 }

@@ -2,7 +2,7 @@
 // Quick 270101-rt8 Plan 02: DOM-freie Zwischenwerte des Number Tickers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tickText, easeOut } from '../../src/ui/ticker-logic.js';
+import { tickText, easeOut } from '../../src/pages/dashboard-fx.js';
 
 const fmt = new Intl.NumberFormat('de').format;
 

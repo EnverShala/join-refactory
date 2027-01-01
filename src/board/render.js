@@ -1,10 +1,10 @@
 // @ts-check
 // Reiner Renderer: Spalten und Karten per h(), nur textContent (T-04-12).
 import { h, icon } from '../ui/dom.js';
-import { t, plural } from '../app/i18n.js';
+import { t, plural, getLocale } from '../app/i18n.js';
 import { hueFor, initials } from '../app/contacts/avatar.js';
 import { dueBadge } from './due-badge.js';
-import { subtaskProgress, avatarOverflow, labelOverflow } from './card-logic.js';
+import { subtaskProgress, avatarOverflow, labelOverflow, assigneeNames } from './card-logic.js';
 import { wipState } from './wip-logic.js';
 
 const DOTS = ['todo', 'progress', 'feedback', 'done'];
@@ -29,20 +29,23 @@ export function renderCard(task, lookups, { now = new Date(), isDone = false } =
       lab.rest ? h('span', { class: 'chip', 'data-tone': 'neutral', 'aria-label': t('board.moreLabels', { n: lab.rest }) }, `+${lab.rest}`) : null)
     : null;
 
-  const progress = total
-    ? h('div', { class: 'card-progress' },
-      h('progress', { value: done, max: total, 'aria-label': t('board.subtasks') }),
-      h('span', { class: 'card-progress-text' }, icon('list-checks', { size: 16 }), t('task.progress', { x: done, y: total })))
+  // Ring nur Deko (aria-hidden), der Text wird einmal vorgelesen (270101-kiq).
+  const ring = total ? h('span', { class: 'card-ring', 'aria-hidden': 'true' }) : null;
+  ring?.style.setProperty('--p', String(Math.round(done / total * 100)));
+  const progress = ring
+    ? h('div', { class: 'card-progress' }, ring, h('span', { class: 'card-progress-text' }, t('task.progress', { x: done, y: total })))
     : null;
 
   const stack = people.length
     ? h('span', { class: 'avatar-stack' },
       av.visible.map((/** @type {any} */ c) => h('span', { class: 'avatar', 'data-hue': hueFor(c.id), 'aria-hidden': 'true' }, initials(c.name))),
       av.rest ? h('span', { class: 'chip', 'data-tone': 'neutral', 'aria-hidden': 'true' }, `+${av.rest}`) : null,
-      h('span', { class: 'visually-hidden' }, t('board.assigned', { names: people.map((/** @type {any} */ c) => c.name).join(', ') })))
+      h('span', { class: 'visually-hidden' }, t('board.assigned', {
+        names: assigneeNames(people.map((/** @type {any} */ c) => c.name), getLocale(), (n) => plural('board.assignedMore', n)),
+      })))
     : null;
 
-  return h('article', { class: 'card-task' },
+  return h('article', { class: 'card-task', 'data-priority': task.priority },
     h('span', { class: 'card-grip', 'aria-hidden': 'true' }, icon('grip-vertical', { size: 16 })),
     labels,
     h('h3', { class: 'card-title' }, h('a', { href: `/board?task=${task.id}`, draggable: 'false', 'aria-describedby': `${footId} drag-help` }, task.title)),

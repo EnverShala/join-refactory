@@ -26,3 +26,22 @@ export function avatarOverflow(ids, max = 3) { return overflow(ids, max); }
 
 /** @param {string[]} ids @param {number} [max] */
 export function labelOverflow(ids, max = 3) { return overflow(ids, max); }
+
+/** @type {Map<string, Intl.ListFormat>} Formatter je Locale (viele Karten, INP). */
+const LISTS = new Map();
+
+/**
+ * Zugänglicher Name des Avatar-Stapels: sichtbare Namen plus „N weitere“ (270101-kiq).
+ * @param {string[]} names
+ * @param {string} locale
+ * @param {(n: number) => string} more Text für den Rest, vom Aufrufer übersetzt
+ * @param {number} [max]
+ * @returns {string}
+ */
+export function assigneeNames(names, locale, more, max = 3) {
+  const valid = Array.isArray(names) ? names.filter((n) => typeof n === 'string' && n.trim()) : [];
+  const { visible, rest } = overflow(valid, max);
+  let list = LISTS.get(locale);
+  if (!list) LISTS.set(locale, (list = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })));
+  return list.format(rest ? [...visible, more(rest)] : visible);
+}

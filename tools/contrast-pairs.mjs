@@ -134,6 +134,16 @@ export const PAIRS = [
   // Label-Pillen (Phase 6): Text auf Pillenfläche, Rand (= Text) gegen Kartenfläche.
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: [`label-${c}`], min: 4.5, margin: 0.05 })),
   ...LABEL_COLORS.map((c) => ({ fg: `label-${c}-fg`, on: ['glass-in-col', 'glass-in-col-glow'], min: 3 })),
+  // Karten (Quick 270101-kiq): Prioritätskante und Fortschrittsring (Füllung gegen Spur) auf jeder Kartenfläche.
+  ...['urgent', 'medium', 'low'].map((p) => ({ fg: p, on: ['solid', 'card-remote', 'card-remote-glow'], min: 3 })),
+  { fg: 'accent', on: ['solid', 'card-remote', 'card-remote-glow'], min: 3, overlay: 'hover' },
+  // Zielspalte beim Ziehen: deckende Spaltenfläche plus Overlay tint-accent (auch der klebende Kopf).
+  { fg: 'text', on: ['solid'], min: 4.5, margin: 0.05, overlay: 'tint-accent' },
+  { fg: 'muted', on: ['solid'], min: 4.5, margin: 0.05, overlay: 'tint-accent' },
+  { fg: 'muted', on: ['solid'], min: 4.5, overlay: ['tint-accent', 'hover'] },
+  { fg: 'urgent', on: ['solid'], min: 4.5, overlay: 'tint-accent' },
+  { fg: 'border-control', on: ['solid'], min: 3, overlay: 'tint-accent' },
+  ...['dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'].map((d) => ({ fg: d, on: ['solid'], min: 3, overlay: 'tint-accent' })),
 ];
 
 // Nur Deko, WCAG 1.4.11 nicht gefordert.

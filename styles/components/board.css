@@ -155,6 +155,20 @@
     background: var(--surface-solid);
     color: var(--text);
 
+    &[data-priority]::before {
+      content: "";
+      position: absolute;
+      inset-block: var(--space-sm);
+      inset-inline-start: 0;
+      inline-size: 4px;
+      border-radius: 4px;
+      background: var(--prio-edge, var(--medium));
+      pointer-events: none;
+    }
+
+    &[data-priority="urgent"] { --prio-edge: var(--urgent); }
+    &[data-priority="low"] { --prio-edge: var(--low); }
+
     &:has(:focus-visible) {
       outline: 3px solid var(--focus);
       outline-offset: 3px;
@@ -166,9 +180,8 @@
       }
     }
 
+    /* Transition kommt aus sync.css. */
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
-
       &:hover {
         transform: translateY(-2px);
       }
@@ -176,6 +189,8 @@
 
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
+
+      &::before { display: none; }
     }
 
     & .card-title {
@@ -217,14 +232,27 @@
     & .card-labels { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 
     & .card-progress {
-      display: grid;
+      display: flex;
+      align-items: center;
       gap: var(--space-xs);
       font-size: var(--fs-label);
       font-weight: var(--fw-bold);
     }
 
-    & .card-progress-text { display: inline-flex; align-items: center; gap: var(--space-xs); }
-    & .card-progress-text .icon { display: none; }
+    & .card-ring {
+      inline-size: 18px;
+      block-size: 18px;
+      flex: none;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--hover) 0);
+      mask: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 4px));
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background: conic-gradient(CanvasText calc(var(--p) * 1%), Canvas 0);
+        border: 1px solid CanvasText;
+      }
+    }
 
     & .card-foot {
       display: flex;
@@ -233,7 +261,7 @@
       gap: var(--space-sm);
 
       & .avatar-stack { margin-inline-start: auto; --avatar-ring: var(--surface-solid); }
-      & .avatar { inline-size: 28px; block-size: 28px; font-size: 12px; letter-spacing: -0.02em; }
+      & .avatar { font-size: 12px; letter-spacing: -0.02em; }
     }
   }
 

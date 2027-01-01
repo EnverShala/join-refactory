@@ -3,7 +3,7 @@
 // nur auf oberster Ebene gesetzt werden darf. Die Pläne 02/03 ergänzen Karten- und Übersichtsprüfungen;
 // die Helfer unten sind dafür wiederverwendbar gehalten.
 import { test, expect, devices } from '@playwright/test';
-import { asGuestSession, gotoClean, waitReady } from './helpers.js';
+import { asGuestSession, gotoClean, guestBoard, waitReady } from './helpers.js';
 
 test.use({ ...devices['iPhone 15'], channel: '' });
 
@@ -67,4 +67,23 @@ test('Safe-Areas: Header unter der Notch, Bottom-Nav über dem Home-Indikator, F
     return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
   });
   expect(hit).toBe(true);
+});
+
+test('Board-Karten: Prioritätskante, überlappende Avatare und Ring (Plan 02)', async ({ page }) => {
+  // Demo-Daten entstehen erst beim Gast-Login (die reine Gast-Sitzung zeigt ein leeres Board).
+  await guestBoard(page);
+  const card = page.locator('.card-task', { hasText: 'Teamziele' });
+  const edge = await card.evaluate((el) => {
+    const s = getComputedStyle(el, '::before');
+    return { display: s.display, w: parseFloat(s.width), h: parseFloat(s.height) };
+  });
+  expect(edge.display).not.toBe('none');
+  expect(edge.w).toBeGreaterThanOrEqual(3);
+  expect(edge.h).toBeGreaterThan(0);
+  const [a, b] = await card.locator('.avatar-stack .avatar').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+  expect(a.right - b.left).toBeGreaterThanOrEqual(6);
+  const ring = page.locator('.card-task', { hasText: 'Startseite neu gestalten' }).locator('.card-ring');
+  await expect(ring).toBeVisible();
+  await expect(ring).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.card-task progress')).toHaveCount(0);
 });

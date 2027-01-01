@@ -65,7 +65,7 @@
     position: sticky;
     /* Sticky bezieht sich auf die Content-Box des Dialogs: Padding ausgleichen, damit die Leiste bündig am Rand sitzt. */
     inset-block-end: calc(-1 * var(--space-lg));
-    padding-block: var(--space-md) max(var(--space-lg), env(safe-area-inset-bottom));
+    padding-block: var(--space-md) max(var(--space-lg), var(--safe-bottom));
     padding-inline: var(--space-lg);
     margin-inline: calc(-1 * var(--space-lg));
     margin-block-end: calc(-1 * var(--space-lg));
@@ -83,7 +83,7 @@
     .dialog .dialog-footer {
       flex-wrap: wrap;
       gap: var(--space-sm);
-      padding-block: var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom));
+      padding-block: var(--space-sm) max(var(--space-sm), var(--safe-bottom));
       padding-inline: var(--space-md);
     }
 

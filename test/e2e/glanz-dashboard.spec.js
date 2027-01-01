@@ -148,8 +148,9 @@ test('Spotlight folgt der Maus auf der Kachel, einmal pro Frame, nicht bei Touch
     mo.disconnect();
     return n;
   }, pointerType);
-  expect(await writes('mouse')).toBeLessThanOrEqual(2);
-  expect(await writes('mouse')).toBeGreaterThanOrEqual(1);
+  const n = await writes('mouse');
+  expect(n).toBeLessThanOrEqual(2);
+  expect(n).toBeGreaterThanOrEqual(1);
   expect(await writes('touch')).toBe(0);
 });
 

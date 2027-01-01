@@ -4,7 +4,7 @@ import { openPageRepository, primeSync } from '../app/page-repo.js';
 import { computeStats, greetingKey, nextUp } from '../app/dashboard-stats.js';
 import { t, plural, pluralKey, getLocale, fmtDate, fmtNumber } from '../app/i18n.js';
 import { dueBadge } from '../board/due-badge.js';
-import { h, icon } from '../ui/dom.js';
+import { h, icon, fxOk } from '../ui/dom.js';
 import { readLastExport, readSnooze, snoozeReminder, shouldRemind } from '../app/backup-prefs.js';
 
 /** @param {string} id */
@@ -102,13 +102,15 @@ function buildTiles(tasks, columns) {
 bootPage({
   guard: 'protected',
   async onReady({ account }) {
+    const stats = /** @type {HTMLElement} */ (document.querySelector('.stats'));
+    let fx = null;
+    if (fxOk()) import('./dashboard-fx.js').then((m) => { fx = m; m.hover(stats); }, () => {});
     const repo = await openPageRepository(account);
     const sync = await primeSync(repo, 'dashboard');
     const name = account.isGuest ? t('shell.guest') : account.name;
     const named = !!name?.trim();
     const heading = /** @type {HTMLElement} */ (document.getElementById('greeting'));
     const subtitle = /** @type {HTMLElement} */ (document.querySelector('.dashboard-subtitle'));
-    const stats = /** @type {HTMLElement} */ (document.querySelector('.stats'));
     const reminder = /** @type {HTMLElement} */ (document.querySelector('[data-export-reminder]'));
     /** @type {{ show: boolean, days: number | null }} */
     let remind = { show: false, days: null };
@@ -125,6 +127,7 @@ bootPage({
     });
     document.addEventListener('localechange', paintReminder);
 
+    let first = true;
     async function render() {
       const [tasks, columns] = await Promise.all([repo.tasks.list(), repo.columns.list()]);
       const focusHref = document.activeElement?.closest?.('a.stat-tile, a.next-up-item')?.getAttribute('href');
@@ -142,6 +145,8 @@ bootPage({
           h('a', { class: 'btn', 'data-variant': 'primary', href: '/board?new=1' }, t('action.createTask')))]
         : tiles));
       stats.setAttribute('aria-busy', 'false');
+      // Nur erster Aufbau, nur wenn geladen: sonst blenden gemalte Kacheln erneut ein.
+      if (first) { first = false; fx?.firstPaint(stats); }
       if (focusHref) /** @type {HTMLElement | null} */ (stats.querySelector(`:is(a.stat-tile, a.next-up-item)[href="${CSS.escape(focusHref)}"]`))?.focus();
     }
 

@@ -146,7 +146,11 @@ export const PAIRS = [
   { fg: 'accent', on: ['card-remote', 'card-remote-glow', 'solid', 'col', 'col-glow'], min: 3 },
   { fg: 'muted', on: GLASS, min: 4.5, overlay: 'tint-accent' },
   // Übersicht (Quick 270101-qwk): Text, Links und Fokus direkt auf dem Seitengrund unter der Aurora.
-  ...['text', 'muted', 'accent'].map((fg) => ({ fg, on: AURORA, min: 4.5, margin: 0.05 })),
+  // Quick 270101-rt8 Plan 00: accent entfällt. Beleg: Die Fußzeilen-Links sind --muted (shell.css .legal-foot a,
+  // Hover/aktuell --text), der Link der Export-Erinnerung --text (stats.css), Sync-Zeile und Sync-Banner nutzen
+  // --muted/--text und currentColor-Icons (sync.css, sync-status.js); Kachel-Links stehen auf Glas (glass-aurora*).
+  // Der Fokusring (--focus, gleicher Farbwert wie --accent) bleibt unten mit 3:1 geprüft.
+  ...['text', 'muted'].map((fg) => ({ fg, on: AURORA, min: 4.5, margin: 0.05 })),
   { fg: 'focus', on: AURORA, min: 3 },
   // Übersicht (Quick 270101-qwk): Export-Erinnerung über der Aurora: Text, Link, Icon und Ghost-Knopf (Hover eine
   // --hover-Ebene) in --text, Fokusring der Links und Knöpfe auf tint-neutral.

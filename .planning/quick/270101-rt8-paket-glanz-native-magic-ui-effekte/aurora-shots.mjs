@@ -31,7 +31,8 @@ try {
       await page.locator('html[data-ready]').waitFor({ state: 'attached' });
       await page.getByRole('button', { name: 'Als Gast fortfahren' }).click();
       await page.waitForURL(/\/dashboard$/);
-      await page.locator('.stats:not([aria-busy="true"])').waitFor();
+      await page.goto('/dashboard');
+      await page.locator('html[data-ready] .stats:not([aria-busy="true"])').waitFor();
       await page.evaluate(async () => {
         document.getAnimations().forEach((a) => a.finish());
         await document.fonts.ready;

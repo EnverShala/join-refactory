@@ -300,4 +300,16 @@
     .bottom-nav { view-transition-name: shell-nav; }
     .sidebar { view-transition-name: shell-side; }
   }
+
+  :root[data-vt="theme"] {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    & :is(.app-header, .bottom-nav, .sidebar) {
+      view-transition-name: none;
+    }
+  }
 }

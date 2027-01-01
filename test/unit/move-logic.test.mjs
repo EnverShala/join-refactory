@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeTarget, stepPosition, neighborIds, clampIndex, isSamePosition,
-  resolveUndoIndex, shortTitle, autoScrollDelta,
+  resolveUndoIndex, shortTitle, autoScrollDelta, allTasksDone,
 } from '../../src/board/move-logic.js';
 
 const cols = [
@@ -107,4 +107,25 @@ test('autoScrollDelta', () => {
   assert.equal(autoScrollDelta({ ...p, pos: 90 }), 8);
   assert.equal(autoScrollDelta({ ...p, pos: -30 }), -16);
   assert.equal(autoScrollDelta({ ...p, pos: 140 }), 16);
+});
+// Quick 270101-rt8 Plan 03: Konfetti nur, wenn keine aktive Aufgabe mehr außerhalb von Erledigt liegt.
+const doneCols = [{ id: 'todo' }, { id: 'done', isDone: true }, { id: 'shipped', isDone: true }];
+
+test('allTasksDone: leere Liste und nur archivierte ergeben false', () => {
+  assert.equal(allTasksDone([], doneCols), false);
+  assert.equal(allTasksDone([{ columnId: 'todo', archived: true }], doneCols), false);
+});
+
+test('allTasksDone: alle aktiven in Erledigt ergeben true, eine offene false', () => {
+  assert.equal(allTasksDone([{ columnId: 'done' }], doneCols), true);
+  assert.equal(allTasksDone([{ columnId: 'done' }, { columnId: 'todo' }], doneCols), false);
+});
+
+test('allTasksDone: archivierte außerhalb von Erledigt zählen nicht', () => {
+  assert.equal(allTasksDone([{ columnId: 'todo', archived: true }, { columnId: 'done' }], doneCols), true);
+});
+
+test('allTasksDone: unbekannte Spalte zählt als offen, mehrere isDone-Spalten gelten', () => {
+  assert.equal(allTasksDone([{ columnId: 'done' }, { columnId: 'weg' }], doneCols), false);
+  assert.equal(allTasksDone([{ columnId: 'done' }, { columnId: 'shipped' }], doneCols), true);
 });

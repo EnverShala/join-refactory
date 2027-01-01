@@ -108,3 +108,14 @@ export function autoScrollDelta({ pos, start, end, zone, max = 16 }) {
   if (pos > end - zone) return Math.min(max, (max * (pos - (end - zone))) / zone);
   return 0;
 }
+
+/**
+ * Erfolgsmoment: mindestens eine aktive (nicht archivierte) Aufgabe und alle aktiven liegen in isDone-Spalten.
+ * Eine unbekannte Spalten-ID zählt als offen.
+ * @param {{ columnId: string, archived?: boolean }[]} tasks @param {{ id: string, isDone?: boolean }[]} columns
+ */
+export function allTasksDone(tasks, columns) {
+  const done = new Set(columns.filter((c) => c.isDone).map((c) => c.id));
+  const active = tasks.filter((tk) => !tk.archived);
+  return active.length > 0 && active.every((tk) => done.has(tk.columnId));
+}

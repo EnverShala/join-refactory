@@ -121,3 +121,32 @@ test('computeStats: Fortschritt, auch ohne Aufgaben ohne NaN', () => {
   const s = computeStats([T('a', 'c1'), T('b', 'c1'), T('c', 'c2'), T('d', 'c2', { archived: true })], cols, now);
   assert.deepEqual(s.progress, { done: 1, total: 3, percent: 33 });
 });
+
+test('greetingKey ohne Namen: Plain-Varianten mit denselben Grenzen', () => {
+  assert.equal(greetingKey(at(4, 59), false), 'greeting.eveningPlain');
+  assert.equal(greetingKey(at(5, 0), false), 'greeting.morningPlain');
+  assert.equal(greetingKey(at(11, 59), false), 'greeting.morningPlain');
+  assert.equal(greetingKey(at(12, 0), false), 'greeting.dayPlain');
+  assert.equal(greetingKey(at(17, 59), false), 'greeting.dayPlain');
+  assert.equal(greetingKey(at(18, 0), false), 'greeting.eveningPlain');
+  assert.equal(greetingKey(at(9, 0), true), 'greeting.morning');
+});
+
+test('dueToday: nur offene, aktive, heute fällige Aufgaben', () => {
+  const s = computeStats([
+    T('a', 'c1', { dueDate: '2026-12-23' }),
+    T('b', 'c1', { dueDate: '2026-12-23', priority: 'urgent' }),
+    T('arch', 'c1', { dueDate: '2026-12-23', archived: true }),
+    T('done', 'c2', { dueDate: '2026-12-23' }),
+    T('gestern', 'c1', { dueDate: '2026-12-22' }),
+    T('morgen', 'c1', { dueDate: '2026-12-24' }),
+    T('ohne', 'c1'),
+  ], cols, now);
+  assert.equal(s.dueToday, 2);
+});
+
+test('dueToday: Tagesgrenzen und ohne Aufgaben 0', () => {
+  assert.equal(computeStats([T('a', 'c1', { dueDate: '2026-12-23' })], cols, at(23, 59)).dueToday, 1);
+  assert.equal(computeStats([T('a', 'c1', { dueDate: '2026-12-22' })], cols, at(0, 0)).dueToday, 0);
+  assert.equal(computeStats([], cols, now).dueToday, 0);
+});

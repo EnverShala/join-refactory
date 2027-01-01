@@ -32,6 +32,15 @@ each('theme-init.js ist erstes Script, blockierend, vor dem Stylesheet', (f, s) 
   assert.ok(s.indexOf(first) < s.indexOf('<link rel="stylesheet"'), f);
 });
 
+// Chromium prüft das Opt-in der Cross-document View Transition beim Einfügen von <body>: guard.js steht hinter
+// index.css, damit der Parser auf die @import-Kette wartet (sonst Abbruch „opt-in disabled“). index.html leitet immer um.
+each('guard.js blockiert hinter index.css (View-Transition-Opt-in vor <body>)', (f, s) => {
+  if (f === 'index.html' || !s.includes('/src/boot/guard.js')) return;
+  const css = s.indexOf('<link rel="stylesheet" href="/styles/index.css">');
+  const guard = s.search(/<script src="\/src\/boot\/guard\.js"><\/script>/);
+  assert.ok(css >= 0 && guard > css && guard < s.indexOf('<body>'), f);
+});
+
 each('Dokumentstruktur', (f, s) => {
   const fixed = /<html [^>]*data-lang-fixed/.test(s);
   assert.match(s, new RegExp(`<html lang="${f.endsWith('.en.html') ? 'en' : 'de'}"`), f);

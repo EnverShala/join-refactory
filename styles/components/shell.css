@@ -41,9 +41,6 @@
     }
   }
 
-  /* Verlauf in Seitenfarbe hinter dem schwebenden Header: In der Lücke darüber läuft kein Inhalt
-     sichtbar durch. Er endet bei scroll-padding-block-start (head + 2 * gap), fokussierte Elemente
-     liegen also frei darunter (2.4.11). Ab 861 px nur über der Hauptspalte. */
   .app::before {
     content: "";
     position: fixed;

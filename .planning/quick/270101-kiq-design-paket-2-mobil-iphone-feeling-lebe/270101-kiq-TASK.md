@@ -1,0 +1,20 @@
+# Quick Task 270101-kiq: Design-Paket 2 (Nutzerauftrag, wörtlich)
+
+Modus: --validate (Plan-Check max. 2 Runden, Verifikation nach Ausführung).
+
+Design-Paket 2 (Mobil/iPhone-Feeling + lebendigere Karten). Umsetzen, jeweils zuerst prüfen, was schon existiert, und nur ergänzen:
+(1) Zum Home-Bildschirm/PWA-light: web app manifest (name Join, short_name, display standalone, theme/background color passend zu Light/Dark, start_url relativ, scope), apple-touch-icon 180 px plus 192/512 PNG-Icons (aus dem vorhandenen Logo-SVG erzeugen, z. B. per Playwright-Screenshot; maskable-Variante mit Safe-Zone), meta theme-color mit media prefers-color-scheme für light/dark, apple-mobile-web-app-capable/-status-bar-style, Safe-Area-Insets (env(safe-area-inset-*)) in Standalone prüfen (Header oben, Bottom-Nav unten). KEIN Service Worker. Manifest und Icons müssen im Deploy (scripts/deploy-ftp.sh / Deploy-Dateiliste) mit ausgeliefert werden und MIME .webmanifest im Dev-Server stimmen.
+(2) Milchglas für untere Navigation und Header: backdrop-filter blur + halbtransparente Fläche, mit @supports-Fallback deckend; @media (prefers-reduced-transparency: reduce) und forced-colors deckend. Kontraste der Texte/Icons auf der Fläche müssen AA bleiben (Kontrast-Check berechnet gegen die ungünstigste Hintergrundfarbe; Deckkraft so wählen, dass es sicher bleibt). Mit der vorhandenen Header-Verlaufsmaske aus 261231-l5w sauber zusammenführen, nicht doppeln.
+(3) Weiche Seitenwechsel: cross-document @view-transition { navigation: auto } als reines Enhancement, kurze Überblendung; Header/Bottom-Nav per view-transition-name stabil halten; bei prefers-reduced-motion aus. Darf nie Funktion/Fokus/Titelansage beeinträchtigen.
+(4) Priorität als farbige Kante links an Board-Karten (dringend/mittel/niedrig, Farben aus den vorhandenen Prioritäts-Tokens), Kontrast der Kante ≥3:1 zum Kartenhintergrund (Nicht-Text-Kontrast 1.4.11), Priorität bleibt zusätzlich per Symbol/Text erkennbar (nicht nur Farbe); in forced-colors sinnvoll. Auch im kompakten Kartenmodus.
+(5) Avatar-Stapel auf Karten: zugewiesene Kontakte als überlappende Kreise mit Initialen und Kontaktfarbe, max. 3 sichtbar + "+N"; zugänglicher Name (z. B. "Zugewiesen: A, B und 2 weitere" per Intl.ListFormat, DE/EN). Vorhandene Avatar-Darstellung wiederverwenden.
+(6) Fortschrittsring für Unteraufgaben auf Karten (kleines SVG/conic-gradient, z. B. 2/5), Text für Screenreader beibehalten, Ring aria-hidden.
+(7) Karte anheben beim Ziehen: Schatten + leichte Neigung (z. B. rotate 2deg, scale 1.02) beim Pointer-Drag, Zielspalte sanft hervorheben; reduced motion ohne Neigung/Transition; Tastatur-Verschieben unverändert.
+(9) Begrüßung nach Tageszeit auf der Übersicht (Guten Morgen/Tag/Abend + Name, falls ein Benutzername vorhanden ist, sonst ohne Namen) plus Satz mit heute fälligen Aufgaben (Intl.PluralRules, DE/EN identische Keys). Falls schon eine Begrüßung existiert, nur ergänzen.
+(10) Lade-Platzhalter (Skeletons) für Board und Übersicht während des ersten Ladens, nur falls tatsächlich eine sichtbare leere Phase existiert; aria-busy am Container, sanftes Pulsieren nur ohne reduced motion, keine Layout-Verschiebung (CLS).
+Auslassen: Akzentfarbe wählbar.
+
+Regeln: CLAUDE.md beachten (Vanilla, keine Abhängigkeiten, WCAG 2.2 AA, DSGVO, i18n DE/EN identische Keys). JS/CSS-Budgets sind fast ausgeschöpft: zuerst Code verschlanken/Duplikate entfernen; nur wenn unvermeidbar Budgets minimal und begründet anheben (Begründung im Budget-Config-Kommentar und in MORNING-CHECKS). Autonom: nicht fragen, empfohlene Option wählen, Entscheidungen als E-Einträge in .planning/MORNING-CHECKS.md sammeln. core.autocrlf=true: niemals ganze Dateien nach LF konvertieren. Tests ergänzen (E2E inkl. iPhone-15-Device-Spec wo sinnvoll, axe in Light/Dark). Abnahme: npm run test:fast grün, komplette statische E2E grün ohne flaky, server E2E grün; Zahlen in SUMMARY. Commits enden mit genau diesen Zeilen (keine anderen Co-Authored-By-Zeilen, niemals ein anderer Modellname wie Sonnet):
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011EgotuxpT7mujZLkrWQ35t
+Nicht pushen.

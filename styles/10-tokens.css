@@ -19,6 +19,8 @@
     --head-fade: light-dark(oklch(0.962 0.009 248 / 0.8), oklch(0.182 0.031 261 / 0.8));
     --blob-a: light-dark(oklch(0.698 0.133 232 / 0.12), oklch(0.698 0.133 232 / 0.14));
     --blob-b: light-dark(oklch(0.640 0.190 273 / 0.09), oklch(0.640 0.190 273 / 0.12));
+    --aurora-a: light-dark(oklch(0.698 0.133 232 / 0.12), oklch(0.698 0.133 232 / 0.12));
+    --aurora-b: light-dark(oklch(0.640 0.190 273 / 0.10), oklch(0.640 0.190 273 / 0.14));
     --backdrop: oklch(0.182 0.031 261 / 0.6);
     --hover: light-dark(oklch(0.220 0.042 256 / 0.06), oklch(1 0 0 / 0.07));
     --text: light-dark(oklch(0.220 0.042 256), oklch(0.954 0.017 251));
@@ -128,6 +130,7 @@
     --dur-slow: 250ms;
     --dur-pulse: 600ms;
     --dur-skeleton: 1200ms;
+    --dur-aurora: 4s;
     --ease: cubic-bezier(0.2, 0, 0, 1);
     --toast-stack-h: 0px;
   }

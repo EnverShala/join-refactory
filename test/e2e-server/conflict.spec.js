@@ -694,7 +694,7 @@ test('CR-01 (Iteration 2): spätes Unteraufgaben-Ergebnis schreibt nicht in den 
 
   expect((await held.release()).status()).toBe(200);
   // Positives Signal: Das Board zeigt die abgehakte Unteraufgabe von A.
-  await expect(b.page.locator(`[data-task-id="${taskA.id}"] progress`)).toHaveAttribute('value', '1');
+  await expect(b.page.locator(`[data-task-id="${taskA.id}"] .card-progress-text`)).toHaveText('1/1 Unteraufgaben');
   await expect(taskDialog()).toHaveAttribute('data-mode', 'edit');
   await expect(taskDialog().locator('#title')).toHaveValue(`B Eingabe Sub ${RUN}`);
   await expect(taskDialog().locator('#title')).toBeFocused();

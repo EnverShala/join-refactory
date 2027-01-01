@@ -180,6 +180,55 @@ test.describe('Safe-Areas (simuliert)', () => {
     expect(first.left).toBeGreaterThanOrEqual(47 - 0.5);
     expect(first.right).toBeLessThanOrEqual(844 - 47 + 0.5);
   });
+
+  // Verifikationslücke 270101-kiq: Anmeldeseiten haben viewport-fit=cover, also gilt die Safe-Area auch dort.
+  for (const path of ['/login', '/signup']) {
+    test(`Querformat 852x393 ${path}: Logo, Darstellung, Formular und Fußlinks in der Safe-Area`, async ({ page }) => {
+      const W = 852;
+      const H = 393;
+      const SEL = ['.auth-head .brand', '.auth-head [popovertarget="appearance-menu"]', '.auth-card:not([hidden]) form', '.auth-foot a'];
+      await page.setViewportSize({ width: W, height: H });
+      await gotoClean(page, path);
+      await waitReady(page);
+      const boxes = () => page.evaluate((sels) => sels.flatMap((s) => [...document.querySelectorAll(s)]
+        .map((el) => ({ s, ...el.getBoundingClientRect().toJSON() }))), SEL);
+      const toBottom = () => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const { md, lg } = await page.evaluate(() => {
+        const c = getComputedStyle(document.documentElement);
+        return { md: parseFloat(c.getPropertyValue('--space-md')), lg: parseFloat(c.getPropertyValue('--space-lg')) };
+      });
+
+      // Ohne Inset: Abstände wie vor dem Fix (Kopf 16 px zum Rand, Fußzeile 24 px zum unteren Rand).
+      await toBottom();
+      const base = await boxes();
+      const brand0 = base.find((b) => b.s === SEL[0]);
+      const btn0 = base.find((b) => b.s === SEL[1]);
+      expect(brand0.left).toBeCloseTo(md, 0);
+      expect(btn0.right).toBeCloseTo(W - md, 0);
+      const foot0 = Math.max(...base.filter((b) => b.s === SEL[3]).map((b) => b.bottom));
+      expect(foot0).toBeCloseTo(H - lg, 0);
+
+      await setSafe(page, { left: 47, right: 47, bottom: 21 });
+      await toBottom();
+      const got = await boxes();
+      expect(got.map((b) => b.s)).toEqual(base.map((b) => b.s));
+      for (const b of got) {
+        expect(b.left, `${b.s} links`).toBeGreaterThanOrEqual(47 - 0.5);
+        expect(b.right, `${b.s} rechts`).toBeLessThanOrEqual(W - 47 + 0.5);
+      }
+      for (const b of got.filter((x) => x.s === SEL[3])) expect(b.bottom, 'Fußlink unten').toBeLessThanOrEqual(H - 21 + 0.5);
+
+      // Hochformat mit Notch und Home-Indikator.
+      await page.setViewportSize(MOBILE);
+      await setSafe(page, { top: 47, bottom: 34 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect((await rect(page, SEL[0])).top, 'Logo unter der Notch').toBeGreaterThanOrEqual(47 - 0.5);
+      await toBottom();
+      for (const b of (await boxes()).filter((x) => x.s === SEL[3])) {
+        expect(b.bottom, 'Fußlink über dem Home-Indikator').toBeLessThanOrEqual(MOBILE.height - 34 + 0.5);
+      }
+    });
+  }
 });
 
 test.describe('Milchglas mobil', () => {

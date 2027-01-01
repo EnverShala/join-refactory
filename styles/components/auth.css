@@ -1,4 +1,9 @@
 @layer components {
+  /* Safe-Area ohne App-Shell (index, login, signup) */
+  body:not(:has(.app)) {
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  }
+
   body:has(.auth-head) {
     background: radial-gradient(ellipse at 50% 30%, var(--bg-glow), var(--bg) 70%);
     min-block-size: 100dvh;

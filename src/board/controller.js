@@ -4,7 +4,7 @@ import { h, icon } from '../ui/dom.js';
 import { t } from '../app/i18n.js';
 import { setDensity, readDensity } from '../app/prefs.js';
 import { announce, announceQueued } from '../ui/announcer.js';
-import { positionMenu } from '../ui/menu.js';
+import { positionBeforeOpen } from '../ui/menu.js';
 import { createDeleteQueue } from '../task/delete-queue.js';
 import { reportStorageError } from '../app/storage-notice.js';
 import { notify } from '../ui/notify.js';
@@ -459,11 +459,13 @@ export async function initBoard({ repo, root }) {
       root.dispatchEvent(new CustomEvent('board:open-task', { detail: { id, trigger: link } }));
     }
   });
+  board.addEventListener('beforetoggle', (e) => {
+    const menu = /** @type {HTMLElement} */ (e.target);
+    if (menu.matches?.('.menu[popover]')) positionBeforeOpen(e, board.querySelector(`[popovertarget="${menu.id}"]`));
+  }, true);
   board.addEventListener('toggle', (e) => {
     const menu = /** @type {HTMLElement} */ (e.target);
     if (!menu.matches?.('.menu[popover]') || /** @type {ToggleEvent} */ (e).newState !== 'open') return;
-    const trigger = board.querySelector(`[popovertarget="${menu.id}"]`);
-    if (trigger) positionMenu(menu, trigger);
     /** @type {HTMLElement | null} */ (menu.querySelector('.menu-item'))?.focus();
   }, true);
 

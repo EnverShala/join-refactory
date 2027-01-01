@@ -17,7 +17,6 @@
     }
   }
 
-  /* Spaltenlayout: die Aktionsleiste sitzt immer am unteren Dialogrand, auch bei kurzem Inhalt. */
   .task-form,
   .task-detail {
     display: flex;
@@ -152,7 +151,6 @@
     .pre { white-space: pre-wrap; }
   }
 
-  /* Deckende Leiste, Ränder und kompakte Form kommen von .dialog-footer (dialog.css). */
   .task-footer {
     margin-block-start: auto;
   }

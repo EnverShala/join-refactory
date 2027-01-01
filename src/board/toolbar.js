@@ -2,7 +2,7 @@
 // Board-Toolbar: Suche, Filter-Chips, URL-Zustand, Trefferansage (FLT-01..03, D-04).
 import { h, icon } from '../ui/dom.js';
 import { t, plural } from '../app/i18n.js';
-import { positionMenu } from '../ui/menu.js';
+import { positionBeforeOpen } from '../ui/menu.js';
 import { announceDebounced } from '../ui/announcer.js';
 import { emptyFilter, isFilterActive, parseQuery, serializeQuery } from './filter.js';
 import { PRIORITIES } from '../data/schema.js';
@@ -128,11 +128,13 @@ export function initToolbar({ repo, controller, root = document }) {
     apply();
   });
 
+  bar.addEventListener('beforetoggle', (e) => {
+    const menu = /** @type {HTMLElement} */ (e.target);
+    if (menu.matches?.('.filter-popover')) positionBeforeOpen(e, bar.querySelector(`[popovertarget="${menu.id}"]`));
+  }, true);
   bar.addEventListener('toggle', (e) => {
     const menu = /** @type {HTMLElement} */ (e.target);
     if (!menu.matches?.('.filter-popover') || /** @type {ToggleEvent} */ (e).newState !== 'open') return;
-    const trigger = bar.querySelector(`[popovertarget="${menu.id}"]`);
-    if (trigger) positionMenu(menu, trigger);
     /** @type {HTMLElement | null} */ (menu.querySelector('input:checked') ?? menu.querySelector('input'))?.focus();
   }, true);
 

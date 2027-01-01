@@ -16,8 +16,16 @@
       overlay var(--dur) allow-discrete,
       display var(--dur) allow-discrete;
 
+    /* overlay nicht beim Öffnen: Chromium hielt es sonst none */
     &:popover-open {
       opacity: 1;
+      transition-property: opacity;
+    }
+
+    /* Messung in menu.js positionMenu, auch geschlossen wie im Top Layer */
+    &:where(.menu-measure) {
+      display: block;
+      inline-size: max-content;
     }
 
     @starting-style {

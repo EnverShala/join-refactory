@@ -22,6 +22,10 @@ const STATIC_BUDGET = { js: 2 * KB, css: 20 * KB };
 // 29701/29740 B gzip (CRLF), verschlankt: zwölf reine Kommentarzeilen in button.css, auth.css und shell.css; keine Anhebung.
 // 2027-01-01, Quick 270101-rt8 Plan 02 (Ticker, Spotlight, Blur Fade lazy): tabular-nums und der Lichtkegel der Kachel in
 // stats.css; CSS-Messwert vorher/nachher 29740/29832 B gzip (CRLF), Fehlbetrag 8 B plus 120 B Puffer. settings passt (30835 von 30848 B).
+// 2027-01-01, Debug CI-Run 53205544515 (Menü-Position vor dem Öffnen, overlay nur beim Schließen): CSS-Messwert vorher/nachher
+// 29826/29753 B gzip (CRLF), verschlankt: drei reine Verweis-Kommentare in task-dialog.css und shell.css; keine Anhebung.
+// JS (menu.js beforetoggle, ein gemeinsames import() der Theme-Welle in prefs.js, Kommentare gekürzt): settings 61289/61438 B
+// (Reserve 2 B), contacts 78852/79001, dashboard 67645/67794; keine Anhebung.
 const APP_CSS = 29 * KB + 256;
 const APP_BUDGET_BY_PAGE = {
   // 2026-12-31, Quick 261231-l5w (Design-Paket Mobil, Board): Sprungleiste (column-jump.js), Fälligkeits-Badge auf Karten, Erfolgsmoment und kompakte Ansicht.

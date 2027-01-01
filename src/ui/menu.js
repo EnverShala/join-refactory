@@ -21,7 +21,9 @@ export function computeMenuPosition({ trigger, menu, viewport, gap = 4, margin =
 /** @param {HTMLElement} menu @param {Element} trigger */
 export function positionMenu(menu, trigger) {
   const t = trigger.getBoundingClientRect();
+  menu.classList.add('menu-measure');
   const m = menu.getBoundingClientRect();
+  menu.classList.remove('menu-measure');
   const { top, left } = computeMenuPosition({
     trigger: t,
     menu: { width: m.width, height: m.height },
@@ -29,6 +31,11 @@ export function positionMenu(menu, trigger) {
   });
   menu.style.setProperty('--menu-top', `${top}px`);
   menu.style.setProperty('--menu-left', `${left}px`);
+}
+
+/** toggle käme zu spät. @param {Event} e @param {Element | null} trigger */
+export function positionBeforeOpen(e, trigger) {
+  if (/** @type {ToggleEvent} */ (e).newState === 'open' && trigger) positionMenu(/** @type {HTMLElement} */ (e.target), trigger);
 }
 
 /** @param {HTMLElement} menu @param {Document | HTMLElement} root */
@@ -41,10 +48,9 @@ function findTrigger(menu, root) {
 export function initMenus(root = document) {
   const menus = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.menu[popover]')]);
   for (const menu of menus) {
+    menu.addEventListener('beforetoggle', (event) => positionBeforeOpen(event, findTrigger(menu, root)));
     menu.addEventListener('toggle', (event) => {
       if (/** @type {ToggleEvent} */ (event).newState !== 'open') return;
-      const trigger = findTrigger(menu, root);
-      if (trigger) positionMenu(menu, trigger);
       /** @type {HTMLElement | null} */ (menu.querySelector('.menu-item'))?.focus();
     });
     menu.addEventListener('click', (event) => {

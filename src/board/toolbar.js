@@ -10,9 +10,16 @@ import { PRIORITIES } from '../data/schema.js';
 const CATS = /** @type {const} */ (['assignee', 'label', 'priority', 'due']);
 const DUE = ['overdue', 'today', 'week', 'none'];
 
+/** Höhe der klebenden Filterleiste für scroll-padding (shell.css), auch wenn sie umbricht (2.4.11). */
+function trackHeight(/** @type {HTMLElement} */ bar) {
+  if (typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`)).observe(bar);
+}
+
 /** @param {{ repo: any, controller: any, root?: Document }} ctx */
 export function initToolbar({ repo, controller, root = document }) {
   const bar = /** @type {HTMLElement} */ (root.querySelector('.board-toolbar'));
+  trackHeight(bar);
   const input = /** @type {HTMLInputElement} */ (root.getElementById('board-search'));
   const resetBtn = /** @type {HTMLElement} */ (bar.querySelector('[data-action="reset-filter"]'));
   const result = /** @type {HTMLElement} */ (bar.querySelector('.filter-result'));

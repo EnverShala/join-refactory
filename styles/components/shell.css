@@ -1,7 +1,7 @@
 @layer components {
-  /* Einzige Regel (2.4.11), Desktop +96px für die klebende Filterleiste */
+  /* Einzige Regel (2.4.11), Desktop mind. 96px für die klebende Filterleiste, mehr wenn sie umbricht (--bar-h aus toolbar.js) */
   :root {
-    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top) + 96px);
+    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top) + max(96px, var(--bar-h, 0px) + var(--shell-gap)));
 
     @media (max-width: 860px), (max-height: 600px) {
       scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top));

@@ -82,3 +82,10 @@ Auf dem echten iPhone die Safe-Areas jetzt auch f체r Login und Registrierung pr�
 
 - `styles/components/auth.css` und `test/e2e/pwa-shell.spec.js` sind ge채ndert und committet.
 - Die Commits dc8174f, ca28265 und 207c6f4 sind vorhanden.
+
+## Abnahme auf dem Endstand von main (c958608, nach der Nachbesserung, Orchestrator)
+
+- `npm run test:fast`: gr체n (Lint, Kontrast 1430 Pr체fungen AA, deps, Unit 808/808, Server 178/178)
+- Statische E2E (Edge, 2 Worker): **743/743 bestanden, 0 fehlgeschlagen, 0 flaky**. Der erste Lauf wurde bei 549/743 vom System wegen Speichermangel beendet (ohne Fehlschlag); der Rest lief in zwei Abschnitten: palette bis theme 186/186 (3,7 min), iphone-design und iphone-touch 14/14 (36 s). Abgleich per `--list`: alle 743 Tests genau einmal gr체n.
+- Server-E2E (`npm run test:e2e:server`, Test-DB): **371/371 bestanden, 0 fehlgeschlagen, 0 flaky** (17,9 min)
+- Docker danach wie vorher: join-db-test-1 gestoppt, join-db-1 unver채ndert.

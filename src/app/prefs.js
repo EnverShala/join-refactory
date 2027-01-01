@@ -139,11 +139,14 @@ function syncGroups(root, pref, current) {
   }
 }
 
+/** Ein import(), sonst kein then in Klickreihenfolge */
+let wave;
+
 /** Theme-Welle vom gewählten Label, sonst sofort. @param {HTMLInputElement} el */
 function switchTheme(el) {
   const v = el.value;
   if (!document.startViewTransition || !fxOk()) return setTheme(v);
-  import('../ui/theme-wave.js').then((m) => m.themeWave(v, el.closest('label') ?? el, setTheme), () => setTheme(v));
+  (wave ??= import('../ui/theme-wave.js')).then((m) => m.themeWave(v, el.closest('label') ?? el, setTheme), () => setTheme(v));
 }
 
 /** @param {ParentNode} [root] */

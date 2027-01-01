@@ -76,3 +76,52 @@ test('Logo rendert 36 px auf Startseite und Styleguide', async ({ page }) => {
     expect(b.height, `Logo ${i} Höhe`).toBeCloseTo(36, 0);
   }
 });
+
+test('Maskable-Icon hält die Safe-Zone ein', async ({ page }) => {
+  await gotoClean(page, '/styleguide');
+  const r = await page.evaluate(() => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const n = img.naturalWidth;
+      const c = document.createElement('canvas');
+      c.width = n; c.height = n;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, n, n).data;
+      const bg = [0x0a, 0x12, 0x20];
+      const off = (i) => Math.max(...bg.map((v, k) => Math.abs(d[i + k] - v)));
+      let outside = 0; let logo = 0;
+      const half = n / 2; const radius = 0.4 * n;
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          const i = (y * n + x) * 4;
+          const dist = Math.hypot(x + 0.5 - half, y + 0.5 - half);
+          if (dist > radius) { if (off(i) > 3 || d[i + 3] < 252) outside++; }
+          else if (off(i) > 3) logo++;
+        }
+      }
+      resolve({ n, outside, logo });
+    };
+    img.onerror = () => reject(new Error('Bild nicht ladbar'));
+    img.src = '/public/icons/icon-maskable-512.png';
+  }));
+  expect(r.n).toBe(512);
+  expect(r.outside, 'Pixel außerhalb des 80-%-Kreises mit Logo-Farbe').toBe(0);
+  expect(r.logo, 'Logo-Pixel innerhalb der Safe-Zone').toBeGreaterThan(1000);
+});
+
+test('Manifest für Standalone', async ({ request }) => {
+  const m = await (await request.get('/manifest.webmanifest')).json();
+  expect(m.display).toBe('standalone');
+  expect(m.start_url).toBe('./');
+  expect(m.scope).toBe('./');
+  expect(m.id).toBe('./');
+  expect(m.name).toBe('Join');
+  expect(m.short_name).toBe('Join');
+  expect(m.theme_color).toMatch(/^#[0-9a-f]{6}$/i);
+  expect(m.background_color).toMatch(/^#[0-9a-f]{6}$/i);
+  expect(m.icons.filter((i) => i.purpose === 'maskable')).toHaveLength(1);
+  const sizes = m.icons.map((i) => i.sizes);
+  expect(sizes).toContain('192x192');
+  expect(sizes).toContain('512x512');
+});

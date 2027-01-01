@@ -11,8 +11,8 @@
     --surface-col: light-dark(oklch(1 0 0 / 0.5), oklch(0.260 0.046 259 / 0.35));
     --surface-solid: light-dark(oklch(0.985 0.004 248), oklch(0.240 0.042 259));
     --field-bg: light-dark(oklch(1 0 0), oklch(0.205 0.035 260));
-    /* Shell-Glas: gemeinsame Fläche für Sidebar, Top-Bar und Bottom-Nav */
-    --side: light-dark(oklch(0.985 0.004 248 / 0.80), oklch(0.240 0.042 259 / 0.82));
+    /* Shell-Glas: kleinste Deckkraft mit AA auch über side-over-* (schwächstes Paar 4,56 hell, 4,55 dunkel) */
+    --side: light-dark(oklch(0.985 0.004 248 / 0.90), oklch(0.240 0.042 259 / 0.84));
     --side-active: light-dark(oklch(0.466 0.125 238 / 0.12), oklch(0.769 0.124 228 / 0.12));
     --side-edge: light-dark(oklch(1 0 0 / 0.70), oklch(1 0 0 / 0.10));
     /* Verlauf hinter dem Header: --bg mit 80 % Deckkraft */
@@ -117,6 +117,11 @@
     --shell-head-h: 64px;
     --shell-bottom-h: 64px;
     --side-w: 240px;
+    /* Safe-Areas, nur mit viewport-fit=cover */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
 
     /* Bewegung */
     --dur: 150ms;

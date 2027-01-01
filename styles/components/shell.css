@@ -1,10 +1,16 @@
 @layer components {
-  html {
-    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap));
+  /* Einzige Regel (2.4.11), Desktop mind. 96px für die klebende Filterleiste, mehr wenn sie umbricht (--bar-h aus toolbar.js) */
+  :root {
+    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top) + max(96px, var(--bar-h, 0px) + var(--shell-gap)));
+
+    @media (max-width: 860px), (max-height: 600px) {
+      scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top));
+    }
   }
 
   .app {
     display: grid;
+    padding-inline: var(--safe-left) var(--safe-right);
     grid-template-columns: calc(var(--side-w) + 2 * var(--shell-gap)) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas: "side head" "side main";
@@ -13,9 +19,9 @@
     > .sidebar {
       grid-area: side;
       position: sticky;
-      inset-block-start: var(--shell-gap);
-      margin: var(--shell-gap);
-      block-size: calc(100dvh - 2 * var(--shell-gap));
+      inset-block-start: calc(var(--shell-gap) + var(--safe-top));
+      margin: calc(var(--shell-gap) + var(--safe-top)) var(--shell-gap) var(--shell-gap);
+      block-size: calc(100dvh - 2 * var(--shell-gap) - var(--safe-top));
       align-self: start;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -42,10 +48,10 @@
     content: "";
     position: fixed;
     inset: 0 0 auto calc(var(--side-w) + 2 * var(--shell-gap));
-    block-size: calc(var(--shell-head-h) + 2 * var(--shell-gap) + env(safe-area-inset-top));
+    block-size: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top));
     z-index: 9;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--bg) 0 var(--shell-gap), var(--head-fade) calc(100% - var(--shell-gap)), transparent);
+    background: linear-gradient(to bottom, var(--bg) 0 calc(var(--shell-gap) + var(--safe-top)), var(--head-fade) calc(100% - var(--shell-gap)), transparent);
 
     @media (max-width: 860px) {
       inset-inline-start: 0;
@@ -62,8 +68,8 @@
 
   .app-header {
     position: sticky;
-    inset-block-start: var(--shell-gap);
-    margin-block-start: var(--shell-gap);
+    inset-block-start: calc(var(--shell-gap) + var(--safe-top));
+    margin-block-start: calc(var(--shell-gap) + var(--safe-top));
     margin-inline-end: var(--shell-gap);
     z-index: 10;
     display: flex;
@@ -78,22 +84,25 @@
     }
   }
 
-  /* Gemeinsame Glas-Machart der drei Shell-Flächen. Blur nur hier (Performance). */
+  /* Glas der Shell und der Filterleiste, -webkit- für iOS < 18 */
   .sidebar,
   .app-header,
-  .bottom-nav {
+  .bottom-nav,
+  .board-toolbar {
     background: var(--side);
     border: 1px solid var(--line);
     border-radius: var(--shell-radius);
     box-shadow: inset 0 0 0 1px var(--side-edge), var(--shadow-float);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
     backdrop-filter: blur(16px) saturate(1.4);
 
-    @supports not (backdrop-filter: blur(1px)) {
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
       background: var(--surface-solid);
     }
 
     @media (prefers-reduced-transparency: reduce) {
       background: var(--surface-solid);
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
 
@@ -102,6 +111,7 @@
       color: CanvasText;
       border: 1px solid CanvasText;
       box-shadow: none;
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
   }
@@ -147,46 +157,20 @@
     }
   }
 
-  .avatar {
-    display: inline-grid;
-    place-items: center;
-    inline-size: 28px;
-    block-size: 28px;
-    border-radius: 50%;
-    background: var(--avatar-3);
-    color: var(--on-avatar);
-    font-size: 0.75rem;
-    font-weight: 700;
-  }
-
-  .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-md);
-    padding-block: var(--space-3xl);
-    padding-inline: var(--space-lg);
-    text-align: center;
-    background: var(--surface);
-    backdrop-filter: blur(12px) saturate(1.2);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-  }
-
   @media (max-width: 860px) {
     /* Toasts über der Bottom-Nav, damit sie Fokus und Aktionen nicht verdecken (2.4.11). */
     .toast-region {
-      inset-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + env(safe-area-inset-bottom) + var(--space-md));
+      inset-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + var(--safe-bottom) + var(--space-md));
     }
 
     html {
-      scroll-padding-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + env(safe-area-inset-bottom) + var(--toast-stack-h, 0px));
+      scroll-padding-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + var(--safe-bottom) + var(--toast-stack-h, 0px));
     }
 
     .app {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "head" "main" "bottom";
-      padding-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + env(safe-area-inset-bottom));
+      padding-block-end: calc(var(--shell-bottom-h) + 2 * var(--shell-gap) + var(--safe-bottom));
 
       > .sidebar {
         display: none;
@@ -195,9 +179,9 @@
       > .bottom-nav {
         display: block;
         position: fixed;
-        inset-inline-start: max(var(--shell-gap), env(safe-area-inset-left));
-        inset-inline-end: max(var(--shell-gap), env(safe-area-inset-right));
-        inset-block-end: calc(var(--shell-gap) + env(safe-area-inset-bottom));
+        inset-inline-start: max(var(--shell-gap), var(--safe-left));
+        inset-inline-end: max(var(--shell-gap), var(--safe-right));
+        inset-block-end: calc(var(--shell-gap) + var(--safe-bottom));
         min-block-size: var(--shell-bottom-h);
         padding: var(--space-xs);
         z-index: 10;
@@ -207,9 +191,11 @@
     .app-header {
       margin-inline: var(--shell-gap);
       padding-inline: var(--space-md);
+      -webkit-backdrop-filter: blur(24px) saturate(1.5);
       backdrop-filter: blur(24px) saturate(1.5);
 
       @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+        -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }
 
@@ -313,5 +299,13 @@
         font-size: 13px;
       }
     }
+  }
+
+  /* Weicher Seitenwechsel (Enhancement), Dauer aus dnd.css; die Shell bleibt stehen. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    .app-header { view-transition-name: shell-head; }
+    .bottom-nav { view-transition-name: shell-nav; }
+    .sidebar { view-transition-name: shell-side; }
   }
 }

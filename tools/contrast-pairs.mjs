@@ -44,11 +44,19 @@ export const STACKS = {
   ...Object.fromEntries(LABEL_COLORS.map((c) => [`label-${c}`, [`label-${c}-bg`]])),
 };
 
+// Worst Case für Header und Bottom-Nav (Quick 270101-kiq): Unter dem Shell-Glas scrollen Inhalte durch.
+// Untergrund = jede deckende Flächenfarbe. Reine Textfarben (text, muted, on-*, label-*-fg) zählen nicht:
+// blur(16–24px) mittelt dünne Glyphen mit ihrer Umgebung. Ohne backdrop-filter greift der deckende Fallback (solid).
+const UNDER = ['bg', 'bg-glow', 'surface-solid', 'blob-a', 'blob-b', 'grad-a', 'grad-b', 'danger-fill',
+  ...[1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`), ...LABEL_COLORS.map((c) => `label-${c}-bg`),
+  'dot-todo', 'dot-progress', 'dot-feedback', 'dot-done'];
+for (const t of UNDER) STACKS[`side-over-${t}`] = ['bg', t, 'side'];
+
 export const SURFACES = ['bg', 'bg-glow', 'glass', 'glass-glow', 'glass-in-col', 'glass-in-col-glow',
   'glass-on-glass', 'glass-on-glass-glow', 'dialog', 'dialog-glow', 'solid',
   'bg-blob-a', 'bg-blob-b', 'glass-blob-a', 'glass-blob-b'];
 // Shell-Glas (Sidebar, Top-Bar, Bottom-Nav) inklusive deckendem Fallback.
-const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid'];
+const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid', ...UNDER.map((t) => `side-over-${t}`)];
 const GLASS = SURFACES.filter((s) => s !== 'bg' && s !== 'bg-glow');
 const GRAD = ['grad-a', 'grad-b', 'grad-mid'];
 const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`);

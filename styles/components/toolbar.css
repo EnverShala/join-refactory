@@ -1,38 +1,15 @@
 @layer components {
   .board-toolbar {
     position: sticky;
-    inset-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap));
+    inset-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top));
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
-    /* Gleiche Glas-Machart wie die Shell: abgerundete Fläche, kein Scroll-Listener nötig. */
-    background: var(--side);
-    border: 1px solid var(--line);
-    border-radius: var(--shell-radius);
-    box-shadow: inset 0 0 0 1px var(--side-edge), var(--shadow-float);
-    backdrop-filter: blur(16px) saturate(1.4);
-
     @media (max-width: 860px), (max-height: 600px) {
       position: static;
-    }
-
-    @supports not (backdrop-filter: blur(1px)) {
-      background: var(--surface-solid);
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-      background: var(--surface-solid);
-      backdrop-filter: none;
-    }
-
-    @media (forced-colors: active) {
-      background: Canvas;
-      border: 1px solid CanvasText;
-      box-shadow: none;
-      backdrop-filter: none;
     }
 
     & [hidden] {

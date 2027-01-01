@@ -9,14 +9,6 @@
     & .segmented-option { min-block-size: calc(var(--target) - 6px); }
   }
 
-  :root {
-    scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + 96px);
-
-    @media (max-width: 860px), (max-height: 600px) {
-      scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap));
-    }
-  }
-
   /* Sprungleiste nur dort, wo das Board seitlich gewischt wird. */
   .column-jump {
     display: none;

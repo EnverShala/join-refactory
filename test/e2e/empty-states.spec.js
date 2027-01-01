@@ -21,7 +21,12 @@ async function expectIllustration(scope, name) {
   expect(box.height).toBeCloseTo(64, 0);
 }
 
+/**
+ * Zielgröße im Ruhezustand: Der Blur Fade der Übersicht (270101-rt8) verschiebt per translate. Mitten darin
+ * liefert boundingBox() Float-Rauschen (43.99997 statt 44 px), obwohl das Layout 44 px hoch ist.
+ */
 async function expectTarget(locator) {
+  await locator.page().evaluate(() => document.getAnimations().forEach((a) => a.finish()));
   const box = await locator.boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);

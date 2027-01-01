@@ -35,16 +35,15 @@ export const STACKS = {
   'side-glow': ['bg-glow', 'side'],
   'side-blob-a': ['bg', 'blob-a', 'side'],
   'side-blob-b': ['bg', 'blob-b', 'side'],
-  // Übersicht (Quick 270101-qwk): je Aurora-Fleck über dem Glow und über seinem html-Blob (wie bg-blob-*).
-  // Die Flecken (Ellipsen 60 %/45 %) überlappen sich nicht; Glow plus Blob fällt schon ohne Aurora durch (E-23).
+  // Übersicht (Quick 270101-rt8 Plan 00): Aurora ersetzt die html-Blobs (html:has(.aurora)); Flecken können sich
+  // überlappen (aurora-ab). bg-glow ist in beiden Themes der ungünstigste Grund und deckt die Fläche ohne Glow ab.
+  // Die aurora-blob-*-Stapel entfallen, weil unter der Aurora keine html-Blobs mehr liegen.
   aurora: ['bg-glow', 'aurora-a'],
   'aurora-b': ['bg-glow', 'aurora-b'],
-  'aurora-blob-a': ['bg', 'blob-a', 'aurora-a'],
-  'aurora-blob-b': ['bg', 'blob-b', 'aurora-b'],
+  'aurora-ab': ['bg-glow', 'aurora-a', 'aurora-b'],
   'glass-aurora': ['bg-glow', 'aurora-a', 'surface'],
   'glass-aurora-b': ['bg-glow', 'aurora-b', 'surface'],
-  'glass-aurora-blob-a': ['bg', 'blob-a', 'aurora-a', 'surface'],
-  'glass-aurora-blob-b': ['bg', 'blob-b', 'aurora-b', 'surface'],
+  'glass-aurora-ab': ['bg-glow', 'aurora-a', 'aurora-b', 'surface'],
   'grad-a': ['grad-a'],
   'grad-b': ['grad-b'],
   'grad-mid': [{ mix: ['grad-a', 'grad-b', 0.5] }],
@@ -61,16 +60,20 @@ const UNDER = ['bg', 'bg-glow', 'surface-solid', 'blob-a', 'blob-b', 'grad-a', '
   ...[1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`), ...LABEL_COLORS.map((c) => `label-${c}-bg`),
   'dot-todo', 'dot-progress', 'dot-feedback', 'dot-done', 'aurora-a', 'aurora-b'];
 for (const t of UNDER) STACKS[`side-over-${t}`] = ['bg', t, 'side'];
+STACKS['side-over-aurora-ab'] = ['bg', 'aurora-a', 'aurora-b', 'side'];
 
 // Übersicht (Quick 270101-qwk): blanker Seitengrund unter der Aurora. Dort stehen nur Begrüßung, Untertitel,
-// Fußzeile und Export-Erinnerung (eigene Paare unten); Chips und Hover nur auf Glas, daher nur glass-* in SURFACES.
-const AURORA = ['aurora', 'aurora-b', 'aurora-blob-a', 'aurora-blob-b'];
+// Sync-Zeile, Fußzeile und Export-Erinnerung (eigene Paare unten); Chips und Hover nur auf Glas, daher nur
+// glass-* in SURFACES. Quick 270101-rt8 Plan 00: aurora-ab (Überlappung) ist Teil von AURORA; Paare, die über
+// ...AURORA laufen (auch die Spotlight-Paare aus Plan 01), erben den Überlappungsfall ohne eigene Einträge.
+const AURORA = ['aurora', 'aurora-b', 'aurora-ab'];
 export const SURFACES = ['bg', 'bg-glow', 'glass', 'glass-glow', 'glass-in-col', 'glass-in-col-glow',
   'glass-on-glass', 'glass-on-glass-glow', 'dialog', 'dialog-glow', 'solid',
   'bg-blob-a', 'bg-blob-b', 'glass-blob-a', 'glass-blob-b',
   ...AURORA.map((a) => `glass-${a}`)];
 // Shell-Glas (Sidebar, Top-Bar, Bottom-Nav) inklusive deckendem Fallback.
-const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid', ...UNDER.map((t) => `side-over-${t}`)];
+const SIDE = ['side', 'side-glow', 'side-blob-a', 'side-blob-b', 'solid', ...UNDER.map((t) => `side-over-${t}`),
+  'side-over-aurora-ab'];
 const GLASS = SURFACES.filter((s) => s !== 'bg' && s !== 'bg-glow');
 const GRAD = ['grad-a', 'grad-b', 'grad-mid'];
 const AVATARS = [1, 2, 3, 4, 5, 6].map((n) => `avatar-${n}`);
@@ -143,12 +146,23 @@ export const PAIRS = [
   { fg: 'accent', on: ['card-remote', 'card-remote-glow', 'solid', 'col', 'col-glow'], min: 3 },
   { fg: 'muted', on: GLASS, min: 4.5, overlay: 'tint-accent' },
   // Übersicht (Quick 270101-qwk): Text, Links und Fokus direkt auf dem Seitengrund unter der Aurora.
-  ...['text', 'muted', 'accent'].map((fg) => ({ fg, on: AURORA, min: 4.5, margin: 0.05 })),
+  // Quick 270101-rt8 Plan 00: accent entfällt. Beleg: Die Fußzeilen-Links sind --muted (shell.css .legal-foot a,
+  // Hover/aktuell --text), der Link der Export-Erinnerung --text (stats.css), Sync-Zeile und Sync-Banner nutzen
+  // --muted/--text und currentColor-Icons (sync.css, sync-status.js); Kachel-Links stehen auf Glas (glass-aurora*).
+  // Der Fokusring (--focus, gleicher Farbwert wie --accent) bleibt unten mit 3:1 geprüft.
+  ...['text', 'muted'].map((fg) => ({ fg, on: AURORA, min: 4.5, margin: 0.05 })),
   { fg: 'focus', on: AURORA, min: 3 },
-  // Übersicht (Quick 270101-qwk): Export-Erinnerung über der Aurora.
+  // Übersicht (Quick 270101-qwk): Export-Erinnerung über der Aurora: Text, Link, Icon und Ghost-Knopf (Hover eine
+  // --hover-Ebene) in --text, Fokusring der Links und Knöpfe auf tint-neutral.
+  // Quick 270101-rt8 Plan 00: muted, accent und border-control auf tint-neutral entfallen. Beleg: stats.css
+  // .export-reminder setzt color: var(--text) für sich und & a, der Ghost-Knopf (button.css) hat color: var(--text)
+  // und border transparent, der Rand ist var(--border) (kein Token, also currentColor = --text, vom text-Paar
+  // gedeckt); dashboard.html/dashboard.js setzen darin keine weitere Farbe.
   { fg: 'text', on: AURORA, min: 4.5, margin: 0.05, overlay: 'tint-neutral' },
-  { fg: 'muted', on: AURORA, min: 4.5, margin: 0.05, overlay: 'tint-neutral' },
-  { fg: 'border-control', on: AURORA, min: 3, overlay: 'tint-neutral' },
+  { fg: 'text', on: AURORA, min: 4.5, margin: 0.05, overlay: ['tint-neutral', 'hover'] },
+  { fg: 'focus', on: AURORA, min: 3, overlay: 'tint-neutral' },
+  // Sync-Zeile: Secondary-Knopf (text auf surface) über glass-aurora* in SURFACES, sein Rand gegen den Grund.
+  { fg: 'border-control', on: AURORA, min: 3 },
   // Übersicht: Füllung des Fortschrittsbalkens gegen die Spur (1.4.11). Das überfällige Datum in
   // „Als Nächstes fällig“ (urgent auf Glas plus tint-urgent) decken die tones-Paare oben ab.
   { fg: 'accent', on: GLASS, min: 3, overlay: 'hover' },

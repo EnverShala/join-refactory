@@ -30,6 +30,10 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  html:has(.aurora) {
+    background: radial-gradient(circle at 100% 0, var(--bg-glow), var(--bg) 60%) fixed, var(--bg);
+  }
+
   body {
     font-size: var(--fs-body);
     line-height: var(--lh-body);

@@ -8,7 +8,6 @@
     color: var(--muted);
   }
 
-  /* Zeile vorab reservieren (CLS). */
   #greeting:empty,
   .dashboard-subtitle:empty {
     min-block-size: 1lh;
@@ -24,7 +23,6 @@
       gap: var(--space-lg);
     }
 
-    /* Lade-Platzhalter: Next-Up; KPIs, Fortschritt, Spalten. */
     &[aria-busy="true"]:empty {
       --g: var(--space-sm);
 
@@ -234,20 +232,41 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background:
-      radial-gradient(60% 45% at 15% 22%, var(--aurora-a), transparent),
-      radial-gradient(50% 45% at 90% 35%, var(--aurora-b), transparent),
-      radial-gradient(60% 40% at 45% 95%, var(--aurora-a), transparent);
+    overflow: hidden;
+    contain: strict;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      background: radial-gradient(closest-side, var(--aurora-a), transparent);
+    }
+
+    &::before { inset: -20vmax 30% 40% -30%; }
+
+    &::after {
+      inset: 15% -30% -10% 25%;
+      background-image: radial-gradient(closest-side, var(--aurora-b), transparent);
+    }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: aurora var(--dur-aurora) var(--ease);
+      &::before { animation: aurora var(--dur-aurora) var(--ease); }
+      &::after { animation: aurora-b var(--dur-aurora) var(--ease); }
     }
 
     @media (prefers-contrast: more) { display: none; }
   }
 
   @keyframes aurora {
-    from { opacity: 0; transform: translate(-4%, 3%) scale(1.08); }
+    from { opacity: 0.3; transform: translate(-12%, 8%) scale(0.9); }
+    50% { transform: translate(10%, 6%) scale(1.15); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes aurora-b {
+    from { opacity: 0.3; transform: translate(12%, -6%) scale(0.9); }
+    50% { transform: translate(-10%, -10%) scale(1.15); }
+    to { opacity: 1; transform: none; }
   }
 
   @keyframes skeleton-pulse {
@@ -299,11 +318,9 @@
       text-decoration: underline;
       display: inline-flex;
       align-items: center;
-      min-block-size: 40px;
-
-      @media (pointer: coarse) { min-block-size: 44px; }
     }
 
+    & a,
     & .btn {
       min-block-size: 40px;
 
@@ -314,7 +331,6 @@
       border-color: CanvasText;
     }
 
-    /* Schmal: kompakt, damit die Spaltenkarten ohne Scrollen sichtbar bleiben. */
     @media (max-width: 480px) {
       gap: 0 var(--space-sm);
       justify-content: space-between;

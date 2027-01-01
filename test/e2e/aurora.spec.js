@@ -187,8 +187,11 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
       console.log(`aurora ${w} ${colorScheme}: ${info} maxDL=${Math.max(...res.map((r) => r.dL)).toFixed(4)} minDL=${Math.min(...res.map((r) => r.dL)).toFixed(4)} maxDC=${Math.max(...res.map((r) => r.dC)).toFixed(4)}`);
       expect(top[0], info).toBeGreaterThanOrEqual(0.04);
       expect(median5, info).toBeGreaterThanOrEqual(0.025);
-      if (colorScheme === 'dark') expect(Math.max(...res.map((r) => r.dL)), 'dunkel: Aufhellung').toBeLessThanOrEqual(0.04);
-      else expect(Math.min(...res.map((r) => r.dL)), 'hell: Abdunklung').toBeGreaterThanOrEqual(-0.04);
+      // Sichtbarkeit auch aus der Chroma, nicht nur aus der Helligkeit. Ein Fleck mit L 0,40–0,50 hebt den dunklen
+      // Grund (L 0,18) zwangsläufig an; die Grenzen deckeln die Helligkeitsänderung, AA belegt das Kontrast-Gate (E-29).
+      expect(Math.max(...res.map((r) => r.dC)), `${info}: Chroma-Anteil`).toBeGreaterThanOrEqual(0.02);
+      if (colorScheme === 'dark') expect(Math.max(...res.map((r) => r.dL)), 'dunkel: Aufhellung').toBeLessThanOrEqual(0.13);
+      else expect(Math.min(...res.map((r) => r.dL)), 'hell: Abdunklung').toBeGreaterThanOrEqual(-0.06);
     });
   }
 }

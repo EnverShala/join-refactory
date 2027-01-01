@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2027-01-01 - Completed quick task 270101-kiq: Design-Paket 2 (Mobil/iPhone-Feeling + lebendigere Karten)
+Last activity: 2027-01-01 - Completed quick task 270101-qwk: Aurora-Hintergrund auf der Übersicht
 
 ## Performance Metrics
 
@@ -161,6 +161,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 261231-fn7 | Mobile-Nachbesserung nach erneutem iPhone-Feedback: Bottom-Nav-Inhalt je Zelle vertikal zentriert, zentrales Light-Dismiss für alle modalen Dialoge (touchend mit 10-px-Schwelle, kein Durchklicken, Verwerfen-Nachfrage wie X), Board mobil bis „Spalte hinzufügen“ wischbar (Snap-Punkt), CI installiert WebKit | 2026-12-31 | 535e6e6 | Needs Review | [261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z](./quick/261231-fn7-mobile-nachbesserung-iphone-bottom-nav-z/) |
 | 261231-l5w | Design-Paket Mobil (10 Ideen): Dashboard ohne Doppelzahlen im 2×2-Raster, Fortschrittsbalken, „Als Nächstes fällig“ (3 Einträge, Deep-Link), Board-Sprungleiste mit aria-current beim Wischen, kompakte Karten (Einstellung Dichte), Überfällig mit Icon+sr-Text, Erfolgs-Puls in Erledigt, ruhiger Header per Verlauf, Leerzustände mit Sprite-Illustration und Handlung | 2026-12-31 | 1bb52b3 | Needs Review | [261231-l5w-design-paket-mobil-dashboard-board-tabs](./quick/261231-l5w-design-paket-mobil-dashboard-board-tabs/) |
 | 270101-kiq | Design-Paket 2 (Mobil/iPhone-Feeling + lebendigere Karten): Manifest standalone + Home-Bildschirm-Tags, theme-color hell/dunkel, viewport-fit=cover mit Safe-Area-Tokens (auch Login/Registrierung), Milchglas Header/Bottom-Nav mit AA-sicherer Deckkraft und deckenden Fallbacks, Cross-document View Transition (Opt-in-Fix per Script-Reihenfolge), Prioritätskante, überlappender Avatar-Stapel mit Intl.ListFormat-Namen, Fortschrittsring, Anheben beim Ziehen mit getönter Zielspalte, Begrüßung ohne Namen + Satz zu heute fälligen Aufgaben, CSS-Skeletons an aria-busy; kein Service Worker, Akzentfarbe ausgelassen | 2027-01-01 | c958608 | Needs Review | [270101-kiq-design-paket-2-mobil-iphone-feeling-lebe](./quick/270101-kiq-design-paket-2-mobil-iphone-feeling-lebe/) |
+| 270101-qwk | Aurora-Hintergrund auf der Übersicht: aria-hidden Deko-Element nur in dashboard.html mit drei weichen radialen Lichtflecken (Tokens --aurora-a/-b, light-dark), 4 s Drift nur transform/opacity mit Stillstand, reduced motion statisch, forced-colors und prefers-contrast: more aus; Kontrast-Gate um Aurora-Stapel je Fleck erweitert (1678 Prüfungen AA); kein JS, CSS-Budget ohne Anhebung (Reserve 17 B) | 2027-01-01 | db00fdb | Needs Review | [270101-qwk-aurora-hintergrund-uebersicht](./quick/270101-qwk-aurora-hintergrund-uebersicht/) |
 
 ## Session Continuity
 

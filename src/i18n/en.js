@@ -373,6 +373,7 @@ export default Object.freeze({
   'move.dropped': 'Task {title} dropped in column {column}, position {n} of {m}.',
   'move.unchanged': 'Task {title} stays in column {column}, position {n}.',
   'move.cancelled': 'Move cancelled. Task {title} stays in column {column}, position {n}.',
+  'move.allDone': 'All tasks done',
   'move.undone': 'Move undone.',
   'move.toast': 'Task moved to {column}.',
   'move.undo': 'Undo',

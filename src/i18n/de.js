@@ -373,6 +373,7 @@ export default Object.freeze({
   'move.dropped': 'Aufgabe {title} abgelegt in Spalte {column}, Position {n} von {m}.',
   'move.unchanged': 'Aufgabe {title} bleibt in Spalte {column}, Position {n}.',
   'move.cancelled': 'Verschieben abgebrochen. Aufgabe {title} bleibt in Spalte {column}, Position {n}.',
+  'move.allDone': 'Alle Aufgaben erledigt',
   'move.undone': 'Verschiebung rückgängig gemacht.',
   'move.toast': 'Aufgabe in {column} verschoben.',
   'move.undo': 'Rückgängig',

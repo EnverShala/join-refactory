@@ -10,6 +10,7 @@ import { reportStorageError } from '../app/storage-notice.js';
 import { notify } from '../ui/notify.js';
 import { renderColumn } from './render.js';
 import { createMover } from './move.js';
+import { allTasksDone } from './move-logic.js';
 import { initColumnJump } from './column-jump.js';
 import { wipState, wipCrossed } from './wip-logic.js';
 import { emptyFilter, isFilterActive, matches } from './filter.js';
@@ -272,6 +273,7 @@ export async function initBoard({ repo, root }) {
     repo, board, root, rerender, reload: () => load(), getColumns: () => columns, getVersion,
     onMoved: (task) => { movedVersions.set(task.id, task.version); taskMap.set(task.id, task); },
     focusCardOrFallback: (columnId, index) => focusCardOrFallback(columnId, index),
+    allDone: () => allTasksDone([...taskMap.values()].filter((tk) => !deleteQueue.isHidden(tk.id)), columns),
   });
 
   /** @param {string} columnId @param {number} index */

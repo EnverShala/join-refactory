@@ -1,7 +1,8 @@
 // @ts-check
 // Gemeinsamer Verschiebe-Service: ein Schreibpfad für Zeiger, Tastatur und Menü (BRD-04/05/06, D-06/D-07).
 import { t } from '../app/i18n.js';
-import { announce } from '../ui/announcer.js';
+import { announce, announceQueued } from '../ui/announcer.js';
+import { fxOk } from '../ui/dom.js';
 import { notify } from '../ui/notify.js';
 import { toast } from '../ui/toast.js';
 import { clampIndex, isSamePosition, neighborIds, resolveUndoIndex, shortTitle } from './move-logic.js';
@@ -32,9 +33,9 @@ export function afterPaint() {
 /**
  * @param {{ repo: any, board: HTMLElement, root: Document, rerender: (ids?: string[]) => Promise<void>, reload: () => Promise<void>,
  *   getColumns: () => any[], getVersion: (id: string) => number | undefined, onMoved: (task: any) => void,
- *   focusCardOrFallback: (columnId: string, index: number) => void }} ctx
+ *   focusCardOrFallback: (columnId: string, index: number) => void, allDone?: () => boolean }} ctx
  */
-export function createMover({ repo, board, root, rerender, reload, getColumns, getVersion, onMoved, focusCardOrFallback }) {
+export function createMover({ repo, board, root, rerender, reload, getColumns, getVersion, onMoved, focusCardOrFallback, allDone }) {
   let gestures = 0;
   let ownWrites = 0;
   let dirty = false;
@@ -268,7 +269,8 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
       else if (focus === 'menu') /** @type {HTMLElement | null} */ ((fresh?.querySelector('.card-menu-btn') ?? fresh?.querySelector('a')))?.focus();
       fresh?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       // Erfolgsmoment beim Erledigen; Timeout statt animationend, ohne Animation käme kein Ereignis.
-      if (source !== 'undo' && columnId !== origin.columnId && getColumns().find((c) => c.id === columnId)?.isDone) {
+      const done = source !== 'undo' && columnId !== origin.columnId && getColumns().find((c) => c.id === columnId)?.isDone;
+      if (done) {
         fresh?.setAttribute('data-celebrate', '');
         setTimeout(() => fresh?.removeAttribute('data-celebrate'), 900);
       }
@@ -276,6 +278,11 @@ export function createMover({ repo, board, root, rerender, reload, getColumns, g
       const m = cardIds(columnId).length;
       if (source === 'undo') announce(t('move.undone'));
       else announce(t('move.dropped', { title, column, n: index + 1, m }));
+      // Letzte offene Aufgabe erledigt: Ansage immer, Konfetti nur ohne reduzierte Bewegung und Kontrastmodi.
+      if (done && allDone?.()) {
+        announceQueued(t('move.allDone'));
+        if (fxOk()) import('../ui/confetti.js').then((c) => c.confetti()).catch(() => {});
+      }
 
       if (columnId !== origin.columnId && source !== 'undo') {
         moveToast?.close();

@@ -83,6 +83,26 @@
 
       /* Auch "Spalte hinzufügen" braucht einen Snap-Punkt, sonst rastet das Board davor wieder ein. */
       & > :is(.column, .column-add) { scroll-snap-align: start; }
+
+      /* Platz der Sprungleiste */
+      &[aria-busy="true"]:empty { margin-block-start: 52px; }
+    }
+
+    /* Lade-Platzhalter: zwei Spalten */
+    &[aria-busy="true"]:empty::before,
+    &[aria-busy="true"]:empty::after {
+      content: "";
+      block-size: 600px;
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(var(--hover) 0 0) 16px 16px / 40% 24px,
+        linear-gradient(var(--hover) 0 0) 16px 64px / calc(100% - 32px) 160px,
+        linear-gradient(var(--hover) 0 0) 16px 240px / calc(100% - 32px) 160px,
+        linear-gradient(var(--hover) 0 0) 16px 416px / calc(100% - 32px) 120px,
+        var(--surface-col);
+      background-repeat: no-repeat;
+
+      @media (min-width: 1200px) { block-size: calc(100dvh - 224px - 2 * var(--shell-gap)); }
     }
 
     & .column {

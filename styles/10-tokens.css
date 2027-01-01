@@ -127,6 +127,7 @@
     --dur: 150ms;
     --dur-slow: 250ms;
     --dur-pulse: 600ms;
+    --dur-skeleton: 1200ms;
     --ease: cubic-bezier(0.2, 0, 0, 1);
     --toast-stack-h: 0px;
   }
@@ -144,6 +145,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root { --dur: 0s; --dur-slow: 0s; --dur-pulse: 0s; }
+    :root { --dur: 0s; --dur-slow: 0s; --dur-pulse: 0s; --dur-skeleton: 0s; }
   }
 }

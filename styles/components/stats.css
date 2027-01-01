@@ -8,6 +8,12 @@
     color: var(--muted);
   }
 
+  /* Zeile vorab reservieren (CLS). */
+  #greeting:empty,
+  .dashboard-subtitle:empty {
+    min-block-size: 1lh;
+  }
+
   .stats {
     container-type: inline-size;
     display: grid;
@@ -18,9 +24,43 @@
       gap: var(--space-lg);
     }
 
-    &[data-loading] {
-      min-block-size: 200px;
-      opacity: 0.6;
+    /* Lade-Platzhalter: Next-Up; KPIs, Fortschritt, Spalten. */
+    &[aria-busy="true"]:empty {
+      --g: var(--space-sm);
+
+      @media (min-width: 1024px) { --g: var(--space-lg); }
+
+      &::before,
+      &::after {
+        content: "";
+        border-radius: var(--radius-lg);
+      }
+
+      &::before {
+        block-size: 176px;
+        background: var(--hover);
+      }
+
+      &::after {
+        --k: 91px;
+        --c: 152px;
+        block-size: calc(var(--k) + 55px + var(--c) + 2 * var(--g));
+        background:
+          linear-gradient(var(--hover) 0 0) 0 0 / 100% var(--k),
+          linear-gradient(var(--hover) 0 0) 0 calc(var(--k) + var(--g)) / 100% 55px,
+          linear-gradient(var(--hover) 0 0) 0 100% / 100% var(--c);
+        background-repeat: no-repeat;
+      }
+
+      @container (min-width: 480px) {
+        &::before { block-size: 130px; }
+        &::after { --k: 72px; }
+      }
+
+      @container (min-width: 720px) {
+        &::before { block-size: 96px; }
+        &::after { --k: 96px; --c: 96px; }
+      }
     }
   }
 
@@ -182,7 +222,24 @@
     & progress::-moz-progress-bar { background: var(--accent); }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.stats, .board)[aria-busy="true"]:empty::before,
+    :is(.stats, .board)[aria-busy="true"]:empty::after {
+      animation: skeleton-pulse var(--dur-skeleton) ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    to { opacity: 0.55; }
+  }
+
   @media (forced-colors: active) {
+    :is(.stats, .board)[aria-busy="true"]:empty::before,
+    :is(.stats, .board)[aria-busy="true"]:empty::after {
+      background: none;
+      border: 1px dashed CanvasText;
+    }
+
     .stat-tile,
     .next-up,
     .dash-progress {

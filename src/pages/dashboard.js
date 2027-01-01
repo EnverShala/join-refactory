@@ -14,8 +14,7 @@ const boardUrl = (id) => `/board?column=${encodeURIComponent(id)}`;
 const fmtIso = (iso) => fmtDate(new Date(`${iso}T00:00:00`));
 
 /**
- * Sichtbar: Zahl und Kurzlabel (für Screenreader verborgen). Der Name ist ein ganzer Satz, der den
- * sichtbaren Text enthält (2.5.3), damit die Zahl nicht doppelt vorgelesen wird.
+ * Sichtbar Zahl und Label (aria-hidden); der Name ist ein Satz mit dem sichtbaren Text (2.5.3).
  * @param {{ href: string, value: string, label: string, name: string, iconName?: string, danger?: boolean }} o
  */
 function tile({ href, value, label, name, iconName, danger }) {
@@ -106,6 +105,7 @@ bootPage({
     const repo = await openPageRepository(account);
     const sync = await primeSync(repo, 'dashboard');
     const name = account.isGuest ? t('shell.guest') : account.name;
+    const named = !!name?.trim();
     const heading = /** @type {HTMLElement} */ (document.getElementById('greeting'));
     const subtitle = /** @type {HTMLElement} */ (document.querySelector('.dashboard-subtitle'));
     const stats = /** @type {HTMLElement} */ (document.querySelector('.stats'));
@@ -124,26 +124,23 @@ bootPage({
       heading.focus();
     });
     document.addEventListener('localechange', paintReminder);
-    const timer = setTimeout(() => stats.setAttribute('data-loading', ''), 200);
 
     async function render() {
       const [tasks, columns] = await Promise.all([repo.tasks.list(), repo.columns.list()]);
       const focusHref = document.activeElement?.closest?.('a.stat-tile, a.next-up-item')?.getAttribute('href');
-      heading.textContent = t(greetingKey(new Date()), { name });
+      heading.textContent = t(greetingKey(new Date(), named), named ? { name } : {});
       const { tiles, s, open } = buildTiles(tasks, columns);
       const empty = s.total === 0;
-      // Gilt pro Konto in allen Modi: Auch Server-Konten exportieren (D-06).
+      // Pro Konto in allen Modi, auch Server-Konten (D-06).
       remind = shouldRemind({ lastExport: readLastExport(localStorage, account.id), snoozedUntil: readSnooze(localStorage, account.id), now: new Date(), taskCount: tasks.length });
       paintReminder();
-      subtitle.textContent = plural('dashboard.subtitle', open);
+      subtitle.replaceChildren(plural('dashboard.subtitle', open), ' ', h('span', { 'data-due-today': '' }, s.dueToday ? plural('dashboard.dueToday', s.dueToday) : t('dashboard.dueTodayNone')));
       stats.replaceChildren(...(empty
         ? [h('div', { class: 'empty-state' }, icon('illu-tasks', { size: 64 }),
           h('h2', {}, t('dashboard.empty.heading')),
           h('p', {}, t('dashboard.empty.body')),
           h('a', { class: 'btn', 'data-variant': 'primary', href: '/board?new=1' }, t('action.createTask')))]
         : tiles));
-      clearTimeout(timer);
-      stats.removeAttribute('data-loading');
       stats.setAttribute('aria-busy', 'false');
       if (focusHref) /** @type {HTMLElement | null} */ (stats.querySelector(`:is(a.stat-tile, a.next-up-item)[href="${CSS.escape(focusHref)}"]`))?.focus();
     }

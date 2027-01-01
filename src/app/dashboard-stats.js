@@ -3,14 +3,14 @@
 import { daysUntil, dueStatus } from '../board/due.js';
 
 /**
- * Lokale Tageszeit: 05-11 morning, 12-17 day, sonst evening.
+ * Lokale Tageszeit: 05-11 morning, 12-17 day, sonst evening; ohne Namen mit Suffix „Plain“.
  * @param {Date} date
+ * @param {boolean} [named]
  */
-export function greetingKey(date) {
+export function greetingKey(date, named = true) {
   const h = date.getHours();
-  if (h >= 5 && h < 12) return 'greeting.morning';
-  if (h >= 12 && h < 18) return 'greeting.day';
-  return 'greeting.evening';
+  const key = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'day' : 'evening';
+  return `greeting.${key}${named ? '' : 'Plain'}`;
 }
 
 const PRIO_RANK = { urgent: 0, medium: 1, low: 2 };
@@ -53,7 +53,7 @@ export function computeStats(tasks, columns, now = new Date()) {
     count: active.filter((t) => t.columnId === c.id).length,
     wipLimit: c.wipLimit ?? null,
   }));
-  /** Nächste noch nicht überfällige Frist unter den gegebenen Tasks. @param {typeof open} list */
+  /** Nächste nicht überfällige Frist. @param {typeof open} list */
   const nextDue = (list) => {
     /** @type {{ task: any, date: string } | null} */
     let next = null;
@@ -74,6 +74,7 @@ export function computeStats(tasks, columns, now = new Date()) {
     urgent: open.filter((t) => t.priority === 'urgent').length,
     done,
     overdue: open.filter((t) => dueStatus(t.dueDate, now) === 'overdue').length,
+    dueToday: open.filter((t) => dueStatus(t.dueDate, now) === 'today').length,
     nextDeadline,
     nextUrgentDeadline,
     doneColumnId: columns.find((c) => c.isDone)?.id ?? null,

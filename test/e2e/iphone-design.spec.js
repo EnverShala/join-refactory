@@ -87,3 +87,22 @@ test('Board-Karten: Prioritätskante, überlappende Avatare und Ring (Plan 02)',
   await expect(ring).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.card-task progress')).toHaveCount(0);
 });
+
+test('Übersicht: Begrüßung, Satz zu heute fälligen Aufgaben und Lade-Platzhalter (Plan 03)', async ({ page }) => {
+  await guestBoard(page);
+  await page.goto('/dashboard');
+  await expect(page.locator('#greeting')).toContainText('Gast');
+  await expect(page.locator('.dashboard-subtitle [data-due-today]')).toBeVisible();
+  // palette.js lädt nach dem Guard und vor dem Rendern der Daten: zurückhalten zeigt den Ladezustand.
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route('**/src/app/palette.js', async (route) => { await gate; await route.continue(); });
+  await page.goto('/dashboard', { waitUntil: 'commit' });
+  const stats = page.locator('.stats[aria-busy="true"]');
+  await expect(stats).toBeVisible();
+  const h = await stats.evaluate((el) => parseFloat(getComputedStyle(el, '::before').blockSize));
+  expect(h).toBeGreaterThan(0);
+  release();
+  await expect(page.locator('.stats[aria-busy="false"]')).toBeAttached();
+  expect(await page.locator('.stats').evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+});

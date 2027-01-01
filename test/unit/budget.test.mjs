@@ -48,6 +48,9 @@ const APP_BUDGET_BY_PAGE = {
   // 2027-01-01, Quick 270101-kiq Plan 02: wie contacts.html; CSS-Messwert 29796 B gzip (CRLF), vorher 29484; 30 KB (Reserve 924 B).
   // 2027-01-01, Quick 270101-rt8 Plan 01: CSS-Messwert vorher/nachher 30704/30743 B gzip (CRLF), verschlankt: zwölf reine
   // Kommentarzeilen in button.css, auth.css und shell.css (597 B); Fehlbetrag 23 B plus 105 B Puffer.
+  // 2027-01-01, Quick 270101-rt8 Plan 03 (Ripple, Konfetti): nur der import() von ripple.js in boot-page.js (alle App-Seiten);
+  // ripple.js und confetti.js laden dynamisch und zählen nicht. Kommentar in boot-page.js gekürzt, keine Anhebung. JS-Messwert
+  // vorher/nachher B gzip (CRLF): settings 61428/61419 (Reserve 21 B), board 144773/145167, dashboard 65950/65941.
   'settings.html': { js: 60 * KB, css: 30 * KB + 128 },
   'signup.html': { js: 65 * KB, css: APP_CSS },
 };

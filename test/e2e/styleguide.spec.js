@@ -35,11 +35,14 @@ test('Glas nutzt backdrop-filter', async ({ page }) => {
 test('Themes unterscheiden sich', async ({ page }) => {
   await gotoClean(page, '/styleguide');
   const theme = page.locator('[data-pref="theme"]');
+  const bg = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  // Theme-Welle setzt das Theme asynchron: auf den Endzustand warten.
   await theme.getByText('Dunkel').click();
-  const dark = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const dark = await bg();
   await theme.getByText('Hell').click();
-  const light = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  expect(light).not.toBe(dark);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect.poll(bg).not.toBe(dark);
 });
 
 test('Ueberschriften-Hierarchie ohne Spruenge', async ({ page }) => {

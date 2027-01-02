@@ -82,7 +82,8 @@ function bindClose(dialog) {
   bound.add(dialog);
   dialog.addEventListener('close', () => {
     const trigger = triggers.get(dialog);
-    if (trigger && trigger.isConnected) trigger.focus();
+    const a = document.activeElement;
+    if (trigger?.isConnected && (!a || a === document.body || dialog.contains(a))) trigger.focus();
   });
 }
 

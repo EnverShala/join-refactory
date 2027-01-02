@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-30)
 Phase: Milestone v2.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2027-01-01 - Completed quick task 270101-rt8: Paket Glanz (native Magic-UI-Effekte und sichtbare Aurora)
+Last activity: 2027-01-02 - Completed quick task 270102-1op: Header-Auto-Hide auf dem Smartphone
 
 ## Performance Metrics
 
@@ -163,6 +163,7 @@ Die manuellen Prüfungen dazu sind in `.planning/MORNING-CHECKS.md` gesammelt (b
 | 270101-kiq | Design-Paket 2 (Mobil/iPhone-Feeling + lebendigere Karten): Manifest standalone + Home-Bildschirm-Tags, theme-color hell/dunkel, viewport-fit=cover mit Safe-Area-Tokens (auch Login/Registrierung), Milchglas Header/Bottom-Nav mit AA-sicherer Deckkraft und deckenden Fallbacks, Cross-document View Transition (Opt-in-Fix per Script-Reihenfolge), Prioritätskante, überlappender Avatar-Stapel mit Intl.ListFormat-Namen, Fortschrittsring, Anheben beim Ziehen mit getönter Zielspalte, Begrüßung ohne Namen + Satz zu heute fälligen Aufgaben, CSS-Skeletons an aria-busy; kein Service Worker, Akzentfarbe ausgelassen | 2027-01-01 | c958608 | Needs Review | [270101-kiq-design-paket-2-mobil-iphone-feeling-lebe](./quick/270101-kiq-design-paket-2-mobil-iphone-feeling-lebe/) |
 | 270101-qwk | Aurora-Hintergrund auf der Übersicht: aria-hidden Deko-Element nur in dashboard.html mit drei weichen radialen Lichtflecken (Tokens --aurora-a/-b, light-dark), 4 s Drift nur transform/opacity mit Stillstand, reduced motion statisch, forced-colors und prefers-contrast: more aus; Kontrast-Gate um Aurora-Stapel je Fleck erweitert (1678 Prüfungen AA); kein JS, CSS-Budget ohne Anhebung (Reserve 17 B) | 2027-01-01 | db00fdb | Needs Review | [270101-qwk-aurora-hintergrund-uebersicht](./quick/270101-qwk-aurora-hintergrund-uebersicht/) |
 | 270101-rt8 | Paket Glanz, native Magic-UI-Effekte ohne Abhängigkeiten, vier Pläne plus Gap-Fix: (9) Aurora auf der Übersicht klar sichtbar (je Theme eigene Fleckhelligkeit, 5 s Drift, ersetzt dort die html-Blobs, Screenshots 390/1440 hell/dunkel); (1) Border Beam an Login/Registrierung; (2) Shimmer unter dem Text an fünf Hauptknöpfen; (6) Theme-Welle per View Transition mit Feature-Detect; (3) Number Ticker mit SR-Endwert; (4) Spotlight nur bei feiner Maus; (5) Blur Fade auf Blattelementen; (7) Ripple bei Touch/Stift; (8) Konfetti lazy plus Live-Region-Ansage. Alles über fxOk() bei reduced motion, forced-colors und Kontrast aus. Kontrast-Gate 1706 AA, nicht gelockert; Budget zählt jetzt modulepreload; E-27 bis E-45 | 2027-01-01 | b7a8405 | Needs Review | [270101-rt8-paket-glanz-native-magic-ui-effekte](./quick/270101-rt8-paket-glanz-native-magic-ui-effekte/) |
+| 270102-1op | Header-Auto-Hide auf dem Smartphone (bis 860 px): 10 px runter blendet per transform aus, 4 px hoch blendet ein, oben immer sichtbar; Fokus im Header/Skip-Link und offenes Header-Popover halten ihn sichtbar; scroll-padding folgt data-head (2.4.11), Fokus-Scroll friert Zustand kurz ein; reduced motion ohne Gleiten; Modul lazy, kein Budget angehoben (Kommentare gekürzt); E-46 | 2027-01-02 | d270290 |  | [270102-1op-header-auto-hide-beim-scrollen-auf-smart](./quick/270102-1op-header-auto-hide-beim-scrollen-auf-smart/) |
 
 ## Session Continuity
 

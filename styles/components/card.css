@@ -179,7 +179,7 @@
       padding-inline-end: 40px;
     }
 
-    /* Ohne Labels hält der Titel die Höhe des Menüknopfs frei, sonst liegt der Knopf über der Fußzeile. */
+    /* Ohne Labels hält der Titel die Höhe des Menüknopfs frei. */
     & .card-grip + .card-title { min-block-size: var(--target); }
 
     & .card-menu-btn {

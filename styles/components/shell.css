@@ -40,7 +40,8 @@
       inline-size: 100%;
       margin-inline: 0;
 
-      > .legal-foot { margin-inline: 0; }
+      > .legal-foot { margin-inline: 0; padding-inline: 0; }
+      > .legal-foot ul { margin-inline-start: calc(-1 * var(--space-sm)); }
     }
 
     > .bottom-nav {

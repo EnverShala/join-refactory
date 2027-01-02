@@ -176,3 +176,4 @@ Resume file: .planning/MORNING-CHECKS.md
 
 - `.planning/MORNING-CHECKS.md` abarbeiten (Reflow-Blocker, TD-2, Handprüfungen)
 - Nächsten Milestone starten: `/gsd-new-milestone`
+| 2027-01-02 | fast | Footer-Links auf dem Desktop bündig zur Inhaltskante | ✅ |

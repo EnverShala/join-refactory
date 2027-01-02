@@ -214,3 +214,41 @@ test('Gastmodus-Hinweis mobil einzeilig, Langfassung bleibt zugänglich', async 
   await gotoClean(page, '/dashboard');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('Desktop: Inhalt linksbündig, Header fluchtet, Board volle Breite', async ({ page }) => {
+  await gotoClean(page, '/login');
+  await page.evaluate(() => sessionStorage.setItem('join.session', JSON.stringify({ accountId: 'guest' })));
+  for (const vp of [{ width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(vp);
+    for (const p of ['/dashboard', '/contacts', '/board', '/settings']) {
+      await gotoClean(page, p);
+      const m = await page.evaluate(() => {
+        const main = document.querySelector('#main');
+        const hdr = document.querySelector('.app-header');
+        const ms = getComputedStyle(main);
+        const hs = getComputedStyle(hdr);
+        const mb = main.getBoundingClientRect();
+        const hb = hdr.getBoundingClientRect();
+        const board = document.querySelector('.board');
+        return {
+          mainLeft: mb.left, hdrLeft: hb.left, width: mb.width, client: main.clientWidth, pad: parseFloat(ms.paddingLeft),
+          mainContent: mb.left + parseFloat(ms.paddingLeft),
+          hdrContent: hb.left + parseFloat(hs.borderLeftWidth) + parseFloat(hs.paddingLeft),
+          boardW: board ? board.getBoundingClientRect().width : 0,
+        };
+      });
+      const key = `${p} ${vp.width}`;
+      expect(Math.abs(m.hdrContent - m.mainContent), key).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.mainLeft - m.hdrLeft), `${key} linksbündig`).toBeLessThanOrEqual(1);
+      if (p === '/dashboard' || p === '/contacts') expect(m.width, key).toBeLessThanOrEqual(1200);
+      if (p === '/board' && vp.width === 1920) {
+        expect(m.width, key).toBeGreaterThan(1200);
+        expect(m.boardW, key).toBeGreaterThanOrEqual(m.client - 2 * m.pad - 1);
+      }
+    }
+  }
+  await gotoClean(page, '/help.de');
+  for (const sel of ['.legal-page', '.legal-head']) {
+    expect(await page.locator(sel).evaluate((el) => el.getBoundingClientRect().left), `${sel} linksbündig`).toBeLessThanOrEqual(1);
+  }
+});

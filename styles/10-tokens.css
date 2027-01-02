@@ -117,6 +117,7 @@
     --focus-width: 2px;
     --focus-offset: 3px;
     --shell-gap: 12px;
+    --page-inset: var(--space-xl);
     --shell-radius: var(--radius-xl);
     --shell-head-h: 64px;
     --shell-bottom-h: 64px;

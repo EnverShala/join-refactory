@@ -61,6 +61,8 @@
     }
   }
 
+  .app > main:has(> .board) { max-inline-size: none; }
+
   .board {
     display: grid;
     grid-auto-flow: column;

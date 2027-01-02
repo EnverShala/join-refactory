@@ -38,6 +38,9 @@
     > main {
       grid-area: main;
       inline-size: 100%;
+      margin-inline: 0;
+
+      > .legal-foot { margin-inline: 0; }
     }
 
     > .bottom-nav {
@@ -79,7 +82,7 @@
     justify-content: space-between;
     gap: var(--space-md);
     block-size: var(--shell-head-h);
-    padding-inline: var(--space-lg);
+    padding-inline: calc(var(--page-inset) - 1px);
 
     .brand {
       display: none;

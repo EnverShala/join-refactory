@@ -1,6 +1,6 @@
 @layer layout {
   .page {
-    padding: var(--space-xl);
+    padding: var(--page-inset);
     max-inline-size: 1200px;
     margin-inline: auto;
     min-inline-size: 0;

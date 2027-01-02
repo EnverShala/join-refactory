@@ -81,7 +81,7 @@ async function createAuthGateway() {
   return { gateway: new ServerAuthGateway({ local, onUnauthenticated: () => expireSession() }), serverMode };
 }
 
-/** Seite vollständig verdrahtet (Listener aktiv, Zustand synchronisiert): Marker für Tests und Diagnose. */
+/** Marker für Tests: Seite verdrahtet. */
 function markReady() {
   document.documentElement.dataset.ready = '';
 }
@@ -99,6 +99,7 @@ export async function bootPage({ guard, onReady }) {
   // Lazy, nicht im Seitenbudget.
   import('../ui/dialog-metrics.js').then((m) => m.installDialogMetrics(document)).catch(() => {});
   import('../ui/ripple.js').then((m) => m.installRipple(document)).catch(() => {});
+  import('../ui/header-autohide.js').then((m) => m.installHeaderAutohide(document)).catch(() => {});
   initMenus(document);
   document.addEventListener('themechange', (e) => {
     announce(t('announce.theme', { name: t('theme.' + /** @type {CustomEvent} */ (e).detail.theme) }));

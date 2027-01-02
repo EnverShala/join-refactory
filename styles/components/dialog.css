@@ -63,7 +63,7 @@
     justify-content: end;
     gap: var(--space-sm);
     position: sticky;
-    /* Sticky bezieht sich auf die Content-Box des Dialogs: Padding ausgleichen, damit die Leiste bündig am Rand sitzt. */
+    /* Sticky bezieht sich auf die Content-Box: Padding ausgleichen. */
     inset-block-end: calc(-1 * var(--space-lg));
     padding-block: var(--space-md) max(var(--space-lg), var(--safe-bottom));
     padding-inline: var(--space-lg);
@@ -78,7 +78,7 @@
     }
   }
 
-  /* Kompakter Fuß: eine Zeile, die Toast-Region behält ihre eigene (toast.css). Doppelte Klasse, damit .task-footer nicht gewinnt. */
+  /* Kompakter Fuß in einer Zeile; doppelte Klasse schlägt .task-footer. */
   @media (max-width: 640px) {
     .dialog .dialog-footer {
       flex-wrap: wrap;

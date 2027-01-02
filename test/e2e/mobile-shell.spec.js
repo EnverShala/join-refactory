@@ -107,16 +107,20 @@ test('B: Board mobil: Toolbar klebt nicht, Fokus liegt frei', async ({ page }) =
     document.querySelector('main').append(f);
     window.scrollTo(0, 400);
   });
+  // Auto-Hide (Quick 270102-1op): erst messen, wenn die Gleitanimation steht.
+  await settled(page);
   const link = page.locator('li[data-task-id] .card-title a').first();
   const head = page.locator('.app-header');
   const nav = await page.locator('.bottom-nav').boundingBox();
   await link.focus();
+  await settled(page);
   let box = await link.boundingBox();
   let h = await head.boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(h.y + h.height);
   expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
   // Ausrichtung am oberen Rand: hier wirkt scroll-padding-block-start direkt.
   await link.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await settled(page);
   box = await link.boundingBox();
   h = await head.boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(h.y + h.height);
@@ -170,22 +174,40 @@ test('F: letzter Fußzeilen-Link liegt über der Bottom-Nav', async ({ page }) =
 });
 
 /** Maße des Verlaufs hinter dem Header (.app::before). */
+// bottom enthält die Verschiebung des Auto-Hide (Quick 270102-1op): ausgeblendet gleitet der Verlauf mit dem Header weg.
 const fade = (page) => page.evaluate(() => {
   const s = getComputedStyle(document.querySelector('.app'), '::before');
+  const ty = s.transform === 'none' ? 0 : new DOMMatrixReadOnly(s.transform).m42;
   return {
     position: s.position, display: s.display, image: s.backgroundImage, events: s.pointerEvents,
-    top: parseFloat(s.top), left: parseFloat(s.left), bottom: parseFloat(s.top) + parseFloat(s.height),
+    top: parseFloat(s.top), left: parseFloat(s.left), bottom: parseFloat(s.top) + parseFloat(s.height) + ty,
   };
 });
 
-/** Langer, knallroter Inhalt: Er darf in der Lücke über dem Header nicht zu sehen sein. */
-const addRedFiller = (page) => page.evaluate(() => {
-  const f = document.createElement('div');
-  f.style.blockSize = '3000px';
-  f.style.background = 'rgb(255, 0, 0)';
-  document.querySelector('main').prepend(f);
-  window.scrollTo(0, 300);
-});
+/** Zwei Frames abwarten, dann bis die Gleitanimation des Auto-Hide steht. */
+async function settled(page) {
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.waitForFunction(() => !document.getAnimations().some((a) => /** @type {any} */ (a).transitionProperty === 'transform'));
+}
+
+/**
+ * Langer, knallroter Inhalt: Er darf in der Lücke über dem Header nicht zu sehen sein. Danach ein Stück
+ * hoch, damit der Auto-Hide (Quick 270102-1op) den Header wieder einblendet: geprüft wird die sichtbare Shell.
+ */
+async function addRedFiller(page) {
+  await page.evaluate(async () => {
+    const f = document.createElement('div');
+    f.style.blockSize = '3000px';
+    f.style.background = 'rgb(255, 0, 0)';
+    document.querySelector('main').prepend(f);
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    window.scrollTo(0, 310);
+    await frame();
+    window.scrollBy(0, -10);
+    await frame();
+  });
+  await settled(page);
+}
 
 /** Fokus per Tab auf einen Karten-Link und oben ausrichten: frei unter Header und Verlauf (2.4.11). */
 async function expectFocusBelowFade(page) {
@@ -196,6 +218,8 @@ async function expectFocusBelowFade(page) {
   await page.keyboard.press('Tab');
   await expect(link).toBeFocused();
   await link.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  // Mobil blendet der Fokus-Scroll nach unten den Header aus; scroll-padding folgt dem sichtbaren Header.
+  await settled(page);
   const box = await link.boundingBox();
   const head = await page.locator('.app-header').boundingBox();
   const f = await fade(page);

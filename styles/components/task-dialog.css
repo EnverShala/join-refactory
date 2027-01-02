@@ -155,9 +155,9 @@
     margin-block-start: auto;
   }
 
-  /* Schmal: "Löschen" (und "Archivieren") als Icon-Button; der Text bleibt wie .visually-hidden der zugängliche Name. */
+  /* Schmal: Löschen/Archivieren als Icon-Button, der Text bleibt zugänglicher Name. */
   @media (max-width: 400px) {
-    /* Die beiden Text-Buttons brauchen die Breite ihrer dekorativen Icons, bei drei und vier Aktionen (D-04). */
+    /* Text-Buttons brauchen die Breite ihrer Icons (D-04). */
     .task-footer > .btn:is([data-action="edit-task"], [data-action="move-task"]) > .icon {
       display: none;
     }

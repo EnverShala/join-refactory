@@ -1,10 +1,14 @@
 @layer components {
-  /* Einzige Regel (2.4.11), Desktop mind. 96px für die klebende Filterleiste, mehr wenn sie umbricht (--bar-h aus toolbar.js) */
+  /* Einzige Regel (2.4.11), Desktop mind. 96px für die Filterleiste (--bar-h aus toolbar.js), mobil ausgeblendet nur Abstand */
   :root {
     scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top) + max(96px, var(--bar-h, 0px) + var(--shell-gap)));
 
     @media (max-width: 860px), (max-height: 600px) {
       scroll-padding-block-start: calc(var(--shell-head-h) + 2 * var(--shell-gap) + var(--safe-top));
+    }
+
+    &[data-head="hidden"] {
+      scroll-padding-block-start: calc(var(--shell-gap) + var(--safe-top));
     }
   }
 
@@ -52,6 +56,7 @@
 
     @media (max-width: 860px) {
       inset-inline-start: 0;
+      transition: transform var(--dur) ease-out;
     }
 
     @media (prefers-reduced-transparency: reduce) {
@@ -183,9 +188,20 @@
       }
     }
 
+    :root[data-head="hidden"] {
+      .app-header {
+        transform: translateY(calc(-100% - var(--shell-gap) - var(--safe-top) - 16px));
+      }
+
+      .app::before {
+        transform: translateY(-100%);
+      }
+    }
+
     .app-header {
       margin-inline: var(--shell-gap);
       padding-inline: var(--space-md);
+      transition: transform var(--dur) ease-out;
       -webkit-backdrop-filter: blur(24px) saturate(1.5);
       backdrop-filter: blur(24px) saturate(1.5);
 
